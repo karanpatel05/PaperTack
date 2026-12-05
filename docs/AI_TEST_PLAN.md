@@ -24,10 +24,13 @@ The core engineer builds the engine, with a fake model for tests and an evaluati
 
 ## 1. Availability
 
+Three engines, with different availability. The Foundation Models features (summarise, Ask, smart names, key details) need iOS or macOS 26 and Apple Intelligence; they are what the gate rows below cover. Names, places and organisations in Find & Redact use `NLTagger`, which works on every OS the app supports (iOS 17, macOS 14). Translate uses Apple's Translation framework: it follows that framework's OS versions and language downloads, not Apple Intelligence.
+
 | Case | How | Expected |
 |---|---|---|
-| Below iOS 26 / macOS 26 | The app targets iOS 17 and macOS 14. No simulator runtime below 26 is installed (26.5, 27.0, 27.1), and this Mac runs macOS 26. So: a unit test of the gate with an injected availability, and a build check that every FoundationModels use sits behind `#available`. Enough for version 1 (PM, 2026-12-04): no older runtime is downloaded. Recorded as "covered by unit test and build check; not seen on an older OS". | No AI entry point is shown; nothing else changes. |
-| Device not eligible; Apple Intelligence off; model not ready | `-PaperTackDebugAI notEligible`, `aiOff` and `notReady`, on the iPad and the iPhone, in en, fr and es | Each entry point is hidden, or disabled with the system's reason. No crash, no empty sheet. "Not ready" says it is preparing, and the feature appears once ready. |
+| Below iOS 26 / macOS 26 (Foundation Models features) | The app targets iOS 17 and macOS 14. No simulator runtime below 26 is installed (26.5, 27.0, 27.1), and this Mac runs macOS 26. So: a unit test of the gate with an injected availability, and a build check that every FoundationModels use sits behind `#available`. Enough for version 1 (PM, 2026-12-04): no older runtime is downloaded. Recorded as "covered by unit test and build check; not seen on an older OS". | No AI entry point is shown; nothing else changes. |
+| Device not eligible; Apple Intelligence off; model not ready | `-PaperTackDebugAI notEligible`, `aiOff` and `notReady`, on the iPad and the iPhone, in en, fr and es | The Foundation Models entry points are hidden, or disabled with the system's reason. No crash, no empty sheet. "Not ready" says it is preparing, and the feature appears once ready. Find & Redact's entities and Translate are unaffected. |
+| Translate's languages | A language pair whose download is missing, and a pair it does not offer | The system's download prompt, or a clear message; never an empty or untranslated page shown as done. |
 | Apple Intelligence turned off while the app runs | By hand on the Mac, once the owner has turned it on | The features go away at the latest by the next screen, with no relaunch. The exact behaviour is to agree. |
 | Pro gating | Free and Pro (`-PaperTackDebugProProducts`) | **Pro** (PM's call, told to the owner, 2026-12-04): Summarise, Ask this document, and Key details with Add to Contacts and Calendar. Names, places and organisations in Find & Redact come with Redact, which is Pro already. **Free:** smart names after a scan or import, and Translate a page. Each Pro feature goes through `SubscriptionStore.allows(_:)` with a `ProFeature`: Free sees the paywall naming it, Pro sees the feature. Each Free feature works without Pro and shows no paywall. |
 | Read Only | A document left read only | AI that changes the document (a smart name renames it, Translate adds a page, Redact applies) is refused, as Rename is today. Reading AI stays: summarise, Ask, key details shown. |
@@ -44,6 +47,7 @@ The core engineer builds the engine, with a fake model for tests and an evaluati
   - Real model: a set of answerable and unanswerable questions; count the unanswerable ones it answers anyway.
 - **Citations:**
   - Each citation opens its page, and that page contains the supporting text, matched against the source lines.
+  - A summary of a recording's transcript cites times: each time opens the player at that point, where the transcript has the words.
   - Citations still point right after pages are cropped, rotated or reordered, and in a document with added notebook pages. They follow page IDs, not positions.
 - **Summaries:** no name, number or date that is not in the source. Eval: each one in the summary is looked up in the text.
 - **Find & Redact entities:**
