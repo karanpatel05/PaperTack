@@ -1,0 +1,89 @@
+import Foundation
+import PaperTackCore
+
+/// A folder a name suggestion may put a document in.
+public struct FolderChoice: Hashable, Sendable {
+    public let id: FolderID
+    public let name: String
+
+    public init(id: FolderID, name: String) {
+        self.id = id
+        self.name = name
+    }
+}
+
+/// A name for a document, and where it might go: a suggestion for the person
+/// to take or leave. Nothing is renamed, moved or labelled until they do,
+/// through the store's own calls.
+public struct NameSuggestion: Hashable, Sendable {
+    public let title: String
+    /// An existing folder, when one fits.
+    public let folderID: FolderID?
+    /// A colour label, when one fits.
+    public let label: ItemColor?
+}
+
+/// Suggests a name after a scan or an import, from the document's first
+/// pages (PM, 2026-12-04: free, wherever the document has text).
+///
+/// **No text, no suggestion:** a scan nobody has recognised gives nil, and
+/// nothing is recognised just to name it. A suggested folder must be one of
+/// those given, by name; a label one of `ItemColor`'s; anything else is left
+/// out. A title must share a word with the document's own text, so it is
+/// drawn from the page rather than made up.
+public struct NameSuggester: Sendable {
+    public let model: any DocumentLanguageModel
+    /// The pages read for a name, at most.
+    static let pagesRead = 3
+    /// The longest title suggested, in characters.
+    static let longestTitle = 80
+
+    public init(model: any DocumentLanguageModel) {
+        self.model = model
+    }
+
+    public func suggest(for document: DocumentText, currentName: String, folders: [FolderChoice],
+                        language: Locale) async throws -> NameSuggestion? {
+        try EngineSupport.checkLanguage(language, for: model)
+        let passages = Array(PassagePlanner.passages(document).prefix(Self.pagesRead))
+        guard !passages.isEmpty else { return nil }
+        let planner = PassagePlanner(model: model)
+        let budget = try await planner.budget(for: .naming)
+        guard let first = await planner.groups(passages, budget: budget).first else { return nil }
+        let request = NameRequest(passages: first, currentName: currentName, folders: folders.map(\.name),
+                                  labels: ItemColor.allCases.map(\.rawValue), language: language)
+        let raw = try await EngineSupport.splitting(first, planner: planner) { part in
+            var shorter = request
+            shorter.passages = part
+            return [try await model.suggestName(shorter)]
+        }.first
+        guard let raw, let title = Self.title(raw.title, from: first) else { return nil }
+        return NameSuggestion(title: title, folderID: Self.folder(raw.folder, in: folders), label: Self.label(raw.label))
+    }
+
+    /// The title tidied for a file name, or nil when nothing is left of it or
+    /// none of its words is in the text it was read from.
+    static func title(_ raw: String, from passages: [Passage]) -> String? {
+        var title = raw.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: " -")
+        title = EngineSupport.tidy(title).trimmingCharacters(in: CharacterSet(charactersIn: "\"'“”‘’«».,;").union(.whitespaces))
+        if title.count > longestTitle {
+            let cut = title.prefix(longestTitle)
+            title = String(cut.lastIndex(of: " ").map { cut[..<$0] } ?? cut).trimmingCharacters(in: .whitespaces)
+        }
+        guard !title.isEmpty else { return nil }
+        let text = Set(passages.flatMap { EngineSupport.words($0.text) })
+        let shared = EngineSupport.words(title).filter { $0.count >= 3 || $0.contains(where: \.isNumber) }
+        return shared.contains(where: text.contains) ? title : nil
+    }
+
+    /// The given folder with exactly this name (case and spacing aside).
+    static func folder(_ name: String?, in folders: [FolderChoice]) -> FolderID? {
+        guard let name = name.map(EngineSupport.tidy), !name.isEmpty else { return nil }
+        return folders.first { EngineSupport.tidy($0.name).compare(name, options: [.caseInsensitive]) == .orderedSame }?.id
+    }
+
+    static func label(_ name: String?) -> ItemColor? {
+        guard let name else { return nil }
+        return ItemColor(rawValue: EngineSupport.tidy(name).lowercased())
+    }
+}

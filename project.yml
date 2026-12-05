@@ -156,6 +156,16 @@ targets:
       - path: Tests/Support/HandWrittenPDF.swift
       # Release checklist item 18, on iOS: opt-in (TEST_RUNNER_PAPERTACK_BENCH=1).
       - path: Tests/PaperTackUITests/PerformanceBenchmarks.swift
+      # On-device AI (2026-12-04): the engines against the fake model, and
+      # names in Find & Redact, which iOS's own language tagger reads.
+      # DocumentTextTests stays Mac-only (it needs the test-support module).
+      - path: Tests/PaperTackAITests/FakeLanguageModel.swift
+      - path: Tests/PaperTackAITests/EvaluationFixtures.swift
+      - path: Tests/PaperTackAITests/EngineTests.swift
+      - path: Tests/PaperTackAITests/PassagePlannerTests.swift
+      - path: Tests/PaperTackAITests/PersonalDetailFinderTests.swift
+      - path: Tests/PaperTackAITests/OnDeviceAITests.swift
+      - path: Tests/PaperTackAITests/AIEvaluationTests.swift
     dependencies:
       - target: PaperTack-iOS
       - package: PaperTackKit

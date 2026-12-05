@@ -1,3 +1,51 @@
+## 2026-12-04 — On-device AI, slice 3: summaries, Ask, smart names and key details, behind the test model (Claude, core engineer, PM team)
+
+PM: all four features' entry points together, with their splitting and checks, so the feature engineer can build the screens against the test model (`-PaperTackDebugAI fake`). Apple's own prompts come next, and need the real model, which is off on this Mac.
+
+**What each engine does** (module `PaperTackAI`). Each runs off the main actor, can be cancelled, returns no user-facing text and checks no subscription; the screens gate Pro.
+
+- **`Summarizer.summarize(document, language:progress:)`** returns `DocumentSummary` (points, each citing `PageCitation`s).
+  - A document longer than one request goes in parts (`PassagePlanner`), each part summarised on its own.
+  - When the parts give more points than wanted (7), those points are summarised again, each new point citing every page its sources cited.
+  - **Checks on every point:** a citation of a page not shown is taken out, and a point left citing nothing is dropped, as are empty and repeated points.
+- **`Summarizer.summarize(transcript, language:progress:)`** returns `TranscriptSummary`.
+  - The transcript goes in stretches of at most a minute or eight lines.
+  - A point cites its stretches' times (`TimeCitation`). Only stretches shown count: without that check, a model citing a stretch it was not shown crashed the engine (the mutation below).
+- **`DocumentQuestions.answer(_:in:language:)`** returns `.answer(text, citations)` or `.notInDocument`.
+  - A document that fits one request is asked about whole.
+  - A longer one is asked about on its pages sharing the most words with the question, rarer words counting more, as many as fit the budget less the question. Words like "the", "les" and "del" are not counted.
+  - **Only a cited page shown counts:** an answer citing no page it was shown, or giving no text, is `.notInDocument`, never an answer without a citation.
+- **`NameSuggester.suggest(for:currentName:folders:language:)`** returns `NameSuggestion?` (title, optional `FolderID`, optional `ItemColor`).
+  - **No text, no suggestion** (PM, 2026-12-04): nil, and nothing is recognised to name it.
+  - It reads the first three pages.
+  - The title is tidied for a file name (`/` and `:` replaced, quotes and a trailing full stop removed, cut at a word by 80 characters) and **must share a word with the page**, or there is no suggestion.
+  - A folder must be one of those given, by name (case and spacing aside); a label must be one of `ItemColor`'s.
+  - It is a suggestion only: the screen applies it with the store's calls once the person accepts.
+- **`KeyDetailReader.read(_:language:)`** returns `KeyDetails?` (kind and values, each with its page and boxes; `.captured` fills the existing Details screen).
+  - **Every value must be in the text,** as whole words, on the pages shown (the first two); one that is not is dropped.
+  - Nothing is reformatted to make it match.
+  - A value that is only part of a longer number ("56" in "7.56") is not a match either; a whole-word search alone would take it, since "." is not a letter or digit.
+  - Only the kind's own fields are kept. Nil when it is none of the kinds, or when nothing verifies.
+- **Shared rules:**
+  - an unsupported language is refused before anything is asked;
+  - no text is `AIError.noText` (names: nil);
+  - when the model says a request was too long after all, it is asked again on halves, and a single passage cut at its lines or spaces.
+- **The scripted model** (`-PaperTackDebugAI fake`) goes through the same engines. Its total is now the last "total" line, not the first ("Subtotal" came first).
+- **Canvas:** the AI tests (`EngineTests`, `PassagePlannerTests`, `PersonalDetailFinderTests`, `OnDeviceAITests`, `AIEvaluationTests`, with the fake and the fixtures) are now in the iOS `PaperTack-Canvas` bundle (`project.yml`). `DocumentTextTests` stays Mac-only.
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `e6a3d10` plus this commit.
+
+| Check | Result |
+|---|---|
+| New `EngineTests` (17; the not-in-document case runs four ways) | **Passed.**<br>• **Summaries:** two of six points kept, citing pages 1 and 2: dropped were a page never shown, an empty point, a repeat and one citing nothing.<br>• **A 12-page document:** every page once, in order; every request within its 500-token budget; 12 points summarised again into 6, the first citing pages 1–2 and the last 11–12.<br>• **Too long after all:** asked again page by page, every page answered.<br>• **No text and German:** refused with nothing asked.<br>• **A transcript:** in four stretches; times cited, an unseen stretch dropped.<br>• **Ask:** an answer citing page 1 (and a page 7 never shown) cites page 1. Citing nothing shown, citing nothing, empty text, or "not found" all give `.notInDocument`. A 10-page document over the budget was asked about on fewer pages, including page 7, which held the answer, within the budget. An empty question asks nothing.<br>• **Names:** no text gives nil with nothing asked. "  receipts " finds the Receipts folder and "Blue" the blue label; "Taxes 2026" and "teal" give neither. "“Invoice: Northwind/Joinery.”" becomes "Invoice - Northwind-Joinery". "Holiday Photos" gives nil (no word from the page). A long title is cut at a word. Only pages 1–3 are read.<br>• **Key details:** on the receipt, merchant, date and total are kept. Dropped: a made-up tax, "56" (inside 7.56) and a phone (not a receipt's). The total's box is its line's; `.captured` carries it. Nothing verified, or no kind, gives nil. On a two-page invoice the number cites page 1 and the total page 2.<br>• **The scripted model:** a summary citing each page, the workshop answered from page 1, the plant question not in the document, the receipt's total 7.56, and a name. |
+| **Mutations** (each restored) | **7 of 7 caught.**<br>• **Summary labels unchecked:** the run crashed on an index out of range (a cited stretch that was not shown).<br>• **Answer without a citation:** two cases fail.<br>• **Relevance ranking replaced by page order:** the long-document answer fails, page 7 not shown.<br>• **Any folder accepted; title not checked against the page:** one test each fails.<br>• **Values not verified:** two tests fail.<br>• **The inside-a-number check removed:** "56" is kept and the test fails. |
+| `PaperTackAITests` | **35 tests, 0 failures.** |
+| `./scripts/test.sh`, whole suite | **2,578 tests, 0 failures, 0 warnings** (762, 74, 427, 362, 393, 525, and 35 in `PaperTackAITests`). |
+| iOS: the `PaperTack-Canvas` bundle with the AI tests | **Built**, no warnings (`xcodegen`, then `xcodebuild build-for-testing -scheme PaperTack-Canvas`: `TEST BUILD SUCCEEDED`). |
+| iOS: running them on a simulator | **Not run:** both simulators were in QA's test runs. Left for QA's batch check, which can run `xcodebuild test -scheme PaperTack-Canvas -only-testing:PaperTack-CanvasTests/PersonalDetailFinderTests` (and `EngineTests`) to see iOS's own tagger. |
+| The real model | **Not run:** Apple Intelligence is off on this Mac. The four tasks in `FoundationLanguageModel` still say "not built yet": their prompts are the next slice. |
 ## 2026-12-04 — Translate Page, fully on the device: our own screen on `TranslationSession` (Claude, feature engineer, PM team)
 
 Owner, 2026-12-04, through the PM: Translate Page moves to the fully on-device version. This replaces `d84299b`, which used the system's translation sheet; that sheet says it sends the text to Apple unless offline translation is chosen.

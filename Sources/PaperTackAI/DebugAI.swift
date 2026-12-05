@@ -78,7 +78,7 @@ struct ScriptedLanguageModel: DocumentLanguageModel {
     }
 
     /// Email, phone and date as the system's data detector finds them, and
-    /// the amount on a line that says total.
+    /// the amount on the last line that says total (a subtotal comes first).
     func readDetails(_ request: DetailRequest) async throws -> ModelDetails {
         let text = request.passages.map(\.text).joined(separator: "\n")
         var values: [DetailField: String] = [:]
@@ -96,7 +96,7 @@ struct ScriptedLanguageModel: DocumentLanguageModel {
                 }
             }
         }
-        for line in text.split(separator: "\n") where line.localizedCaseInsensitiveContains("total") {
+        for line in text.split(separator: "\n").reversed() where line.localizedCaseInsensitiveContains("total") {
             if let amount = line.split(separator: " ").last(where: { $0.contains(where: \.isNumber) }) {
                 values[.total] = String(amount)
                 break
