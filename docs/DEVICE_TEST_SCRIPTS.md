@@ -368,3 +368,13 @@ These aren't on the checklist yet, but are worth a line in the same entry:
 - **Face ID:** turning on the app lock shows the Face ID prompt; the lock hides the library when you come back.
 - **Save to Photos:** the first save asks only to add photos.
 - **Local network:** the first Wi-Fi Transfer asks for local network access; a computer on the same Wi-Fi can connect with the code.
+- **Translate Page on the device (iOS 18 or later).** The Simulator can't show this: it reports every language pair as unsupported (TEST_MATRIX, QA, 2026-12-04). The Mac app (macOS 15 or later) can show it too.
+  1. Open a document with English text, open the title menu and choose **Translate Page**.
+     *Expected:* PaperTack's own Translate Page screen, with From set to English (detected) and To set to your language, or French if that is English. Never Apple's own translation sheet.
+  2. If the languages aren't on the device yet, the screen says a download is needed and offers **Download**. Tap it.
+     *Expected:* the system's language download prompt. Once it is done, the page's translation appears on the screen, with nothing shown as translated before.
+  3. With the languages downloaded, turn on Airplane Mode and translate the page again.
+     *Expected:* it still translates. The translation is made on the device.
+  4. Choose a To language the device doesn't offer, if there is one.
+     *Expected:* "This device can't translate between these languages", not an empty result.
+  - *Record* which of the states you saw: ready, a download needed, downloading, translated, not available.
