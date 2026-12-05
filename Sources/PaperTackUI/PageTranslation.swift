@@ -1,19 +1,22 @@
+import Foundation
+import NaturalLanguage
 import PaperTackCore
 import PaperTackRender
 import SwiftUI
-#if canImport(Translation)
-import Translation
-#endif
 
-/// Translate Page (PM, 2026-12-04; free): a page's own words handed to the
-/// system's translation sheet, which translates on the device between the
-/// languages it offers (English, French and Spanish among them). The words
-/// are the ones the reading view shows: the PDF's own, recognised text, typed
-/// boxes, and a notebook's handwriting once it has been read. Nothing is read
-/// off the page here.
+/// Translate Page (owner, 2026-12-04: fully on the device): a page's own
+/// words, translated on the device by Apple's Translation framework
+/// (`TranslationSession`), in a screen of our own (`PageTranslationSheet`).
+/// Nothing is sent anywhere: the system's own translation sheet, which can
+/// send the text to Apple, is not used. A language that is not on the device
+/// yet is downloaded through the system's own prompt first.
 ///
-/// The sheet is Apple's Translation framework (iOS 17.4, macOS 14.4). On an
-/// older system the menu item is not there at all.
+/// The words are the ones the reading view shows: the PDF's own, recognised
+/// text, typed boxes, and a notebook's handwriting once it has been read.
+/// Nothing is read off the page here.
+///
+/// `TranslationSession` needs iOS 18 or macOS 15. On an older system the menu
+/// item is not there at all, iOS 17.4–17.x included (owner, 2026-12-04).
 enum PageTranslation {
     /// What the title menu opens: the page's words, or none to say so.
     struct Request: Identifiable, Equatable {
@@ -22,7 +25,7 @@ enum PageTranslation {
     }
 
     static var isAvailable: Bool {
-        if #available(iOS 17.4, macOS 14.4, *) { return true }
+        if #available(iOS 18, macOS 15, *) { return true }
         return false
     }
 
@@ -32,6 +35,53 @@ enum PageTranslation {
         blocks.map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
             .joined(separator: "\n\n")
+    }
+
+    /// The text's paragraphs, translated one by one so the page keeps them.
+    static func paragraphs(_ text: String) -> [String] {
+        text.components(separatedBy: "\n\n")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+    }
+
+    /// The language most of the text is in, read on the device
+    /// (`NLLanguageRecognizer`); nil when it cannot tell.
+    static func detectedLanguage(of text: String) -> Locale.Language? {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(text)
+        guard let language = recognizer.dominantLanguage, language != .undetermined else { return nil }
+        return Locale.Language(identifier: language.rawValue)
+    }
+
+    /// What to translate into at first: the app's own language when the page
+    /// is in another, otherwise the first of English, French and Spanish
+    /// that the page is not in.
+    static func defaultTarget(source: Locale.Language?, interface: Locale.Language) -> Locale.Language {
+        let candidates = [interface] + ["en", "fr", "es"].map(Locale.Language.init(identifier:))
+        return candidates.first { !sameLanguage($0, source) } ?? Locale.Language(identifier: "en")
+    }
+
+    /// Whether two languages are the same language, whatever their region.
+    static func sameLanguage(_ a: Locale.Language?, _ b: Locale.Language?) -> Bool {
+        guard let a, let b else { return false }
+        return a.languageCode == b.languageCode
+    }
+
+    /// Languages to offer: English, French and Spanish first, then the others
+    /// the system offers, in the order of their names; each language once.
+    static func ordered(_ languages: [Locale.Language], names: (Locale.Language) -> String) -> [Locale.Language] {
+        var seen = Set<String>()
+        let unique = languages.filter { seen.insert($0.languageCode?.identifier ?? $0.minimalIdentifier).inserted }
+        let first = ["en", "fr", "es"].compactMap { code in unique.first { $0.languageCode?.identifier == code } }
+        let rest = unique.filter { language in !first.contains { sameLanguage($0, language) } }
+            .sorted { names($0).localizedStandardCompare(names($1)) == .orderedAscending }
+        return first + rest
+    }
+
+    /// A language's name in the app's language: "French", "Français".
+    static func name(of language: Locale.Language) -> String {
+        let code = language.languageCode?.identifier ?? language.minimalIdentifier
+        return Locale.current.localizedString(forLanguageCode: code)?.localizedCapitalized ?? code
     }
 
     /// Reads `page`'s words, as the reading view does. A page that cannot be
@@ -53,13 +103,13 @@ enum PageTranslation {
     }
 }
 
-/// Shows the system's translation sheet for a request with words, and says
-/// so when the page has none.
+/// Shows the translation screen for a request with words, and says so when
+/// the page has none.
 struct PageTranslationPresenter: ViewModifier {
     @Binding var request: PageTranslation.Request?
 
-    private var hasWords: Binding<Bool> {
-        Binding(get: { request.map { !$0.text.isEmpty } ?? false }, set: { if !$0 { request = nil } })
+    private var withWords: Binding<PageTranslation.Request?> {
+        Binding(get: { request.flatMap { $0.text.isEmpty ? nil : $0 } }, set: { if $0 == nil { request = nil } })
     }
 
     private var hasNone: Binding<Bool> {
@@ -70,14 +120,10 @@ struct PageTranslationPresenter: ViewModifier {
         let shown = content.alert(L10n.translatePageNoText, isPresented: hasNone) {
             Button(L10n.ok, role: .cancel) {}
         }
-        #if canImport(Translation)
-        if #available(iOS 17.4, macOS 14.4, *) {
-            shown.translationPresentation(isPresented: hasWords, text: request?.text ?? "")
+        if #available(iOS 18, macOS 15, *) {
+            shown.sheet(item: withWords) { request in PageTranslationSheet(text: request.text) }
         } else {
             shown
         }
-        #else
-        shown
-        #endif
     }
 }

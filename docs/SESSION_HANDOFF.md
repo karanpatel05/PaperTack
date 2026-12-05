@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Translate Page fully on the device (feature engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free.** Our own screen on Apple's `TranslationSession` replaces the system sheet: the source language detected, with a picker; the target language picker; selectable, copyable text; and Download Languages through the system's prompt. iOS 18 / macOS 15 and later only. No real translation has run yet: the simulators can't, and this Mac's languages aren't downloaded. Results: TEST_MATRIX "Translate Page, fully on the device".
+
 **Claude released — Translate Page (feature engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free.** The title menu's Translate Page hands the page's words to the system's translation sheet (iOS 17.4 / macOS 14.4 and later only), and says when a page has no words. For the PM: the system's sheet may send the text to Apple unless offline translation is chosen in Settings. Results: TEST_MATRIX "Translate Page".
 
 **Claude (core engineer, PM team) claims, 2026-12-04 — the on-device AI engine (PM; owner: "I want to build ship first version with AI"). Slices 1 (the API, the fake model, the evaluation harness) and 2 (people, places and organisations in Find & Redact) COMMITTED, the second in the commit that carries this line; not pushed. Next: slice 3, the four entry points (summary, Ask, names, key details) against the fake model.** Files: `Sources/PaperTackAI/`, `Tests/PaperTackAITests/`, `Package.swift`; my entries in `docs/TEST_MATRIX.md`.

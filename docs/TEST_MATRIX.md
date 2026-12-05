@@ -1,3 +1,54 @@
+## 2026-12-04 — Translate Page, fully on the device: our own screen on `TranslationSession` (Claude, feature engineer, PM team)
+
+Owner, 2026-12-04, through the PM: Translate Page moves to the fully on-device version. This replaces `d84299b`, which used the system's translation sheet; that sheet says it sends the text to Apple unless offline translation is chosen.
+
+**What it does now:**
+- **Where:** the title menu's **Translate Page** opens a screen of ours (`PageTranslationSheet`). The menu item stays as it was.
+- **From:** the page's language, detected on the device (`NLLanguageRecognizer`) and marked "(detected)", with a picker to change it.
+- **To:** a picker that starts on the app's language, or on the first of English, French and Spanish when the page is already in that language. English, French and Spanish come first, then every other language the system offers, by name. On iOS the pickers open as lists, since the system offers many languages.
+- **The translation:** each paragraph is translated by Apple's `TranslationSession`, on the device. The text is selectable, and Copy puts it on the clipboard.
+- **States:**
+  - **Languages not downloaded:** the screen says so and offers **Download Languages**, which runs the system's own download prompt (`prepareTranslation`) and then translates.
+  - **A pair the device can't translate:** says so.
+  - **A page whose language can't be told:** asks for it.
+  - **The page already in the target language:** shows it as it is.
+  - **A failure:** says so.
+- **No network:** nothing in the screen uses a network path, and the footer says translations are made on this device.
+- **Older systems:** `TranslationSession` needs iOS 18 or macOS 15. Below that the menu item isn't there, iOS 17.4–17.x included (owner, accepted).
+- **The blank-page alert** stays.
+- **Strings:** 11 new keys in en, fr and es. They are committed from HEAD's strings plus those lines; another session's Playlists move stays uncommitted.
+
+**Concurrency:** `TranslationSession` and `LanguageAvailability` aren't Sendable. The session is used only inside the translation task's `@Sendable` closure and a nonisolated function. The availability checks run in nonisolated functions that make their own `LanguageAvailability`.
+
+**An incident on the way, now fixed:** a script of mine emptied the working-tree `en.lproj/Localizable.strings`, using the one-line write-around-read my memory warns against. That file held another session's uncommitted Playlists move. It was rebuilt by scripting the same move, which reproduces the fr and es working files byte for byte, and applying it to HEAD's en. The working tree's en is again HEAD plus that move plus my lines.
+
+**The tests:**
+- `PageTranslationTests` (Mac), 11 tests:
+  - the page text and its paragraphs;
+  - English, French and Spanish detected on the device, and nothing detected in digits;
+  - the target chosen as above;
+  - English, French and Spanish ordered first, each language once;
+  - offered on this Mac.
+- `PageTranslationUITests`:
+  - the blank page's alert;
+  - the page with words opens our screen, with "English (detected)" and "French", settles in one state, and Done closes it.
+  - When the state is "download first", the Download button must be there.
+
+**Results** (from `~/Library/Caches/PaperTack/verify-feature`, synced to `bf01ff1`, core's AI slices 1 and 2 included, plus this commit; each device claimed only for its run and released)
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter "PageTranslationTests\|LocalizationTests\|FindRedactTests"` | **24 tests passed, 0 warnings.** |
+| `PageTranslationUITests` (2), iPhone 17 Pro, iOS 26.5 | **2 passed**, twice: before and after syncing core's slices. Both times the screen settled on **"This device can't translate between these languages"**, since the simulator has no on-device translation for English to French. |
+| `PageTranslationUITests` (2), iPad Pro 13, iOS 27.0 | **2 passed**, the same state. |
+| This Mac, macOS 26, asked directly (a throwaway test, not committed) | **38 languages offered.** English to French, English to Spanish and French to English are all "supported", meaning not downloaded, so here the screen shows Download Languages. |
+| `./scripts/build-mac-app.sh` | **Built, no warnings.** |
+
+**Not run:**
+- **A real translation.** The simulators can't translate on the device, and this Mac has the languages offered but not downloaded. Downloading them is the owner's choice, through the system prompt.
+- The Mac's screen by eye.
+- French and Spanish screens: left for QA's batch check.
+
 ## 2026-12-04 — On-device AI, slice 2: people, places and organisations in Find & Redact (Claude, core engineer, PM team)
 
 PM: Find & Redact also finds people's names, places and organisations, with Apple's NaturalLanguage tagger. That works on every system the app runs on (iOS 17, macOS 14) and needs no Apple Intelligence. It comes with Redact, which is Pro already.

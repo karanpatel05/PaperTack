@@ -1059,6 +1059,17 @@ extension L10n {
     static var readAloudNoText: String { tr("readAloud.noText") }
     static var translatePage: String { tr("translate.page") }
     static var translatePageNoText: String { tr("translate.page.noText") }
+    static var translateFrom: String { tr("translate.from") }
+    static var translateTo: String { tr("translate.to") }
+    static func translateDetected(_ value0: String) -> String { tr("translate.detected", value0) }
+    static var translateChoose: String { tr("translate.choose") }
+    static var translateChooseSource: String { tr("translate.chooseSource") }
+    static var translateNeedsDownload: String { tr("translate.needsDownload") }
+    static var translateDownload: String { tr("translate.download") }
+    static var translateUnsupported: String { tr("translate.unsupported") }
+    static var translateTranslating: String { tr("translate.translating") }
+    static var translateFailed: String { tr("translate.failed") }
+    static var translateOnDevice: String { tr("translate.onDevice") }
     static func readAloudStatus(_ number: Int, of total: Int) -> String { tr("readAloud.status", number, total) }
 }
 

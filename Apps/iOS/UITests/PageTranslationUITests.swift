@@ -3,8 +3,9 @@ import XCTest
 import PaperTackCore
 import PaperTackStore
 
-/// Translate Page (PM, 2026-12-04): the title menu hands the page's words to
-/// the system's translation sheet, and says so when the page has none.
+/// Translate Page (owner, 2026-12-04: on the device): the title menu opens
+/// our own translation screen for the page's words, and says so when the page
+/// has none.
 ///
 /// No `async` `tearDown`: clean-up goes through `addTeardownBlock`.
 @MainActor final class PageTranslationUITests: XCTestCase {
@@ -51,16 +52,35 @@ import PaperTackStore
         XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
     }
 
-    func testAPageWithWordsOpensTheTranslationSheet() async throws {
+    /// Our own screen, translated on the device: the page's language
+    /// detected (English), the app's language to translate into (French,
+    /// since the page is already in English), and where the translation
+    /// stands. On a simulator without the language assets that is "download
+    /// first", which offers the system's download; with them, the text.
+    func testAPageWithWordsOpensTheTranslationScreen() async throws {
         let app = open("With Words", in: try await library())
         defer { app.terminate() }
         translate("With Words", in: app)
-        // The system's sheet: until someone accepts its privacy notice, it
-        // shows the notice under its Translate symbol, on iPhone and iPad.
-        let sheet = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", "Translate", "About Translation")).firstMatch
-        XCTAssertTrue(sheet.waitForExistence(timeout: 15), "no translation sheet")
+        let source = app.descendants(matching: .any)["translate-source"].firstMatch
+        let target = app.descendants(matching: .any)["translate-target"].firstMatch
+        XCTAssertTrue(source.waitForExistence(timeout: 15), "no translation screen")
         XCTAssertFalse(app.alerts.firstMatch.exists, "a page with words was said to have none")
-        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "translation-sheet"; shot.lifetime = .keepAlways; add(shot)
+        let settled = ["translate-result", "translate-needs-download", "translate-unsupported", "translate-failed"]
+            .map { app.descendants(matching: .any)[$0].firstMatch }
+        let deadline = Date().addingTimeInterval(30)
+        while Date() < deadline, !settled.contains(where: \.exists) { usleep(250_000) }
+        let state = settled.first(where: \.exists)?.identifier ?? "none"
+        XCTAssertNotEqual(state, "none", "the translation never settled")
+        XCTAssertEqual(source.value as? String, "English (detected)")
+        XCTAssertTrue(target.waitForExistence(timeout: 5))
+        XCTAssertEqual(target.value as? String, "French")
+        if state == "translate-needs-download" {
+            XCTAssertTrue(app.buttons["translate-download"].exists, "no way to download the languages")
+        }
+        try? state.write(toFile: "/tmp/pt-translate-state.txt", atomically: true, encoding: .utf8)
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "translation-screen"; shot.lifetime = .keepAlways; add(shot)
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/pt-translate.png"))
+        app.buttons["translate-done"].tap()
+        XCTAssertTrue(source.waitForNonExistence(timeout: 5))
     }
 }

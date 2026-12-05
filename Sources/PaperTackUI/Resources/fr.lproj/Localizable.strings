@@ -941,6 +941,17 @@
 "readAloud.noText" = "Il n’y a pas de texte à lire de cette page jusqu’à la fin. Reconnaître le texte, dans Utilitaires du document, lit les pages numérisées.";
 "translate.page" = "Traduire la page";
 "translate.page.noText" = "Il n’y a pas de texte à traduire sur cette page. Reconnaître le texte, dans Utilitaires du document, lit les pages numérisées.";
+"translate.from" = "De";
+"translate.to" = "Vers";
+"translate.detected" = "%@ (détecté)";
+"translate.choose" = "Choisir une langue";
+"translate.chooseSource" = "Choisissez la langue de la page.";
+"translate.needsDownload" = "Ces langues ne sont pas encore sur cet appareil. Téléchargez-les pour traduire ici, sans envoyer la page nulle part.";
+"translate.download" = "Télécharger les langues";
+"translate.unsupported" = "Cet appareil ne peut pas traduire entre ces langues.";
+"translate.translating" = "Traduction…";
+"translate.failed" = "La page n’a pas pu être traduite.";
+"translate.onDevice" = "Les traductions se font sur cet appareil. La page n’est envoyée nulle part.";
 "readAloud.status" = "Lecture de la page %1$lld sur %2$lld";
 
 /* Document Tools, Option 6 (Claude, 2026-11-14) */

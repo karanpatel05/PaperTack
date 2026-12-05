@@ -1104,9 +1104,9 @@ struct DocumentView: View {
         }
         .disabled(model.pages.isEmpty)
         .accessibilityIdentifier("document-reading-view")
-        // Translate Page: the page's words in the system's translation sheet,
-        // on the device (`PageTranslation`). Not offered before iOS 17.4 and
-        // macOS 14.4, which have no such sheet.
+        // Translate Page: the page's words translated on the device, in a
+        // screen of our own (`PageTranslation`). Not offered before iOS 18
+        // and macOS 15, which cannot translate on the device.
         if PageTranslation.isAvailable {
             Button {
                 finishThen {

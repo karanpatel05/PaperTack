@@ -941,6 +941,17 @@
 "readAloud.noText" = "There’s no text to read from this page to the end. Recognize Text, in Document Utilities, reads scanned pages.";
 "translate.page" = "Translate Page";
 "translate.page.noText" = "There’s no text on this page to translate. Recognize Text, in Document Utilities, reads scanned pages.";
+"translate.from" = "From";
+"translate.to" = "To";
+"translate.detected" = "%@ (detected)";
+"translate.choose" = "Choose a language";
+"translate.chooseSource" = "Choose the language the page is in.";
+"translate.needsDownload" = "These languages aren’t on this device yet. Download them to translate here, without sending the page anywhere.";
+"translate.download" = "Download Languages";
+"translate.unsupported" = "This device can’t translate between these languages.";
+"translate.translating" = "Translating…";
+"translate.failed" = "The page couldn’t be translated.";
+"translate.onDevice" = "Translations are made on this device. The page isn’t sent anywhere.";
 "readAloud.status" = "Reading page %1$lld of %2$lld";
 
 /* Document Tools, Option 6 (Claude, 2026-11-14) */
