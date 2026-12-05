@@ -939,6 +939,8 @@
 "readAloud.resume" = "Resume";
 "readAloud.speed" = "Reading Speed";
 "readAloud.noText" = "There’s no text to read from this page to the end. Recognize Text, in Document Utilities, reads scanned pages.";
+"translate.page" = "Translate Page";
+"translate.page.noText" = "There’s no text on this page to translate. Recognize Text, in Document Utilities, reads scanned pages.";
 "readAloud.status" = "Reading page %1$lld of %2$lld";
 
 /* Document Tools, Option 6 (Claude, 2026-11-14) */

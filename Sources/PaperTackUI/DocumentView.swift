@@ -133,6 +133,8 @@ struct DocumentView: View {
     @State private var isFingerDrawing = false
     /// The reading view, while it is open.
     @State private var readingViewRequest: ReadingViewRequest?
+    /// Translate Page's words, on their way to the system's translation sheet.
+    @State private var translation: PageTranslation.Request?
     /// The zoom window for handwriting (iOS): a magnified strip along the foot.
     @State private var isShowingZoomWindow = false
     @State private var renameText = ""
@@ -898,12 +900,15 @@ struct DocumentView: View {
 
     /// The reading view: the document's text reflowed to the screen, full
     /// screen on iPhone and iPad. Turning to a page from it closes it there.
+    /// Translate Page's sheet is presented here too: both read the page's words.
     @inline(never)
     private func readingView<Content: View>(_ content: Content) -> some View {
         #if os(iOS)
         content.fullScreenCover(item: $readingViewRequest) { request in readingViewContent(request) }
+            .modifier(PageTranslationPresenter(request: $translation))
         #else
         content.sheet(item: $readingViewRequest) { request in readingViewContent(request) }
+            .modifier(PageTranslationPresenter(request: $translation))
         #endif
     }
 
@@ -1099,6 +1104,21 @@ struct DocumentView: View {
         }
         .disabled(model.pages.isEmpty)
         .accessibilityIdentifier("document-reading-view")
+        // Translate Page: the page's words in the system's translation sheet,
+        // on the device (`PageTranslation`). Not offered before iOS 17.4 and
+        // macOS 14.4, which have no such sheet.
+        if PageTranslation.isAvailable {
+            Button {
+                finishThen {
+                    guard let page = model.selectedPage else { return }
+                    Task { translation = await PageTranslation.request(for: page, in: model) }
+                }
+            } label: {
+                Label(L10n.translatePage, systemImage: "translate")
+            }
+            .disabled(model.selectedPage == nil)
+            .accessibilityIdentifier("document-translate")
+        }
         // Audio: Record (or Stop) and the list of recordings.
         if model.audio.isRecording {
             Button { Task { await model.audio.stopRecording() } } label: {

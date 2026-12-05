@@ -1,3 +1,38 @@
+## 2026-12-04 — Translate Page: the system's translation sheet on a page's words (Claude, feature engineer, PM team)
+
+PM, 2026-12-04: translate a page's text with Apple's Translation framework's own sheet (`translationPresentation`), free, alongside the on-device AI work.
+
+**What it does:**
+- **Where:** the document's title menu has **Translate Page**, after Reading View, on iPhone, iPad and Mac.
+- **The words:** it reads the selected page as Reading View does (`PageRenderer.textLayouts` and `Reflow`): the PDF's own text, recognised text, typed boxes, and a notebook's handwriting once read. Headings and paragraphs are joined, with a blank line between them.
+- **The sheet:** the system's translation sheet gets those words. It is a popover on the iPad.
+- **A page with no words:** an alert says so and points to Recognize Text, in the wording Read Aloud uses.
+- **Older systems:** the sheet needs iOS 17.4 or macOS 14.4, and the app supports iOS 17 and macOS 14, so the item is shown only where it exists (`PageTranslation.isAvailable`).
+- **Where it lives:** the code is in the new `PageTranslation.swift`. `DocumentView` gains one state, one menu item and one modifier, in the reading view's function of its split chain.
+- **Strings:** `translate.page` and `translate.page.noText`, in en, fr and es. They are committed from HEAD's strings plus those lines; another session's Playlists reorder stays uncommitted in the working tree.
+
+**For the PM and owner: it may not stay on the device.** On first use, the system's sheet says, in Apple's words, that "the selected content will be sent to Apple to process the translation", unless the user chooses offline translation in Settings. That is the system's own behaviour and notice, not something the app adds. If Translate Page must stay on the device like the AI features, it needs Apple's programmatic `TranslationSession` (iOS 18 / macOS 15) with languages downloaded, and a screen of our own to show the result. The privacy page and the App Privacy answers should say which one ships.
+
+**The tests:**
+- `PageTranslationTests` (new, on the Mac): headings and paragraphs become one text with blank lines between them; empty blocks are dropped; a page with no words gives no text; it is offered on this Mac.
+- `PageTranslationUITests` (new):
+  - On a blank notebook page, Translate Page shows the alert with its message.
+  - On a page with a typed box, the system's sheet opens (its Translate symbol, or the link to its privacy notice), and no alert appears.
+
+**Results** (from `~/Library/Caches/PaperTack/verify-feature`, HEAD at `e60a94b` plus this commit; `636c01f`, core's AI slice 1, landed since and touches none of these files; each device claimed only for its run and released)
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter "PageTranslationTests\|LocalizationTests"` | **8 tests passed, 0 warnings** (the keys exist in all three languages). |
+| `PageTranslationUITests` (2), iPhone 17 Pro, iOS 26.5 | **2 passed**, no build warnings. The first run saved the screen: the system's sheet over the page, with its privacy notice. |
+| `PageTranslationUITests` (2), iPad Pro 13, iOS 27.0 | **2 passed.** The system's sheet is a popover beside the page. |
+| `./scripts/build-mac-app.sh` | **Built, no warnings.** |
+
+**Not run:**
+- A translation itself: the test doesn't accept the system's privacy notice.
+- The Mac by eye.
+- French and Spanish menus: left for QA's batch check.
+
 ## 2026-12-04 — On-device AI, slice 1: the engine's API, a fake model, the evaluation harness (Claude, core engineer, PM team)
 
 Owner, 2026-12-04: "I want to build ship first version with AI". The PM gave the engine to the core engineer and the screens to the feature engineer, in this order: the API and fake-model tests; names in Find & Redact; smart names and key details; summaries and Ask. This is the first slice. It has **no feature and no screen**; it is what the features stand on. `docs/AI_TEST_PLAN.md` is QA's plan.

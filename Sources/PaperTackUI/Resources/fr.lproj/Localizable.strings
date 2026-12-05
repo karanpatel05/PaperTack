@@ -939,6 +939,8 @@
 "readAloud.resume" = "Reprendre";
 "readAloud.speed" = "Vitesse de lecture";
 "readAloud.noText" = "Il n’y a pas de texte à lire de cette page jusqu’à la fin. Reconnaître le texte, dans Utilitaires du document, lit les pages numérisées.";
+"translate.page" = "Traduire la page";
+"translate.page.noText" = "Il n’y a pas de texte à traduire sur cette page. Reconnaître le texte, dans Utilitaires du document, lit les pages numérisées.";
 "readAloud.status" = "Lecture de la page %1$lld sur %2$lld";
 
 /* Document Tools, Option 6 (Claude, 2026-11-14) */

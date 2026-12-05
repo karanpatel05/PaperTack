@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Translate Page (feature engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free.** The title menu's Translate Page hands the page's words to the system's translation sheet (iOS 17.4 / macOS 14.4 and later only), and says when a page has no words. For the PM: the system's sheet may send the text to Apple unless offline translation is chosen in Settings. Results: TEST_MATRIX "Translate Page".
+
 **Claude (core engineer, PM team) claims, 2026-12-04 — the on-device AI engine (PM; owner: "I want to build ship first version with AI"). Slice 1 COMMITTED in the commit that carries this line (the API, the fake model, the evaluation harness; not pushed). Next: slice 2, names in Find & Redact.** Files: `Sources/PaperTackAI/`, `Tests/PaperTackAITests/`, `Package.swift`; for slice 2 also `Sources/PaperTackUI/FindRedact.swift` (new `RedactionPattern` cases only) and a "Find & Redact names" strings block; my entries in `docs/TEST_MATRIX.md`.
 **API for the feature engineer** (module `PaperTackAI`, imported by `PaperTackUI`):
 - **Landed:** `OnDeviceAI.availability() -> AIAvailability`: `.available`, or `.unavailable(.systemTooOld | .deviceNotEligible | .appleIntelligenceNotEnabled | .modelNotReady)`. Ask again each time a screen appears; where unavailable, show no entry point. `OnDeviceAI.model() -> (any DocumentLanguageModel)?` is nil unless available. `DocumentText.read(pages, renderer:)`, `PageCitation` (page ID and number), `AIError` (`.unavailable`, `.unsupportedLanguage`, `.refused`, `.contextExceeded`, `.noText`, `.failed`; cancelling throws `CancellationError`).

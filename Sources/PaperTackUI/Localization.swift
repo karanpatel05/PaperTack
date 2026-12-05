@@ -1057,6 +1057,8 @@ extension L10n {
     static var readAloudResume: String { tr("readAloud.resume") }
     static var readAloudSpeed: String { tr("readAloud.speed") }
     static var readAloudNoText: String { tr("readAloud.noText") }
+    static var translatePage: String { tr("translate.page") }
+    static var translatePageNoText: String { tr("translate.page.noText") }
     static func readAloudStatus(_ number: Int, of total: Int) -> String { tr("readAloud.status", number, total) }
 }
 
