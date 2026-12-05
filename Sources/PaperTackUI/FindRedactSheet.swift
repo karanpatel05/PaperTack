@@ -12,6 +12,7 @@ struct FindRedactSheet: View {
     let undoManager: UndoManager?
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var model: FindRedactModel
     @State private var isConfirming = false
     @State private var syncIsOn = false
@@ -100,15 +101,15 @@ struct FindRedactSheet: View {
                 .autocorrectionDisabled()
                 .onSubmit { Task { await model.search() } }
                 .accessibilityIdentifier("find-redact-query")
-            Toggle(L10n.findMatchCase, isOn: $model.matchCase).accessibilityIdentifier("find-redact-match-case")
-            Toggle(L10n.findWholeWords, isOn: $model.wholeWords).accessibilityIdentifier("find-redact-whole-words")
+            wordsToggle(L10n.findMatchCase, isOn: $model.matchCase, id: "find-redact-match-case")
+            wordsToggle(L10n.findWholeWords, isOn: $model.wholeWords, id: "find-redact-whole-words")
         }
         Section(L10n.findRedactPatterns) {
             ForEach(RedactionPattern.allCases) { pattern in
-                Toggle(pattern.title, isOn: Binding(
+                wordsToggle(pattern.title, isOn: Binding(
                     get: { model.patterns.contains(pattern) },
-                    set: { on in if on { model.patterns.insert(pattern) } else { model.patterns.remove(pattern) } }))
-                    .accessibilityIdentifier("find-redact-pattern-\(pattern.rawValue)")
+                    set: { on in if on { model.patterns.insert(pattern) } else { model.patterns.remove(pattern) } }),
+                    id: "find-redact-pattern-\(pattern.rawValue)")
             }
         }
         Section {
@@ -119,6 +120,27 @@ struct FindRedactSheet: View {
                     .disabled(!model.canSearch || restricted)
                     .accessibilityIdentifier("find-redact-search")
             }
+        }
+    }
+
+    /// A switch named by its words. At accessibility sizes it goes under
+    /// them, and they have the row's whole width: beside the switch, a long
+    /// word broke in the middle ("Organizatio" / "ns", "organisatio" / "ns",
+    /// "organizacio" / "nes", "coincidenci" / "as"; 2026-12-04). To VoiceOver
+    /// it is still one switch named by its words, and a tap anywhere on it
+    /// turns it on or off.
+    @ViewBuilder private func wordsToggle(_ title: String, isOn: Binding<Bool>, id: String) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: Theme.Space.sm) {
+                Text(title).frame(maxWidth: .infinity, alignment: .leading)
+                Toggle(title, isOn: isOn).labelsHidden().allowsHitTesting(false)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { isOn.wrappedValue.toggle() }
+            .accessibilityRepresentation { Toggle(title, isOn: isOn) }
+            .accessibilityIdentifier(id)
+        } else {
+            Toggle(title, isOn: isOn).accessibilityIdentifier(id)
         }
     }
 
@@ -148,7 +170,7 @@ struct FindRedactSheet: View {
                 }
                 .id(Self.resultsID)
                 Section {
-                    Toggle(L10n.findRedactMarks, isOn: $model.removeMarks).accessibilityIdentifier("find-redact-marks")
+                    wordsToggle(L10n.findRedactMarks, isOn: $model.removeMarks, id: "find-redact-marks")
                     Button(role: .destructive) { isConfirming = true } label: {
                         Text(L10n.findRedactApply(model.chosen.count))
                     }

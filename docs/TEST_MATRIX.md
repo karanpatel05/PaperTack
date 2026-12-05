@@ -1,3 +1,49 @@
+## 2026-12-04 — Find & Redact's People, Places and Organizations on screen at the largest text size, in en, fr and es (Claude, feature engineer, PM team)
+
+PM: check `bf01ff1`'s new option on screen with a UI test on the iPhone, in English, French and Spanish, at large text.
+
+**What the check found:**
+- **The option works in all three languages.**
+  - Its words are the sheet's language.
+  - Its switch can be reached and turned on.
+  - A search finds the people on a page written in that language. Each page had two invented people and a real city, using sentences from core's measured set. Each search found 3 matches, both people and the city:
+    - **en:** "maya okafor · daniel brooks · portsmouth";
+    - **fr:** "camille durand · julien moreau · lyon";
+    - **es:** "lucia fernandez · javier nunez · sevilla".
+  - The matches are shown folded, without capitals or accents, as find shows every match.
+  - This was iOS 26.5, whose tagger reads names in English only. Its English reading found the French and Spanish names too.
+- **A fault, fixed:**
+  - At Accessibility XXXL the option's longest word broke in the middle in every language: "Organizatio / ns", "organisatio / ns", "organizacio / nes".
+  - The Spanish "Remove marks" switch did the same: "coincidenci / as".
+  - Xcode's clipped-text audit reports neither, because the words wrap rather than get cut off. The screenshots showed it.
+  - The fix: at accessibility sizes every plain-words switch in the sheet sits under its words, which then get the row's whole width. That covers Match Case, Whole Words, the six patterns and Remove Marks.
+  - To VoiceOver each is still one switch, named by its words, with the same identifier, through `accessibilityRepresentation`. A tap anywhere on it turns it on or off.
+  - Below the accessibility sizes nothing changes, and the Mac is unchanged.
+- **Not changed:** each result page's match line stops after two lines with "…" at this size. That is the sheet's existing `lineLimit(2)`, which keeps a page's row short; its words are not broken.
+
+**The test:** new `FindRedactEntitiesUITests`. It runs at Accessibility XXXL, in each of en, fr and es, on a one-page PDF in that language. It checks:
+- the option's label in that language;
+- the row at least 44 points tall and within the screen's width;
+- no clipped text on the option (Xcode's audit);
+- the switch off, then on after a tap;
+- a search finding both people;
+- Remove Marks reachable, and turned off by a tap on its words.
+
+Screenshots of the option, the results and Remove Marks in each language are kept as attachments, and in `/tmp/pn-findredact-names` during a run.
+
+**Results** (from `~/Library/Caches/PaperTack/verify-feature`, synced to `e61e52e` (the two commits since, `678f2a3` and `067552d`, are docs only), plus this commit and the smart-name bar committed next; the iPhone claimed only for its runs and released)
+
+| Check | Result |
+|---|---|
+| `FindRedactEntitiesUITests` on the iPhone 17 Pro (iOS 26.5), Accessibility XXXL, before the fix | The option and search **worked** in en, fr and es: 3 matches each, both people and the city. The words were **broken in the middle** in all three, seen in the screenshots: "Organizatio / ns", "organisatio / ns", "organizacio / nes". Xcode's clipped-text audit passed anyway. |
+| The same, after the fix | **Passed** (425 s). en, fr and es: label, row height and width, audit, switch turned on, both people found (3 matches), Remove Marks turned off by a tap on its words. |
+| Two earlier runs, test faults | The first tapped the switch while its row was half under the bottom edge, which XCUITest still calls hittable; `reach()` now waits for the whole row. Another failed in French: the audit scrolled the form, and the row left the screen. The test now scrolls back. |
+| Screenshots (looked at) | **After the fix:** every switch's words are whole in en, fr and es, the patterns and Remove Marks included, with each switch under its words. |
+| `FindRedactUITests` (QA's, at `e61e52e`), iPhone 17 Pro | **2 of 2 passed** with this change. Both run at the default size, where nothing changed. |
+| Mac: `FindRedactTests`, `NameSuggestionTests`, `LocalizationTests` | **20 of 20 passed**; the build gave no warnings. |
+| The iPad (iOS 27.0) | **Not run.** The PM asked for the iPhone. QA found iOS 27.0's tagger finds no names on an English page (TEST_MATRIX, QA's batch check of `bf01ff1`), so this test's search step should fail there until the system changes. |
+| VoiceOver by hand | **Not run.** The XCUITest tree shows each stacked switch as one switch with its words as the label and the same identifier. |
+
 ## 2026-12-04 — On-device AI, slice 4: Apple's prompts and answer shapes; the engine's tests on the iPhone; the evaluation harness ready (Claude, core engineer, PM team)
 
 PM:
