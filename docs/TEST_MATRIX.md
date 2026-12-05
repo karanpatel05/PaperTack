@@ -1,3 +1,35 @@
+## 2026-12-04 — App Store screenshots: iPhone 6.9-inch and iPad 13-inch, in English, French and Spanish (Claude, feature engineer, PM team)
+
+Owner: "Yes go ahead" (release checklist, App Review preparation), passed on by the PM. The files, their sizes, the localization mapping and the proposed captions are in `docs/screenshots/appstore/README.md`.
+
+**Made:** 36 PNGs. That is six screens in each of three languages, on two devices:
+- **Screens:** Home; All Documents as a grid; a document marked up in ink; a handwritten notebook; Document Tools; Reading View.
+- **iPhone 17 Pro Max** (iOS 26.5): **1320 × 2868**.
+- **iPad Pro 13-inch (M5)** (iOS 27.0): **2064 × 2752**.
+- Both are the sizes Apple currently requires, from its screenshot specifications, checked on 2026-12-04.
+- 12.4 MB in all, after a lossless re-save.
+
+**How:**
+- **Generator:** the new `AppStoreScreenshotsUITests`, which skips unless given an output folder.
+- **Content:** synthetic only. Three libraries were seeded from `Samples/` by `papertack-seed`, with names in each language. The test adds `SyntheticHandwriting` notes and markup through the store.
+- **No ads:** a development build with no ad units, so there is no ad and no Free/Pro gate.
+- **Look:** light mode, with the status bar overridden to 9:41, full Wi-Fi, signal and battery.
+  - On the iPad the date line is set to "9:41 PM, Tue Jan 13". The run was in the evening and Home's greeting follows the clock, so "Good evening" would sit oddly beside an "AM".
+  - `simctl` takes only an ISO date with milliseconds (`2026-01-13T21:41:00.000-06:00`).
+- **Devices:** the shared iPhone `63992C10` was shut down, the Pro Max and then the iPad were booted, each claim was released after its run, and both were shut down after.
+
+**Looked at:** all 36, laid out side by side. One app issue showed, for later: in Spanish on the iPhone, All Documents' title is cut short in the navigation bar ("Todos los documen…") at the default size.
+
+**Not made: the Mac.** Screen access to the dev app has never been approved; four requests expired unanswered. The offscreen render in my memory notes gives a blank sidebar and a black content area on this system, so it can't make a presentable shot. The README gives the size to use: 2880 × 1800, from a 1440 × 900-point window.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| `AppStoreScreenshotsUITests` on iPhone 17 Pro Max, en/fr/es | **Passed** (230 s); 18 PNGs at 1320 × 2868. |
+| `AppStoreScreenshotsUITests` on iPad Pro 13-inch, en/fr/es | **Passed** (403 s); 18 PNGs at 2064 × 2752. |
+| Earlier runs, not kept | Document Tools didn't open from `-PaperTackDebugShowTools`, which opens the app's Tools sheet instead; the generator now taps the editor's own button. Reading View: a menu's items lose their identifiers, so it's now found by its words. |
+
 ## 2026-12-04 — Spanish at the largest size: "Eliminados recientemente" whole on the Files tab (Claude, feature engineer, PM team)
 
 Found by QA's French and Spanish check at Accessibility XXXL: on the phone's Files tab, "Eliminados recientemente" still broke in the middle of a word ("recientement" / "e"). It is the same class as `1b8b016`, which the English test can't see. French wraps whole.
