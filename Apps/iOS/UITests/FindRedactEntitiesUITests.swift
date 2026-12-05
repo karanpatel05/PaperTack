@@ -42,6 +42,9 @@ import PaperTackStore
 
     private static let optionID = "find-redact-pattern-peoplePlacesOrganizations"
 
+    /// The sheet's form, as it opened: where `reach` drags.
+    private var formFrame: CGRect?
+
     private func seed(_ page: String) async throws -> URL {
         let directory = URL(fileURLWithPath: "/tmp/papertack-findredact-names-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
@@ -72,23 +75,54 @@ import PaperTackStore
         try? app.screenshot().pngRepresentation.write(to: folder.appendingPathComponent("\(name).png"))
     }
 
-    /// An element of the sheet's form, scrolled until all of it is on the
-    /// screen: a Form's rows exist only on screen, and a row half under the
-    /// bottom edge still counts as hittable (its switch was off the screen,
-    /// 2026-12-04). Short drags, since a row is tall at this size.
+    /// An element of the sheet's form, scrolled until all of it is in the
+    /// form's sight: a Form's rows exist only on screen, and a row half under
+    /// an edge still counts as hittable (the switch was off the screen on the
+    /// iPhone; on the iPad it was under the bottom of the centred sheet,
+    /// 2026-12-04). Short drags inside the form, since a row is tall at this
+    /// size.
     private func reach(_ element: XCUIElement, in app: XCUIApplication) -> XCUIElement {
+        var visible = formFrame ?? app.frame
         func whole() -> Bool {
             guard element.exists, element.isHittable else { return false }
-            let frame = element.frame, screen = app.frame
-            return frame.minY >= screen.minY + 60 && frame.maxY <= screen.maxY - 40
+            let form = app.collectionViews.containing(.any, identifier: element.identifier).firstMatch
+            if form.exists { visible = form.frame.intersection(app.frame) }
+            let frame = element.frame
+            // Clear of the sheet's title bar, which the form runs under.
+            return frame.minY >= visible.minY + 70 && frame.maxY <= visible.maxY - 20
         }
         var moves = 0
         while moves < 14, !whole() {
             moves += 1
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
-            start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            let start = origin.withOffset(CGVector(dx: visible.midX, dy: visible.minY + visible.height * 0.75))
+            start.press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: visible.midX, dy: visible.minY + visible.height * 0.4)))
         }
         return element
+    }
+
+    /// iOS 26 reads names; iOS 27.0, not yet released, finds none (QA).
+    private static var taggerFindsNames: Bool { ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27 }
+
+    /// The search's results: both people found on page 1. What was found, or
+    /// nil when there is no page row.
+    private func findPeople(_ test: Case, in app: XCUIApplication) -> String? {
+        let summary = app.descendants(matching: .any)["find-redact-summary"].firstMatch
+        let none = app.descendants(matching: .any)["find-redact-none"].firstMatch
+        let deadline = Date().addingTimeInterval(30)
+        while Date() < deadline, !summary.exists, !none.exists { usleep(250_000) }
+        XCTAssertFalse(none.exists, "\(test.language): nothing found on the page")
+        XCTAssertTrue(summary.exists, "\(test.language): no results")
+        let row = reach(app.switches["find-redact-page-1"], in: app)
+        guard row.exists else {
+            XCTFail("\(test.language): no row for page 1")
+            return nil
+        }
+        let label = row.label
+        for person in test.people {
+            XCTAssertTrue(contains(label, person), "\(test.language): \(person) not found in “\(label)”")
+        }
+        return "\(test.language): \(summary.label) | \(label)"
     }
 
     private func contains(_ text: String, _ word: String) -> Bool {
@@ -106,6 +140,8 @@ import PaperTackStore
             XCTAssertTrue(tool.exists, "\(test.language): no Find & Redact in Document Tools")
             tool.tap()
             XCTAssertTrue(app.textFields["find-redact-query"].waitForExistence(timeout: 10), "\(test.language): no sheet")
+            let form = app.collectionViews.containing(.textField, identifier: "find-redact-query").firstMatch
+            formFrame = form.exists ? form.frame.intersection(app.frame) : nil
 
             let option = reach(app.switches[Self.optionID], in: app)
             XCTAssertTrue(option.exists && option.isHittable, "\(test.language): the option can't be reached")
@@ -131,25 +167,23 @@ import PaperTackStore
             XCTAssertEqual(option.value as? String, "1", "\(test.language): the switch did not turn on")
             reach(app.buttons["find-redact-search"], in: app).tap()
 
-            let page = app.switches["find-redact-page-1"]
-            let summary = app.descendants(matching: .any)["find-redact-summary"].firstMatch
-            let none = app.descendants(matching: .any)["find-redact-none"].firstMatch
-            let deadline = Date().addingTimeInterval(30)
-            while Date() < deadline, !summary.exists, !none.exists { usleep(250_000) }
-            XCTAssertFalse(none.exists, "\(test.language): nothing found on the page")
-            XCTAssertTrue(summary.exists, "\(test.language): no results")
-            let row = reach(page, in: app)
-            guard row.exists else {
-                XCTFail("\(test.language): no row for page 1")
-                snap(app, "names-found-\(test.language)")
-                continue
+            var record: String?
+            if Self.taggerFindsNames {
+                record = findPeople(test, in: app)
+            } else {
+                // QA, 2026-12-04 (TEST_MATRIX, batch check of `bf01ff1`): on
+                // iOS 27.0 the system's tagger finds no names on an English
+                // page, on the iPad and the iPhone; iOS 26.5 finds them all.
+                let options = XCTExpectedFailure.Options()
+                options.isStrict = false
+                XCTExpectFailure("iOS 27.0's tagger finds no names (QA, 2026-12-04)", options: options) {
+                    record = findPeople(test, in: app)
+                }
             }
-            let label = row.label
-            for person in test.people {
-                XCTAssertTrue(contains(label, person), "\(test.language): \(person) not found in “\(label)”")
-            }
-            found.append("\(test.language): \(summary.label) | \(label)")
             snap(app, "names-found-\(test.language)")
+            // Remove Marks is shown only with results.
+            guard let record else { continue }
+            found.append(record)
 
             // The other switches stack the same way at this size; a tap on
             // the words turns one off.

@@ -954,7 +954,7 @@
 "translate.onDevice" = "Las traducciones se hacen en este dispositivo. La página no se envía a ningún sitio.";
 "nameSuggestion.header" = "Nombre sugerido";
 "nameSuggestion.move" = "Mover a “%@”";
-"nameSuggestion.label" = "Añadir la etiqueta %@";
+"nameSuggestion.label" = "Etiqueta: %@";
 "nameSuggestion.notNow" = "Ahora no";
 "nameSuggestion.use" = "Usar este nombre";
 "nameSuggestion.announcement" = "Nombre sugerido: %@";

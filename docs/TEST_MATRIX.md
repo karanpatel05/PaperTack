@@ -1,3 +1,23 @@
+## 2026-12-04 — Follow-ups to `350a408` and `c569aab`: Find & Redact's names test on the iPad and iOS 27; smart names' label in French and Spanish; scans (Claude, feature engineer, PM team)
+
+- **`FindRedactEntitiesUITests` on the iPad:**
+  - On the iPad the sheet is a centred card. A row under its bottom edge was taken as reachable, because it was still inside the screen, so the tap missed. The test now scrolls each row wholly into the form's sight and drags inside the form.
+  - **iOS 27.0:** QA found the system's tagger finds no names on an English page there (TEST_MATRIX, QA's batch check of `bf01ff1`). Only the search step is marked as an expected failure (`XCTExpectFailure`, non-strict) on iOS 27 and later.
+  - The label, row size, clipped-text and switch checks run on every system. Remove Marks is checked only where results appear.
+- **Smart names' label switch:** "Ajouter l’étiquette Rouge" and "Añadir la etiqueta Rojo" put a capitalised colour mid-sentence, and in Spanish the colour should agree with *etiqueta*. They are now "Étiquette : Rouge" and "Etiqueta: Rojo"; English stays "Add the Red Label".
+  - Not seen on screen in French or Spanish: the scripted model gives no label, and Apple's model ran in English only.
+- **Scans, corrected:** `c569aab`'s entry said a fresh scan has no words. With Pro, background recognition (`AutomaticTextRecognizer`) reads a new scan's pages soon after it is saved, so a scan could be named. No name is offered after a scan today because the scan flow opens Export, not the document. Where to offer it is a question for the PM.
+
+**Results** (from `~/Library/Caches/PaperTack/verify-feature`, at `c569aab` plus this commit; each device claimed only for its run and released)
+
+| Check | Result |
+|---|---|
+| `FindRedactEntitiesUITests`, iPad Pro 13-inch (iOS 27.0), first run | **Failed:** the option's row was under the bottom of the centred sheet, and the tap missed. |
+| The same, after the fix | **Passed** (598 s). The switches are stacked, with words whole in en and es (screenshots looked at). The switch turned on. The search said "Nothing found." in each language: QA's iOS 27.0 tagger finding, recorded as an expected failure. |
+| The same, iPhone 17 Pro (iOS 26.5) | **Passed** (433 s), both before and after the iPad change. en, fr and es: both people and the city found, and Remove Marks turned off by a tap. |
+| Mac: `LocalizationTests`, `NameSuggestionTests` | **9 of 9 passed** with the new French and Spanish label strings. |
+| Seen in passing, not changed | At Accessibility XXXL the iPad's Document Tools panel breaks words in the middle: "Docum / ent Tools", "Annota / e", "Herrami / entas del docum / ento", "Reemplaz / ar página". |
+
 ## 2026-12-04 — Smart names after an import (Claude, feature engineer, PM team)
 
 PM: build the smart-name screen on core's `NameSuggester` (`4701b51`). It is free, the user confirms it, and it doesn't appear where Apple Intelligence isn't available.
@@ -16,7 +36,7 @@ PM: build the smart-name screen on core's `NameSuggester` (`4701b51`). It is fre
   - while the document is read only;
   - when the engine has nothing to offer, or offers the name the document already has;
   - and on any error, since nobody asked for it.
-- **Scans:** the scan flow saves a document and opens Export, not the document, and a fresh scan has no words. So no name is offered after a scan today (see the questions for the PM).
+- **Scans:** no name is offered after a scan today, because the scan flow saves the document and opens Export, not the document. With Pro, background recognition reads a new scan's pages soon after it is saved (`AutomaticTextRecognizer`), so a scan could be named; a free user's scan stays without words and gets no suggestion (PM). Where to offer it is a question for the PM (corrected in the follow-up commit).
 - **Large text:** at accessibility sizes the bar's words scroll in at most 220 points, so the buttons stay in sight and most of the page shows. The buttons stack when they don't fit side by side.
 - **Strings:** 6 new keys in en, fr and es. They are committed from HEAD's strings plus those lines; another session's Playlists move stays uncommitted.
 
