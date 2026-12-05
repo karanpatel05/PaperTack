@@ -55,6 +55,27 @@ import PaperTackStore
         return element
     }
 
+    /// `element` wholly in sight between the sheet's header and the bottom of
+    /// its form, scrolled to with short drags either way. `reach` only scrolls
+    /// down, and one swipe could carry Find from below the form to under the
+    /// translucent header, where XCTest still calls it hittable and the tap
+    /// lands on the header: on the iPad, once People, Places and
+    /// Organizations made the form a row longer (TEST_MATRIX, QA, 2026-12-04).
+    private func inSight(_ element: XCUIElement, in app: XCUIApplication) -> XCUIElement {
+        let header = app.navigationBars.firstMatch, form = app.collectionViews.firstMatch
+        for _ in 0..<12 {
+            let top = header.exists ? header.frame.maxY : app.frame.minY
+            let area = form.exists ? form.frame : app.frame
+            if element.exists, element.isHittable, element.frame.minY >= top + 4, element.frame.maxY <= area.maxY - 4 {
+                return element
+            }
+            let above = element.exists && element.frame.minY < top + 4
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: area.midX, dy: area.midY))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: above ? 160 : -160)))
+        }
+        return element
+    }
+
     private func turnOn(_ toggle: XCUIElement) {
         if (toggle.value as? String) != "1" { toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() }
     }
@@ -88,7 +109,7 @@ import PaperTackStore
         app.swipeDown()
         app.swipeDown()
         turnOn(reach(app.switches["find-redact-pattern-emailAddresses"], in: app))
-        reach(app.buttons["find-redact-search"], in: app).tap()
+        inSight(app.buttons["find-redact-search"], in: app).tap()
         waitForLabel(summary, "Matches: 3 · Pages: 3")
         XCTAssertFalse(app.descendants(matching: .any)["find-redact-shared-warning"].firstMatch.exists,
                        "every page of the PDF is chosen: nothing of it stays")
