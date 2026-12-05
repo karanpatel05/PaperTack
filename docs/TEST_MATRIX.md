@@ -1,3 +1,58 @@
+## 2026-12-04 — On-device AI, slice 4: Apple's prompts and answer shapes; the engine's tests on the iPhone; the evaluation harness ready (Claude, core engineer, PM team)
+
+PM:
+- write Apple's real prompts and guided-generation types behind the same API, with the no-fabrication checks unchanged;
+- run the engine's tests on the shared iPhone once;
+- get the evaluation harness ready for when Apple Intelligence is on.
+
+**What it is**
+- **`Prompts`:** the instructions and prompts, plain text, testable on any system.
+  - **Every instruction says:**
+    - use only the text, never outside knowledge or guesses;
+    - cite the bracketed numbers (`[Page 2]`, or `[Part 2]` in a transcript);
+    - keep names, numbers, amounts and dates exactly as written;
+    - say when the text does not answer.
+  - **The answer's language** is named for summaries and answers ("Write the points in French").
+  - **Names** list the folders and labels allowed, and ask for the document's own words and language.
+  - **Details** ask for each value character for character, nothing reformatted or translated, and anything not written left out.
+- **`GeneratedTypes`:** the shapes the model fills in (guided generation, `@Generable`):
+  - `GeneratedSummary` (at most 7 points, each with the parts it cites);
+  - `GeneratedAnswer` (answered first, then the answer and its pages);
+  - `GeneratedName` (title, folder, label);
+  - `GeneratedDetails` (the kind from `receipt`, `invoice`, `businessCard`, `other`, and each field optional, "exactly as written").
+- **`FoundationLanguageModel`'s four tasks:**
+  - each request in a fresh session, greedy sampling (the same text gives the same answer), with an answer limit per task (600, 300, 120 and 400 tokens);
+  - Apple's errors mapped onto `AIError`;
+  - the engines' checks are unchanged and still apply to everything that comes back.
+- **Measured budgets:**
+  - each task's reserve is its instructions and schema counted by the system (`tokenCount`, iOS 26.4 and macOS 26.4), plus the answer's room and a margin;
+  - on this Mac: summary 971, answer 623, naming 585, details 976 tokens of 4,096;
+  - before 26.4, estimated.
+- **The estimate was not cautious, now fixed.** The system's count (it counts with Apple Intelligence off) against the old estimate, a token every three characters:
+  - prose runs 3.4–3.7 characters a token, but receipts, invoices and cards only **2.0–2.3**: figures, capitals, emails and phone numbers;
+  - the old estimate fell short on all nine of those (for example 78 estimated against 99 counted);
+  - it is now two tokens for every three characters, above every fixture. Prose goes in more parts on iOS and macOS 26.0–26.3; nothing overflows.
+- **The evaluation harness** (`AIEvaluationTests`, `PAPERTACK_AI_EVAL=1`, or `TEST_RUNNER_PAPERTACK_AI_EVAL=1` on iOS) measures each feature on the synthetic fixtures against their known answers, printing `EVAL` lines; it passes or fails on nothing:
+  - **key details:** recall and precision against the expected values, and the kind;
+  - **smart names:** the titles, and whether the folder is the one the kind belongs in;
+  - **Ask:** answerable questions answered from the right page with the expected words, and **unanswerable questions answered anyway**;
+  - **summaries:** points with their pages, every number and capitalised name looked up in the text, and the language they came out in.
+- **No change to the engines' API, no strings, no screen.**
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `4701b51` plus this commit.
+
+| Check | Result |
+|---|---|
+| New `PromptTests` (7) | **Passed.**<br>• the bracketed passages;<br>• the language names;<br>• every instruction's wording;<br>• the model's answers becoming the engines' (points tidied and capped, kinds, blank values dropped);<br>• the details shape carrying every field the kinds use;<br>• the reserves (printed above);<br>• the estimate at or above the system's count for all 12 fixtures. A first run with the old estimate failed on the nine receipts, invoices and cards. |
+| `PaperTackAITests` on the Mac | **46 tests, 0 failures** (the evaluation suite opt-in, `DocumentTextTests` included). |
+| `PAPERTACK_AI_EVAL=1 … AIEvaluationTests` on the Mac | **Not run:** each feature reports `not run: unavailable(appleIntelligenceNotEnabled)`. No quality is claimed. |
+| **On the shared iPhone** (`63992C10`, iOS 26.5, `PaperTack-Canvas`; claimed and released) | **44 tests, 0 failures** (282 s) in `EngineTests`, `PassagePlannerTests`, `PersonalDetailFinderTests`, `OnDeviceAITests`, `PromptTests` and `AIEvaluationTests`, with `TEST_RUNNER_PAPERTACK_AI_EVAL=1`. Found on the way:<br>• **Apple's model is available in the simulator** (`AI | this machine: available`), though Apple Intelligence is off on the Mac. So the evaluation ran against the real model, below.<br>• **iOS 26.5's language tagger has no name tagging for French**, as for Spanish (macOS 26.6 has French). The English reading carries it: found en 82%, fr 82%, es 73%, people 4 of 4 in each.<br>• The reserves and token counts match the Mac's exactly. |
+| **The real model, first measurement** (the iPhone simulator, iOS 26.5, about 8 s a request without the Neural Engine) | **Ask:** answerable questions right **8 of 9**, each from the right page. The ninth, in French, answered "quarante" for "une quarantaine", the right page, counted as a miss by the harness's word check. **Unanswerable questions answered anyway: 0 of 3**; each said not in the document.<br>• **Summaries:** 7, 7 and 6 points, each **in the letter's language**, every point citing the page it comes from. **No name or number in any point that is not in the text.** The points are mostly the letter's own sentences.<br>• **Key details:** recall **67%** (24 of 36), precision **77%** (24 of 31), the kind right 8 of 9.<br>  - Business cards: 4 of 4 in every language.<br>  - Invoices: 3 of 5 each; the model gave the customer ("Bill to: Elm Street Studio") as the supplier.<br>  - The Spanish receipt's date came with its time ("14/03/2026 09:05"), which is in the text but is not the date alone.<br>  - **The English receipt gave nothing.** Not yet known whether the model called it "other" or nothing checked out; the harness now prints the model's own answer to find out.<br>  - Every value shown was in the text: the check holds.<br>• **Smart names:** titled **9 of 12** ("Northwind Joinery Ltd invoice", "Facture Atelier Vernier SARL", "Camille Durand", "Taller de primavera Jardines del Rio"). Three gave no suggestion (the English receipt and card, the Spanish card), cause not yet known. The folder was right **5 of 12**: invoices and two letters went to Receipts. **A colour label every time, with nothing to choose it by** (red, orange, purple, blue). |
+| The prompts' next step | From these, the next slice: tell supplier from customer; the date without its time; a folder only when its name says what the document is; no label unless the text asks for one. Then measure again with the model's raw answers printed where the engine returns nothing (added to the harness, not yet run). |
+| `./scripts/test.sh`, whole suite | **2,589 tests, 0 failures, 0 warnings** (762, 74, 427, 362, 393, 525, and 46 in `PaperTackAITests`). |
+| The real model on the Mac | **Not run:** Apple Intelligence is off on this Mac. When it is on: `PAPERTACK_AI_EVAL=1 ./scripts/test.sh --filter AIEvaluationTests`. On the simulator it runs today, as above. |
 ## 2026-12-04 — On-device AI, slice 3: summaries, Ask, smart names and key details, behind the test model (Claude, core engineer, PM team)
 
 PM: all four features' entry points together, with their splitting and checks, so the feature engineer can build the screens against the test model (`-PaperTackDebugAI fake`). Apple's own prompts come next, and need the real model, which is off on this Mac.

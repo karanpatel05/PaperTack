@@ -166,6 +166,7 @@ targets:
       - path: Tests/PaperTackAITests/PersonalDetailFinderTests.swift
       - path: Tests/PaperTackAITests/OnDeviceAITests.swift
       - path: Tests/PaperTackAITests/AIEvaluationTests.swift
+      - path: Tests/PaperTackAITests/PromptTests.swift
     dependencies:
       - target: PaperTack-iOS
       - package: PaperTackKit
