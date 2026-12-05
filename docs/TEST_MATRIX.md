@@ -1,3 +1,71 @@
+## 2026-12-04 — Key details: read on the device, shown on the page, to Calendar and Contacts (Claude, feature engineer, PM team)
+
+PM: build the key details card on core's `KeyDetailReader` (`4701b51`). Each value is highlighted in the page. Add to Contacts and Add to Calendar ask permission only when used. It is Pro. The usage strings were to be coordinated with the release engineer.
+
+**What it does:**
+- **Where:** the title menu's **Key Details**, only where on-device AI can run (asked each time the menu is drawn).
+  - **Free:** the paywall names it.
+  - **Pro:** a sheet reads the document's first pages on the device and lists what it found, under its kind (Receipt, Invoice or Business Card).
+  - Each value shows its field, its words and its page.
+- **Each value is a button:**
+  - It closes the sheet and goes to the value's page. The value's words are outlined there, from the engine's boxes drawn through the page's own geometry.
+  - A bar under the tools says which value it is, with **All Details** (back to the sheet, no second reading) and **Done** (clears the outline).
+- **Add to Calendar** (an invoice with a due date or a date): an all-day event titled "Payment due: <supplier, invoice number or document name>", with the invoice number, total and document name in its notes.
+- **Add to Contacts** (a business card): a new contact with the card's name, company, phone, email, website and address.
+- **Permissions:**
+  - **iPhone and iPad:** the system's own editors. They are filled in, and nothing is saved until the person saves it there. Neither editor needs a permission or a usage string; see the results.
+  - **Mac:** a vCard or iCalendar file is written to the app's temporary folder and handed to Contacts or Calendar, which ask the person.
+  - No Info.plist key or entitlement was added (agreed with the release engineer).
+- **What it says otherwise:** "No key details found" (not a receipt, invoice or card, or nothing verified), no text (with Recognize Text's name), a language the model doesn't support, a refusal, or a failure. Closing the sheet while it reads stops the reading.
+- **Paywall:** a new `ProFeature.keyDetails`, listed in the paywall only where on-device AI can run, so a device without it is not sold it.
+- **Large text:** each row stacks its page under its words when they don't fit side by side; the bar's buttons stack likewise. The first French run broke "Terminé" in the middle; fixed.
+- **Strings:** 22 new keys in en, fr and es. They are committed from HEAD's strings plus those lines; another session's Playlists move stays uncommitted.
+
+**Smart names, changed here:** the suggested label's switch now starts off, still offered. Core's first measurement found Apple's model gave a colour every time, with nothing to choose it by, and my run did the same ("Add the Red Label").
+
+**Not in this slice:** pre-filling the existing Details screen from `KeyDetails.captured`, so the details can be reviewed and kept with the document. It is a possible follow-up.
+
+**The tests:**
+- `KeyDetailsTests` (Mac), 10 tests:
+  - a card becomes a contact, with names split at the last word;
+  - only a card with something on it counts;
+  - an invoice's due date, or failing that its date, becomes an event, with title and notes;
+  - words that are no day give no date;
+  - the vCard's and the calendar file's fields, escaping, all-day dates and UTC stamp;
+  - lines folded at 75 bytes, never inside a character;
+  - key details is advertised only where on-device AI can run.
+- `KeyDetailsUITests` (iPhone, `-PaperTackDebugAI fake`):
+  - **An invoice:**
+    - Date and Total listed, under Invoice;
+    - Total tapped: its words outlined on the page, and the bar shows it;
+    - All Details brings the sheet back without reading again;
+    - Add to Calendar opens the system's event editor with no permission alert;
+    - the sheet comes back after it.
+  - **A business card:** Add to Contacts opens the system's new-contact editor, and its Done saves and closes it. The app keeps running, with no alert.
+  - **A letter:** "No key details found". **A blank page:** no text.
+  - **Without on-device AI** (`aiOff`, `notEligible`, `notReady`): no Key Details in the title menu, and a free user's paywall (opened by Redact) does not list key details.
+  - **A free user:** the paywall names key details, and the sheet doesn't open behind it.
+  - **French and Spanish at Accessibility XXXL:**
+    - the menu item found (the menu scrolls at this size);
+    - kind and rows in each language, with no clipped text in the sheet;
+    - rows at least 44 points;
+    - the outline shown;
+    - the bar's Done reachable and clearing it.
+
+**Results** (from `~/Library/Caches/PaperTack/verify-feature`, at `c45ac61` plus this commit; the iPhone claimed only for its runs and released)
+
+| Check | Result |
+|---|---|
+| Mac: `KeyDetailsTests`, `LocalizationTests`, `SubscriptionStateTests`, `NameSuggestionTests`, `FindRedactTests`, `DesignTokenTests` | **48 of 48 passed**; the build gave no warnings. |
+| `KeyDetailsUITests`, iPhone 17 Pro (iOS 26.5) | **6 of 6 passed**, then the two the later fixes touch (the invoice, and fr/es at XXXL) passed again after each. |
+| Earlier runs, test faults found on the way | **Contacts:** the test tapped my sheet's "Done" under the system editor (whose save is a check mark), so it proved nothing; it now taps the editor's own. **Calendar:** XCUITest can't see inside the editor, which runs outside the app. Its X asks whether to discard a filled-in event, so the editor stayed open and the test's next tap landed on it. The test now confirms the discard. |
+| **Saving without any permission**, iOS 26.5 simulator | **Contacts:** the test's save added the card. The simulator's contacts database went from 0 to 1 record with maya@example.com. No alert, and the app (which has no `NSContactsUsageDescription`) kept running. **Calendar:** saved by hand with the editor's check mark. The simulator's calendar database holds "Payment due: Invoice", all day on 15 January 2027. No alert, and no calendar usage string. The test itself took the discard path: the check mark isn't visible to XCUITest. |
+| Neighbouring UI tests, iPhone | **7 of 7 passed:** `PageTranslationUITests` (the title menu), `ProToolGateUITests` and `SubscriptionUITests` (the paywall). |
+| `NameSuggestionUITests` after the label default | **5 of 5 passed.** Apple's model again offered "Add the Red Label", now switched off until the person turns it on. |
+| Screenshots (looked at) | The sheet, the outline and bar, the event editor filled in, the contact editor, and the paywall in English. French and Spanish at XXXL, with words whole after the bar fix. |
+| **The Mac's file hand-off in a sandboxed build** (release engineer's ask) | **Not run.** There is no screen access to see Calendar's or Contacts' import prompt, and no app is granted for driving the Mac. The code writes to `FileManager.temporaryDirectory` and calls `NSWorkspace.shared.open(_:)`. The vCard and calendar text are unit-tested. |
+| The iPad (iOS 27.0), VoiceOver by hand, Apple's model | **Not run.** QA's batch covers the iPad. Apple's model wasn't asked for key details here; core's harness measures it (first measurement on the simulator: recall 67%, precision 77%, every value shown in the text; TEST_MATRIX, core's slice 4). |
+
 ## 2026-12-04 — Follow-ups to `350a408` and `c569aab`: Find & Redact's names test on the iPad and iOS 27; smart names' label in French and Spanish; scans (Claude, feature engineer, PM team)
 
 - **`FindRedactEntitiesUITests` on the iPad:**

@@ -958,6 +958,28 @@
 "nameSuggestion.notNow" = "Not Now";
 "nameSuggestion.use" = "Use Name";
 "nameSuggestion.announcement" = "Suggested name: %@";
+"keyDetails.title" = "Key Details";
+"keyDetails.reading" = "Reading the document…";
+"keyDetails.none" = "No key details found. They’re read from receipts, invoices and business cards.";
+"keyDetails.noText" = "There’s no text to read in this document. Recognize Text, in Document Utilities, reads scanned pages.";
+"keyDetails.unsupportedLanguage" = "On-device AI doesn’t work in this language yet.";
+"keyDetails.refused" = "The on-device model declined to read this document.";
+"keyDetails.failed" = "The key details couldn’t be read.";
+"keyDetails.footer" = "Read on this device. Each value was found in the document’s text; tap one to see it on its page.";
+"keyDetails.showHint" = "Shows it on page %lld.";
+"keyDetails.addContact" = "Add to Contacts";
+"keyDetails.addEvent" = "Add to Calendar";
+"keyDetails.event.title" = "Payment due: %@";
+"keyDetails.event.invoice" = "Invoice: %@";
+"keyDetails.event.total" = "Total: %@";
+"keyDetails.event.from" = "From the document “%@”.";
+"keyDetails.all" = "All Details";
+"keyDetails.openFailed" = "The file couldn’t be opened.";
+"keyDetails.highlighted" = "Highlighted on the page";
+"keyDetails.receipt" = "Receipt";
+"keyDetails.invoice" = "Invoice";
+"keyDetails.businessCard" = "Business Card";
+"pro.feature.keyDetails" = "Key details from receipts, invoices and cards";
 "readAloud.status" = "Reading page %1$lld of %2$lld";
 
 /* Document Tools, Option 6 (Claude, 2026-11-14) */

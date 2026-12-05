@@ -52,7 +52,9 @@ enum NameSuggestions {
 @MainActor @Observable final class NameSuggestionModel {
     private(set) var offer: NameSuggestions.Offer?
     var movesToFolder = true
-    var addsLabel = true
+    /// Off until switched on: Apple's model gave a colour every time with
+    /// nothing to choose it by (core's first measurement, TEST_MATRIX).
+    var addsLabel = false
     private(set) var isApplying = false
 
     /// Reads the document's first pages and asks for a name. Errors, and a
@@ -75,7 +77,7 @@ enum NameSuggestions {
             guard let suggestion, !document.isReadOnly, let current = document.item,
                   let offer = NameSuggestions.offer(for: suggestion, item: current, folders: folders) else { return true }
             movesToFolder = true
-            addsLabel = true
+            addsLabel = false
             self.offer = offer
             AccessibilityNotification.Announcement(L10n.nameSuggestionAnnouncement(offer.title)).post()
             return true

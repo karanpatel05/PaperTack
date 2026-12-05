@@ -43,6 +43,8 @@ final class DocumentModel {
     var notePlacement: NotePlacement?
     /// A Pro feature that was just refused. The document screen shows the paywall for it.
     var proPaywall: ProFeature?
+    /// Key details read off this document, and the one shown on its page.
+    let keyDetails = KeyDetailsModel()
     /// Pages saved to start other pages from, by name, for the Insert tool.
     private(set) var savedTemplates: [SavedPageTemplate] = []
     private(set) var isChangingNotebookPage = false

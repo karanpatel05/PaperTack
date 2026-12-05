@@ -25,6 +25,9 @@ enum ProFeature: String, CaseIterable, Identifiable, Sendable {
     case redact
     /// Exporting without the small PaperTack mark free exports carry.
     case removeWatermark
+    /// A receipt's, an invoice's or a card's details read by the on-device
+    /// model (`KeyDetails`). Advertised only where that model can run.
+    case keyDetails
 
     static let freeNotebookAllowance = 3
 
@@ -43,6 +46,7 @@ enum ProFeature: String, CaseIterable, Identifiable, Sendable {
         case .compress: L10n.proFeatureCompress
         case .redact: L10n.proFeatureRedact
         case .removeWatermark: L10n.proFeatureRemoveWatermark
+        case .keyDetails: L10n.proFeatureKeyDetails
         }
     }
 
@@ -59,6 +63,16 @@ enum ProFeature: String, CaseIterable, Identifiable, Sendable {
         case .compress: "arrow.down.right.and.arrow.up.left"
         case .redact: "xmark.rectangle"
         case .removeWatermark: "eye.slash"
+        case .keyDetails: "doc.text.magnifyingglass"
+        }
+    }
+
+    /// Whether the paywall lists it here: the on-device AI features only
+    /// where on-device AI can run, so a device without it is not sold them.
+    var isOffered: Bool {
+        switch self {
+        case .keyDetails: KeyDetailsModel.isOffered
+        default: true
         }
     }
 }

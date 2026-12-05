@@ -958,6 +958,28 @@
 "nameSuggestion.notNow" = "Plus tard";
 "nameSuggestion.use" = "Utiliser ce nom";
 "nameSuggestion.announcement" = "Nom suggéré : %@";
+"keyDetails.title" = "Informations clés";
+"keyDetails.reading" = "Lecture du document…";
+"keyDetails.none" = "Aucune information clé trouvée. Elles sont lues sur les reçus, les factures et les cartes de visite.";
+"keyDetails.noText" = "Ce document ne contient aucun texte à lire. Reconnaître le texte, dans Utilitaires du document, lit les pages numérisées.";
+"keyDetails.unsupportedLanguage" = "L’IA sur l’appareil ne fonctionne pas encore dans cette langue.";
+"keyDetails.refused" = "Le modèle sur l’appareil a refusé de lire ce document.";
+"keyDetails.failed" = "Les informations clés n’ont pas pu être lues.";
+"keyDetails.footer" = "Lu sur cet appareil. Chaque valeur a été trouvée dans le texte du document ; touchez-en une pour la voir sur sa page.";
+"keyDetails.showHint" = "L’affiche à la page %lld.";
+"keyDetails.addContact" = "Ajouter aux contacts";
+"keyDetails.addEvent" = "Ajouter au calendrier";
+"keyDetails.event.title" = "Paiement dû : %@";
+"keyDetails.event.invoice" = "Facture : %@";
+"keyDetails.event.total" = "Total : %@";
+"keyDetails.event.from" = "Tiré du document « %@ ».";
+"keyDetails.all" = "Toutes les infos";
+"keyDetails.openFailed" = "Le fichier n’a pas pu être ouvert.";
+"keyDetails.highlighted" = "Surligné sur la page";
+"keyDetails.receipt" = "Reçu";
+"keyDetails.invoice" = "Facture";
+"keyDetails.businessCard" = "Carte de visite";
+"pro.feature.keyDetails" = "Informations clés des reçus, factures et cartes";
 "readAloud.status" = "Lecture de la page %1$lld sur %2$lld";
 
 /* Document Tools, Option 6 (Claude, 2026-11-14) */

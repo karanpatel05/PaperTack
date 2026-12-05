@@ -28,7 +28,7 @@ struct ProPaywallView: View {
                         }
                     }.multilineTextAlignment(.center)
                     VStack(alignment: .leading, spacing: 16) {
-                        ForEach(ProFeature.allCases) { benefit($0.title, $0.symbol) }
+                        ForEach(ProFeature.allCases.filter(\.isOffered)) { benefit($0.title, $0.symbol) }
                     }.frame(maxWidth: .infinity, alignment: .leading).padding(20).modifier(PremiumCard())
                     if store.isLoading && store.products.isEmpty {
                         ProgressView(L10n.proLoading)

@@ -1077,6 +1077,29 @@ extension L10n {
     static var nameSuggestionNotNow: String { tr("nameSuggestion.notNow") }
     static var nameSuggestionUse: String { tr("nameSuggestion.use") }
     static func nameSuggestionAnnouncement(_ title: String) -> String { tr("nameSuggestion.announcement", title) }
+    // Key details (feature engineer, 2026-12-04)
+    static var keyDetailsTitle: String { tr("keyDetails.title") }
+    static var keyDetailsReading: String { tr("keyDetails.reading") }
+    static var keyDetailsNone: String { tr("keyDetails.none") }
+    static var keyDetailsNoText: String { tr("keyDetails.noText") }
+    static var keyDetailsUnsupportedLanguage: String { tr("keyDetails.unsupportedLanguage") }
+    static var keyDetailsRefused: String { tr("keyDetails.refused") }
+    static var keyDetailsFailed: String { tr("keyDetails.failed") }
+    static var keyDetailsFooter: String { tr("keyDetails.footer") }
+    static func keyDetailsShowHint(_ page: Int) -> String { tr("keyDetails.showHint", page) }
+    static var keyDetailsAddContact: String { tr("keyDetails.addContact") }
+    static var keyDetailsAddEvent: String { tr("keyDetails.addEvent") }
+    static func keyDetailsEventTitle(_ who: String) -> String { tr("keyDetails.event.title", who) }
+    static func keyDetailsEventInvoice(_ number: String) -> String { tr("keyDetails.event.invoice", number) }
+    static func keyDetailsEventTotal(_ total: String) -> String { tr("keyDetails.event.total", total) }
+    static func keyDetailsEventFrom(_ name: String) -> String { tr("keyDetails.event.from", name) }
+    static var keyDetailsAll: String { tr("keyDetails.all") }
+    static var keyDetailsOpenFailed: String { tr("keyDetails.openFailed") }
+    static var keyDetailsHighlighted: String { tr("keyDetails.highlighted") }
+    static var keyDetailsReceipt: String { tr("keyDetails.receipt") }
+    static var keyDetailsInvoice: String { tr("keyDetails.invoice") }
+    static var keyDetailsBusinessCard: String { tr("keyDetails.businessCard") }
+    static var proFeatureKeyDetails: String { tr("pro.feature.keyDetails") }
     static func readAloudStatus(_ number: Int, of total: Int) -> String { tr("readAloud.status", number, total) }
 }
 

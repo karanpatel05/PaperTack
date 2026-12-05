@@ -363,6 +363,8 @@ struct DocumentView: View {
                     if model.notePlacement != nil { NotePlacementBar(model: model) }
                     // After an import: a name drawn from the document's words.
                     NameSuggestionBar(document: model, isHidden: isHidingChrome)
+                    // A key detail shown on its page.
+                    KeyDetailHighlightBar(document: model, isHidden: isHidingChrome)
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -908,9 +910,11 @@ struct DocumentView: View {
         #if os(iOS)
         content.fullScreenCover(item: $readingViewRequest) { request in readingViewContent(request) }
             .modifier(PageTranslationPresenter(request: $translation))
+            .modifier(KeyDetailsPresenter(document: model))
         #else
         content.sheet(item: $readingViewRequest) { request in readingViewContent(request) }
             .modifier(PageTranslationPresenter(request: $translation))
+            .modifier(KeyDetailsPresenter(document: model))
         #endif
     }
 
@@ -1120,6 +1124,20 @@ struct DocumentView: View {
             }
             .disabled(model.selectedPage == nil)
             .accessibilityIdentifier("document-translate")
+        }
+        // Key details: a receipt's, an invoice's or a card's details, read on
+        // the device (`KeyDetails`, Pro). Only where on-device AI can run.
+        if KeyDetailsModel.isOffered {
+            Button {
+                finishThen {
+                    guard SubscriptionStore.shared.allows(.keyDetails) else { model.proPaywall = .keyDetails; return }
+                    model.keyDetails.present(for: model)
+                }
+            } label: {
+                Label(L10n.keyDetailsTitle, systemImage: "doc.text.magnifyingglass")
+            }
+            .disabled(model.pages.isEmpty)
+            .accessibilityIdentifier("document-key-details")
         }
         // Audio: Record (or Stop) and the list of recordings.
         if model.audio.isRecording {
@@ -3035,6 +3053,15 @@ private struct PageViewer: View {
                 if let find, find.isPresented {
                     let pageSize = page.geometry.pageSize
                     FindHighlightsOverlay(find: find, page: page,
+                        sourceToView: page.geometry.sourceToPage.concatenating(
+                            CGAffineTransform(scaleX: size.width / pageSize.width, y: size.height / pageSize.height)))
+                }
+            }
+            // A key detail shown on its page. It takes no touches.
+            .overlay {
+                if let highlight = model.keyDetails.highlight, highlight.pageID == page.id {
+                    let pageSize = page.geometry.pageSize
+                    KeyDetailHighlightOverlay(boxes: highlight.boxes, page: page,
                         sourceToView: page.geometry.sourceToPage.concatenating(
                             CGAffineTransform(scaleX: size.width / pageSize.width, y: size.height / pageSize.height)))
                 }
