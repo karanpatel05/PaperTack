@@ -1,3 +1,19 @@
+## 2026-12-04 — Key details and smart names: a value on another page, the system's permission prompts, and the iPad (Claude, feature engineer, PM team)
+
+Follow-up to `170841a`; test code only.
+- **A value on another page:** `testAValueOnTheSecondPageIsShownThere`. A two-page invoice has its total on page 2. Tapping Total goes to page 2 and outlines the total there, on the screen. Every earlier fixture was one page, so this jump had not been tested.
+- **Permission prompts:** the system draws them, not the app. So the "no permission asked" checks now look at SpringBoard's alerts, where `170841a`'s looked at the app's own. The saved contact and event in the simulator's databases stay the evidence that no permission is needed.
+- **For QA:** each run of `testABusinessCardGoesToContactsWithNoPermission` saves a contact with the email maya@example.com into the simulator's Contacts, and nothing removes it.
+
+**Results** (from `~/Library/Caches/PaperTack/verify-feature`, at `170841a` plus this commit; each device claimed only for its run and released)
+
+| Check | Result |
+|---|---|
+| `KeyDetailsUITests`, iPhone 17 Pro (iOS 26.5) | **7 of 7 passed.** The page-2 test showed "2 /" in the page counter and the total outlined (screenshot looked at). |
+| `KeyDetailsUITests`, iPad Pro 13-inch (iOS 27.0) | **7 of 7 passed.** |
+| `NameSuggestionUITests`, iPad Pro 13-inch (iOS 27.0) | **5 of 5 passed.** |
+| Apple's model on the iPad (iOS 27.0), in `testWithApplesModelNothingChangesUntilTaken` | **No suggestion appeared within 45 s**, so nothing changed. Whether the model wasn't available there, refused, or offered nothing was not looked into. On the iPhone (iOS 26.5) it offered "Invoice 2041". |
+
 ## 2026-12-05 — On-device AI: permissions, App Review notes and privacy answers (release checklist) (Claude, release engineer, PM team)
 
 The owner decided on 2026-12-04 that version 1 ships with on-device AI. This entry is the release side, for what has landed by `170841a`:

@@ -18,17 +18,22 @@ import PaperTackStore
     private static let invoice = "Invoice 2041\nNorthwind Joinery\nDate: 15 January 2027\nTotal 120.00"
     private static let card = "Maya Okafor\nFieldstone Design\nmaya@example.com\n+1 555 0100"
 
-    private func library(_ documents: [String: String]) async throws -> URL {
+    private func library(_ documents: [String: String], pages: [String: [String]] = [:]) async throws -> URL {
         let directory = URL(fileURLWithPath: "/tmp/papertack-keydetails-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
-        for (name, text) in documents {
-            let asset = try store.assets.store(SyntheticDocuments.textPDF(pages: [text]), kind: .pdf, originalFilename: "\(name).pdf")
-            _ = try await store.createItem(kind: .document, name: name, pages: [
-                .init(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: 0)),
-            ], assets: [asset])
+        for (name, texts) in documents.mapValues({ [$0] }).merging(pages, uniquingKeysWith: { $1 }) {
+            let asset = try store.assets.store(SyntheticDocuments.textPDF(pages: texts), kind: .pdf, originalFilename: "\(name).pdf")
+            _ = try await store.createItem(kind: .document, name: name, pages: texts.indices.map {
+                .init(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: $0))
+            }, assets: [asset])
         }
         return directory
+    }
+
+    /// Permission prompts are the system's, drawn by SpringBoard, not the app.
+    private var permissionAlert: XCUIElement {
+        XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
     }
 
     private func open(_ name: String, in directory: URL, ai: String = "fake", language: String = "en",
@@ -107,7 +112,7 @@ import PaperTackStore
         let cancel = app.buttons["Cancel"].firstMatch
         let editor = cancel.waitForExistence(timeout: 15)
         snap(app, "invoice-calendar-en")
-        XCTAssertFalse(app.alerts.firstMatch.exists, "a permission was asked for")
+        XCTAssertFalse(permissionAlert.exists, "a permission was asked for")
         XCTAssertTrue(editor, "no event editor")
         if editor {
             // Add saves it (the check mark). The editor runs outside the app;
@@ -149,6 +154,7 @@ import PaperTackStore
         XCTAssertTrue(bar.waitForExistence(timeout: 15), "no contact editor")
         let save = bar.buttons["Done"]
         XCTAssertTrue(save.waitForExistence(timeout: 15), "no Done in the contact editor")
+        XCTAssertFalse(permissionAlert.exists, "a permission was asked for")
         sleep(2) // the editor's fields arrive from outside the app
         let labels = bar.buttons.allElementsBoundByIndex.map(\.label).joined(separator: " | ")
         try? labels.write(toFile: "/tmp/pn-key-details/contact-bar.txt", atomically: true, encoding: .utf8)
@@ -156,9 +162,33 @@ import PaperTackStore
         save.tap()
         XCTAssertTrue(bar.waitForNonExistence(timeout: 15), "the contact editor did not save and close")
         XCTAssertEqual(app.state, .runningForeground, "the app stopped when the contact was saved")
-        XCTAssertFalse(app.alerts.firstMatch.exists, "a permission was asked for")
+        XCTAssertFalse(permissionAlert.exists, "a permission was asked for")
         XCTAssertTrue(app.buttons["key-details-done"].exists, "the Key Details sheet did not come back")
         snap(app, "card-saved-en")
+    }
+
+    /// A value on another page than the one showing: tapping it goes there,
+    /// and its words are outlined on screen.
+    func testAValueOnTheSecondPageIsShownThere() async throws {
+        let directory = try await library([:], pages: ["Two Pages": ["Invoice 2041\nNorthwind Joinery\nDate: 15 January 2027",
+                                                                    "Thank you for your order.\nTotal 120.00"]])
+        let app = open("Two Pages", in: directory)
+        defer { app.terminate() }
+        keyDetails("Two Pages", in: app)
+        let total = element("key-detail-total", in: app)
+        XCTAssertTrue(total.waitForExistence(timeout: 20), "no total read")
+        XCTAssertTrue(total.label.hasPrefix("Total, 120.00"), total.label)
+        total.tap()
+        let highlight = element("key-detail-highlight", in: app)
+        XCTAssertTrue(highlight.waitForExistence(timeout: 10), "nothing outlined")
+        // On the screen, not somewhere down the document.
+        let deadline = Date().addingTimeInterval(10)
+        func onScreen(_ frame: CGRect) -> Bool { frame.minY >= app.frame.minY && frame.maxY <= app.frame.maxY && !frame.isEmpty }
+        while Date() < deadline, !onScreen(highlight.frame) { usleep(250_000) }
+        XCTAssertTrue(onScreen(highlight.frame), "the outline is off the screen: \(highlight.frame)")
+        let second = app.images.matching(NSPredicate(format: "label == %@", "Page 2 of 2")).firstMatch
+        XCTAssertTrue(second.exists && app.frame.intersects(second.frame), "page 2 is not on the screen")
+        snap(app, "two-pages-highlight-en")
     }
 
     func testALetterHasNoKeyDetailsAndABlankPageNoText() async throws {
