@@ -147,6 +147,7 @@ Summaries and Ask exist only in the engine so far (`4701b51`, `677b444`), with n
 | `./scripts/test.sh --filter "PrivacyManifestTests\|EntitlementsTests"` at `170841a`, with all the AI code | **Passed: 9 tests.** No new required-reason API in the AI code. Both apps' entitlements unchanged. |
 | `Apps/iOS/Info.plist`, `Apps/Mac/Info.plist`, both entitlement files | Unchanged. No Contacts or Calendar key, by design. |
 | How each feature is gated, read in the code | Smart names (free) and Key Details (Pro) appear only where `OnDeviceAI.availability()` is available: iOS or macOS 26, an eligible device, Apple Intelligence on, the model ready. Asked afresh each time; no disabled items. Translate Page: iOS 18 or macOS 15, PaperTack's own screen on `TranslationSession` (not the system sheet). Names in Find & Redact: `NLTagger`, everywhere. |
+| The notes and answers against the code (QA's batch check: a copy of `8aef1d6`) | **They match the code:** Key Details is a `ProFeature` and smart names have no Pro check; both stay hidden, not disabled, without Apple Intelligence (the UI tests' three states); the "doesn't work in this language yet" message is in the strings; the editors and the Mac's `.vcf` and `.ics` hand-off are as described; there is no new usage string. The "no prompt" line is now seen on iOS 27.0 as well as 26.5 (Key details' QA row). |
 
 **Docs**
 - `docs/APP_REVIEW_NOTES.md`:
@@ -230,6 +231,7 @@ PM: build the key details card on core's `KeyDetailReader` (`4701b51`). Each val
 | Screenshots (looked at) | The sheet, the outline and bar, the event editor filled in, the contact editor, and the paywall in English. French and Spanish at XXXL, with words whole after the bar fix. |
 | **The Mac's file hand-off in a sandboxed build** (release engineer's ask) | **Not run.** There is no screen access to see Calendar's or Contacts' import prompt, and no app is granted for driving the Mac. The code writes to `FileManager.temporaryDirectory` and calls `NSWorkspace.shared.open(_:)`. The vCard and calendar text are unit-tested. |
 | The iPad (iOS 27.0), VoiceOver by hand, Apple's model | **Not run.** QA's batch covers the iPad. Apple's model wasn't asked for key details here; core's harness measures it (first measurement on the simulator: recall 67%, precision 77%, every value shown in the text; TEST_MATRIX, core's slice 4). |
+| iPad and iPhone (QA's batch check: a copy of `8aef1d6`) | **`KeyDetailsUITests` passed 7 of 7** on the iPad (iOS 27.0) and on the iPhone (iOS 26.5). They cover: an invoice's values on their page, its day to Calendar; a business card to Contacts; a value on page 2; a letter with none; nothing offered without on-device AI; the free user's paywall naming Key Details; French and Spanish at XXXL. **No usage string needed, on iOS 26.5 and 27.0:** the contact and the event were saved with no permission alert. The iOS `Info.plist` has no Contacts or Calendar string, the code calls no `requestAccess` (`CNContactViewController(forNewContact:)`, `EKEventEditViewController`), and the Mac hands a `.vcf` or `.ics` to Contacts or Calendar. |
 
 ## 2026-12-04 — Follow-ups to `350a408` and `c569aab`: Find & Redact's names test on the iPad and iOS 27; smart names' label in French and Spanish; scans (Claude, feature engineer, PM team)
 
@@ -307,6 +309,7 @@ PM: build the smart-name screen on core's `NameSuggester` (`4701b51`). It is fre
 | The iPad (iOS 27.0) | **Not run.** QA's batch covers the iPad. |
 | The Mac app | **Not run by hand.** The bar is shared code and builds for macOS. |
 | VoiceOver by hand | **Not run.** The XCUITest tree shows the bar as one container with its header, name, switches and two buttons, each named in the app's language. |
+| iPad and iPhone (QA's batch check: a copy of `8aef1d6`) | **`NameSuggestionUITests` passed 5 of 5** on the iPad (iOS 27.0) and on the iPhone (iOS 26.5). They cover: a name taken only on Use Name; the folder left out; Not Now changing nothing; nothing offered under `aiOff`, `notEligible` and `notReady`, or on a page without words, which is what a free user's scan is; Apple's model changing nothing until taken; French and Spanish at XXXL. Free: no Pro check in `NameSuggestion.swift`. |
 
 ## 2026-12-04 — Find & Redact's People, Places and Organizations on screen at the largest text size, in en, fr and es (Claude, feature engineer, PM team)
 
@@ -353,6 +356,7 @@ Screenshots of the option, the results and Remove Marks in each language are kep
 | Mac: `FindRedactTests`, `NameSuggestionTests`, `LocalizationTests` | **20 of 20 passed**; the build gave no warnings. |
 | The iPad (iOS 27.0) | **Not run.** The PM asked for the iPhone. QA found iOS 27.0's tagger finds no names on an English page (TEST_MATRIX, QA's batch check of `bf01ff1`), so this test's search step should fail there until the system changes. |
 | VoiceOver by hand | **Not run.** The XCUITest tree shows each stacked switch as one switch with its words as the label and the same identifier. |
+| iPad and iPhone (QA's batch check: a copy of `8aef1d6`) | **`FindRedactEntitiesUITests` passed** on the iPhone (iOS 26.5), and on the iPad (iOS 27.0) with its search step as the recorded expected failure: English and French "nothing found" there. `FindRedactUITests` passed 2 of 2 on each. |
 
 ## 2026-12-04 — On-device AI, slice 4: Apple's prompts and answer shapes; the engine's tests on the iPhone; the evaluation harness ready (Claude, core engineer, PM team)
 
@@ -457,6 +461,7 @@ All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `e6a3
 | iOS: the `PaperTack-Canvas` bundle with the AI tests | **Built**, no warnings (`xcodegen`, then `xcodebuild build-for-testing -scheme PaperTack-Canvas`: `TEST BUILD SUCCEEDED`). |
 | iOS: running them on a simulator | **Not run:** both simulators were in QA's test runs. Left for QA's batch check, which can run `xcodebuild test -scheme PaperTack-Canvas -only-testing:PaperTack-CanvasTests/PersonalDetailFinderTests` (and `EngineTests`) to see iOS's own tagger. |
 | The real model | **Not run:** Apple Intelligence is off on this Mac. The four tasks in `FoundationLanguageModel` still say "not built yet": their prompts are the next slice. |
+| QA's batch check (a copy of `8aef1d6`): the engine's tests on the Mac and on both simulators, and QA's own cases | **Mac:** `EngineTests`, `PersonalDetailFinderTests`, `KeyDetailsTests`, `NameSuggestionTests`, `FindRedactTests` and `LocalizationTests` passed (54). **iOS, in the `PaperTack-Canvas` bundle:** `EngineTests` and `PersonalDetailFinderTests` passed 22 of 22 on the iPhone (iOS 26.5). On the iPad (iOS 27.0), 21 of 22: `whatTheTaggerReadsOnThisSystem` fails, because iOS 27.0's `availableTagSchemes` reports no name tagging for any language, English included. Yet in the same run the English reading still found 9 of 11 names in the engine's sentences, so the app's "Nothing found" on an English page there is not the tagger alone. **No fabrication, QA's own cases** (the scripted model, French and Spanish): values written in the text are kept, with decimal commas ("5,80", "0,30") and a Spanish thousands point ("1.234,56"). An invented total, date, invoice number and due date are dropped, and so is "0,3" inside "0,30". A total the model normalises ("5.80" for a printed "5,80", "1234.56" for "1.234,56") is dropped too: safe, but a real model doing that would lose real values. **The real model:** not run, Apple Intelligence off. |
 ## 2026-12-04 — Translate Page, fully on the device: our own screen on `TranslationSession` (Claude, feature engineer, PM team)
 
 Owner, 2026-12-04, through the PM: Translate Page moves to the fully on-device version. This replaces `d84299b`, which used the system's translation sheet; that sheet says it sends the text to Apple unless offline translation is chosen.
