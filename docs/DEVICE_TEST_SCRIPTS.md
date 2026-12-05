@@ -378,3 +378,23 @@ These aren't on the checklist yet, but are worth a line in the same entry:
   4. Choose a To language the device doesn't offer, if there is one.
      *Expected:* "This device can't translate between these languages", not an empty result.
   - *Record* which of the states you saw: ready, a download needed, downloading, translated, not available.
+- **Key Details' Add to Contacts and Add to Calendar on the Mac (sandboxed).** PaperTack writes a `.vcf` or `.ics` file and hands it to Contacts or Calendar. The privacy page promises the person chooses whether to add it, which only these two apps' own prompts can show. The release engineer checked the hand-over from a sandboxed build on 2026-12-05 (TEST_MATRIX "The Mac's Add to Contacts and Add to Calendar in the sandbox"), but not the prompts.
+  - **Before:** use a test contact and a test calendar entry you're happy to delete afterwards. In TextEdit, make a file with these four lines, then choose File → Export as PDF… and name it `Invoice.pdf`:
+    `Invoice 2041` / `Northwind Joinery` / `Date: 15 January 2027` / `Total 120.00`
+    Make a second file, `Card.pdf`, with: `Maya Okafor` / `Fieldstone Design` / `maya@example.com` / `+1 555 0100`.
+  - **Build and open** a sandboxed debug build:
+    ```bash
+    ./scripts/build-mac-app.sh --sandbox
+    ```
+    Then open the `PaperTack.app` path it prints, with a throwaway library and the test model (Apple Intelligence is off on this Mac):
+    ```bash
+    open -n "<the path it printed>" --args -PaperTackDebugTemporaryLibrary 5E0C3B1A-7D2F-4C8E-9A61-3F4B2D7C9E10 -PaperTackDebugSkipWelcome YES -PaperTackDebugAI fake
+    ```
+  1. Import `Card.pdf` (drop it on the window), open it, open the title menu, choose **Key Details**, then **Add to Contacts**.
+     *Expected:* Contacts opens and **asks** before adding Maya Okafor (an import confirmation or a new card to save). Nothing is added until you confirm. Confirm, then delete the card.
+  2. The same with `Invoice.pdf` and **Add to Calendar**.
+     *Expected:* Calendar opens and **asks** before adding "Payment due: Invoice 2041" on 15 January 2027 (choose a calendar, or OK and Cancel). Confirm, then delete the event.
+  3. **If either app adds the item without asking, stop and tell the PM:** the privacy page's wording depends on this.
+  4. Quit PaperTack. In Finder, Go → Go to Folder… `~/Library/Containers/com.example.papertack.dev/Data/tmp/`.
+     *Expected today:* a `KeyDetails-…` folder for each add, still holding the `.vcf` or `.ics`. PaperTack doesn't remove them yet (reported to the PM on 2026-12-05). Delete them.
+  - *Record:* what each app showed, whether it asked, and how many `KeyDetails-…` folders were left.

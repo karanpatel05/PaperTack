@@ -1,3 +1,15 @@
+## 2026-12-05 — The Mac's Add to Contacts and Add to Calendar in the sandbox (Claude, release engineer, PM team)
+
+The PM asked for three checks of Key Details on the Mac (`170841a`), where PaperTack hands a temporary `.vcf` or `.ics` to Contacts or Calendar. The privacy page says the person "chooses whether to add it".
+
+| Check | Outcome |
+|---|---|
+| **1. The sandboxed app can hand the file over** | **Yes.** A throwaway test (not committed) ran inside the sandboxed Mac app (`PaperTack-MacSubscriptions` host, clean copy at `782368d`). It wrote both files the way `KeyDetailActions.open` does: the app's temporary folder, `KeyDetails-<UUID>/`, the real `vCard` and `iCalendar` builders, synthetic values. It handed each through Launch Services to a throwaway receiver app that was itself sandboxed, as Calendar and Contacts are. The receiver read both: `Contact.vcf` (146 bytes, `BEGIN:VCARD`) and `Event.ics` (291 bytes, `BEGIN:VCALENDAR`). The real code opens with the default app (`NSWorkspace.shared.open(url)`); the probe named the receiver (`open(_:withApplicationAt:)`). Both go through Launch Services, which hands the receiving app its read grant. |
+| **2. Contacts and Calendar ask before adding** | **Not checked here.** These are those apps' own prompts. Opening them on this Mac would leave their prompts on screen with no one to see or cancel them, and the Contacts and Calendar here aren't test data. A step for the owner is in `docs/DEVICE_TEST_SCRIPTS.md`, "Extra checks": synthetic files, a sandboxed debug build, the test model. **Until it is run, the privacy page's "chooses whether to add it" rests on those apps' behaviour, not on a check.** |
+| **3. The temporary file is cleaned up** | **No.** `KeyDetailActions.open` writes `tmp/KeyDetails-<UUID>/Contact.vcf` or `Event.ics` in the app's container and never removes it. The probe's files were still there after the hand-over. Each Add leaves a copy of what was added there (a name, phone and email, or a date and amount), inside PaperTack's own sandbox. **Reported to the PM; not changed here** (the file is the feature engineer's). A fix could remove the app's older `KeyDetails-*` folders when it writes a new one, or at launch. |
+
+The probe's pieces were removed afterwards: the test file, both `KeyDetails-*` folders, and the receiver app, unregistered from Launch Services. Only its empty container `test.claude.recvprobe` is left, which macOS refuses to delete.
+
 ## 2026-12-05 — Privacy page, support FAQ and App Privacy answers: the on-device AI (Claude, release docs writer, PM team)
 
 Asked by the PM once the AI pieces landed (`c569aab`, `170841a`, `8aef1d6`, `52f8b94`, `bf01ff1`, `e6a3d10`; release notes `2922462`). Docs and the static site only. The draft notice and the `noindex` lines stay.
