@@ -24,17 +24,19 @@ The core engineer builds the engine, with a fake model for tests and an evaluati
 
 ## 1. Availability
 
-Three engines, with different availability. The Foundation Models features (summarise, Ask, smart names, key details) need iOS or macOS 26 and Apple Intelligence; they are what the gate rows below cover. Names, places and organisations in Find & Redact use `NLTagger`, which works on every OS the app supports (iOS 17, macOS 14). Translate uses Apple's Translation framework: it follows that framework's OS versions and language downloads, not Apple Intelligence.
+Three engines, with different availability. The Foundation Models features (summarise, Ask, smart names, key details) need iOS or macOS 26 and Apple Intelligence; they are what the gate rows below cover. Names, places and organisations in Find & Redact use `NLTagger`, which works on every OS the app supports (iOS 17, macOS 14). Translate Page runs fully on the device (owner, 2026-12-04): Apple's programmatic Translation API (`TranslationSession`) behind PaperTack's own screen, on iOS 18+ and macOS 15+ only. It needs its languages downloaded, not Apple Intelligence, and never uses Apple's system translation sheet, which can send text to Apple.
 
 | Case | How | Expected |
 |---|---|---|
 | Below iOS 26 / macOS 26 (Foundation Models features) | The app targets iOS 17 and macOS 14. No simulator runtime below 26 is installed (26.5, 27.0, 27.1), and this Mac runs macOS 26. So: a unit test of the gate with an injected availability, and a build check that every FoundationModels use sits behind `#available`. Enough for version 1 (PM, 2026-12-04): no older runtime is downloaded. Recorded as "covered by unit test and build check; not seen on an older OS". | No AI entry point is shown; nothing else changes. |
 | Device not eligible; Apple Intelligence off; model not ready | `-PaperTackDebugAI notEligible`, `aiOff` and `notReady`, on the iPad and the iPhone, in en, fr and es | The Foundation Models entry points are hidden, or disabled with the system's reason. No crash, no empty sheet. "Not ready" says it is preparing, and the feature appears once ready. Find & Redact's entities and Translate are unaffected. |
-| Translate's languages | A language pair whose download is missing, and a pair it does not offer | The system's download prompt, or a clear message; never an empty or untranslated page shown as done. |
+| Below iOS 18 / macOS 15 (Translate) | As for OS 26: no runtime below 18 is installed and this Mac runs macOS 26. A unit test of the gate, and a build check that the Translation API sits behind `#available(iOS 18, macOS 15, *)`. Recorded as "covered by unit test and build check; not seen on an older OS". | No Translate Page menu item. |
+| No system sheet (Translate) | A build check: `translationPresentation` appears nowhere in `Sources`. A UI test on the iPad and the iPhone: Translate Page opens PaperTack's own screen. | Never Apple's sheet, on any screen. |
+| Translate's language-download state | A pair already installed, a pair that needs a download, and a pair the API does not support (`LanguageAvailability`), on the iPad and the iPhone | The screen says which: ready, a download needed (with its progress once asked for), or not available. Translation starts only once the languages are installed. An empty or untranslated page is never shown as done. |
 | Apple Intelligence turned off while the app runs | By hand on the Mac, once the owner has turned it on | The features go away at the latest by the next screen, with no relaunch. The exact behaviour is to agree. |
 | Pro gating | Free and Pro (`-PaperTackDebugProProducts`) | **Pro** (PM's call, told to the owner, 2026-12-04): Summarise, Ask this document, and Key details with Add to Contacts and Calendar. Names, places and organisations in Find & Redact come with Redact, which is Pro already. **Free:** smart names after a scan or import, and Translate a page. Each Pro feature goes through `SubscriptionStore.allows(_:)` with a `ProFeature`: Free sees the paywall naming it, Pro sees the feature. Each Free feature works without Pro and shows no paywall. |
 | Read Only | A document left read only | AI that changes the document (a smart name renames it, Translate adds a page, Redact applies) is refused, as Rename is today. Reading AI stays: summarise, Ask, key details shown. |
-| Privacy | Network off, and the requests watched | No network request during any AI feature. No new collected data in `PrivacyInfo.xcprivacy`. |
+| Privacy | Network off, and the requests watched | No network request during any AI feature, Translate included once its languages are downloaded. No new collected data in `PrivacyInfo.xcprivacy`. |
 
 ## 2. No fabrication
 
@@ -63,6 +65,7 @@ Three engines, with different availability. The Foundation Models features (summ
 
 - Every feature on documents in English, French and Spanish, and on one document with a page in each.
 - The UI in en, fr and es: at iPhone width (compact) and on the iPad, and at Accessibility XXXL. Every string goes through `L10n`, and `LocalizationTests` passes.
+- Translate's own screen in en, fr and es: its labels, the language names and the download states, at iPhone width, on the iPad and at XXXL.
 - The answer's language follows the design: the document's or the UI's. Translate works between the three languages. A language Apple's model does not support gets a clear message; it is forced with the fake.
 
 ## 4. Performance
