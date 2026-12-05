@@ -1,3 +1,39 @@
+## 2026-12-05 — On-device AI: permissions, App Review notes and privacy answers (release checklist) (Claude, release engineer, PM team)
+
+The owner decided on 2026-12-04 that version 1 ships with on-device AI. This entry is the release side, for what has landed by `170841a`:
+- smart names after an import (`c569aab`);
+- Key Details, with Add to Calendar and Add to Contacts (`170841a`);
+- people, places and organisations in Find & Redact (`bf01ff1`);
+- Translate Page (`e6a3d10`).
+
+Summaries and Ask exist only in the engine so far (`4701b51`, `677b444`), with no screen. Docs only; no code changed.
+
+**Permissions: nothing new.** Agreed with the feature engineer before they built Key Details.
+- **iPhone and iPad:** the system's `CNContactViewController(forNewContact:)` and `EKEventEditViewController` (no calendar access since iOS 17; the app targets iOS 17). Their UI test on the iOS 26.5 simulator saved a card with no `NSContactsUsageDescription`: no crash, no alert, one record in the simulator's address book. An event saved by hand, also with no prompt.
+- **Mac:** a `.vcf` or `.ics` file is written to the app's temporary folder and opened with `NSWorkspace`, so Contacts or Calendar asks the person. No address-book or calendar entitlement.
+- **Frameworks:** Foundation Models, NaturalLanguage and Translation need no permission or entitlement.
+
+| Check | Outcome |
+|---|---|
+| `./scripts/test.sh --filter "PrivacyManifestTests\|EntitlementsTests"` at `170841a`, with all the AI code | **Passed: 9 tests.** No new required-reason API in the AI code. Both apps' entitlements unchanged. |
+| `Apps/iOS/Info.plist`, `Apps/Mac/Info.plist`, both entitlement files | Unchanged. No Contacts or Calendar key, by design. |
+| How each feature is gated, read in the code | Smart names (free) and Key Details (Pro) appear only where `OnDeviceAI.availability()` is available: iOS or macOS 26, an eligible device, Apple Intelligence on, the model ready. Asked afresh each time; no disabled items. Translate Page: iOS 18 or macOS 15, PaperTack's own screen on `TranslationSession` (not the system sheet). Names in Find & Redact: `NLTagger`, everywhere. |
+
+**Docs**
+- `docs/APP_REVIEW_NOTES.md`:
+  - a new **§6 On-device AI**: each feature's framework, what it needs, Free or Pro, and how a reviewer tries it;
+  - an **ON-DEVICE AI** block in section 1's paste-in text (now 3,952 characters, under App Store Connect's 4,000);
+  - Key Details added to the Pro list and table;
+  - §4 explains why no Contacts or Calendar permission is asked.
+- `docs/APP_PRIVACY_ANSWERS.md`: two rows in "What PaperTack's own code sends anywhere", on-device AI and Contacts/Calendar, both "not collected". **No answer changes.**
+- `docs/RELEASE_CHECKLIST.md`: a new item for checking the AI features on an Apple Intelligence device.
+
+**Not run / limits**
+- **The Mac's sandboxed Add to Calendar and Add to Contacts.** Handing the file over from a sandboxed build wasn't run: it would open Calendar's or Contacts' import prompt on this Mac with no one to see or cancel it. Steps are in the checklist item.
+- **A real Apple Intelligence device.** Apple's model has run only on the iOS 26.5 simulator (the core engineer's measurement, smart names). Apple Intelligence is off on this Mac.
+- **Section 1 and §6 will need summaries and Ask** when their screens land.
+- **A synthetic text invoice and business card in `Samples/`** would let a reviewer try Key Details in one tap. Suggested to the PM; not made here.
+
 ## 2026-12-04 — Key details: read on the device, shown on the page, to Calendar and Contacts (Claude, feature engineer, PM team)
 
 PM: build the key details card on core's `KeyDetailReader` (`4701b51`). Each value is highlighted in the page. Add to Contacts and Add to Calendar ask permission only when used. It is Pro. The usage strings were to be coordinated with the release engineer.

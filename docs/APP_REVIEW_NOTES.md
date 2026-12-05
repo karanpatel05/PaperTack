@@ -19,7 +19,7 @@ PaperTack keeps documents and handwritten notes together: scan or import PDFs, p
 
 FREE AND PRO
 Free: scanning, importing, the library, reading, pen/highlighter/eraser, three notebooks, PDF/JPEG/PNG export (with a small "PaperTack" mark), backup.
-Pro (auto-renewable, monthly or yearly, one-week free trial): unlimited notebooks, text recognition and search in scans, searchable PDF/text/Word export, password-protected PDFs, merge/split/extract pages, shapes and text markup, signatures, saving filled PDF forms, Compress, Redact, and export without the mark. Existing work is never locked or removed when a subscription ends.
+Pro (auto-renewable, monthly or yearly, one-week free trial): unlimited notebooks, text recognition and search in scans, searchable PDF/text/Word export, password-protected PDFs, merge/split/extract pages, shapes and text markup, signatures, saving filled PDF forms, Compress, Redact, export without the mark, and Key Details (on-device AI). Existing work is never locked or removed when a subscription ends.
 
 THE PAYWALL
 - Home > Profile (the person button at the top right) > Upgrade to Pro. Restore Purchases and Manage Subscription are there too.
@@ -43,6 +43,12 @@ Camera: scanning and photos in notes. Microphone: Record Audio (in a document's 
 ADS (iPhone and iPad only; none on the Mac, none for Pro)
 Free users see a banner on Home and the lists, and sometimes a full-screen ad after an export (at most every five minutes). Never inside a document or the scanner. The tracking prompt appears with the first banner, after Google's consent form where required, never at launch. Without tracking, ads are non-personalised. Documents are never used for ads.
 
+ON-DEVICE AI (Apple's models, on the device; nothing is sent anywhere)
+- Smart names and Key Details need Apple Intelligence (iOS or macOS 26, an eligible device, turned on). Without it they don't appear.
+- Smart names: a document opened after an import offers a name from its words: Use Name or Not Now.
+- Key Details: a document's title menu > Key Details reads a receipt, invoice or business card. Add to Calendar / Add to Contacts open the system's editor (Mac: the Calendar or Contacts app).
+- Everywhere: Find & Redact > People, Places and Organizations; title menu > Translate Page (iOS 18 / macOS 15; the system may download the languages first).
+
 THINGS THAT MAY LOOK ODD
 - The library starts empty. [OWNER: sample files, see attachment / link]
 - Wi-Fi Transfer (Import > Wi-Fi Transfer): a computer on the same network opens the address shown (or scans the QR code) and types the six-digit code. It runs only while that screen is open.
@@ -58,7 +64,7 @@ THINGS THAT MAY LOOK ODD
 
 Source: `Sources/PaperTackUI/ProFeature.swift` (the one list; the paywall is built from it) and `docs/PRO_SUBSCRIPTIONS.md` (the boundary the owner approved on 2026-11-13).
 
-**Free:** scan, import, the library and ZIP; crop, rotate and filters; reading (find, select and copy text, links, Go to Page, bookmarks, print, night mode); pen, highlighter and eraser; PDF, JPEG and PNG export with a small PaperTack mark; backup (Export All, automatic backup); three notebooks; iCloud sync.
+**Free:** scan, import, the library and ZIP; crop, rotate and filters; reading (find, select and copy text, links, Go to Page, bookmarks, print, night mode); pen, highlighter and eraser; PDF, JPEG and PNG export with a small PaperTack mark; backup (Export All, automatic backup); three notebooks; iCloud sync; smart names after an import and Translate Page (on-device AI, §6).
 
 **Pro** (`ProFeature`):
 
@@ -75,6 +81,7 @@ Source: `Sources/PaperTackUI/ProFeature.swift` (the one list; the paywall is bui
 | Compress | Document Tools → Process → Compress | `DocumentView` (`proMark(.compress)`), bulk export |
 | Redact | Document Tools → Process → Redact, or Find & Redact | `DocumentModel.redact` |
 | Export without the PaperTack mark | Share button → switch off "PaperTack mark" | `ExportSheet`, `ExportWatermarkSection`, `CompressSheet`, bulk export |
+| Key details (on-device AI; offered only where Apple Intelligence can run, §6) | Open a receipt, invoice or business card that has text → title menu → Key Details | `KeyDetails.swift` (`KeyDetailsModel.isOffered`), `DocumentView` |
 
 **When Pro ends:** nothing is removed or locked. Recognized text, annotations and documents stay, existing work stays viewable and exportable, and an operation already running finishes (`docs/PRO_SUBSCRIPTIONS.md`).
 
@@ -117,7 +124,9 @@ From `Apps/iOS/Info.plist` and `Apps/Mac/Info.plist`, `Apps/Mac/PaperTack.entitl
 
 **What is not asked for:**
 - **Speech recognition:** transcribing a recording uses on-device `SpeechAnalyzer` on a file, which needs no permission (measured on macOS 26; `Transcription.swift`). The first time a language is used, the system may download its speech model. The recording is never uploaded.
-- Location, contacts, calendars, notifications: none.
+- **Contacts and calendars: none asked.** Key Details' Add to Contacts and Add to Calendar use the system's own editors on iPhone and iPad (`CNContactViewController`, and `EKEventEditViewController`, which has needed no calendar access since iOS 17). On the Mac they hand a `.vcf` or `.ics` file to the person's Contacts or Calendar app, which asks before adding it. PaperTack never reads either (`KeyDetailActions.swift`). Tested on the iOS 26.5 simulator with no usage strings: the card and the event were saved, with no prompt (TEST_MATRIX "Key details").
+- **On-device AI and translation:** Apple's Foundation Models, NaturalLanguage and Translation need no permission (§6).
+- Location, notifications: none.
 
 **Background modes (iOS):**
 - `audio`: a recording keeps playing with the screen locked;
@@ -157,6 +166,23 @@ Translations of the purpose strings are in `Apps/iOS/Resources/<lang>.lproj/Info
 - **The PaperTack mark on free exports** is intended (owner, 2026-11-15); Pro can switch it off. It is never put on the stored document or a backup.
 - **App lock** (Settings → Privacy) hides the library behind Face ID, Touch ID or the device passcode. It does not encrypt; the footer says so.
 - **Mac:** no ads; sandboxed (§4). The paywall is reached from Profile or the Pro card on Home.
+
+## 6. On-device AI
+
+Owner, 2026-12-04: version 1 ships with on-device AI. Everything runs on the device with Apple's frameworks, and nothing is sent anywhere. Code at `170841a`.
+
+| Feature | Framework | Needs | Free or Pro | How a reviewer tries it |
+|---|---|---|---|---|
+| **Smart names** | Foundation Models | Apple Intelligence | Free | Import a document with words (a text PDF, or a scan once its text is recognized). When it opens, a "Suggested Name" bar offers a name, and a folder or label where one would change something. **Use Name** takes it, **Not Now** leaves it. |
+| **Key Details** | Foundation Models | Apple Intelligence | Pro | Open a receipt, invoice or business card that has text → title menu → **Key Details**. Each value shows where it was found; tap one to see it on its page. **Add to Calendar** (an invoice's due date) and **Add to Contacts** (a card) open the system's editor on iPhone and iPad, or the Calendar or Contacts app on the Mac. Nothing is saved until the person saves it there. |
+| **People, places and organisations in Find & Redact** | NaturalLanguage (`NLTagger`) | Nothing: every system the app runs on, no download | Pro (part of Redact) | Document Tools → Find & Redact → switch on **People, Places and Organizations**. Every match is shown before anything is redacted. |
+| **Translate Page** | Translation (`TranslationSession`) | iOS 18 or macOS 15. The system may download the two languages first, with its own prompt. | Free | Title menu → **Translate Page**. PaperTack's own screen; the system's translation sheet, which can send text to Apple, is not used. |
+
+- **"Apple Intelligence"** means iOS 26 or macOS 26, a device that can run it, Apple Intelligence turned on in Settings, and its model downloaded. Without any of these, smart names and Key Details don't appear at all: no disabled items (`OnDeviceAI.availability`, asked afresh each time a screen appears). **The review device needs Apple Intelligence on to see them.** `[OWNER: say so in section 1 if the review device may not have it.]`
+- **Languages:** on-device AI reads documents in the languages Apple's model supports. Otherwise Key Details says "On-device AI doesn't work in this language yet."
+- **Something to try it on:** Key Details needs a receipt, an invoice or a business card with text. `Samples/receipt-portrait-exif6.jpg` is a picture: Recognize Text (Pro) reads it first. `[OWNER/PM: a synthetic text invoice and business card in Samples would make this one tap; see §3.]`
+- **Not in this build yet:** summaries and Ask with citations (owner's v1 list). The engine is in (`PaperTackAI`), but no screen opens it. Add them to this section and to section 1 when their screens land.
+- **Privacy:** no change to the App Privacy answers (`docs/APP_PRIVACY_ANSWERS.md`, "On-device AI"). Nothing leaves the device, and PaperTack never reads Contacts or Calendar.
 
 ## Before submitting `[OWNER]`
 
