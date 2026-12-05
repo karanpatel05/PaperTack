@@ -952,6 +952,12 @@
 "translate.translating" = "Translating…";
 "translate.failed" = "The page couldn’t be translated.";
 "translate.onDevice" = "Translations are made on this device. The page isn’t sent anywhere.";
+"nameSuggestion.header" = "Suggested Name";
+"nameSuggestion.move" = "Move to “%@”";
+"nameSuggestion.label" = "Add the %@ Label";
+"nameSuggestion.notNow" = "Not Now";
+"nameSuggestion.use" = "Use Name";
+"nameSuggestion.announcement" = "Suggested name: %@";
 "readAloud.status" = "Reading page %1$lld of %2$lld";
 
 /* Document Tools, Option 6 (Claude, 2026-11-14) */

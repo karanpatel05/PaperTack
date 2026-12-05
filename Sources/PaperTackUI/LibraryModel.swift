@@ -301,6 +301,8 @@ public final class LibraryModel {
             if let summary = try await env.store.items(in: .all).first(where: { $0.id == id }), summary.file != nil {
                 importedFilePreview = FilePreviewRequest(summary: summary)
             } else {
+                // A name drawn from its words, offered once it opens.
+                session.requestNameSuggestion(for: id)
                 open(id)
             }
         } catch { presentedError = .saveFailed() }

@@ -188,6 +188,28 @@ public final class LibrarySession {
         return request.pageID
     }
 
+    // MARK: - A name to suggest (smart names)
+
+    /// A document just imported and opened: its window offers a name drawn
+    /// from its words once it has loaded (`NameSuggestionBar`). Navigation,
+    /// like `pageRequest`: not an edit. Kept until the suggestion is decided,
+    /// since the document's view can be replaced while it opens.
+    private(set) var nameSuggestionItem: ItemID?
+
+    func requestNameSuggestion(for itemID: ItemID) {
+        nameSuggestionItem = itemID
+    }
+
+    /// Whether this document is still to offer a name.
+    func wantsNameSuggestion(for itemID: ItemID) -> Bool {
+        nameSuggestionItem == itemID
+    }
+
+    /// The suggestion was offered, or there was none to offer.
+    func finishNameSuggestion(for itemID: ItemID) {
+        if nameSuggestionItem == itemID { nameSuggestionItem = nil }
+    }
+
     /// The app came to the front: see who is signed in to iCloud and fetch
     /// what other devices did meanwhile.
     public func appBecameActive() async {

@@ -1,3 +1,60 @@
+## 2026-12-04 — Smart names after an import (Claude, feature engineer, PM team)
+
+PM: build the smart-name screen on core's `NameSuggester` (`4701b51`). It is free, the user confirms it, and it doesn't appear where Apple Intelligence isn't available.
+
+**What it does:**
+- **When:** a document imported through the file picker, drag and drop, the share sheet or received files opens on its own (`LibraryModel.openImported`). Once it has loaded, its first three pages are read and the on-device model is asked for a name, using the app's language and the library's folders.
+- **What appears:** a bar under the document's tools:
+  - "Suggested Name", with the name;
+  - a switch "Move to “Folder”" and a switch "Add the Red Label", each only when the engine suggests a folder or label the document doesn't already have, and each switched on;
+  - **Not Now** and **Use Name**.
+  - It is announced to VoiceOver once ("Suggested name: …").
+- **Use Name** renames the document the way Rename does. It then moves and labels it, if those switches are left on, through the store's usual calls. Nothing changes before that.
+- **Nothing appears:**
+  - where on-device AI is unavailable;
+  - for a document with no words: a scan or photo nobody has recognised, since nothing is recognised just to name it (PM);
+  - while the document is read only;
+  - when the engine has nothing to offer, or offers the name the document already has;
+  - and on any error, since nobody asked for it.
+- **Scans:** the scan flow saves a document and opens Export, not the document, and a fresh scan has no words. So no name is offered after a scan today (see the questions for the PM).
+- **Large text:** at accessibility sizes the bar's words scroll in at most 220 points, so the buttons stay in sight and most of the page shows. The buttons stack when they don't fit side by side.
+- **Strings:** 6 new keys in en, fr and es. They are committed from HEAD's strings plus those lines; another session's Playlists move stays uncommitted.
+
+**A fault on the way, fixed before this commit:** the document's view is replaced once as an import opens it. The first view took the one-time request, then was cancelled, and the second found nothing to do; the logs showed it. The request is now kept until a suggestion is decided, and a cancelled view leaves it for the next.
+
+**The tests:**
+- `NameSuggestionTests` (Mac), 4 tests: a new name with its folder and label; the current name, apart from case, accents and spacing, gives no offer; a folder or label the document already has is left out; a folder that no longer exists is left out.
+- `NameSuggestionUITests`: the document is imported through `-PaperTackDebugImportFile`, the same path as the picker, and Home is chosen as the destination.
+  - **Offered and taken** (fake model):
+    - "Invoice 2041" and "Move to “Northwind”", switched on;
+    - nothing changes until Use Name;
+    - then the title, the name in the store and the folder change.
+  - **The folder left out, then Not Now:**
+    - with the folder switched off, only the name changes;
+    - Not Now changes nothing.
+  - **Nothing offered** under `aiOff`, `notEligible` and `notReady`, nor for a PDF with no words.
+  - **French and Spanish at Accessibility XXXL:**
+    - the header, folder switch and buttons in each language;
+    - no clipped text in the bar (Xcode's audit);
+    - both buttons in sight without scrolling, and Use Name at least 44 points tall;
+    - the bar under 60% of the screen;
+    - taking the name works.
+  - **Apple's own model on the simulator** (no debug choice): its suggestion is recorded, and nothing changes until taken.
+
+**Results** (from `~/Library/Caches/PaperTack/verify-feature`, synced to `350a408` apart from docs; the iPhone claimed only for its runs and released)
+
+| Check | Result |
+|---|---|
+| `NameSuggestionTests`, `LocalizationTests`, `FindRedactTests` (Mac) | **20 of 20 passed**; the build gave no warnings. |
+| `NameSuggestionUITests` on the iPhone 17 Pro (iOS 26.5), first run | **3 of 5 failed:** no bar ever appeared with the fake model, because the replaced view had cancelled the only request. The two tests that expect no bar passed. |
+| The same, after the fix | **5 of 5 passed.** |
+| The same, after pinning the buttons at large sizes | **5 of 5 passed.** |
+| Apple's model on the simulator (iOS 26.5; Apple Intelligence is off on this Mac) | On the synthetic invoice it suggested **"Invoice 2041"**, **Move to “Northwind”** and **Add the Red Label**. The name and folder are right; the label is the model's guess. Nothing was renamed or moved before Use Name. **One sample, not a measure:** core's evaluation harness is the measure (first numbers: folder right 5 of 12, labels random). |
+| Screenshots (looked at) | The bar in English with the fake model and with Apple's model; French and Spanish at XXXL, with words whole, the buttons in sight and the toggle row scrolling. |
+| The iPad (iOS 27.0) | **Not run.** QA's batch covers the iPad. |
+| The Mac app | **Not run by hand.** The bar is shared code and builds for macOS. |
+| VoiceOver by hand | **Not run.** The XCUITest tree shows the bar as one container with its header, name, switches and two buttons, each named in the app's language. |
+
 ## 2026-12-04 — Find & Redact's People, Places and Organizations on screen at the largest text size, in en, fr and es (Claude, feature engineer, PM team)
 
 PM: check `bf01ff1`'s new option on screen with a UI test on the iPhone, in English, French and Spanish, at large text.

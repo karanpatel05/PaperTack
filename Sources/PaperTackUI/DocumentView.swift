@@ -361,6 +361,8 @@ struct DocumentView: View {
                             .background(Theme.surface)
                     }
                     if model.notePlacement != nil { NotePlacementBar(model: model) }
+                    // After an import: a name drawn from the document's words.
+                    NameSuggestionBar(document: model, isHidden: isHidingChrome)
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {

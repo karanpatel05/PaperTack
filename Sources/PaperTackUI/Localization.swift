@@ -1070,6 +1070,13 @@ extension L10n {
     static var translateTranslating: String { tr("translate.translating") }
     static var translateFailed: String { tr("translate.failed") }
     static var translateOnDevice: String { tr("translate.onDevice") }
+    // Smart names after an import (feature engineer, 2026-12-04)
+    static var nameSuggestionHeader: String { tr("nameSuggestion.header") }
+    static func nameSuggestionMove(_ folder: String) -> String { tr("nameSuggestion.move", folder) }
+    static func nameSuggestionLabel(_ color: String) -> String { tr("nameSuggestion.label", color) }
+    static var nameSuggestionNotNow: String { tr("nameSuggestion.notNow") }
+    static var nameSuggestionUse: String { tr("nameSuggestion.use") }
+    static func nameSuggestionAnnouncement(_ title: String) -> String { tr("nameSuggestion.announcement", title) }
     static func readAloudStatus(_ number: Int, of total: Int) -> String { tr("readAloud.status", number, total) }
 }
 
