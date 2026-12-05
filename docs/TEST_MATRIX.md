@@ -1,3 +1,49 @@
+## 2026-12-05 — Privacy page, support FAQ and App Privacy answers: the on-device AI (Claude, release docs writer, PM team)
+
+Asked by the PM once the AI pieces landed (`c569aab`, `170841a`, `8aef1d6`, `52f8b94`, `bf01ff1`, `e6a3d10`; release notes `2922462`). Docs and the static site only. The draft notice and the `noindex` lines stay.
+
+**What the code does** (read 2026-12-05):
+- **Apple Intelligence features.** Smart names (free), Key Details, Summarize and Ask This Document (Pro) use only `SystemLanguageModel.default`, never the Private Cloud Compute model. They run on iOS 26 / macOS 26 where Apple Intelligence is available, and don't appear otherwise.
+- **What they read.** Only text the document already has; nothing is recognised for them.
+- **What is kept.** Results are shown and not stored. A smart name changes the library only on Use Name.
+- **Names in Find & Redact** use `NLTagger` on every supported OS.
+- **Translate Page** uses `TranslationSession` in PaperTack's own screen (iOS 18 / macOS 15), detects the language with `NLLanguageRecognizer`, and lets the system download languages first.
+- **Add to Contacts and Add to Calendar.** On iOS they use the system editors, with no permission. On the Mac they open a temporary `.vcf` or `.ics` file with `NSWorkspace`.
+
+**Changes:**
+- `website/privacy.html`:
+  - the short version covers the AI features;
+  - a new section, "AI features, on your device";
+  - the list of what PaperTack connects to now includes Apple's AI and translation model downloads;
+  - the permissions paragraph says Add to Contacts and Add to Calendar need no permission.
+- `website/support.html`: an "AI features" FAQ:
+  - what each feature does and where it runs;
+  - why Summarize, Ask, Key Details or name suggestions may not appear;
+  - whether Contacts or Calendar give PaperTack access;
+  - how Translate Page works.
+
+  The "Where are my documents kept?" answer now mentions the AI.
+- `docs/APP_PRIVACY_ANSWERS.md`:
+  - the on-device AI row now includes Summarize, Ask and transcript summaries, the on-device-only model, the Apple Intelligence gate, and that results aren't stored;
+  - a new note on Apple's translation strategies.
+
+**Found and reported to the PM, not changed:**
+- **Translate's strategy.** PaperTack sets no `TranslationSession` strategy. Since 26.4, Apple's docs make `lowLatency` (downloaded languages) the default only on devices without Apple Intelligence. `highFidelity` "uses Apple Intelligence", and Apple's pages don't say whether its text stays on the device. Setting `.lowLatency` explicitly would make "on your device" rest on Apple's wording.
+- **The Mac's Contacts and Calendar hand-off** is still unverified in a sandboxed build.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| The page build reproduces the published pages before editing | **Passed:** all three pages were byte-identical. |
+| `git diff --stat website` after the edit | **`privacy.html` and `support.html` only.** The `noindex` lines and the draft notices are still there. |
+| Every link to a section, within a page and between the pages (script) | **Passed.** |
+
+**Not run:**
+- An HTML validator.
+- The pages in the browser pane: the change is text in existing styles.
+- A device check of the AI features.
+
 ## 2026-12-05 — Summarize and Ask This Document, with citations to the page and, for a recording, to its time (Claude, feature engineer, PM team)
 
 PM: Summarize and Ask This Document, Pro, Apple Intelligence only, in the title menu. Citations jump to the page, or for a transcript to its time. Built on core's `Summarizer` and `DocumentQuestions` (`4701b51`, `677b444`).
