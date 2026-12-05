@@ -12,6 +12,7 @@ extension L10n {
     static var findRedactDates: String { tr("findRedact.dates") }
     static var findRedactCards: String { tr("findRedact.cards") }
     static var findRedactSocialSecurity: String { tr("findRedact.socialSecurity") }
+    static var findRedactPeoplePlaces: String { tr("findRedact.peoplePlaces") }
     static var findRedactSearch: String { tr("findRedact.search") }
     static func findRedactSearching(_ page: Int, _ count: Int) -> String { tr("findRedact.searching", page, count) }
     static func findRedactSummary(_ matches: Int, _ pages: Int) -> String { tr("findRedact.summary", matches, pages) }

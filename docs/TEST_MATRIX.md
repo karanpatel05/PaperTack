@@ -1,3 +1,49 @@
+## 2026-12-04 — On-device AI, slice 2: people, places and organisations in Find & Redact (Claude, core engineer, PM team)
+
+PM: Find & Redact also finds people's names, places and organisations, with Apple's NaturalLanguage tagger. That works on every system the app runs on (iOS 17, macOS 14) and needs no Apple Intelligence. It comes with Redact, which is Pro already.
+
+**What it does**
+- **In Find & Redact,** "Also Find" has a new option: **People, Places and Organizations** (fr "Personnes, lieux et organisations", es "Personas, lugares y organizaciones"; identifier `find-redact-pattern-peoplePlacesOrganizations`).
+  - Each one found is offered like any other match: listed, painted over its words in the preview, and applied only when the person applies.
+- **`PersonalDetailFinder`** (in `PaperTackAI`) does the finding. It reads the page's words as find does, with their capitals (`PageSearchText.cased`), and reports ranges of the folded text that find paints (`foldedRange(ofCased:)`, new in Core).
+- **Two readings, joined.** The tagger has name tagging only for some languages:
+  - **On this macOS 26:** English and French, **not Spanish**; `availableTagSchemes` says so.
+  - **The English reading** finds names in other languages' text too, some that French's own reading misses.
+  - **So** a page is read in its own language where the tagger has one, and in English as well, and what either finds is offered.
+  - That favours finding over precision, which is right for redaction: every match is shown before anything is applied, and a missed name stays readable in the file.
+- **Spans are trimmed** to their capitalised words at each end. The tagger can run a name into the next word ("Sevilla para"); that becomes "Sevilla".
+- **One option, not three.** The tagger often finds an organisation or a Spanish place but calls it a person (the table), so a "Places" option would miss most places. The engine still reports the kind, should a later screen want it.
+
+**Measured** (new `PersonalDetailFinderTests`): five synthetic sentences a language, with 11 known entities each (invented people and businesses, real cities). Read as find reads them, without accents.
+
+| Language | Found (recall) | Right (precision) | People found as people | Places as places | Organisations as organisations |
+|---|---|---|---|---|---|
+| English | 82% (9 of 11) | 100% (9 of 9) | 4 of 4 | 4 of 4 | 0 of 3 |
+| French, joined | 91% (10 of 11) | 92% (11 of 12) | 4 of 4 | 3 of 4 | 1 of 3 |
+| French, its own reading alone | 55% (6 of 11) | 100% | 2 of 4 | 3 of 4 | 1 of 3 |
+| Spanish (English reading only) | 73% (8 of 11) | 80% (8 of 10) | 4 of 4 | 1 of 4 | 0 of 3 |
+
+- **What a person can rely on:** people's names, all 12 found in the three languages.
+- **Weaker:**
+  - organisations (most missed or called people);
+  - places in Spanish;
+  - a few false matches: two of ten in Spanish, a capitalised word at the start of a sentence read as a name.
+- **Seen while testing:** the tagger weighs the whole sentence. "Maya Okafor met Daniel Brooks in Portsmouth today." gives "Okafor" alone and calls Portsmouth an organisation; the longer sentence gives "Maya Okafor" and a place. The tests therefore pin the plumbing and the measured rates, not one sentence's output.
+- **This is one system's tagger.** iOS 17–27 and macOS 14 may tag differently. Not measured there.
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `636c01f` plus this commit. Translate Page (`d84299b`, `0236d0b`) landed after the full run; on it, `LocalizationTests`, `FindRedactTests`, `PageTranslationTests` and `PersonalDetailFinderTests` passed again (24 tests).
+
+| Check | Result |
+|---|---|
+| New `PersonalDetailFinderTests` (5) | **Passed.**<br>• the table above, printed;<br>• people's names found in at least 75% in each language (100% here);<br>• joining loses nothing that either reading alone finds;<br>• trimming ("en Sevilla para" becomes "Sevilla"; "para hablar" is dropped);<br>• only the kinds asked for;<br>• on a page's search text the ranges are of the folded text and cover exactly "lucia fernandez" and "javier nunez". |
+| New `FindRedactTests.peoplePlacesAndOrganizationsArePaintedWhereTheyAre` | **Passed.** The matches are exactly what the finder offers, and "Daniel Brooks" is painted over its two words' boxes (x and width checked). Nothing is offered when only emails are asked for. |
+| **Mutation** (restored) | The finder's call taken out of Find & Redact: the test fails three times. |
+| `FindRedactTests`, `LocalizationTests` | **16 tests, 0 failures.** |
+| `./scripts/test.sh`, whole suite | **2,553 tests, 0 failures, 0 warnings** (754, 74, 427, 362, 393, 525, and 18 in `PaperTackAITests`). |
+| iOS `xcodebuild build-for-testing -scheme PaperTack-iOS` | **Built**, no warnings (`TEST BUILD SUCCEEDED`). |
+| On screen | **Not looked at:** the sheet gains one toggle row. Left for QA's batch check (iPad, iPhone, fr and es). |
 ## 2026-12-04 — Translate Page: the system's translation sheet on a page's words (Claude, feature engineer, PM team)
 
 PM, 2026-12-04: translate a page's text with Apple's Translation framework's own sheet (`translationPresentation`), free, alongside the on-device AI work.

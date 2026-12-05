@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import Observation
+import PaperTackAI
 import PaperTackCore
 import PaperTackRender
 import PaperTackStore
@@ -8,6 +9,12 @@ import PaperTackStore
 /// What Find & Redact can look for besides typed words: Acrobat's patterns.
 enum RedactionPattern: String, CaseIterable, Identifiable, Sendable {
     case emailAddresses, phoneNumbers, dates, cardNumbers, socialSecurityNumbers
+    /// People's names, places and organisations, as Apple's language tagger
+    /// finds them on the device (`PersonalDetailFinder`). One option, not
+    /// three: the tagger often finds an organisation or a Spanish place but
+    /// calls it a person (measured, TEST_MATRIX "names in Find & Redact"), so
+    /// "Places" alone would miss most of them.
+    case peoplePlacesOrganizations
 
     var id: String { rawValue }
 
@@ -18,6 +25,7 @@ enum RedactionPattern: String, CaseIterable, Identifiable, Sendable {
         case .dates: L10n.findRedactDates
         case .cardNumbers: L10n.findRedactCards
         case .socialSecurityNumbers: L10n.findRedactSocialSecurity
+        case .peoplePlacesOrganizations: L10n.findRedactPeoplePlaces
         }
     }
 }
@@ -50,6 +58,11 @@ enum RedactionFinder {
             ranges += search.ranges(of: query, options: options)
         }
         ranges += patternRanges(in: search.folded, patterns: patterns)
+        if patterns.contains(.peoplePlacesOrganizations) {
+            // Names need their capitals: read from the cased text, painted on
+            // the folded.
+            ranges += PersonalDetailFinder.ranges(in: search, kinds: Set(PersonalDetailKind.allCases))
+        }
         let merged = merge(ranges)
         guard !merged.isEmpty else { return [] }
         let boxes = layout.boxes(for: merged)

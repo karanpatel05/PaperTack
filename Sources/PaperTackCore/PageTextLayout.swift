@@ -232,6 +232,11 @@ public struct PageSearchText: Hashable, Sendable {
         return found
     }
 
+    /// A range of `cased` as the range of `folded` it covers: for a finder
+    /// that reads `cased` (names need their capitals) and reports what find
+    /// paints, which is ranges of `folded`.
+    public func foldedRange(ofCased range: Range<Int>) -> Range<Int> { folded(range) }
+
     /// A range of `cased` as the range of `folded` it covers.
     private func folded(_ range: Range<Int>) -> Range<Int> {
         let lower = casedToFolded[min(range.lowerBound, casedToFolded.count - 1)]

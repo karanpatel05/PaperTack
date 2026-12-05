@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import Testing
+import PaperTackAI
 import PaperTackCore
 import PaperTackImport
 import PaperTackRender
@@ -202,5 +203,26 @@ import PaperTackTestSupport
         await find.search()
         #expect(find.noText)
         #expect(find.results.isEmpty)
+    }
+
+    /// People, places and organisations: what the tagger finds on the
+    /// page's own words is what is offered, each painted over its words, and
+    /// only when asked for. The tagger reads the words with their capitals and
+    /// find paints the folded text, so this checks the areas land on the
+    /// names. Which names the tagger finds is measured in
+    /// `PersonalDetailFinderTests`; its model weighs the whole sentence, so a
+    /// shorter one can find less.
+    @Test func peoplePlacesAndOrganizationsArePaintedWhereTheyAre() {
+        let words = ["Maya", "Okafor", "met", "Daniel", "Brooks", "in", "Portsmouth", "to", "discuss", "the", "new", "library."]
+        let page = layout(words)
+        let found = RedactionFinder.matches(in: page, query: "", options: [], patterns: [.peoplePlacesOrganizations], sourceSize: size)
+        let offered = PersonalDetailFinder.ranges(in: page.searchText, kinds: Set(PersonalDetailKind.allCases))
+        #expect(found.map(\.range) == RedactionFinder.merge(offered), "\(found.map(\.text))")
+        #expect(found.map(\.text).contains("daniel brooks"), "\(found.map(\.text))")
+        // "Daniel Brooks" is the 4th and 5th words: its area spans their boxes.
+        let area = try? #require(found.first { $0.text == "daniel brooks" }?.areas.first)
+        #expect(area.map { abs($0.x - (0.41 - 1.5 / 600)) < 1e-9 && abs($0.width - (0.22 + 3.0 / 600)) < 1e-9 } == true,
+                "\(String(describing: area))")
+        #expect(RedactionFinder.matches(in: page, query: "", options: [], patterns: [.emailAddresses], sourceSize: size).isEmpty)
     }
 }
