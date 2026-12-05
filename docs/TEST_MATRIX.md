@@ -1,3 +1,58 @@
+## 2026-12-05 — Summarize and Ask This Document, with citations to the page and, for a recording, to its time (Claude, feature engineer, PM team)
+
+PM: Summarize and Ask This Document, Pro, Apple Intelligence only, in the title menu. Citations jump to the page, or for a transcript to its time. Built on core's `Summarizer` and `DocumentQuestions` (`4701b51`, `677b444`).
+
+**What it does:**
+- **The title menu** gains **Summarize** and **Ask This Document**, only where on-device AI can run (asked each time). A free user sees the paywall naming the feature.
+  - Both open one sheet, with a Summary / Ask switch at the top.
+  - The document is read afresh each time the sheet opens.
+- **Summary:** progress while it works, then the points. Each point is followed by its pages as buttons ("Page 3").
+  - A page button closes the sheet and opens that page.
+  - A page no longer in the document can't be opened (its button is off).
+  - The footer says it was summarized on the device from the document's words, and to check anything important on its page.
+  - VoiceOver hears "Summary ready." once.
+- **Ask:**
+  - A question field and Ask button; each question and its answer appear newest first.
+  - An answer cites its pages the same way.
+  - A question the document doesn't answer gets "This document doesn't say.", with no citation.
+  - VoiceOver hears the answer once it is complete.
+  - The footer says answers come only from the document's words, on the device.
+- **A recording:** the player's transcript gains **Summarize** (✦, only where on-device AI can run; Pro).
+  - The summary goes above the transcript's lines. Each point is followed by its times; a time plays from there.
+  - Its footer says to play a time to check it.
+- **What it says otherwise:** no text (with Recognize Text's name), a language the model doesn't support, a refusal, or a failure, from the engine's `AIError`. Closing the sheet stops the work under way.
+- **Pro:** new `ProFeature.summarize` and `.askDocument`, listed in the paywall only where on-device AI can run, like key details.
+- **Strings:** 19 new keys in en, fr and es. They are committed from HEAD's strings plus those lines; another session's Playlists move stays uncommitted.
+
+**The tests:**
+- `DocumentAssistantTests` (Mac):
+  - a transcript's summary cites the start times of its stretches (0 s and 70 s);
+  - no model is a problem, not a summary;
+  - each engine error has its own message;
+  - summaries and questions are sold only where on-device AI can run.
+- `KeyDetailsTests`: the "everything else is always sold" check now leaves out all three AI features.
+- `DocumentAssistantUITests` (`-PaperTackDebugAI fake`, a three-page report):
+  - **Summary:** three points, each citing its page; Page 3 opens page 3.
+  - **Ask:** "When is the launch?" is answered from page 3, citing it. "Who is the treasurer?" says the document doesn't say, with no citation. The earlier answer's citation still opens page 3.
+  - **Without on-device AI** (`aiOff`, `notEligible`, `notReady`): neither item in the title menu. **A free user** gets the paywall naming Summarize, and nothing summarized behind it.
+  - **A recording** with a kept transcript: Summarize gives two points; the second's time "1:10" plays from 1:10 (the player's elapsed time).
+  - **French and Spanish at Accessibility XXXL:** "Résumer" / "Resumir", no clipped text in the sheet, and a citation reachable and at least 44 points tall.
+  - **Apple's own model** (no debug choice): the summary is recorded, and every point must cite a page.
+
+**Results** (from `~/Library/Caches/PaperTack/verify-feature`, at `8aef1d6` plus this commit; each device claimed only for its run and released)
+
+| Check | Result |
+|---|---|
+| Mac: `DocumentAssistantTests`, `KeyDetailsTests`, `LocalizationTests`, `SubscriptionStateTests`, `DesignTokenTests` | **37 of 37 passed**; the build gave no warnings once two progress callbacks captured `self` weakly. `LocalizationTests` passed again after the transcript footer was added. |
+| `DocumentAssistantUITests`, iPhone 17 Pro (iOS 26.5) | **6 of 6 passed** on the first run. The transcript test passed again after the footer change. |
+| Apple's model on the simulator (iOS 26.5; Apple Intelligence is off on this Mac) | On the three-page report: "Sales grew in the north." (page 1); "The launch moves to March." (page 3); "The budget is approved." (page 3). It left out the empty notes page. Every point cites the page it comes from. One sample, not a measure; core's harness is the measure. |
+| `TranscriptUITests` (the panel's header changed), iPhone | **5 of 5 passed.** |
+| `KeyDetailsUITests`, `PageTranslationUITests`, `SubscriptionUITests` (the title menu grew; the paywall lists two more), iPhone | **12 of 12 passed.** |
+| `DocumentAssistantUITests`, iPad Pro 13-inch (iOS 27.0) | **6 of 6 passed.** |
+| Apple's model on the iPad (iOS 27.0) | **"The on-device model couldn't finish. Try again."** The engine gave a failure. The test passes because it judges only points shown. Smart names also offered nothing there (`8aef1d6`). Not looked into: iOS 27.0's model in the simulator, which is not released. |
+| Screenshots (looked at) | The summary, the Ask exchange, the transcript summary with its times, the summary with Apple's model, and French and Spanish at XXXL: words whole. The Summary / Ask switch stays the system's size at XXXL. |
+| VoiceOver by hand; the Mac app | **Not run.** The sheet is shared code and builds for macOS. |
+
 ## 2026-12-04 — Key details and smart names: a value on another page, the system's permission prompts, and the iPad (Claude, feature engineer, PM team)
 
 Follow-up to `170841a`; test code only.

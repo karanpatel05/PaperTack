@@ -28,6 +28,11 @@ enum ProFeature: String, CaseIterable, Identifiable, Sendable {
     /// A receipt's, an invoice's or a card's details read by the on-device
     /// model (`KeyDetails`). Advertised only where that model can run.
     case keyDetails
+    /// Summaries of documents and recordings by the on-device model
+    /// (`DocumentAIModel`, `TranscriptSummaryModel`).
+    case summarize
+    /// Questions answered from the document's own words (`DocumentAIModel`).
+    case askDocument
 
     static let freeNotebookAllowance = 3
 
@@ -47,6 +52,8 @@ enum ProFeature: String, CaseIterable, Identifiable, Sendable {
         case .redact: L10n.proFeatureRedact
         case .removeWatermark: L10n.proFeatureRemoveWatermark
         case .keyDetails: L10n.proFeatureKeyDetails
+        case .summarize: L10n.proFeatureSummarize
+        case .askDocument: L10n.proFeatureAsk
         }
     }
 
@@ -64,6 +71,8 @@ enum ProFeature: String, CaseIterable, Identifiable, Sendable {
         case .redact: "xmark.rectangle"
         case .removeWatermark: "eye.slash"
         case .keyDetails: "doc.text.magnifyingglass"
+        case .summarize: "text.append"
+        case .askDocument: "questionmark.bubble"
         }
     }
 
@@ -71,7 +80,7 @@ enum ProFeature: String, CaseIterable, Identifiable, Sendable {
     /// where on-device AI can run, so a device without it is not sold them.
     var isOffered: Bool {
         switch self {
-        case .keyDetails: KeyDetailsModel.isOffered
+        case .keyDetails, .summarize, .askDocument: KeyDetailsModel.isOffered
         default: true
         }
     }

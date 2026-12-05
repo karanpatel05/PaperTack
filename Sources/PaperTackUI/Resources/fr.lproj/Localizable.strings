@@ -980,6 +980,25 @@
 "keyDetails.invoice" = "Facture";
 "keyDetails.businessCard" = "Carte de visite";
 "pro.feature.keyDetails" = "Informations clés des reçus, factures et cartes";
+"ai.summarize" = "Résumer";
+"ai.ask" = "Interroger le document";
+"ai.mode" = "Résumé ou questions";
+"ai.mode.summary" = "Résumé";
+"ai.mode.ask" = "Questions";
+"ai.summarizing" = "Résumé en cours…";
+"ai.summary.footer" = "Résumé sur cet appareil à partir des mots du document. Vérifiez sur sa page tout ce qui compte.";
+"ai.transcript.footer" = "Résumé sur cet appareil à partir de la transcription. Écoutez un passage pour le vérifier.";
+"ai.summary.empty" = "Aucun résumé n’a pu en être fait.";
+"ai.summary.ready" = "Résumé prêt.";
+"ai.question.placeholder" = "Posez une question sur ce document";
+"ai.askButton" = "Demander";
+"ai.asking" = "Recherche dans le document…";
+"ai.notInDocument" = "Ce document ne le dit pas.";
+"ai.answer.footer" = "Les réponses viennent uniquement des mots de ce document, sur cet appareil.";
+"ai.citation.hint" = "Ouvre la page %lld.";
+"ai.failed" = "Le modèle sur l’appareil n’a pas pu terminer. Réessayez.";
+"pro.feature.summarize" = "Résumés de documents et d’enregistrements";
+"pro.feature.ask" = "Réponses tirées de vos documents";
 "readAloud.status" = "Lecture de la page %1$lld sur %2$lld";
 
 /* Document Tools, Option 6 (Claude, 2026-11-14) */

@@ -144,6 +144,9 @@ struct TranscriptPanel: View {
     @State private var confirmingAgain = false
     @State private var confirmingDelete = false
     @FocusState private var focusedLine: Int?
+    /// The transcript summarized on the device (Pro).
+    @State private var aiSummary = TranscriptSummaryModel()
+    @State private var proFeature: ProFeature?
 
     /// The device's language when it is not one of PaperTack's own, then
     /// English, French and Spanish.
@@ -176,8 +179,10 @@ struct TranscriptPanel: View {
             guard !model.loaded, let store else { return }
             await model.load(summary.id, from: store)
         }
+        .proPaywall($proFeature)
         .onDisappear {
             model.cancel()
+            aiSummary.cancel()
             guard let store else { return }
             let (model, id) = (model, summary.id)
             Task { await model.keepAll(of: id, in: store) }
@@ -204,6 +209,17 @@ struct TranscriptPanel: View {
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: Theme.Space.xs)
             if let transcript = model.transcript, !model.isRedoing {
+                // Summarize, on the device: only where on-device AI can run.
+                if DocumentAIModel.isOffered {
+                    Button {
+                        guard SubscriptionStore.shared.allows(.summarize) else { proFeature = .summarize; return }
+                        aiSummary.summarize(transcript)
+                    } label: {
+                        Label(L10n.aiSummarize, systemImage: "sparkles")
+                    }
+                    .labelStyle(.iconOnly)
+                    .accessibilityIdentifier("transcript-summarize")
+                }
                 ShareLink(item: TranscriptText(name: summary.item.name, text: transcript.plainText),
                           preview: SharePreview(summary.item.name)) {
                     Label(L10n.transcriptShare, systemImage: "square.and.arrow.up")
@@ -318,6 +334,9 @@ struct TranscriptPanel: View {
         let hours = (transcript.lines.last?.end ?? 0) >= 3600
         return ScrollViewReader { reader in
             List {
+                TranscriptSummarySection(model: aiSummary, hours: hours) { time in
+                    Task { await playback.seek(to: time) }
+                }
                 Section {
                     ForEach(Array(transcript.lines.enumerated()), id: \.offset) { index, line in
                         row(index, line, current: isCurrent(index, in: transcript), hours: hours)

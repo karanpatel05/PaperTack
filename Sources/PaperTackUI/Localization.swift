@@ -1100,6 +1100,26 @@ extension L10n {
     static var keyDetailsInvoice: String { tr("keyDetails.invoice") }
     static var keyDetailsBusinessCard: String { tr("keyDetails.businessCard") }
     static var proFeatureKeyDetails: String { tr("pro.feature.keyDetails") }
+    // Summarize and Ask This Document (feature engineer, 2026-12-05)
+    static var aiSummarize: String { tr("ai.summarize") }
+    static var aiAsk: String { tr("ai.ask") }
+    static var aiMode: String { tr("ai.mode") }
+    static var aiModeSummary: String { tr("ai.mode.summary") }
+    static var aiModeAsk: String { tr("ai.mode.ask") }
+    static var aiSummarizing: String { tr("ai.summarizing") }
+    static var aiSummaryFooter: String { tr("ai.summary.footer") }
+    static var aiTranscriptFooter: String { tr("ai.transcript.footer") }
+    static var aiSummaryEmpty: String { tr("ai.summary.empty") }
+    static var aiSummaryReady: String { tr("ai.summary.ready") }
+    static var aiQuestionPlaceholder: String { tr("ai.question.placeholder") }
+    static var aiAskButton: String { tr("ai.askButton") }
+    static var aiAsking: String { tr("ai.asking") }
+    static var aiNotInDocument: String { tr("ai.notInDocument") }
+    static var aiAnswerFooter: String { tr("ai.answer.footer") }
+    static func aiCitationHint(_ page: Int) -> String { tr("ai.citation.hint", page) }
+    static var aiFailed: String { tr("ai.failed") }
+    static var proFeatureSummarize: String { tr("pro.feature.summarize") }
+    static var proFeatureAsk: String { tr("pro.feature.ask") }
     static func readAloudStatus(_ number: Int, of total: Int) -> String { tr("readAloud.status", number, total) }
 }
 

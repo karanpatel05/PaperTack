@@ -45,6 +45,8 @@ final class DocumentModel {
     var proPaywall: ProFeature?
     /// Key details read off this document, and the one shown on its page.
     let keyDetails = KeyDetailsModel()
+    /// Summarize and Ask This Document.
+    let assistant = DocumentAIModel()
     /// Pages saved to start other pages from, by name, for the Insert tool.
     private(set) var savedTemplates: [SavedPageTemplate] = []
     private(set) var isChangingNotebookPage = false

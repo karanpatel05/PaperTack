@@ -980,6 +980,25 @@
 "keyDetails.invoice" = "Invoice";
 "keyDetails.businessCard" = "Business Card";
 "pro.feature.keyDetails" = "Key details from receipts, invoices and cards";
+"ai.summarize" = "Summarize";
+"ai.ask" = "Ask This Document";
+"ai.mode" = "Summary or questions";
+"ai.mode.summary" = "Summary";
+"ai.mode.ask" = "Ask";
+"ai.summarizing" = "Summarizing…";
+"ai.summary.footer" = "Summarized on this device from the document’s own words. Check anything important on its page.";
+"ai.transcript.footer" = "Summarized on this device from the transcript. Play a time to check it.";
+"ai.summary.empty" = "No summary could be made from this.";
+"ai.summary.ready" = "Summary ready.";
+"ai.question.placeholder" = "Ask about this document";
+"ai.askButton" = "Ask";
+"ai.asking" = "Looking in the document…";
+"ai.notInDocument" = "This document doesn’t say.";
+"ai.answer.footer" = "Answers come only from this document’s words, on this device.";
+"ai.citation.hint" = "Opens page %lld.";
+"ai.failed" = "The on-device model couldn’t finish. Try again.";
+"pro.feature.summarize" = "Summaries of documents and recordings";
+"pro.feature.ask" = "Questions answered from your documents";
 "readAloud.status" = "Reading page %1$lld of %2$lld";
 
 /* Document Tools, Option 6 (Claude, 2026-11-14) */

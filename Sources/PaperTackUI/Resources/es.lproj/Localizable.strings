@@ -980,6 +980,25 @@
 "keyDetails.invoice" = "Factura";
 "keyDetails.businessCard" = "Tarjeta de visita";
 "pro.feature.keyDetails" = "Datos clave de recibos, facturas y tarjetas";
+"ai.summarize" = "Resumir";
+"ai.ask" = "Preguntar al documento";
+"ai.mode" = "Resumen o preguntas";
+"ai.mode.summary" = "Resumen";
+"ai.mode.ask" = "Preguntas";
+"ai.summarizing" = "Resumiendo…";
+"ai.summary.footer" = "Resumido en este dispositivo a partir de las palabras del documento. Comprueba en su página lo que sea importante.";
+"ai.transcript.footer" = "Resumido en este dispositivo a partir de la transcripción. Reproduce un momento para comprobarlo.";
+"ai.summary.empty" = "No se pudo hacer un resumen.";
+"ai.summary.ready" = "Resumen listo.";
+"ai.question.placeholder" = "Pregunta sobre este documento";
+"ai.askButton" = "Preguntar";
+"ai.asking" = "Buscando en el documento…";
+"ai.notInDocument" = "Este documento no lo dice.";
+"ai.answer.footer" = "Las respuestas salen solo de las palabras de este documento, en este dispositivo.";
+"ai.citation.hint" = "Abre la página %lld.";
+"ai.failed" = "El modelo del dispositivo no pudo terminar. Vuelve a intentarlo.";
+"pro.feature.summarize" = "Resúmenes de documentos y grabaciones";
+"pro.feature.ask" = "Respuestas sacadas de tus documentos";
 "readAloud.status" = "Leyendo la página %1$lld de %2$lld";
 
 /* Document Tools, Option 6 (Claude, 2026-11-14) */

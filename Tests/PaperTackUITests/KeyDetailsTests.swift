@@ -94,7 +94,10 @@ import Testing
     /// Apple Intelligence is off on the Mac these tests run on.
     @Test func theAIFeatureIsAdvertisedOnlyWhereOnDeviceAICanRun() {
         #expect(ProFeature.keyDetails.isOffered == OnDeviceAI.availability().isAvailable)
-        let others = ProFeature.allCases.filter { $0 != .keyDetails }.map(\.isOffered)
+        // The other on-device AI features follow the same rule
+        // (`DocumentAssistantTests`); everything else is always sold.
+        let ai: Set<ProFeature> = [.keyDetails, .summarize, .askDocument]
+        let others = ProFeature.allCases.filter { !ai.contains($0) }.map(\.isOffered)
         #expect(!others.contains(false))
     }
 }

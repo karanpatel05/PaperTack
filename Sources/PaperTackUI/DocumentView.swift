@@ -911,10 +911,12 @@ struct DocumentView: View {
         content.fullScreenCover(item: $readingViewRequest) { request in readingViewContent(request) }
             .modifier(PageTranslationPresenter(request: $translation))
             .modifier(KeyDetailsPresenter(document: model))
+            .modifier(DocumentAIPresenter(document: model))
         #else
         content.sheet(item: $readingViewRequest) { request in readingViewContent(request) }
             .modifier(PageTranslationPresenter(request: $translation))
             .modifier(KeyDetailsPresenter(document: model))
+            .modifier(DocumentAIPresenter(document: model))
         #endif
     }
 
@@ -1139,6 +1141,20 @@ struct DocumentView: View {
             .disabled(model.pages.isEmpty)
             .accessibilityIdentifier("document-key-details")
         }
+        // Summarize and Ask This Document, on the device (`DocumentAIModel`,
+        // Pro). Only where on-device AI can run.
+        if DocumentAIModel.isOffered {
+            Button { openAssistant(.summary, feature: .summarize) } label: {
+                Label(L10n.aiSummarize, systemImage: "text.append")
+            }
+            .disabled(model.pages.isEmpty)
+            .accessibilityIdentifier("document-summarize")
+            Button { openAssistant(.ask, feature: .askDocument) } label: {
+                Label(L10n.aiAsk, systemImage: "questionmark.bubble")
+            }
+            .disabled(model.pages.isEmpty)
+            .accessibilityIdentifier("document-ask")
+        }
         // Audio: Record (or Stop) and the list of recordings.
         if model.audio.isRecording {
             Button { Task { await model.audio.stopRecording() } } label: {
@@ -1294,6 +1310,13 @@ struct DocumentView: View {
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("editor-read-only-bar")
+    }
+
+    private func openAssistant(_ mode: DocumentAIModel.Mode, feature: ProFeature) {
+        finishThen {
+            guard SubscriptionStore.shared.allows(feature) else { model.proPaywall = feature; return }
+            model.assistant.present(mode, for: model)
+        }
     }
 
     private func showGoToPage() {
