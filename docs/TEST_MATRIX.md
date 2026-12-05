@@ -1,3 +1,51 @@
+## 2026-12-04 — On-device AI, slice 1: the engine's API, a fake model, the evaluation harness (Claude, core engineer, PM team)
+
+Owner, 2026-12-04: "I want to build ship first version with AI". The PM gave the engine to the core engineer and the screens to the feature engineer, in this order: the API and fake-model tests; names in Find & Redact; smart names and key details; summaries and Ask. This is the first slice. It has **no feature and no screen**; it is what the features stand on. `docs/AI_TEST_PLAN.md` is QA's plan.
+
+**What it is** (new target `PaperTackAI`, imported by `PaperTackUI`)
+- **`OnDeviceAI.availability()`:**
+  - `.available`, or `.unavailable(.systemTooOld | .deviceNotEligible | .appleIntelligenceNotEnabled | .modelNotReady)`, mapped one for one from Foundation Models' `SystemLanguageModel.default.availability`;
+  - older than iOS 26 or macOS 26 is `.systemTooOld`;
+  - asked for again each time, since it changes while the app runs.
+- **`OnDeviceAI.model()`:** nil unless available.
+- **`-PaperTackDebugAI fake|available|notEligible|aiOff|notReady`** (DEBUG only, `DebugAI`) forces each state for UI tests:
+  - `fake` hands out `ScriptedLanguageModel`, fixed text-picking rules, so a run gives the same output every time;
+  - it is compiled out of release builds.
+- **`DocumentLanguageModel`** is what the engines ask of a model, task by task: summarise numbered passages, answer from them, suggest a name, read details. It also gives the context size, a token count and each task's reserve.
+  - The engines above it will check what comes back.
+  - Apple's model is `FoundationLanguageModel`, with its prompts inside it, a fresh session per request, and Apple's errors mapped onto `AIError`.
+  - The four tasks say "not built yet" until their slices.
+- **`DocumentText.read(pages, renderer:)`:** each page's words as find reads them (PDF text, recognised text where there is none, typed text, handwriting read), keyed by page ID. `PageCitation` (page ID and number) is what results cite, so a citation survives pages being reordered.
+- **`PassagePlanner`:** fits text to the model's context (about 4,096 tokens).
+  - It packs pages in order into requests within the budget, which is the context less the task's reserve.
+  - A page too long on its own is cut at its line breaks, and a line too long at its spaces, every piece keeping its page's number.
+  - Token counts are the system's on iOS 26.4 and macOS 26.4 and later, and a cautious estimate before (a token for every three characters).
+- **`AIError`:** `.unavailable`, `.unsupportedLanguage`, `.refused`, `.contextExceeded`, `.noText`, `.failed`. Cancelling throws `CancellationError`.
+- **The evaluation harness** (`AIEvaluationTests`, opt-in `PAPERTACK_AI_EVAL=1`) and `EvaluationFixtures`, all synthetic, with known answers:
+  - receipts, invoices and business cards in en, fr and es, each value as printed;
+  - a three-page letter in each language, with three questions each answered on a known page and one the letter does not answer.
+- **Weak linking:** Foundation Models is the first framework this app uses that does not exist on its deployment targets (iOS 17, macOS 14). Linked strongly, the app would not launch at all on an older system. It is linked weakly (`otool -l`, below).
+- **No schema change, no strings, no screen.**
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `afa1f13` plus this commit. `e60a94b` (App Store screenshots) landed after the runs.
+
+| Check | Result |
+|---|---|
+| New `PaperTackAITests` (13; the evaluation suite opt-in) | **Passed.**<br>• **Availability:** each of the system's answers maps one for one. The model is handed out exactly when available. The debug option forces each state, with `fake` giving the scripted model, and an unknown word forces nothing.<br>• **Errors:** Apple's (`exceededContextWindowSize`, `guardrailViolation`, `unsupportedLanguageOrLocale`, `assetsUnavailable`) arrive as the app's.<br>• **The planner:** the budget is the context less the reserve, refused below 128 tokens. Ten pages are packed in order into four requests, each within its budget. A 30-line page is cut at its lines and a 400-word line at its spaces, every piece within the budget, numbered by its page, nothing lost. Empty pages make no passage.<br>• **Reading:** a two-page PDF with a text box typed on page 2 gives each page's ID, number and words, the typed words included. A scan nobody has recognised has no text.<br>• **The cautious estimate** is never below a token a word, in each language. |
+| This machine | `appleIntelligenceNotEnabled`, as the PM found: Apple Intelligence is off on this Mac. |
+| `PAPERTACK_AI_EVAL=1`, `AIEvaluationTests` | **Not run:** `EVAL | not run: unavailable(appleIntelligenceNotEnabled)`. No quality is claimed. |
+| **Weak linking** (`otool -l`) | **Weak everywhere it is used:** `LC_LOAD_WEAK_DYLIB` for `FoundationModels.framework` in the iOS app (Debug and Release, simulator), the Xcode Mac app (Debug: `PaperTack.debug.dylib`; Release: the app's binary) and the dev Mac app (`build-mac-app.sh`). No binary loads it strongly. Not run on an iOS 17 or macOS 14 system (none installed); the load commands are what decides it. |
+| `./scripts/test.sh`, whole suite | **2,547 tests, 0 failures, 0 warnings** (753, 74, 427, 362, 393, 525, and 13 in the new `PaperTackAITests`). |
+| iOS `PaperTack-iOS` and Mac `PaperTack-macOS` (Xcode, Debug and Release) | **All four built, no warnings.** |
+
+**Not done in this slice:**
+- the four tasks' prompts;
+- running the AI tests in the iOS `PaperTack-Canvas` bundle (they come with the first engine);
+- any measurement of the real model.
+
+**For the PM, one question:** smart names are free and meant to run after a scan, but recognition is Pro, so a free user's scan has no text to name it from. The options: name digital files only, run a one-off recognition of the first page for naming, or use the model's image input on iOS 27 only.
 ## 2026-12-04 — App Store screenshots: iPhone 6.9-inch and iPad 13-inch, in English, French and Spanish (Claude, feature engineer, PM team)
 
 Owner: "Yes go ahead" (release checklist, App Review preparation), passed on by the PM. The files, their sizes, the localization mapping and the proposed captions are in `docs/screenshots/appstore/README.md`.

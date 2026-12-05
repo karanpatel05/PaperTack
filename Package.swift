@@ -15,6 +15,7 @@ let package = Package(
         .library(name: "PaperTackRender", targets: ["PaperTackRender"]),
         .library(name: "PaperTackExport", targets: ["PaperTackExport"]),
         .library(name: "PaperTackSync", targets: ["PaperTackSync"]),
+        .library(name: "PaperTackAI", targets: ["PaperTackAI"]),
         .library(name: "PaperTackUI", targets: ["PaperTackUI"]),
         .executable(name: "PaperTackMac", targets: ["PaperTackMac"]),
     ],
@@ -28,9 +29,15 @@ let package = Package(
         // controller the UI observes. The merge and outbox logic it drives
         // lives in PaperTackStore, beside the data it protects.
         .target(name: "PaperTackSync", dependencies: ["PaperTackCore", "PaperTackStore"]),
+        // On-device AI (owner, 2026-12-04: version 1 ships with it): Apple's
+        // Foundation Models behind `#available(iOS 26, macOS 26, *)` and a
+        // runtime check, and NaturalLanguage for names in Find & Redact. The
+        // engines sit above a protocol, so tests run a fake model.
+        .target(name: "PaperTackAI", dependencies: ["PaperTackCore", "PaperTackStore", "PaperTackRender"]),
         .target(
             name: "PaperTackUI",
-            dependencies: ["PaperTackCore", "PaperTackStore", "PaperTackImport", "PaperTackRender", "PaperTackExport", "PaperTackSync"],
+            dependencies: ["PaperTackCore", "PaperTackStore", "PaperTackImport", "PaperTackRender", "PaperTackExport", "PaperTackSync",
+                           "PaperTackAI"],
             resources: [.process("Resources")]
         ),
         .executableTarget(
@@ -59,5 +66,6 @@ let package = Package(
         .testTarget(name: "PaperTackImportTests", dependencies: ["PaperTackImport", "PaperTackRender", "PaperTackTestSupport"]),
         .testTarget(name: "PaperTackExportTests", dependencies: ["PaperTackExport", "PaperTackImport", "PaperTackTestSupport"]),
         .testTarget(name: "PaperTackUITests", dependencies: ["PaperTackUI", "PaperTackImport", "PaperTackTestSupport"]),
+        .testTarget(name: "PaperTackAITests", dependencies: ["PaperTackAI", "PaperTackImport", "PaperTackTestSupport"]),
     ]
 )
