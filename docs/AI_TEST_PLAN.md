@@ -14,7 +14,7 @@ The core engineer builds the engine, with a fake model for tests and an evaluati
 - **The fake model (deterministic):**
   - unit tests on the Mac (`./scripts/test.sh`) and in the iOS `PaperTack-Canvas` bundle;
   - UI tests on QA's iPad (`6528AE8B`, iOS 27.0) and the shared iPhone (`63992C10`, iOS 26.5).
-  - The UI tests need debug launch options from the engine. One picks the fake model, and one forces each availability state: available, device not eligible, Apple Intelligence off, model not ready. The names are to agree with the core engineer.
+  - The UI tests use one debug launch option from the engine (DEBUG only; PM, 2026-12-04): `-PaperTackDebugAI fake|available|notEligible|aiOff|notReady`. `fake` runs the test model behind the real UI; the others force each availability state.
 - **The real model:**
   - the evaluation harness on the Mac;
   - spot checks on the simulators, which run Apple's model through the host Mac.
@@ -26,10 +26,10 @@ The core engineer builds the engine, with a fake model for tests and an evaluati
 
 | Case | How | Expected |
 |---|---|---|
-| Below iOS 26 / macOS 26 | The app targets iOS 17 and macOS 14. No simulator runtime below 26 is installed (26.5, 27.0, 27.1), and this Mac runs macOS 26. So: a unit test of the gate with an injected availability, and a build check that every FoundationModels use sits behind `#available`. Seeing it on screen needs an older runtime, which the owner would have to approve installing. | No AI entry point is shown; nothing else changes. |
-| Device not eligible; Apple Intelligence off; model not ready | The debug availability option, on the iPad and the iPhone, in en, fr and es | Each entry point is hidden, or disabled with the system's reason. No crash, no empty sheet. "Not ready" says it is preparing, and the feature appears once ready. |
+| Below iOS 26 / macOS 26 | The app targets iOS 17 and macOS 14. No simulator runtime below 26 is installed (26.5, 27.0, 27.1), and this Mac runs macOS 26. So: a unit test of the gate with an injected availability, and a build check that every FoundationModels use sits behind `#available`. Enough for version 1 (PM, 2026-12-04): no older runtime is downloaded. Recorded as "covered by unit test and build check; not seen on an older OS". | No AI entry point is shown; nothing else changes. |
+| Device not eligible; Apple Intelligence off; model not ready | `-PaperTackDebugAI notEligible`, `aiOff` and `notReady`, on the iPad and the iPhone, in en, fr and es | Each entry point is hidden, or disabled with the system's reason. No crash, no empty sheet. "Not ready" says it is preparing, and the feature appears once ready. |
 | Apple Intelligence turned off while the app runs | By hand on the Mac, once the owner has turned it on | The features go away at the latest by the next screen, with no relaunch. The exact behaviour is to agree. |
-| Pro gating | Free and Pro (`-PaperTackDebugProProducts`) | Each AI feature the owner makes Pro goes through `SubscriptionStore.allows(_:)` with a `ProFeature`. Free sees the paywall naming the feature; Pro sees the feature. **Which features are Pro: to confirm with the PM before testing.** |
+| Pro gating | Free and Pro (`-PaperTackDebugProProducts`) | **Pro** (PM's call, told to the owner, 2026-12-04): Summarise, Ask this document, and Key details with Add to Contacts and Calendar. Names, places and organisations in Find & Redact come with Redact, which is Pro already. **Free:** smart names after a scan or import, and Translate a page. Each Pro feature goes through `SubscriptionStore.allows(_:)` with a `ProFeature`: Free sees the paywall naming it, Pro sees the feature. Each Free feature works without Pro and shows no paywall. |
 | Read Only | A document left read only | AI that changes the document (a smart name renames it, Translate adds a page, Redact applies) is refused, as Rename is today. Reading AI stays: summarise, Ask, key details shown. |
 | Privacy | Network off, and the requests watched | No network request during any AI feature. No new collected data in `PrivacyInfo.xcprivacy`. |
 
