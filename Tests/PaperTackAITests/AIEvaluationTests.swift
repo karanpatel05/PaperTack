@@ -221,6 +221,19 @@ struct AIEvaluationTests {
                      Double(all.right) * 100 / Double(max(all.returned, 1)), all.right, all.returned))
     }
 
+    /// The title's words the page writes with accents the title has lost
+    /// ("Lucia" for the page's "Lucía"). A word the page also writes without
+    /// them is not counted.
+    static func wordsMissingAccents(_ title: String, page: String) -> [String] {
+        let fold = { (word: String) in word.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil) }
+        let pageWords = page.split(whereSeparator: { !$0.isLetter }).map(String.init)
+        let accented = Set(pageWords.filter { $0.lowercased() != fold($0) }.map(fold))
+        let spelled = Set(pageWords.map { $0.lowercased() })
+        return title.split(whereSeparator: { !$0.isLetter }).map(String.init).filter { word in
+            accented.contains(fold(word)) && !spelled.contains(word.lowercased())
+        }
+    }
+
     private static func listed(_ values: [DetailField: String]) -> String {
         "[" + values.sorted { $0.key.rawValue < $1.key.rawValue }.map { "\($0.key.rawValue): \"\($0.value)\"" }.joined(separator: ", ") + "]"
     }
@@ -246,7 +259,7 @@ struct AIEvaluationTests {
             .map { ($0.lines.joined(separator: "\n"), [$0.expected[.name], $0.expected[.company]].compactMap { $0 }) },
             uniquingKeysWith: { a, _ in a })
         var titled = 0, foldersRight = 0, foldersGiven = 0, labels: [String: Int] = [:]
-        var otherLanguage: [String] = [], cards = 0, cardsNamed = 0
+        var otherLanguage: [String] = [], cards = 0, cardsNamed = 0, missingAccents: [String] = []
         for (name, pages, folder) in cases {
             let start = ContinuousClock.now
             let language = Locale(identifier: String(name.split(separator: "|")[1].trimmingCharacters(in: .whitespaces).prefix(2)))
@@ -273,6 +286,10 @@ struct AIEvaluationTests {
                     languageNote = " | IN \(top.rawValue.uppercased())"
                 }
             }
+            if let title = suggestion?.title {
+                let missing = Self.wordsMissingAccents(title, page: pages.flatMap { $0 }.joined(separator: " "))
+                if !missing.isEmpty { missingAccents.append("\(name): \"\(title)\" (\(missing.joined(separator: ", ")))") }
+            }
             if let who = people[pages.flatMap { $0 }.joined(separator: "\n")] {
                 cards += 1
                 let title = EngineSupport.words(suggestion?.title ?? "").joined(separator: " ")
@@ -297,7 +314,9 @@ struct AIEvaluationTests {
         }
         print("EVAL | smart names | total | \(titled) of \(cases.count) titled | folder given \(foldersGiven), right \(foldersRight) of \(cases.count)"
               + " | labels \(labels.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))"
-              + " | titles in another language \(otherLanguage.count) | cards named after their person or company \(cardsNamed) of \(cards)")
+              + " | titles in another language \(otherLanguage.count) | cards named after their person or company \(cardsNamed) of \(cards)"
+              + " | titles with words missing the page's accents \(missingAccents.count)")
+        for note in missingAccents { print("EVAL | smart names |   missing accents: \(note)") }
         for note in otherLanguage { print("EVAL | smart names |   in another language: \(note)") }
     }
 

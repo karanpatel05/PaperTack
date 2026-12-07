@@ -180,6 +180,25 @@ import PaperTackCore
         #expect(suggestion.folderID == nil && suggestion.label == nil)
     }
 
+    /// Accents the model dropped are put back as the page writes them, in
+    /// the title's capitals; none is added that the page does not have.
+    @Test func aTitleTakesThePagesAccents() {
+        func passages(_ lines: [String]) -> [Passage] { [Passage(label: 1, text: lines.joined(separator: "\n"))] }
+        let card = passages(["Camille Durand", "Directrice commerciale", "Éditions du Phare"])
+        #expect(NameSuggester.withAccents("Camille Durand, Editions du Phare", from: card) == "Camille Durand, Éditions du Phare")
+        #expect(NameSuggester.withAccents("Contacto de Lucia Fernandez", from: passages(["Lucía Fernández", "Grupo Alameda"]))
+                == "Contacto de Lucía Fernández")
+        #expect(NameSuggester.withAccents("Taller de primavera Jardines del Rio", from: passages(["la asociación Jardines del Río"]))
+                == "Taller de primavera Jardines del Río")
+        #expect(NameSuggester.withAccents("Compras en Panaderia La Espiga", from: passages(["PANADERÍA LA ESPIGA"]))
+                == "Compras en Panadería La Espiga", "the page's accents, the title's capitals")
+        #expect(NameSuggester.withAccents("Harbour Light Cafe", from: passages(["HARBOUR LIGHT CAFE"])) == "Harbour Light Cafe",
+                "no accent the page does not have")
+        #expect(NameSuggester.withAccents("Rio report", from: passages(["Río", "Rio Grande"])) == "Rio report",
+                "the page writes it both ways: the title's stays")
+        #expect(NameSuggester.withAccents("Resume", from: passages(["Résumé", "Resumé"])) == "Resume", "two accented spellings: left alone")
+    }
+
     @Test func aTitleIsTidiedAndMustComeFromTheText() async throws {
         let model = FakeLanguageModel()
         let invoice = EvaluationFixtures.document([EvaluationFixtures.details[3].lines])

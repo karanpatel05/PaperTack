@@ -79,7 +79,43 @@ public struct NameSuggester: Sendable {
         guard !title.isEmpty else { return nil }
         let text = Set(passages.flatMap { EngineSupport.words($0.text) })
         let shared = EngineSupport.words(title).filter { $0.count >= 3 || $0.contains(where: \.isNumber) }
-        return shared.contains(where: text.contains) ? title : nil
+        return shared.contains(where: text.contains) ? withAccents(title, from: passages) : nil
+    }
+
+    /// `title` with each word's accents as the page writes them. Apple's
+    /// model dropped them ("Editions du Phare", "Lucia Fernandez", "Rio";
+    /// QA, 2026-12-07). A word is changed only when the page writes it with
+    /// accents the title lacks, in one way only, and never when the page also
+    /// writes it as the title does; it keeps the title's capitals
+    /// ("Panaderia" and the page's "PANADERÍA" give "Panadería"). No accent is
+    /// added that the page does not have.
+    static func withAccents(_ title: String, from passages: [Passage]) -> String {
+        let fold = { (word: Substring) in word.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil) }
+        let pageWords = passages.flatMap { $0.text.split(whereSeparator: { !$0.isLetter }) }
+        let spelled = Set(pageWords.map { $0.lowercased() })
+        // Each word's accented spellings on the page, by its folded form.
+        var accented: [String: Set<String>] = [:]
+        for word in pageWords where word.lowercased() != fold(word) {
+            accented[fold(word), default: []].insert(word.lowercased())
+        }
+        var result = ""
+        var word = ""
+        func flush() {
+            defer { word = "" }
+            guard !word.isEmpty else { return }
+            let lower = word.lowercased()
+            guard !spelled.contains(lower), let spellings = accented[fold(Substring(word))], spellings.count == 1,
+                  let page = spellings.first, page.count == word.count else { result += word; return }
+            // The page's letters, in the title's capitals.
+            result += String(zip(word, page).map { title, page -> String in
+                title.isUppercase ? String(page).uppercased() : String(page)
+            }.joined())
+        }
+        for character in title {
+            if character.isLetter { word.append(character) } else { flush(); result.append(character) }
+        }
+        flush()
+        return result
     }
 
     /// The given folder with exactly this name (case and spacing aside).

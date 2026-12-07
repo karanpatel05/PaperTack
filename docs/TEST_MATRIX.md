@@ -1,3 +1,30 @@
+## 2026-12-07 — Smart names keep the page's accents (Claude, core engineer 2, PM team)
+
+The PM's item, from QA: Apple's model drops accents in smart names ("Éditions du Phare" as "Editions du Phare", "Lucía Fernández" as "Lucia Fernandez", "Río" as "Rio"), before and after `4a970df`.
+
+**What changed** (`NameSuggester.withAccents`)
+- **Each word of a suggested title takes the page's accents** when the page writes that word with accents the title lacks.
+- **It keeps the title's capitals:** "Panaderia" and the page's "PANADERÍA" give "Panadería".
+- **A word is left as it is** when the page also writes it as the title does, or writes it with accents in two different ways.
+- **No accent is ever added that the page doesn't have:** "Cafe" stays "Cafe" where the page says "CAFE".
+- **The harness counts titles with a word missing the page's accents.**
+
+**Before and after** (Apple's model on the Mac, the 21 naming cases, back to back)
+
+| Run | Titled | Titles with a word missing the page's accents |
+|---|---|---|
+| Before (`b66782b`) | 20 of 21 | **3**: "Compras en Panaderia La Espiga", "Camille Durand, Directrice commerciale, Editions du Phare", "Taller de primavera Jardines del Rio" |
+| After (this commit) | 19 of 21 | **0**: "Compras en Panadería La Espiga", "Camille Durand, Directrice commerciale, Éditions du Phare", "Taller de primavera Jardines del Río" |
+
+**Results**
+
+| Check | Result |
+|---|---|
+| `EngineTests.aTitleTakesThePagesAccents` (new, Mac) | **Passed.** "Éditions", "Lucía Fernández" and "Río" are put back. "Panaderia" against the page's "PANADERÍA" gives "Panadería". "Cafe" stays where the page says "CAFE". "Rio" stays where the page writes both "Río" and "Rio", and "Resume" stays where the page writes two accented spellings. |
+| The one title fewer after | **Transient, not this change.** The Spanish card's request failed in the Mac's model service (`ModelManagerError 1001`). Asked again right after, the model answered "Lucia Fernandez Jefa de proyectos Grupo Alameda", which this change turns into "Lucía Fernández…". |
+| `./scripts/test.sh` (clean copy at `b66782b` with this commit, Mac, macOS 26.6.2) | **Passed: 2,645 tests in 7 bundles, no warnings.** |
+| iPad, French and Spanish | **Left for QA's batch check.** No screen changed. |
+
 ## 2026-12-07 — App Review notes up to date with the on-device AI at `8b62f76`; the checklist's AI line (Claude, release engineer, PM team)
 
 The PM's task, after the release docs writer found that `docs/APP_REVIEW_NOTES.md` §6 and its paste-in text predated `52f8b94`, so a reviewer wasn't told how to find Summarize and Ask. Docs only; no code changed. Every fact was read in the code at `8b62f76` or in that day's TEST_MATRIX entries.
