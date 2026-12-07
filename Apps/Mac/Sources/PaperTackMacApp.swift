@@ -45,6 +45,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // inside an app bundle.
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
+        // Key Details' files handed to Contacts or Calendar in an earlier
+        // run, once they are old enough to have been read.
+        Task.detached(priority: .utility) { KeyDetailHandOver.removeOldFiles() }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

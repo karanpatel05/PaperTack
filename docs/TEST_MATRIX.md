@@ -1,3 +1,30 @@
+## 2026-12-07 — The Mac's Key Details files are removed once Contacts or Calendar has had them (Claude, feature engineer 2, PM team)
+
+The PM's item 2, after the release engineer's finding in `abad274`. On the Mac, Add to Contacts and Add to Calendar write `tmp/KeyDetails-<UUID>/Contact.vcf` or `Event.ics` in PaperTack's container and hand it over with `NSWorkspace.open`. Nothing removed it, so each Add left a copy of what was added: a name, phone and email, or a date and amount.
+
+**What changed** (`KeyDetailActions.swift`, `PaperTackMacApp.swift`):
+- **When a folder is removed.** `NSWorkspace.open` returns before the receiving app has read the file, and nothing says when it has. Calendar may also wait on its own dialog. So a hand-off folder is removed only once it is **an hour old**, at whichever comes first:
+  - the next Add to Contacts or Add to Calendar;
+  - the next launch, on a background task at utility priority.
+- **What is removed.** Only folders directly in the temporary folder named `KeyDetails-<a valid UUID>`. Other names, plain files with that name, and links are left alone. A link is checked without its target being followed.
+- **Code shape.** The writer (`KeyDetailHandOver.write`) and the sweep (`KeyDetailHandOver.removeOld(in:now:)`) take a folder, so tests never open Contacts or Calendar.
+- iPhone and iPad are unchanged: they use the system's own editors, which write no file.
+- No strings changed.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter "PageTranslationTests\|KeyDetailsTests\|KeyDetailHandOverTests"` (clean copy at `a66609b`, Mac) | **Passed: 24 tests in 3 suites.** New `KeyDetailHandOverTests`, 4 of 4: <br>• each file gets a folder of its own under the folder given; <br>• a folder is kept just after the hand-off and at 50 minutes, and removed at 61 minutes, its parent kept; <br>• only its own folders go: another name, `KeyDetails-notes`, a file named `KeyDetails-<UUID>`, and a link named `KeyDetails-<UUID>` to a folder all stay, and so does the folder the link points to; <br>• a missing folder is nothing to remove. |
+| The sandboxed Mac app at launch (`build-mac-app.sh debug --sandbox`, `com.example.papertack.dev`, throwaway library) | **Passed.** The app was launched once to make its container. Planted in its `Data/tmp`: a `KeyDetails-<UUID>` folder dated two hours back (`touch -t`, so its creation date was 05:59), a fresh one, and `KeyDetails-notes`. On the next launch the old one was **removed**; the fresh one and `KeyDetails-notes` were **kept**. Everything planted was removed afterwards. |
+| Full `./scripts/test.sh` (same copy) | **Passed: 2,613 tests in 7 bundles, no warnings.** The opt-in suites skipped as usual (`PerformanceBenchmarks`, `AIEvaluationTests`). |
+| `scripts/build-mac-app.sh debug --sandbox` and `scripts/build-ios-sim-app.sh` | **Built, no warnings.** |
+
+**Not run:**
+- **Add to Contacts or Calendar in the app since the change.** The hand-off itself is unchanged: same folder layout, same `NSWorkspace.open`. The release engineer proved it in `abad274`. Contacts' and Calendar's own prompts are still the owner's check, in `docs/DEVICE_TEST_SCRIPTS.md`.
+- **The sweep at the next hand-off in the running app.** It is covered only by the unit tests above.
+- **UI tests.** The change is Mac-only and has no screen; iOS's Key Details is unchanged.
+
 ## 2026-12-05 — The Mac's Add to Contacts and Add to Calendar in the sandbox (Claude, release engineer, PM team)
 
 The PM asked for three checks of Key Details on the Mac (`170841a`), where PaperTack hands a temporary `.vcf` or `.ics` to Contacts or Calendar. The privacy page says the person "chooses whether to add it".

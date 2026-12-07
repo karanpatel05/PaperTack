@@ -101,3 +101,68 @@ import Testing
         #expect(!others.contains(false))
     }
 }
+
+/// The Mac's hand-off files: written to a folder of their own, and removed
+/// only once they are an hour old, so Contacts or Calendar has read them.
+@Suite struct KeyDetailHandOverTests {
+    let root: URL
+
+    init() throws {
+        root = FileManager.default.temporaryDirectory.appendingPathComponent("KeyDetailHandOverTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    }
+
+    func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
+
+    @Test func theFileIsWrittenInAFolderOfItsOwn() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let first = try KeyDetailHandOver.write("BEGIN:VCARD", named: "Contact.vcf", in: root)
+        let second = try KeyDetailHandOver.write("BEGIN:VCALENDAR", named: "Event.ics", in: root)
+        #expect(try String(contentsOf: first, encoding: .utf8) == "BEGIN:VCARD")
+        #expect(first.deletingLastPathComponent().deletingLastPathComponent().standardizedFileURL == root.standardizedFileURL)
+        #expect(first.deletingLastPathComponent() != second.deletingLastPathComponent())
+        #expect(first.deletingLastPathComponent().lastPathComponent.hasPrefix("KeyDetails-"))
+    }
+
+    @Test func aFolderIsKeptForAnHourThenRemoved() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let file = try KeyDetailHandOver.write("BEGIN:VCARD", named: "Contact.vcf", in: root)
+        KeyDetailHandOver.removeOld(in: root)
+        #expect(exists(file), "just handed over: the receiving app may not have read it yet")
+        KeyDetailHandOver.removeOld(in: root, now: Date().addingTimeInterval(50 * 60))
+        #expect(exists(file), "under an hour old")
+        KeyDetailHandOver.removeOld(in: root, now: Date().addingTimeInterval(61 * 60))
+        #expect(!exists(file))
+        #expect(!exists(file.deletingLastPathComponent()))
+        #expect(exists(root))
+    }
+
+    @Test func onlyItsOwnFoldersAreRemoved() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let manager = FileManager.default
+        let other = root.appendingPathComponent("PaperTackAttachments")
+        let notAUUID = root.appendingPathComponent("KeyDetails-notes")
+        let aFile = root.appendingPathComponent("KeyDetails-\(UUID().uuidString)")
+        let target = root.appendingPathComponent("Elsewhere")
+        let link = root.appendingPathComponent("KeyDetails-\(UUID().uuidString)")
+        for folder in [other, notAUUID, target] { try manager.createDirectory(at: folder, withIntermediateDirectories: true) }
+        try Data("x".utf8).write(to: aFile)
+        try Data("x".utf8).write(to: target.appendingPathComponent("kept.txt"))
+        try manager.createSymbolicLink(at: link, withDestinationURL: target)
+        let handedOver = try KeyDetailHandOver.write("BEGIN:VCALENDAR", named: "Event.ics", in: root)
+
+        KeyDetailHandOver.removeOld(in: root, now: Date().addingTimeInterval(2 * 60 * 60))
+
+        #expect(!exists(handedOver))
+        for kept in [other, notAUUID, aFile, link, target.appendingPathComponent("kept.txt")] {
+            #expect(exists(kept), "\(kept.lastPathComponent) isn't a hand-off folder")
+        }
+    }
+
+    @Test func aMissingFolderIsNothingToRemove() {
+        let missing = root.appendingPathComponent("missing")
+        try? FileManager.default.removeItem(at: root)
+        KeyDetailHandOver.removeOld(in: missing, now: Date().addingTimeInterval(2 * 60 * 60))
+        #expect(!exists(missing))
+    }
+}

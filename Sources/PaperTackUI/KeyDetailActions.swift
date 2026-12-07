@@ -163,17 +163,57 @@ enum KeyDetailActions {
         case .contact(let contact): (text, name) = (vCard(contact), "Contact.vcf")
         case .event(let event): (text, name) = (iCalendar(event), "Event.ics")
         }
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("KeyDetails-\(UUID().uuidString)")
+        let root = FileManager.default.temporaryDirectory
+        KeyDetailHandOver.removeOld(in: root)
         do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let url = folder.appendingPathComponent(name)
-            try Data(text.utf8).write(to: url, options: .atomic)
-            return NSWorkspace.shared.open(url)
+            return NSWorkspace.shared.open(try KeyDetailHandOver.write(text, named: name, in: root))
         } catch {
             return false
         }
     }
     #endif
+}
+
+/// The files the Mac hands to Contacts and Calendar. Each is written to a
+/// folder of its own in the app's temporary folder. `NSWorkspace.open`
+/// returns before the receiving app has read the file, and nothing says when
+/// it has (Calendar may wait on its own dialog), so a folder is removed only
+/// once it is an hour old: at the next hand-off, or when the app next starts.
+public enum KeyDetailHandOver {
+    static let folderPrefix = "KeyDetails-"
+    static let keptFor: TimeInterval = 60 * 60
+
+    /// Removes the old hand-off folders from the app's temporary folder.
+    /// The Mac app calls it at launch.
+    public static func removeOldFiles() {
+        removeOld(in: FileManager.default.temporaryDirectory)
+    }
+
+    /// Writes `text` as `name` in a new folder of its own under `root`.
+    static func write(_ text: String, named name: String, in root: URL) throws -> URL {
+        let folder = root.appendingPathComponent(folderPrefix + UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appendingPathComponent(name)
+        try Data(text.utf8).write(to: url, options: .atomic)
+        return url
+    }
+
+    /// Removes the folders under `root` that `write` made more than
+    /// `keptFor` before `now`. Anything else there is left alone: other
+    /// names, files, and links.
+    static func removeOld(in root: URL, now: Date = Date()) {
+        let manager = FileManager.default
+        guard let names = try? manager.contentsOfDirectory(atPath: root.path) else { return }
+        for name in names where name.hasPrefix(folderPrefix) {
+            guard UUID(uuidString: String(name.dropFirst(folderPrefix.count))) != nil else { continue }
+            // No trailing slash, which would follow a link to its target.
+            let folder = root.appendingPathComponent(name, isDirectory: false)
+            guard let values = try? folder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey, .creationDateKey]),
+                  values.isDirectory == true, values.isSymbolicLink != true,
+                  let made = values.creationDate, now.timeIntervalSince(made) > keptFor else { continue }
+            try? manager.removeItem(at: folder)
+        }
+    }
 }
 
 private extension String {
