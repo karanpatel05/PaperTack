@@ -32,9 +32,11 @@ public struct NameSuggestion: Hashable, Sendable {
 /// out. A title must share a word with the document's own text, so it is
 /// drawn from the page rather than made up.
 ///
-/// **No colour label is suggested** (2026-12-07): a colour means what its
-/// owner decided, and the model's picks were random. `label` stays in
-/// `NameSuggestion` for the screens and is always nil.
+/// **A title only** (2026-12-07). No colour label: a colour means what its
+/// owner decided, and the model's picks were random. No folder: the model's
+/// was right 13 times out of 21 at best and wrong 4, under the PM's bar of
+/// about 80%. `folderID` and `label` stay in `NameSuggestion` for the
+/// screens, and are always nil; `folders` is still taken, and unused.
 public struct NameSuggester: Sendable {
     public let model: any DocumentLanguageModel
     /// The pages read for a name, at most.
@@ -62,7 +64,7 @@ public struct NameSuggester: Sendable {
             return [try await model.suggestName(shorter)]
         }.first
         guard let raw, let title = Self.title(raw.title, from: first) else { return nil }
-        return NameSuggestion(title: title, folderID: Self.folder(raw.folder, in: folders), label: nil)
+        return NameSuggestion(title: title, folderID: nil, label: nil)
     }
 
     /// The title tidied for a file name, or nil when nothing is left of it or

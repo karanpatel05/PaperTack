@@ -141,7 +141,7 @@ struct FoundationLanguageModel: DocumentLanguageModel {
         try await EngineSupport.withDeadline(Self.requestDeadline) {
             let name = try await generate(GeneratedName.self, instructions: Prompts.nameInstructions(request),
                                           prompt: Prompts.namePrompt(request), task: .naming, language: request.language)
-            return ModelNameSuggestion(title: name.title, folder: Prompts.optional(name.folder))
+            return ModelNameSuggestion(title: name.title)
         }
     }
 

@@ -74,11 +74,9 @@ import PaperTackStore
         let bar = element("name-suggestion", in: app)
         XCTAssertTrue(bar.waitForExistence(timeout: 20), "no name suggested")
         XCTAssertEqual(element("name-suggestion-title", in: app).label, "Invoice 2041")
-        let folder = app.switches["name-suggestion-folder"]
-        XCTAssertTrue(folder.exists, "no folder offered")
-        XCTAssertEqual(folder.label, "Move to “Northwind”")
-        XCTAssertEqual(folder.value as? String, "1", "the folder is offered switched on")
-        XCTAssertFalse(app.switches["name-suggestion-label"].exists, "the scripted model gives no label")
+        // A title only (core engineer, 2026-12-07): no folder, no label.
+        XCTAssertFalse(app.switches["name-suggestion-folder"].exists, "a folder was offered")
+        XCTAssertFalse(app.switches["name-suggestion-label"].exists, "a label was offered")
         snap(app, "offered-en")
         // Nothing has changed yet.
         var item = try await imported(seeded.store)
@@ -91,24 +89,10 @@ import PaperTackStore
             .waitForExistence(timeout: 10), "the title did not change")
         item = try await imported(seeded.store)
         XCTAssertEqual(item.name, "Invoice 2041")
-        XCTAssertEqual(item.folderID, seeded.folder, "not moved to Northwind")
+        XCTAssertNil(item.folderID, "moved to a folder")
     }
 
-    func testTheFolderCanBeLeftOutAndNotNowChangesNothing() async throws {
-        do {
-            let seeded = try await seed()
-            let app = importFile(seeded, ai: "fake")
-            let folder = app.switches["name-suggestion-folder"]
-            XCTAssertTrue(folder.waitForExistence(timeout: 20), "no folder offered")
-            folder.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-            XCTAssertEqual(folder.value as? String, "0", "the folder could not be left out")
-            app.buttons["name-suggestion-apply"].tap()
-            XCTAssertTrue(element("name-suggestion", in: app).waitForNonExistence(timeout: 10))
-            let item = try await imported(seeded.store)
-            XCTAssertEqual(item.name, "Invoice 2041")
-            XCTAssertNil(item.folderID, "moved although the folder was switched off")
-            app.terminate()
-        }
+    func testNotNowChangesNothing() async throws {
         let seeded = try await seed()
         let app = importFile(seeded, ai: "fake")
         defer { app.terminate() }
@@ -160,21 +144,23 @@ import PaperTackStore
     /// French and Spanish at the largest text size: the bar's words whole,
     /// its buttons reachable, and taking the name works.
     func testInFrenchAndSpanishAtTheLargestSize() async throws {
-        let words = [("fr", "Nom suggéré", "Déplacer dans «\u{00A0}Northwind\u{00A0}»", "Plus tard", "Utiliser ce nom"),
-                     ("es", "Nombre sugerido", "Mover a “Northwind”", "Ahora no", "Usar este nombre")]
-        for (language, header, move, notNow, use) in words {
+        let words = [("fr", "Nom suggéré", "Plus tard", "Utiliser ce nom"),
+                     ("es", "Nombre sugerido", "Ahora no", "Usar este nombre")]
+        for (language, header, notNow, use) in words {
             let seeded = try await seed()
             let app = importFile(seeded, ai: "fake", language: language, size: "UICTContentSizeCategoryAccessibilityXXXL")
             let bar = element("name-suggestion", in: app)
             XCTAssertTrue(bar.waitForExistence(timeout: 20), "\(language): no name suggested")
-            XCTAssertEqual(element("name-suggestion-header", in: app).label, header, language)
-            XCTAssertEqual(app.switches["name-suggestion-folder"].label, move, language)
+            // The header's text, not its sparkles icon, which carries the same
+            // identifier and is read "Scintillement" / "Chispa".
+            XCTAssertEqual(app.staticTexts.matching(identifier: "name-suggestion-header").firstMatch.label, header, language)
+            XCTAssertFalse(app.switches["name-suggestion-folder"].exists, "\(language): a folder was offered")
             let dismiss = app.buttons["name-suggestion-dismiss"], apply = app.buttons["name-suggestion-apply"]
             XCTAssertEqual(dismiss.label, notNow, language)
             XCTAssertEqual(apply.label, use, language)
             var clipped: [String] = []
             try app.performAccessibilityAudit(for: .textClipped) { issue in
-                if let found = issue.element, found.identifier.hasPrefix("name-suggestion") || [header, move, notNow, use].contains(found.label) {
+                if let found = issue.element, found.identifier.hasPrefix("name-suggestion") || [header, notNow, use].contains(found.label) {
                     clipped.append("\(found.identifier) \(found.label)")
                 }
                 return true // the rest of the editor is not this check's

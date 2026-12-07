@@ -239,7 +239,14 @@ struct AIEvaluationTests {
         cases += EvaluationFixtures.heldOutDetails.map {
             ("held out | \($0.language) \($0.kind.rawValue)", [$0.lines], wanted[$0.kind] ?? "")
         }
+        // Who a card is: its person's name and its company, one of which its
+        // title must carry.
+        let people = Dictionary((EvaluationFixtures.details + EvaluationFixtures.heldOutDetails)
+            .filter { $0.kind == .businessCard }
+            .map { ($0.lines.joined(separator: "\n"), [$0.expected[.name], $0.expected[.company]].compactMap { $0 }) },
+            uniquingKeysWith: { a, _ in a })
         var titled = 0, foldersRight = 0, foldersGiven = 0, labels: [String: Int] = [:]
+        var otherLanguage: [String] = [], cards = 0, cardsNamed = 0
         for (name, pages, folder) in cases {
             let start = ContinuousClock.now
             let language = Locale(identifier: String(name.split(separator: "|")[1].trimmingCharacters(in: .whitespaces).prefix(2)))
@@ -253,11 +260,29 @@ struct AIEvaluationTests {
                 failure = " | FAILED: \(error)"
             }
             if suggestion != nil { titled += 1 }
+            let code = String(language.identifier.prefix(2))
+            var languageNote = ""
+            if let title = suggestion?.title {
+                // A title in another of the three languages, when the
+                // recogniser is sure of it (names alone are no language).
+                let recognizer = NLLanguageRecognizer()
+                recognizer.languageConstraints = [.english, .french, .spanish]
+                recognizer.processString(title)
+                if let (top, chance) = recognizer.languageHypotheses(withMaximum: 1).first, chance >= 0.8, top.rawValue != code {
+                    otherLanguage.append("\(name): \"\(title)\" (\(top.rawValue))")
+                    languageNote = " | IN \(top.rawValue.uppercased())"
+                }
+            }
+            if let who = people[pages.flatMap { $0 }.joined(separator: "\n")] {
+                cards += 1
+                let title = EngineSupport.words(suggestion?.title ?? "").joined(separator: " ")
+                if who.contains(where: { title.contains(EngineSupport.words($0).joined(separator: " ")) }) { cardsNamed += 1 }
+            }
             if suggestion?.folderID != nil { foldersGiven += 1 }
             if suggestion?.folderID?.rawValue == folder { foldersRight += 1 }
             labels[suggestion?.label?.rawValue ?? "none", default: 0] += 1
             print("EVAL | smart names | \(name) | \"\(suggestion?.title ?? "no suggestion")\" | folder \(suggestion?.folderID?.rawValue ?? "none") "
-                  + "(wanted \(folder)) | label \(suggestion?.label?.rawValue ?? "none") | \(seconds(since: start))\(failure)")
+                  + "(wanted \(folder)) | label \(suggestion?.label?.rawValue ?? "none")\(languageNote) | \(seconds(since: start))\(failure)")
             if suggestion == nil || suggestion?.folderID?.rawValue != folder {
                 let request = NameRequest(passages: Array(PassagePlanner.passages(EvaluationFixtures.document(pages)).prefix(3)),
                                           currentName: "Scan", folders: folders.map(\.name), labels: ItemColor.allCases.map(\.rawValue),
@@ -271,7 +296,9 @@ struct AIEvaluationTests {
             }
         }
         print("EVAL | smart names | total | \(titled) of \(cases.count) titled | folder given \(foldersGiven), right \(foldersRight) of \(cases.count)"
-              + " | labels \(labels.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))")
+              + " | labels \(labels.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))"
+              + " | titles in another language \(otherLanguage.count) | cards named after their person or company \(cardsNamed) of \(cards)")
+        for note in otherLanguage { print("EVAL | smart names |   in another language: \(note)") }
     }
 
     /// Ask: answerable questions answered from the right page with the right
@@ -321,8 +348,9 @@ struct AIEvaluationTests {
         for letter in EvaluationFixtures.letters {
             let start = ContinuousClock.now
             let document = EvaluationFixtures.document(letter.pages)
-            guard let summary = try? await Summarizer(model: model).summarize(document, language: Locale(identifier: letter.language)) else {
-                print("EVAL | summaries | \(letter.language) | failed")
+            let summary: DocumentSummary
+            do { summary = try await Summarizer(model: model).summarize(document, language: Locale(identifier: letter.language)) } catch {
+                print("EVAL | summaries | \(letter.language) | failed: \(error) | \(seconds(since: start))")
                 continue
             }
             let source = Set(EngineSupport.words(letter.pages.flatMap { $0 }.joined(separator: " ")))

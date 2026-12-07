@@ -44,11 +44,10 @@ import PaperTackCore
 
         let name = Prompts.nameInstructions(NameRequest(passages: pages, currentName: "Scan 2", folders: ["Receipts", "Travel"],
                                                         labels: ["red", "blue"], language: french))
-        #expect(name.contains("\"Receipts\", \"Travel\""))
-        #expect(!name.contains("red"), "no colour label is asked for")
-        #expect(name.contains("exact name from that list"))
+        #expect(!name.contains("Receipts") && !name.contains("red"), "no folder or colour label is asked for")
         #expect(name.contains("what kind of document"))
-        #expect(Prompts.nameInstructions(NameRequest(passages: [], currentName: "", folders: [], labels: [], language: french)).contains("Folders: none."))
+        #expect(name.contains("never translated"))
+        #expect(name.contains("A business card is named after its person"))
         #expect(!Prompts.namePrompt(NameRequest(passages: pages, currentName: "Scan 2", folders: [], labels: [], language: french)).contains("Scan 2"),
                 "the current name is not given: the model gave it back")
 

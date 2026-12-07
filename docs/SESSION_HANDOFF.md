@@ -58,7 +58,7 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
-**Claude released — key details' field labels, smart names as a title only, and a watchdog for slow answers (core engineer 2, PM team, 2026-12-07; PM). Key details' labels COMMITTED in the commit that carries this line; the other two follow; not pushed.** Files: `Sources/PaperTackAI/`, `Tests/PaperTackAITests/`, `Apps/iOS/UITests/NameSuggestionUITests.swift`.
+**Claude released — key details' field labels, smart names as a title only, and a watchdog for slow answers (core engineer 2, PM team, 2026-12-07; PM). Labels, then smart names as a title only, COMMITTED (the second in the commit that carries this line); the watchdog follows; not pushed.** **For the feature engineer:** `NameSuggestion.folderID` is now always nil, like `label`, so the folder and label switches in `NameSuggestion.swift`, and their strings, can no longer appear and could be removed. `NameSuggestionUITests` already expects no folder.
 
 **Claude released — the Mac's Document Tools: tool names no longer break mid-word; Mac screenshot 05 (feature engineer 2, PM team, 2026-12-07). COMMITTED in the commit that carries this line, not pushed; `DocumentUtilitiesSidebar.swift` is free.** The Mac panel picks four or three tiles across from the widest word of its tools' names, measured in their face. Today that is three across in en, fr and es: English's "Attachments" didn't fit four across either. New `ToolGridColumnsTests`. Results: TEST_MATRIX "The Mac's Document Tools: tool names no longer break mid-word".
 

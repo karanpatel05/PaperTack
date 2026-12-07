@@ -1,3 +1,31 @@
+## 2026-12-07 — Smart names: a title only, in the document's language, a card after its person (Claude, core engineer 2, PM team)
+
+The PM's item 2: re-measure smart names after `4a970df`, and if folders stay under about 80% right, drop the folder suggestion and keep the title only. On the Mac at `8f1295a`, the folder was right 12 times out of 21 (57%) and wrong 4, so it is dropped.
+
+**What changed**
+- **No folder is suggested.** `NameSuggestion.folderID` is always nil, like `label`. The prompt lists no folders, and the answer's shape has no folder field. `NameSuggester.suggest(folders:)` keeps its parameter, unused, so the screens' call is unchanged.
+- **The prompt says:** a title in the document's own words and language, never translated; a business card named after its person, with the company if it fits.
+- **`NameSuggestionUITests`** expects no folder switch in English, French and Spanish, and a name taken without a move. "The folder can be left out" became "Not Now changes nothing".
+- **The folder switch's code and strings in `NameSuggestion.swift` can no longer appear,** like the label's. They are left for the feature engineer to remove.
+- **The harness** now counts titles written in another of the three languages (the recogniser at 80% or more), and cards named after their person or company.
+
+**Before and after** (Apple's model on the Mac, back to back, 21 cases)
+
+| Run | Titled | Folder given, right, wrong | Titles in another language | Cards after their person or company |
+|---|---|---|---|---|
+| Before (`8f1295a`) | 19 of 21 | 16, 12, 4 | 0 | 6 of 6 |
+| After (this commit) | **20 of 21** | **none** | 0 | 6 of 6 |
+
+**Results**
+
+| Check | Result |
+|---|---|
+| Titles, after | **Each in its document's language** (none the recogniser read as another of the three). Cards: "Maya Okafor, Senior Architect, Fieldstone Design", "Camille Durand, Directrice commerciale, Editions du Phare", "Lucia Fernandez Jefa de proyectos Grupo Alameda", "Priya Raman, Product Designer, Lumen Labs", "Hugo Martin, responsable logistique, Transports Garnier", "Marta Gil Ortega, Abogada". Receipts include "Compras en Panaderia La Espiga" and "Grocery purchase at Greenleaf Grocers". The French held-out receipt got no suggestion. |
+| `EngineTests.aSuggestionIsATitleOnly`, `PromptTests` (Mac) | **Passed.** A folder and a label from the model are never suggested. The naming prompt lists no folder and asks for the document's own language, and for a card its person. |
+| `NameSuggestionUITests` on the iPhone 17 Pro, iOS 26.5, English | **4 of 5 passed in the full run; the fifth fixed and passed alone.** The French and Spanish case failed: it read the header's sparkles icon ("Scintillement", "Chispa"), which carries the same identifier as the text, and the icon now comes first. The test now reads the header's text, and the case passed. With Apple's model there is no folder switch. |
+| `./scripts/test.sh` (same copy) | **Passed: 2,639 tests, no warnings.** This commit with the one before it, without the next one: built with no warnings, and `PaperTackAITests` passed (71). |
+| iPad, French and Spanish | **Left for QA's batch check** (the UI test's French and Spanish case passed on the iPhone). |
+
 ## 2026-12-07 — Key details: an amount or a date is kept only where the page labels it as its field (Claude, core engineer 2, PM team)
 
 The PM's item 1, after QA's finding in `61d0bf3`: a value on the page passed even under the wrong field, such as a base amount given as the total. `8f1295a` stopped a total coming from a subtotal or pre-tax line. Now each amount and date must be labelled as its field.

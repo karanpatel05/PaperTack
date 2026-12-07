@@ -72,18 +72,16 @@ enum Prompts {
     /// No colour label is asked for: a colour means only what its owner
     /// decided, and the model's picks had nothing to do with the document
     /// (purple 4, red 3, orange 1, blue 1 and none 3 of 12 fixtures,
-    /// 2026-12-05), so `NameSuggestion.label` stays empty. The document's
-    /// current name is not given either: the model gave it back as the title
-    /// ("Scan").
+    /// 2026-12-05). No folder either: the model's folder was right 13 times
+    /// out of 21 at best, and wrong 4 (2026-12-07; the PM's bar was about
+    /// 80%), so a suggestion is a title only. The document's current name is
+    /// not given: the model gave it back as the title ("Scan").
     static func nameInstructions(_ request: NameRequest) -> String {
-        let folders = request.folders.isEmpty ? "none" : request.folders.map { "\"\($0)\"" }.joined(separator: ", ")
-        return """
+        """
         You name documents from their first pages. First say in two or three words what kind of document it is. \
-        Then suggest a short title in the document's own words and its own language: what it is and who it is from \
-        or about, and a date only if one stands out. At most eight words, no quotation marks, nothing that is not in \
-        the text. \
-        Folders: \(folders). Give a folder only if this kind of document clearly belongs in it by its name, by its \
-        exact name from that list; otherwise leave it empty.
+        Then suggest a short title in the document's own words and its own language, never translated: what it is \
+        and who it is from or about, and a date only if one stands out. A business card is named after its person, \
+        with the company if it fits. At most eight words, no quotation marks, nothing that is not in the text.
         """
     }
 

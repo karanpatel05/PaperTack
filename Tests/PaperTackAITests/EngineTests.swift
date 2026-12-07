@@ -168,20 +168,15 @@ import PaperTackCore
         #expect(model.names.isEmpty)
     }
 
-    /// Only a folder that exists is suggested, and never a colour label,
-    /// whatever the model says (a colour means what its owner decided).
-    @Test func onlyAFolderThatExistsIsSuggestedAndNeverALabel() async throws {
+    /// A title only: never a folder or a colour label, whatever the model
+    /// says (2026-12-07).
+    @Test func aSuggestionIsATitleOnly() async throws {
         let receipts = FolderChoice(id: FolderID(rawValue: "f-receipts"), name: "Receipts")
-        let travel = FolderChoice(id: FolderID(rawValue: "f-travel"), name: "Travel")
         let model = FakeLanguageModel()
         let cafe = EvaluationFixtures.document([EvaluationFixtures.details[0].lines])
-        model.onName = { _ in ModelNameSuggestion(title: "Harbour Light Cafe receipt", folder: "  receipts ", label: "Blue") }
-        var suggestion = try #require(try await NameSuggester(model: model).suggest(for: cafe, currentName: "Scan", folders: [receipts, travel], language: english))
-        #expect(suggestion.folderID == receipts.id)
-        #expect(suggestion.label == nil)
-        #expect(model.names.first?.folders == ["Receipts", "Travel"])
-        model.onName = { _ in ModelNameSuggestion(title: "Harbour Light Cafe receipt", folder: "Taxes 2026", label: "teal") }
-        suggestion = try #require(try await NameSuggester(model: model).suggest(for: cafe, currentName: "Scan", folders: [receipts, travel], language: english))
+        model.onName = { _ in ModelNameSuggestion(title: "Harbour Light Cafe receipt", folder: "Receipts", label: "Blue") }
+        let suggestion = try #require(try await NameSuggester(model: model).suggest(for: cafe, currentName: "Scan", folders: [receipts], language: english))
+        #expect(suggestion.title == "Harbour Light Cafe receipt")
         #expect(suggestion.folderID == nil && suggestion.label == nil)
     }
 
