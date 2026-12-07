@@ -1,3 +1,57 @@
+## 2026-12-07 — On-device AI on iOS 27, and when the model can't answer (Claude, core engineer 2, PM team)
+
+The PM's task 1. On the iOS 27.0 iPad simulator (`6528AE8B`), Summarize said "couldn't finish" and smart names offered nothing (feature engineer, `52f8b94`). The questions were whether it's our prompts or budget, a simulator limitation, or iOS 27 itself, and to fix what's ours. The app must never hang, and must say clearly when the model can't finish. Logs are in `~/Library/Caches/PaperTack/claude-drafts/core2/`.
+
+**What was found**
+- **iOS 27.0 and our prompts work.** Each request shape went straight to Apple's model (variant "AFM 3 Core", context 4,096), with our instructions, the evaluation letter or receipt and our answer shapes. Every one answered, at 07:51 and again at 08:34:
+  - plain text, 3–5 s;
+  - the summary, 21–33 s (instructions 111 tokens, text 161, shape 180);
+  - the answer, 8 s;
+  - the name, 8–9 s;
+  - the details, 9–12 s (shape 409 tokens).
+- **With the model's assets in place, the app works on iOS 27.0 with HEAD's engine too.** `DocumentAssistantUITests.testWithApplesModelEveryPointCitesAPage` gave three points, each citing its page. `NameSuggestionUITests.testWithApplesModelNothingChangesUntilTaken` offered "Invoice 2041", a folder and a label.
+- **The simulators' copy of the model is what failed.**
+  - At 08:03 the same two tests, with HEAD's engine, recorded "The on-device model couldn't finish" and "no suggestion".
+  - From 08:02 both simulators logged "There are no underlying assets … for asset set com.apple.modelcatalog". Feature engineer 2 also saw "Asset com.apple.fm.language.instruct_3b.fm_api_generic not found in Model Catalog" from the host inference provider, and this Mac's `/System/Library/AssetsV2` changed at 07:43.
+  - From then on the iPhone (iOS 26.5, `63992C10`) failed every request in 0.0–0.2 s. The error was `GenerationError` < `SensitiveContentAnalysisML 15` < `ModelManagerError 1026`, or "unsupported language" for English. Meanwhile it still reported the model available, every language supported and a context of 4,096 (three fresh processes).
+  - The iPad's model answered again from 08:34. The iPhone was not checked again: a reboot was tried, and its check was stopped when the machine's load reached 350.
+  - This Mac has Apple Intelligence off, and the simulators' model comes from the Mac. That may be why the assets went, but it isn't shown.
+- **iOS 27.0 sometimes reports a context of 0** on the first read in a process. That happened at 07:51 and again at 08:34, when a request answered in 3.1 s right after. Other processes read 4,096 at once.
+  - HEAD's budget turns 0 into "too long" for every request before anything is sent. The model is then never asked, and the screen says "couldn't finish".
+  - Not shown in the app itself: the app's runs read the context normally (no notice in its log). It is the likely cause where iOS 27 kept failing with the assets in place.
+- **iOS 27's new errors mostly came out as "couldn't finish".** `LanguageModelError.refusal` was one of them, and so was a missing model (`SystemLanguageModel.Error.assetsUnavailable`).
+
+**What changed** (`PaperTackAI`; the screens' API is unchanged)
+- **One bad reading can't refuse every request.** A context reported under 1,024 tokens counts as the documented 4,096 (`FoundationLanguageModel.believable`). A size too large costs only the model's own "too long", which the engines already answer by sending halves.
+- **Every request has a deadline of 120 s** (`EngineSupport.withDeadline`). After that it is given up as "couldn't finish". It is cancelled but not waited for, so a model that ignores cancelling can't keep a screen waiting. Cancelling the screen's task still throws `CancellationError` at once. The slowest request measured was 33 s.
+- **iOS 27's errors:**
+  - a refusal or guardrail is "refused";
+  - missing assets is "model not ready";
+  - context, language, time-out, rate limit and unsupported guide are each handled as before.
+- **"Unsupported language" for a language the system lists means the model isn't ready**, not a wrong language. That's what the asset-less iOS 26.5 simulator said for English. The screens then say "couldn't finish. Try again." instead of "doesn't work in this language yet". No screen hides the feature for it: every catch site's default is "couldn't finish".
+- **A log for diagnosis** (subsystem `PaperTack`, category `ai`): reported sizes, the room left, each failed request's error domains and codes (e.g. the chain above), and deadlines. Document text never appears; the error's own words are logged private.
+- **The evaluation harness** (`AIEvaluationTests`, opt-in):
+  - `eachRequestShapeOnThisSystem` sends each request straight to the model, with its token costs and the system's own error.
+  - `theSystemsFirstAnswersInAProcess` records the first reads.
+  - Each scored test first sends one plain request. If that fails it records "not run: the model is not answering (codes)" instead of scoring a dead model as 0%. The 08:09 baseline would otherwise have recorded 0% recall.
+  - Key details print what was missed and the model's raw answer.
+  - 9 held-out receipts, invoices and cards were added, laid out differently: a time on the date line, a bill-to line, a currency first, thousands spaced, "#" numbers.
+  - A printed currency, tax or website now counts as right.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh` (clean copy at `b27c08a` with this commit and the next, Mac, macOS 26.6.2) | **Passed: 2,636 tests in 7 bundles, no warnings.** The opt-in suites skipped as usual (`AIEvaluationTests`, `PerformanceBenchmarks`). |
+| This commit alone (the next commit's files taken out of the copy) | **Built with no warnings; `PaperTackAITests` passed, 58 tests.** |
+| New tests (`OnDeviceAITests`) | **Passed on the Mac.** <br>• The deadline: a model that ignores cancelling for 3 s, with a deadline of 0.2 s, is given up as "couldn't finish" in under 2 s. An answer or error in time comes through. Cancelling the caller, before or during, throws `CancellationError` at once. <br>• A reported context of 0 or −1 counts as 4,096, and 8,192 stays 8,192. <br>• "Unsupported language" for a listed language becomes "model not ready". <br>• A failure is logged by its codes and never its words. <br>• iOS 27's errors map one for one (this test returns early on macOS 26.6). |
+| iPad Pro 13, iOS 27.0 (`6528AE8B`), `PaperTack-Canvas` bundle | **Passed, 44 tests** (`OnDeviceAITests`, `EngineTests`, `PromptTests`, `PassagePlannerTests`, the probe and key details). `iOS27sErrorsAreTheAppsOwnToo` ran on iOS 27.0 itself. |
+| The app with Apple's model, iPad iOS 27.0: `DocumentAssistantUITests.testWithApplesModelEveryPointCitesAPage` and `NameSuggestionUITests.testWithApplesModelNothingChangesUntilTaken` | **08:03, HEAD's engine, the assets gone:** "couldn't finish" and "no suggestion" (both tests only record, so both passed). **About 08:45, this commit's engine:** "Sales grew in the north. \| Page 1", "The launch moves to March. \| Page 3", "The budget is approved. \| Page 3"; and "Invoice 2041 \| Move to Northwind \| Add the Red Label". **About 08:52, HEAD's engine:** the same. |
+| iPhone 17 Pro, iOS 26.5 (`63992C10`), the assets gone | **First reads in three fresh processes:** English, French and Spanish supported, 23 languages, context 4,096, available. **Every request failed** in 0.0–0.2 s with the chain above. **Rebooted (not erased):** not checked again; the check was stopped when the load reached 350. |
+| iPad, French and Spanish | **Left for QA's batch check.** No screen changed. |
+
+**For the PM (owner's call):** measuring Apple's model on the simulators depends on the Mac's model assets, which went from 08:02 until at least 08:20 (the iPad's model answered again from 08:34). Turning Apple Intelligence on for this Mac is the likely way to keep them, but that isn't proven. The harness's canary now records such a gap as "not run" instead of a result.
+
 ## 2026-12-07 — App Store screenshots: Find & Redact's names as screen 11; Home's recent documents (Claude, feature engineer 2, PM team)
 
 A follow-up to `f464ac1`, after the PM asked for screenshots that need no model while Apple's model has no assets on the simulators. No PNG is committed yet: the 6.9-inch iPhone has no simulator slot (PM asked).

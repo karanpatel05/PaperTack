@@ -14,12 +14,34 @@ struct FoundationLanguageModel: DocumentLanguageModel {
     private var model: SystemLanguageModel { .default }
 
     /// The documented size of the on-device model's context, for systems that
-    /// cannot say (before iOS 26.4 and macOS 26.4).
+    /// cannot say (before iOS 26.4 and macOS 26.4) and for a size reported
+    /// too small to be true.
     static let documentedContextSize = 4_096
+    /// Below this a reported size is no size. The iOS 27.0 simulator reports
+    /// 0 at times on the first read in a process, while its model answers
+    /// (2026-12-07: twice, once with a request answered in 3 s right after;
+    /// 4,096 in other processes). A budget built on 0 refuses every request
+    /// as too long before anything is sent, so the model is never asked and
+    /// Summarize "couldn't finish" every time: one bad reading must not do
+    /// that.
+    static let smallestBelievableContext = 1_024
 
     func contextSize() async -> Int {
-        if #available(iOS 26.4, macOS 26.4, *) { return model.contextSize }
+        if #available(iOS 26.4, macOS 26.4, *) {
+            let reported = model.contextSize
+            if reported < Self.smallestBelievableContext {
+                EngineSupport.log.notice("The system reported a context of \(reported, privacy: .public) tokens; using \(Self.documentedContextSize, privacy: .public)")
+            }
+            return Self.believable(reported)
+        }
         return Self.documentedContextSize
+    }
+
+    /// `reported`, or the documented size when it is too small to be true. A
+    /// size too large for the model costs nothing worse than its own "too
+    /// long", which the engines answer by sending the text in halves.
+    static func believable(_ reported: Int) -> Int {
+        reported >= smallestBelievableContext ? reported : documentedContextSize
     }
 
     func tokenCount(_ text: String) async -> Int {
@@ -100,51 +122,101 @@ struct FoundationLanguageModel: DocumentLanguageModel {
     }
 
     func summarize(_ request: SummaryRequest) async throws -> [ModelSummaryPoint] {
-        let summary = try await generate(GeneratedSummary.self, instructions: Prompts.summaryInstructions(request),
-                                         prompt: Prompts.summaryPrompt(request), task: .summary)
-        return Prompts.points(texts: summary.points.map(\.text), sources: summary.points.map(\.parts), maximum: request.maximumPoints)
+        try await EngineSupport.withDeadline(Self.requestDeadline) {
+            let summary = try await generate(GeneratedSummary.self, instructions: Prompts.summaryInstructions(request),
+                                             prompt: Prompts.summaryPrompt(request), task: .summary, language: request.language)
+            return Prompts.points(texts: summary.points.map(\.text), sources: summary.points.map(\.parts), maximum: request.maximumPoints)
+        }
     }
 
     func answer(_ request: AnswerRequest) async throws -> ModelAnswer {
-        let answer = try await generate(GeneratedAnswer.self, instructions: Prompts.answerInstructions(request),
-                                        prompt: Prompts.answerPrompt(request), task: .answer)
-        return ModelAnswer(found: answer.answered, text: answer.answer, labels: answer.pages)
+        try await EngineSupport.withDeadline(Self.requestDeadline) {
+            let answer = try await generate(GeneratedAnswer.self, instructions: Prompts.answerInstructions(request),
+                                            prompt: Prompts.answerPrompt(request), task: .answer, language: request.language)
+            return ModelAnswer(found: answer.answered, text: answer.answer, labels: answer.pages)
+        }
     }
 
     func suggestName(_ request: NameRequest) async throws -> ModelNameSuggestion {
-        let name = try await generate(GeneratedName.self, instructions: Prompts.nameInstructions(request),
-                                      prompt: Prompts.namePrompt(request), task: .naming)
-        return ModelNameSuggestion(title: name.title, folder: Prompts.optional(name.folder), label: Prompts.optional(name.label))
+        try await EngineSupport.withDeadline(Self.requestDeadline) {
+            let name = try await generate(GeneratedName.self, instructions: Prompts.nameInstructions(request),
+                                          prompt: Prompts.namePrompt(request), task: .naming, language: request.language)
+            return ModelNameSuggestion(title: name.title, folder: Prompts.optional(name.folder), label: Prompts.optional(name.label))
+        }
     }
 
     func readDetails(_ request: DetailRequest) async throws -> ModelDetails {
-        let details = try await generate(GeneratedDetails.self, instructions: Prompts.detailInstructions(request),
-                                         prompt: Prompts.detailPrompt(request), task: .details)
-        guard let kind = Prompts.kind(details.kind) else { return ModelDetails(kind: nil) }
-        return ModelDetails(kind: kind, values: Prompts.values(details.fields))
+        try await EngineSupport.withDeadline(Self.requestDeadline) {
+            let details = try await generate(GeneratedDetails.self, instructions: Prompts.detailInstructions(request),
+                                             prompt: Prompts.detailPrompt(request), task: .details, language: request.language)
+            guard let kind = Prompts.kind(details.kind) else { return ModelDetails(kind: nil) }
+            return ModelDetails(kind: kind, values: Prompts.values(details.fields))
+        }
     }
+
+    /// The longest one request may take before it is given up as failed, so a
+    /// model that never answers cannot leave a screen waiting for ever. The
+    /// slowest measured was 30 s (a three-page summary on the iOS 27.0
+    /// simulator, 2026-12-07); a full request on a device is quicker.
+    static let requestDeadline: Duration = .seconds(120)
 
     /// One request in a fresh session, the most likely answer each time
     /// (greedy), so the same text gives the same answer.
-    private func generate<T: Generable>(_ type: T.Type, instructions: String, prompt: String, task: AITask) async throws -> T {
+    private func generate<T: Generable>(_ type: T.Type, instructions: String, prompt: String, task: AITask,
+                                        language: Locale) async throws -> T {
         let session = LanguageModelSession(model: model, instructions: instructions)
         let options = GenerationOptions(samplingMode: .greedy, maximumResponseTokens: Self.responseTokens(for: task))
         do {
             return try await session.respond(to: prompt, generating: T.self, options: options).content
         } catch {
-            throw Self.aiError(error)
+            EngineSupport.log.error("A \(String(describing: task), privacy: .public) request failed: \(Self.chain(error), privacy: .public): \(String(describing: error), privacy: .private)")
+            throw Self.refined(Self.aiError(error), languageListed: model.supportsLocale(language))
         }
+    }
+
+    /// An error's domain and code, then its underlying errors', for the log:
+    /// "…GenerationError -1 < com.apple.SensitiveContentAnalysisML 15 <
+    /// ModelManagerServices.ModelManagerError 1026". Codes only, no text.
+    static func chain(_ error: any Error) -> String {
+        var parts: [String] = []
+        var queue: [NSError] = [error as NSError]
+        while !queue.isEmpty, parts.count < 8 {
+            let next = queue.removeFirst()
+            parts.append("\(next.domain) \(next.code)")
+            queue += next.userInfo[NSMultipleUnderlyingErrorsKey] as? [NSError] ?? []
+            if let underlying = next.userInfo[NSUnderlyingErrorKey] as? NSError { queue.append(underlying) }
+        }
+        return parts.joined(separator: " < ")
+    }
+
+    /// "Unsupported language" for a language the system lists as supported
+    /// means its model is not ready, not that the language is wrong: the
+    /// iOS 26.5 simulator said so for English with its model's assets
+    /// missing ("no underlying assets … for asset set
+    /// com.apple.modelcatalog"), while its other requests failed outright
+    /// (2026-12-07). Telling someone their language isn't supported would be
+    /// wrong.
+    static func refined(_ error: any Error, languageListed: Bool) -> any Error {
+        if languageListed, error as? AIError == .unsupportedLanguage { return AIError.unavailable(.modelNotReady) }
+        return error
     }
 
     /// Apple's errors as `AIError`; cancelling stays cancelling.
     static func aiError(_ error: any Error) -> any Error {
         if error is CancellationError || error is AIError { return error }
-        if #available(iOS 27, macOS 27, *), let failure = error as? LanguageModelError {
-            switch failure {
-            case .contextSizeExceeded: return AIError.contextExceeded
-            case .guardrailViolation: return AIError.refused
-            case .unsupportedLanguageOrLocale: return AIError.unsupportedLanguage
-            default: return AIError.failed(String(describing: failure))
+        if #available(iOS 27, macOS 27, *) {
+            if let failure = error as? LanguageModelError {
+                switch failure {
+                case .contextSizeExceeded: return AIError.contextExceeded
+                case .guardrailViolation, .refusal: return AIError.refused
+                case .unsupportedLanguageOrLocale: return AIError.unsupportedLanguage
+                // Rate limits, time-outs, unsupported guides or capabilities:
+                // "couldn't finish", with the system's words for the logs.
+                default: return AIError.failed(String(describing: failure))
+                }
+            }
+            if let failure = error as? SystemLanguageModel.Error, case .assetsUnavailable = failure {
+                return AIError.unavailable(.modelNotReady)
             }
         }
         if let failure = error as? LanguageModelSession.GenerationError {

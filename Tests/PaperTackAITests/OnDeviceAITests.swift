@@ -81,4 +81,118 @@ import FoundationModels
         #expect(FoundationLanguageModel.aiError(CancellationError()) is CancellationError)
         #endif
     }
+
+    /// iOS 27's own errors (`LanguageModelError`, `SystemLanguageModel.Error`)
+    /// too: a refusal is a refusal, missing assets a model not ready, and a
+    /// time-out or a rate limit "couldn't finish". Runs where iOS 27 is.
+    @Test func iOS27sErrorsAreTheAppsOwnToo() {
+        #if canImport(FoundationModels)
+        guard #available(macOS 27, iOS 27, *) else { return }
+        func mapped(_ error: any Error) -> AIError? { FoundationLanguageModel.aiError(error) as? AIError }
+        #expect(mapped(LanguageModelError.contextSizeExceeded(.init(contextSize: 4_096, tokenCount: 5_000, debugDescription: "test"))) == .contextExceeded)
+        #expect(mapped(LanguageModelError.guardrailViolation(.init(debugDescription: "test"))) == .refused)
+        #expect(mapped(LanguageModelError.refusal(.init(explanation: "test", debugDescription: "test"))) == .refused)
+        #expect(mapped(LanguageModelError.unsupportedLanguageOrLocale(.init(languageCode: Locale.LanguageCode("xx"), debugDescription: "test")))
+                == .unsupportedLanguage)
+        #expect(mapped(SystemLanguageModel.Error.assetsUnavailable(.init(debugDescription: "test"))) == .unavailable(.modelNotReady))
+        for failure in [LanguageModelError.timeout(.init(debugDescription: "test")), .rateLimited(.init(resetDate: nil, debugDescription: "test"))] {
+            guard case .failed = mapped(failure) else { Issue.record("\(failure) is not \"couldn't finish\""); continue }
+        }
+        #endif
+    }
+
+    /// "Unsupported language" for a language the system lists is a model not
+    /// ready (its assets missing on the iOS 26.5 simulator, 2026-12-07);
+    /// for one it does not list, it stays what it says.
+    @Test func anUnsupportedLanguageTheSystemListsIsAModelNotReady() {
+        #if canImport(FoundationModels)
+        guard #available(macOS 26, iOS 26, *) else { return }
+        #expect(FoundationLanguageModel.refined(AIError.unsupportedLanguage, languageListed: true) as? AIError == .unavailable(.modelNotReady))
+        #expect(FoundationLanguageModel.refined(AIError.unsupportedLanguage, languageListed: false) as? AIError == .unsupportedLanguage)
+        #expect(FoundationLanguageModel.refined(AIError.refused, languageListed: true) as? AIError == .refused)
+        #endif
+    }
+
+    /// A failure is logged by its errors' domains and codes, the underlying
+    /// ones too, never their text.
+    @Test func aFailureIsLoggedByItsCodes() {
+        #if canImport(FoundationModels)
+        guard #available(macOS 26, iOS 26, *) else { return }
+        let manager = NSError(domain: "ModelManagerServices.ModelManagerError", code: 1026, userInfo: [NSLocalizedDescriptionKey: "a document's words"])
+        let guardrail = NSError(domain: "com.apple.SensitiveContentAnalysisML", code: 15, userInfo: [NSMultipleUnderlyingErrorsKey: [manager]])
+        let top = NSError(domain: "GenerationError", code: -1, userInfo: [NSUnderlyingErrorKey: guardrail])
+        let chain = FoundationLanguageModel.chain(top)
+        #expect(chain == "GenerationError -1 < com.apple.SensitiveContentAnalysisML 15 < ModelManagerServices.ModelManagerError 1026")
+        #expect(!chain.contains("words"))
+        #endif
+    }
+
+    /// A context the system reports too small to be true is not believed:
+    /// the iOS 27.0 simulator reports 0 at times while its model answers
+    /// (2026-12-07).
+    @Test func aContextReportedTooSmallIsNotBelieved() {
+        #if canImport(FoundationModels)
+        guard #available(macOS 26, iOS 26, *) else { return }
+        #expect(FoundationLanguageModel.believable(0) == FoundationLanguageModel.documentedContextSize)
+        #expect(FoundationLanguageModel.believable(-1) == FoundationLanguageModel.documentedContextSize)
+        #expect(FoundationLanguageModel.believable(4_096) == 4_096)
+        #expect(FoundationLanguageModel.believable(8_192) == 8_192)
+        #endif
+    }
+
+    // MARK: - A deadline for every request
+
+    /// A model that never answers, and does not stop when cancelled, is given
+    /// up at the deadline as "couldn't finish", and the caller is not kept.
+    @Test func aRequestWithNoAnswerIsGivenUpAtItsDeadline() async {
+        let start = ContinuousClock.now
+        do {
+            _ = try await EngineSupport.withDeadline(.milliseconds(200)) { () async -> Int in
+                await withCheckedContinuation { continuation in
+                    DispatchQueue.global().asyncAfter(deadline: .now() + 3) { continuation.resume() }
+                }
+                return 1
+            }
+            Issue.record("answered after its deadline")
+        } catch AIError.failed {
+        } catch {
+            Issue.record("\(error)")
+        }
+        #expect(ContinuousClock.now - start < .seconds(2))
+    }
+
+    @Test func aRequestInTimeGivesItsAnswerOrItsError() async throws {
+        #expect(try await EngineSupport.withDeadline(.seconds(5)) { 7 } == 7)
+        await #expect(throws: AIError.refused) {
+            try await EngineSupport.withDeadline(.seconds(5)) { () async throws -> Int in throw AIError.refused }
+        }
+    }
+
+    @Test func cancellingTheCallerStopsTheRequestAtOnce() async {
+        let task = Task {
+            try await EngineSupport.withDeadline(.seconds(30)) { () async throws -> Int in
+                try await Task.sleep(for: .seconds(20))
+                return 1
+            }
+        }
+        try? await Task.sleep(for: .milliseconds(100))
+        let start = ContinuousClock.now
+        task.cancel()
+        let result = await task.result
+        #expect(throws: CancellationError.self) { try result.get() }
+        #expect(ContinuousClock.now - start < .seconds(2))
+    }
+
+    @Test func aCallerCancelledBeforeTheRequestBeginsIsNotKept() async {
+        let start = ContinuousClock.now
+        let early = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await EngineSupport.withDeadline(.seconds(30)) { () async throws -> Int in
+                try await Task.sleep(for: .seconds(20))
+                return 1
+            }
+        }
+        await #expect(throws: CancellationError.self) { try await early.value }
+        #expect(ContinuousClock.now - start < .seconds(2))
+    }
 }

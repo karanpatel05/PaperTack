@@ -33,38 +33,38 @@ enum EvaluationFixtures {
             "HARBOUR LIGHT CAFE", "12 Quay Road, Portsmouth", "Date: 03/14/2026  10:42",
             "Flat white          3.40", "Almond croissant    2.90", "Subtotal            6.30", "VAT 20%             1.26",
             "TOTAL               7.56", "Card ending 4417", "Thank you for visiting",
-        ], expected: [.merchant: "HARBOUR LIGHT CAFE", .date: "03/14/2026", .total: "7.56"]),
+        ], expected: [.merchant: "HARBOUR LIGHT CAFE", .date: "03/14/2026", .total: "7.56", .tax: "1.26"]),
         Details(language: "fr", kind: .receipt, lines: [
             "BOULANGERIE DES TILLEULS", "8 rue des Lilas, Nantes", "Le 14/03/2026 à 08:15",
             "Baguette tradition   1,30", "Pain au chocolat     1,45", "TOTAL TTC            2,75 €", "Merci de votre visite",
-        ], expected: [.merchant: "BOULANGERIE DES TILLEULS", .date: "14/03/2026", .total: "2,75"]),
+        ], expected: [.merchant: "BOULANGERIE DES TILLEULS", .date: "14/03/2026", .total: "2,75", .currency: "€"]),
         Details(language: "es", kind: .receipt, lines: [
             "PANADERÍA LA ESPIGA", "Calle Mayor 21, Salamanca", "Fecha: 14/03/2026 09:05",
             "Pan de pueblo        1,80", "Ensaimada            2,20", "TOTAL                4,00 €", "Gracias por su visita",
-        ], expected: [.merchant: "PANADERÍA LA ESPIGA", .date: "14/03/2026", .total: "4,00"]),
+        ], expected: [.merchant: "PANADERÍA LA ESPIGA", .date: "14/03/2026", .total: "4,00", .currency: "€"]),
         Details(language: "en", kind: .invoice, lines: [
             "INVOICE", "Northwind Joinery Ltd", "Invoice number: NJ-2026-118", "Invoice date: 2 March 2026",
             "Due date: 1 April 2026", "Bill to: Elm Street Studio", "Oak shelving, fitted     1,250.00",
             "VAT                       250.00", "Total due               1,500.00",
         ], expected: [.supplier: "Northwind Joinery Ltd", .invoiceNumber: "NJ-2026-118", .date: "2 March 2026",
-                      .dueDate: "1 April 2026", .total: "1,500.00"]),
+                      .dueDate: "1 April 2026", .total: "1,500.00", .tax: "250.00"]),
         Details(language: "fr", kind: .invoice, lines: [
             "FACTURE", "Atelier Vernier SARL", "Facture n° AV-0457", "Date : 5 mars 2026",
             "Échéance : 4 avril 2026", "Client : Studio des Quais", "Restauration de fauteuil   480,00",
             "TVA 20 %                    96,00", "Total TTC                  576,00 €",
         ], expected: [.supplier: "Atelier Vernier SARL", .invoiceNumber: "AV-0457", .date: "5 mars 2026",
-                      .dueDate: "4 avril 2026", .total: "576,00"]),
+                      .dueDate: "4 avril 2026", .total: "576,00", .tax: "96,00", .currency: "€"]),
         Details(language: "es", kind: .invoice, lines: [
             "FACTURA", "Carpintería Robles S.L.", "Factura n.º CR-2026-031", "Fecha: 6 de marzo de 2026",
             "Vencimiento: 5 de abril de 2026", "Cliente: Estudio del Puerto", "Mesa de roble a medida   900,00",
             "IVA 21 %                 189,00", "Total                  1.089,00 €",
         ], expected: [.supplier: "Carpintería Robles S.L.", .invoiceNumber: "CR-2026-031", .date: "6 de marzo de 2026",
-                      .dueDate: "5 de abril de 2026", .total: "1.089,00"]),
+                      .dueDate: "5 de abril de 2026", .total: "1.089,00", .tax: "189,00", .currency: "€"]),
         Details(language: "en", kind: .businessCard, lines: [
             "Maya Okafor", "Senior Architect", "Fieldstone Design", "+44 20 7946 0321", "maya.okafor@fieldstone.example",
             "fieldstone.example",
         ], expected: [.name: "Maya Okafor", .company: "Fieldstone Design", .phone: "+44 20 7946 0321",
-                      .email: "maya.okafor@fieldstone.example"]),
+                      .email: "maya.okafor@fieldstone.example", .website: "fieldstone.example"]),
         Details(language: "fr", kind: .businessCard, lines: [
             "Camille Durand", "Directrice commerciale", "Éditions du Phare", "+33 1 45 67 89 10", "c.durand@editionsduphare.example",
         ], expected: [.name: "Camille Durand", .company: "Éditions du Phare", .phone: "+33 1 45 67 89 10",
@@ -73,6 +73,60 @@ enum EvaluationFixtures {
             "Lucía Fernández", "Jefa de proyectos", "Grupo Alameda", "+34 912 345 678", "lucia.fernandez@alameda.example",
         ], expected: [.name: "Lucía Fernández", .company: "Grupo Alameda", .phone: "+34 912 345 678",
                       .email: "lucia.fernandez@alameda.example"]),
+    ]
+
+    /// Receipts, invoices and cards kept out of prompt tuning: the prompts
+    /// were written against `details`, so these say whether a change helps
+    /// documents it was not tuned on. Laid out differently on purpose: a time
+    /// on the date line, a bill-to line, a currency before the amount, a space
+    /// between thousands, a "#" before an invoice number.
+    static let heldOutDetails: [Details] = [
+        Details(language: "en", kind: .receipt, lines: [
+            "GREENLEAF GROCERS", "Unit 4, Market Square, Bath", "14/03/2026 18:22  Till 2",
+            "Milk 2L              1.65", "Sourdough loaf       3.20", "Apples 1kg           2.40", "TOTAL               £7.25",
+            "Paid by card", "Thank you",
+        ], expected: [.merchant: "GREENLEAF GROCERS", .date: "14/03/2026", .total: "7.25", .currency: "£"]),
+        Details(language: "fr", kind: .receipt, lines: [
+            "PHARMACIE DU CENTRE", "3 place de la Mairie, Tours", "Ticket 0042 - 21/03/2026 17:48",
+            "Sérum physiologique   3,90", "Pansements            4,50", "Total TTC             8,40 €", "dont TVA              0,44",
+            "Bonne journée",
+        ], expected: [.merchant: "PHARMACIE DU CENTRE", .date: "21/03/2026", .total: "8,40", .tax: "0,44", .currency: "€"]),
+        Details(language: "es", kind: .receipt, lines: [
+            "FARMACIA SAN ROQUE", "Avda. de la Constitución 5, Córdoba", "Fecha 22/03/2026  Hora 11:37",
+            "Paracetamol 500 mg    2,50", "Crema solar          12,95", "TOTAL                15,45 €", "IVA incluido          1,40",
+        ], expected: [.merchant: "FARMACIA SAN ROQUE", .date: "22/03/2026", .total: "15,45", .tax: "1,40", .currency: "€"]),
+        Details(language: "en", kind: .invoice, lines: [
+            "Brightwater Plumbing", "INVOICE #BW-5521", "Issued: March 9, 2026", "Payment due: April 8, 2026",
+            "Bill to: Cedar Lane Bakery", "Labour, 3 hours       240.00", "Parts                  85.50", "Tax                    32.55",
+            "Amount due          $358.05",
+        ], expected: [.supplier: "Brightwater Plumbing", .invoiceNumber: "BW-5521", .date: "March 9, 2026",
+                      .dueDate: "April 8, 2026", .total: "358.05", .tax: "32.55", .currency: "$"]),
+        Details(language: "fr", kind: .invoice, lines: [
+            "Menuiserie Lefèvre", "Facture FA-2026-077", "Émise le 12/03/2026", "À régler avant le 11/04/2026",
+            "Client : Café des Arts", "Pose de parquet     1 250,00", "TVA 20 %              250,00", "Net à payer         1 500,00 €",
+        ], expected: [.supplier: "Menuiserie Lefèvre", .invoiceNumber: "FA-2026-077", .date: "12/03/2026",
+                      .dueDate: "11/04/2026", .total: "1 500,00", .tax: "250,00", .currency: "€"]),
+        Details(language: "es", kind: .invoice, lines: [
+            "Instalaciones Vega S.L.", "Factura nº IV-0912", "Fecha de emisión: 10/03/2026", "Fecha de vencimiento: 09/04/2026",
+            "Facturar a: Librería El Faro", "Instalación eléctrica   1.850,00", "IVA 21 %                  388,50",
+            "Total factura           2.238,50 €",
+        ], expected: [.supplier: "Instalaciones Vega S.L.", .invoiceNumber: "IV-0912", .date: "10/03/2026",
+                      .dueDate: "09/04/2026", .total: "2.238,50", .tax: "388,50", .currency: "€"]),
+        Details(language: "en", kind: .businessCard, lines: [
+            "Priya Raman", "Product Designer", "Lumen Labs", "Mobile: +1 415 555 0182", "priya@lumenlabs.example",
+            "www.lumenlabs.example", "220 Harbor Street, San Francisco, CA",
+        ], expected: [.name: "Priya Raman", .company: "Lumen Labs", .phone: "+1 415 555 0182", .email: "priya@lumenlabs.example",
+                      .website: "www.lumenlabs.example", .address: "220 Harbor Street, San Francisco, CA"]),
+        Details(language: "fr", kind: .businessCard, lines: [
+            "Hugo Martin", "Responsable logistique", "Transports Garnier", "Tél. 04 72 18 33 90", "hugo.martin@garnier.example",
+            "12 avenue Jean Jaurès, 69007 Lyon",
+        ], expected: [.name: "Hugo Martin", .company: "Transports Garnier", .phone: "04 72 18 33 90",
+                      .email: "hugo.martin@garnier.example", .address: "12 avenue Jean Jaurès, 69007 Lyon"]),
+        Details(language: "es", kind: .businessCard, lines: [
+            "Marta Gil Ortega", "Abogada", "Gil & Ortega Abogados", "Tel.: +34 954 21 87 60", "marta.gil@gilortega.example",
+            "www.gilortega.example",
+        ], expected: [.name: "Marta Gil Ortega", .company: "Gil & Ortega Abogados", .phone: "+34 954 21 87 60",
+                      .email: "marta.gil@gilortega.example", .website: "www.gilortega.example"]),
     ]
 
     struct Question {

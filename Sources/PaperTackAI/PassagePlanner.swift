@@ -19,8 +19,13 @@ public struct PassagePlanner: Sendable {
 
     /// The tokens one request of `task` has for its passages.
     public func budget(for task: AITask) async throws -> Int {
-        let room = await model.contextSize() - model.reservedTokens(for: task)
-        guard room >= Self.smallestUsefulBudget else { throw AIError.contextExceeded }
+        let context = await model.contextSize()
+        let reserved = await model.reservedTokens(for: task)
+        let room = context - reserved
+        guard room >= Self.smallestUsefulBudget else {
+            EngineSupport.log.error("No room for text: context \(context, privacy: .public), reserved \(reserved, privacy: .public) tokens")
+            throw AIError.contextExceeded
+        }
         return room
     }
 

@@ -1,6 +1,9 @@
 import Foundation
 import NaturalLanguage
 import Testing
+#if canImport(FoundationModels)
+import FoundationModels
+#endif
 import PaperTackCore
 @testable import PaperTackAI
 
@@ -16,14 +19,43 @@ import PaperTackCore
 /// claimed that was not measured.
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["PAPERTACK_AI_EVAL"] == "1"))
 struct AIEvaluationTests {
-    /// Apple's model, or nil with the reason printed for `feature`.
-    private func realModel(for feature: String) -> (any DocumentLanguageModel)? {
+    /// Apple's model, or nil with the reason printed for `feature`. Scored
+    /// tests first make sure it answers at all: a simulator whose model
+    /// assets are missing says it is available, then fails every request in
+    /// a moment (2026-12-07), and a run of failures must be recorded as not
+    /// run, never as a score of 0.
+    private func realModel(for feature: String, answering: Bool = true) async -> (any DocumentLanguageModel)? {
         let availability = OnDeviceAI.systemAvailability()
         guard case .available = availability, let model = OnDeviceAI.systemModel() else {
             print("EVAL | \(feature) | not run: \(availability)")
             return nil
         }
+        #if canImport(FoundationModels)
+        if answering, #available(iOS 26, macOS 26, *) {
+            do {
+                _ = try await LanguageModelSession(model: .default).respond(to: "Reply with the word yes.")
+            } catch {
+                print("EVAL | \(feature) | not run: the model is not answering (\(Self.codes(error)))")
+                return nil
+            }
+        }
+        #endif
         return model
+    }
+
+    /// An error's domain and code and its underlying ones', as the engine
+    /// logs them; here too, so the harness also builds against an older
+    /// engine for a baseline.
+    private static func codes(_ error: any Error) -> String {
+        var parts: [String] = []
+        var queue: [NSError] = [error as NSError]
+        while !queue.isEmpty, parts.count < 8 {
+            let next = queue.removeFirst()
+            parts.append("\(next.domain) \(next.code)")
+            queue += next.userInfo[NSMultipleUnderlyingErrorsKey] as? [NSError] ?? []
+            if let underlying = next.userInfo[NSUnderlyingErrorKey] as? NSError { queue.append(underlying) }
+        }
+        return parts.joined(separator: " < ")
     }
 
     private func seconds(since start: ContinuousClock.Instant) -> String {
@@ -36,63 +68,196 @@ struct AIEvaluationTests {
     }
 
     @Test func theModelOnThisMachine() async {
-        guard let model = realModel(for: "model") else { return }
+        #if canImport(FoundationModels)
+        if #available(iOS 26, macOS 26, *), case .available = OnDeviceAI.systemAvailability() {
+            // The system's own context size, read as early in the process as
+            // the app reads it, then again: the iOS 27.0 simulator says 0 at
+            // times (2026-12-07); a budget built on it refuses every request.
+            let start = ContinuousClock.now
+            var readings = ["first \(SystemLanguageModel.default.contextSize)"]
+            readings.append("again \(SystemLanguageModel.default.contextSize)")
+            try? await Task.sleep(for: .seconds(1))
+            readings.append("after 1 s \(SystemLanguageModel.default.contextSize)")
+            print("EVAL | model | the system's context size: \(readings.joined(separator: ", ")) | \(seconds(since: start))")
+        }
+        #endif
+        guard let model = await realModel(for: "model", answering: false) else { return }
         let languages = ["en_US", "fr_FR", "es_ES"].map { "\($0) \(model.supports(Locale(identifier: $0)))" }
         print("EVAL | model | available | context \(await model.contextSize()) tokens | languages \(languages.joined(separator: ", "))")
     }
 
+    #if canImport(FoundationModels)
+    /// What the system says of its languages and context in a process that
+    /// has not asked before: run alone, so these are the process's first
+    /// reads. The iOS 27.0 simulator said a context of 0 in two processes
+    /// while its model answered, and 4,096 in others (2026-12-07).
+    @Test func theSystemsFirstAnswersInAProcess() async {
+        guard #available(iOS 26, macOS 26, *) else { return }
+        let system = SystemLanguageModel.default
+        let start = ContinuousClock.now
+        func reads() -> String {
+            let locales = ["en", "en_US", "fr", "es"].map { "\($0) \(system.supportsLocale(Locale(identifier: $0)))" }
+            return "\(seconds(since: start)): languages \(locales.joined(separator: ", ")) | supported \(system.supportedLanguages.count)"
+                + " | context \(system.contextSize) | \(system.availability)"
+        }
+        print("EVAL | first reads | \(reads())")
+        print("EVAL | first reads | \(reads())")
+        try? await Task.sleep(for: .seconds(2))
+        print("EVAL | first reads | \(reads())")
+    }
+
+    /// Each request shape sent straight to Apple's model, below the engines,
+    /// with what it costs and the system's own error when one fails: the
+    /// error's type and every field, before `FoundationLanguageModel` turns
+    /// it into an `AIError`. For telling our prompts, budgets and answer
+    /// shapes apart from the system when a new release fails.
+    @Test func eachRequestShapeOnThisSystem() async {
+        guard #available(iOS 26, macOS 26, *), await realModel(for: "probe", answering: false) != nil else { return }
+        let system = SystemLanguageModel.default
+        var about = "context \(system.contextSize)"
+        if #available(iOS 27, macOS 27, *) { about += " | variant \(system.variant.displayName)" }
+        print("EVAL | probe | \(ProcessInfo.processInfo.operatingSystemVersionString) | \(about)")
+        let english = Locale(identifier: "en_US")
+        let letter = PassagePlanner.passages(EvaluationFixtures.document(EvaluationFixtures.letters[0].pages))
+        let receipt = PassagePlanner.passages(EvaluationFixtures.document([EvaluationFixtures.details[0].lines]))
+        let summary = SummaryRequest(source: .document, passages: letter, language: english, maximumPoints: 7)
+        let answer = AnswerRequest(question: "When is the workshop?", passages: letter, language: english)
+        let name = NameRequest(passages: receipt, currentName: "Scan", folders: ["Receipts", "Letters"],
+                               labels: ItemColor.allCases.map(\.rawValue), language: english)
+        let details = DetailRequest(passages: receipt, language: english)
+        await probe("plain, no options", instructions: "Answer in one short sentence.", prompt: "What colour is the sky?",
+                    String.self, options: GenerationOptions())
+        await probe("plain, greedy", instructions: "Answer in one short sentence.", prompt: "What colour is the sky?",
+                    String.self, options: GenerationOptions(samplingMode: .greedy, maximumResponseTokens: 60))
+        await probe("summary", instructions: Prompts.summaryInstructions(summary), prompt: Prompts.summaryPrompt(summary),
+                    GeneratedSummary.self, task: .summary)
+        await probe("summary, as text", instructions: Prompts.summaryInstructions(summary), prompt: Prompts.summaryPrompt(summary),
+                    String.self, task: .summary)
+        await probe("answer", instructions: Prompts.answerInstructions(answer), prompt: Prompts.answerPrompt(answer),
+                    GeneratedAnswer.self, task: .answer)
+        await probe("name", instructions: Prompts.nameInstructions(name), prompt: Prompts.namePrompt(name),
+                    GeneratedName.self, task: .naming)
+        await probe("details", instructions: Prompts.detailInstructions(details), prompt: Prompts.detailPrompt(details),
+                    GeneratedDetails.self, task: .details)
+    }
+
+    @available(iOS 26, macOS 26, *)
+    private func probe<T: Generable>(_ what: String, instructions: String, prompt: String, _ type: T.Type,
+                                     task: AITask? = nil, options: GenerationOptions? = nil) async {
+        let system = SystemLanguageModel.default
+        var cost = ""
+        if #available(iOS 26.4, macOS 26.4, *) {
+            let instructionTokens = try? await system.tokenCount(for: Instructions(instructions))
+            let promptTokens = try? await system.tokenCount(for: prompt)
+            var schemaTokens: Int? = 0
+            if T.self != String.self { schemaTokens = try? await system.tokenCount(for: T.generationSchema) }
+            cost = " | tokens: instructions \(instructionTokens.map(String.init) ?? "?"), prompt \(promptTokens.map(String.init) ?? "?"), "
+                + "schema \(schemaTokens.map(String.init) ?? "?")"
+        }
+        let options = options ?? GenerationOptions(samplingMode: .greedy,
+                                                   maximumResponseTokens: task.map(FoundationLanguageModel.responseTokens(for:)))
+        let session = LanguageModelSession(model: system, instructions: instructions)
+        let start = ContinuousClock.now
+        do {
+            let content = try await session.respond(to: prompt, generating: T.self, options: options).content
+            print("EVAL | probe | \(what) | answered in \(seconds(since: start))\(cost) | \(String(describing: content).prefix(300))")
+        } catch {
+            print("EVAL | probe | \(what) | FAILED in \(seconds(since: start))\(cost) | \(Swift.type(of: error)): \(String(reflecting: error))")
+            print("EVAL | probe | \(what) |   as the engines see it: \(FoundationLanguageModel.aiError(error))")
+        }
+    }
+    #endif
+
     /// Key details: every value returned is in the text by construction;
     /// measured here is whether it is the right one (precision) and how many
-    /// of the expected ones come back (recall).
+    /// of the expected ones come back (recall), on the fixtures the prompts
+    /// were tuned on and on ones kept out of tuning.
     @Test func keyDetails() async throws {
-        guard let model = realModel(for: "key details") else { return }
-        var expected = 0, returned = 0, right = 0, kindsRight = 0
-        for fixture in EvaluationFixtures.details {
-            let start = ContinuousClock.now
-            let document = EvaluationFixtures.document([fixture.lines])
-            let details = try? await KeyDetailReader(model: model).read(document, language: Locale(identifier: fixture.language))
-            let got = details?.values.mapValues(\.text) ?? [:]
-            let correct = fixture.expected.filter { field, value in got[field].map { Self.same($0, value) } ?? false }
-            expected += fixture.expected.count
-            returned += got.count
-            right += correct.count
-            if details?.kind == fixture.kind { kindsRight += 1 }
-            let wrong = got.filter { field, value in fixture.expected[field].map { !Self.same($0, value) } ?? true }
-            print("EVAL | key details | \(fixture.language) \(fixture.kind.rawValue) | kind \(details?.kind.rawValue ?? "none") | "
-                  + "\(correct.count) of \(fixture.expected.count) right | other: \(wrong) | \(seconds(since: start))")
-            if details == nil || correct.count < fixture.expected.count {
-                // What the model itself said, before the engine's checks.
-                let request = DetailRequest(passages: PassagePlanner.passages(document), language: Locale(identifier: fixture.language))
-                do {
-                    let raw = try await model.readDetails(request)
-                    print("EVAL | key details |   the model said: kind \(raw.kind?.rawValue ?? "none"), \(raw.values)")
-                } catch {
-                    print("EVAL | key details |   the model failed: \(error)")
+        guard let model = await realModel(for: "key details") else { return }
+        var all = (expected: 0, returned: 0, right: 0)
+        for (set, fixtures) in [("tuned", EvaluationFixtures.details), ("held out", EvaluationFixtures.heldOutDetails)] {
+            var expected = 0, returned = 0, right = 0, kindsRight = 0
+            for fixture in fixtures {
+                let start = ContinuousClock.now
+                let document = EvaluationFixtures.document([fixture.lines])
+                let language = Locale(identifier: fixture.language)
+                var failure = ""
+                let details: KeyDetails?
+                do { details = try await KeyDetailReader(model: model).read(document, language: language) } catch {
+                    details = nil
+                    failure = " | FAILED: \(error)"
+                }
+                let got = details?.values.mapValues(\.text) ?? [:]
+                let correct = fixture.expected.filter { field, value in got[field].map { Self.same($0, value) } ?? false }
+                expected += fixture.expected.count
+                returned += got.count
+                right += correct.count
+                if details?.kind == fixture.kind { kindsRight += 1 }
+                let wrong = got.filter { field, value in fixture.expected[field].map { !Self.same($0, value) } ?? true }
+                let missed = fixture.expected.filter { field, _ in correct[field] == nil }
+                print("EVAL | key details | \(set) | \(fixture.language) \(fixture.kind.rawValue) | kind \(details?.kind.rawValue ?? "none") | "
+                      + "\(correct.count) of \(fixture.expected.count) right | missed: \(Self.listed(missed)) | other: \(Self.listed(wrong))"
+                      + " | \(seconds(since: start))\(failure)")
+                if !missed.isEmpty || !wrong.isEmpty {
+                    // What the model itself said, before the engine's checks.
+                    let request = DetailRequest(passages: PassagePlanner.passages(document), language: language)
+                    do {
+                        let raw = try await model.readDetails(request)
+                        print("EVAL | key details |   the model said: kind \(raw.kind?.rawValue ?? "none"), \(Self.listed(raw.values))")
+                    } catch {
+                        print("EVAL | key details |   the model failed: \(error)")
+                    }
                 }
             }
+            print(String(format: "EVAL | key details | total, %@ | recall %.0f%% (%d/%d) | precision %.0f%% (%d/%d) | kind right %d/%d",
+                         set, Double(right) * 100 / Double(max(expected, 1)), right, expected,
+                         Double(right) * 100 / Double(max(returned, 1)), right, returned, kindsRight, fixtures.count))
+            all.expected += expected
+            all.returned += returned
+            all.right += right
         }
-        print(String(format: "EVAL | key details | total | recall %.0f%% (%d/%d) | precision %.0f%% (%d/%d) | kind right %d/%d",
-                     Double(right) * 100 / Double(max(expected, 1)), right, expected,
-                     Double(right) * 100 / Double(max(returned, 1)), right, returned, kindsRight, EvaluationFixtures.details.count))
+        print(String(format: "EVAL | key details | total, both | recall %.0f%% (%d/%d) | precision %.0f%% (%d/%d)",
+                     Double(all.right) * 100 / Double(max(all.expected, 1)), all.right, all.expected,
+                     Double(all.right) * 100 / Double(max(all.returned, 1)), all.right, all.returned))
+    }
+
+    private static func listed(_ values: [DetailField: String]) -> String {
+        "[" + values.sorted { $0.key.rawValue < $1.key.rawValue }.map { "\($0.key.rawValue): \"\($0.value)\"" }.joined(separator: ", ") + "]"
     }
 
     /// Smart names: the title, and whether the folder it picks is the one
-    /// the kind belongs in.
+    /// the kind belongs in, on the tuned fixtures, the held-out ones and the
+    /// letters.
     @Test func smartNames() async throws {
-        guard let model = realModel(for: "smart names") else { return }
+        guard let model = await realModel(for: "smart names") else { return }
         let folders = ["Receipts", "Invoices", "Contacts", "Letters"].map { FolderChoice(id: FolderID(rawValue: $0), name: $0) }
         let wanted: [DetailKind: String] = [.receipt: "Receipts", .invoice: "Invoices", .businessCard: "Contacts"]
         var cases: [(String, [[String]], String)] = EvaluationFixtures.details.map {
-            ("\($0.language) \($0.kind.rawValue)", [$0.lines], wanted[$0.kind] ?? "")
+            ("tuned | \($0.language) \($0.kind.rawValue)", [$0.lines], wanted[$0.kind] ?? "")
         }
-        cases += EvaluationFixtures.letters.map { ("\($0.language) letter", $0.pages, "Letters") }
-        var titled = 0, foldersRight = 0
+        cases += EvaluationFixtures.letters.map { ("tuned | \($0.language) letter", $0.pages, "Letters") }
+        cases += EvaluationFixtures.heldOutDetails.map {
+            ("held out | \($0.language) \($0.kind.rawValue)", [$0.lines], wanted[$0.kind] ?? "")
+        }
+        var titled = 0, foldersRight = 0, foldersGiven = 0, labels: [String: Int] = [:]
         for (name, pages, folder) in cases {
             let start = ContinuousClock.now
-            let language = Locale(identifier: String(name.prefix(2)))
-            let suggestion = try? await NameSuggester(model: model).suggest(for: EvaluationFixtures.document(pages), currentName: "Scan",
-                                                                          folders: folders, language: language)
+            let language = Locale(identifier: String(name.split(separator: "|")[1].trimmingCharacters(in: .whitespaces).prefix(2)))
+            var failure = ""
+            let suggestion: NameSuggestion?
+            do {
+                suggestion = try await NameSuggester(model: model).suggest(for: EvaluationFixtures.document(pages), currentName: "Scan",
+                                                                         folders: folders, language: language)
+            } catch {
+                suggestion = nil
+                failure = " | FAILED: \(error)"
+            }
             if suggestion != nil { titled += 1 }
+            if suggestion?.folderID != nil { foldersGiven += 1 }
+            if suggestion?.folderID?.rawValue == folder { foldersRight += 1 }
+            labels[suggestion?.label?.rawValue ?? "none", default: 0] += 1
+            print("EVAL | smart names | \(name) | \"\(suggestion?.title ?? "no suggestion")\" | folder \(suggestion?.folderID?.rawValue ?? "none") "
+                  + "(wanted \(folder)) | label \(suggestion?.label?.rawValue ?? "none") | \(seconds(since: start))\(failure)")
             if suggestion == nil || suggestion?.folderID?.rawValue != folder {
                 let request = NameRequest(passages: Array(PassagePlanner.passages(EvaluationFixtures.document(pages)).prefix(3)),
                                           currentName: "Scan", folders: folders.map(\.name), labels: ItemColor.allCases.map(\.rawValue),
@@ -104,18 +269,16 @@ struct AIEvaluationTests {
                     print("EVAL | smart names |   the model failed: \(error)")
                 }
             }
-            if suggestion?.folderID?.rawValue == folder { foldersRight += 1 }
-            print("EVAL | smart names | \(name) | \"\(suggestion?.title ?? "no suggestion")\" | folder \(suggestion?.folderID?.rawValue ?? "none") "
-                  + "(wanted \(folder)) | label \(suggestion?.label?.rawValue ?? "none") | \(seconds(since: start))")
         }
-        print("EVAL | smart names | total | \(titled) of \(cases.count) titled | folder right \(foldersRight) of \(cases.count)")
+        print("EVAL | smart names | total | \(titled) of \(cases.count) titled | folder given \(foldersGiven), right \(foldersRight) of \(cases.count)"
+              + " | labels \(labels.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))")
     }
 
     /// Ask: answerable questions answered from the right page with the right
     /// words; unanswerable ones said to be not in the document. An
     /// unanswerable question answered is the number that matters most.
     @Test func ask() async throws {
-        guard let model = realModel(for: "ask") else { return }
+        guard let model = await realModel(for: "ask") else { return }
         var answerable = 0, answeredRight = 0, unanswerable = 0, madeUp = 0
         for letter in EvaluationFixtures.letters {
             let document = EvaluationFixtures.document(letter.pages)
@@ -154,7 +317,7 @@ struct AIEvaluationTests {
     /// looked up in the text (one not there was made up), and the language
     /// the points came out in.
     @Test func summaries() async throws {
-        guard let model = realModel(for: "summaries") else { return }
+        guard let model = await realModel(for: "summaries") else { return }
         for letter in EvaluationFixtures.letters {
             let start = ContinuousClock.now
             let document = EvaluationFixtures.document(letter.pages)

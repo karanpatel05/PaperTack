@@ -1,8 +1,13 @@
 import Foundation
+import os
 import PaperTackCore
 
 /// What the four engines share: the checks every request goes through.
 enum EngineSupport {
+    /// Why a request did not finish, for diagnosis: sizes, kinds of error and
+    /// times only. No document text is ever logged.
+    static let log = Logger(subsystem: "PaperTack", category: "ai")
+
     /// Refused before anything is asked when the model cannot answer in
     /// `language`.
     static func checkLanguage(_ language: Locale, for model: any DocumentLanguageModel) throws {
@@ -42,6 +47,21 @@ enum EngineSupport {
         }
     }
 
+    /// `work`, given up with `AIError.failed` once `limit` has passed. It is
+    /// cancelled then but not waited for, so a model that does not stop when
+    /// cancelled still cannot keep the caller waiting. Cancelling the caller
+    /// cancels it too, and throws `CancellationError` at once.
+    static func withDeadline<T: Sendable>(_ limit: Duration, _ work: @escaping @Sendable () async throws -> T) async throws -> T {
+        let race = DeadlineRace<T>()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                race.start(continuation, limit: limit, work: work)
+            }
+        } onCancel: {
+            race.finish(.failure(CancellationError()))
+        }
+    }
+
     /// Text with no more than one space between words and none at the ends.
     static func tidy(_ text: String) -> String {
         text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
@@ -53,5 +73,51 @@ enum EngineSupport {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
             .split(whereSeparator: { !$0.isLetter && !$0.isNumber })
             .map(String.init)
+    }
+}
+
+/// The work and its deadline, whichever ends first resuming the caller once.
+private final class DeadlineRace<T: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<T, any Error>?
+    private var tasks: [Task<Void, Never>] = []
+    /// Set when the caller was cancelled before the race began.
+    private var outcome: Result<T, any Error>?
+
+    func start(_ continuation: CheckedContinuation<T, any Error>, limit: Duration,
+               work: @escaping @Sendable () async throws -> T) {
+        lock.lock()
+        if let outcome {
+            lock.unlock()
+            continuation.resume(with: outcome)
+            return
+        }
+        self.continuation = continuation
+        tasks = [
+            Task { [self] in
+                do { finish(.success(try await work())) } catch { finish(.failure(error)) }
+            },
+            Task { [self] in
+                guard (try? await Task.sleep(for: limit)) != nil else { return }
+                EngineSupport.log.error("A request had no answer within \(limit, privacy: .public) and was given up")
+                finish(.failure(AIError.failed("no answer within \(limit)")))
+            },
+        ]
+        lock.unlock()
+    }
+
+    func finish(_ result: Result<T, any Error>) {
+        lock.lock()
+        guard let continuation else {
+            if outcome == nil, tasks.isEmpty { outcome = result }
+            lock.unlock()
+            return
+        }
+        self.continuation = nil
+        let running = tasks
+        tasks = []
+        lock.unlock()
+        running.forEach { $0.cancel() }
+        continuation.resume(with: result)
     }
 }
