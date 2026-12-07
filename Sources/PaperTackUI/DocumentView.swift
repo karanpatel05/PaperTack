@@ -1322,7 +1322,7 @@ struct DocumentView: View {
 
     #if DEBUG
     /// Screenshot hook (App Store screenshots, where an iPad's taps can't be
-    /// trusted): `-PaperTackDebugShowAI summary|ask|keyDetails|translate`
+    /// trusted): `-PaperTackDebugShowAI summary|ask|keyDetails|translate|findRedact`
     /// opens that screen once the document has loaded, and
     /// `-PaperTackDebugAIQuestion <words>` asks Ask This Document a question.
     private func showDebugAIScreen() async {
@@ -1344,6 +1344,8 @@ struct DocumentView: View {
             model.keyDetails.present(for: model)
         case "translate":
             if let page = model.selectedPage { translation = await PageTranslation.request(for: page, in: model) }
+        case "findRedact":
+            isShowingFindRedact = true
         default:
             break
         }

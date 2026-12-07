@@ -1,3 +1,29 @@
+## 2026-12-07 — App Store screenshots: Find & Redact's names as screen 11; Home's recent documents (Claude, feature engineer 2, PM team)
+
+A follow-up to `f464ac1`, after the PM asked for screenshots that need no model while Apple's model has no assets on the simulators. No PNG is committed yet: the 6.9-inch iPhone has no simulator slot (PM asked).
+
+**What changed:**
+- **Screen `11-find-redact`.** Board minutes per language, with four people, a city and a company, all made up.
+  - Find & Redact opens through the DEBUG hook (`-PaperTackDebugShowAI findRedact`, one more case in `DocumentView.swift`). The test turns on People, Places and Organizations, taps Find, and opens page 1's preview, where the names are blacked out.
+  - The names come from Apple's language tagger on the device, not a model. iOS 26.5 reads them; iOS 27.0 reads none (QA, 2026-12-04).
+  - `TEST_RUNNER_PAPERTACK_SHOTS_TAP_DX=-46` makes up for the iOS 26.5 iPad's taps, which land about 46 points right. The switch tap needs it; the other taps are on full-width rows.
+  - Find & Redact's own files are untouched.
+- **Home's recent documents.** The English Home listed the French note used for Translate ("Mot de bienvenue") among its recent documents.
+  - The English note is now "Note from the Host".
+  - The AI documents are made before the notebook, so Home's three recent documents are the handwritten notes, the plan and the receipt.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| `11-find-redact`, English, iPhone 17 Pro, iOS 26.5 (`63992C10`), clean copy at `5d410dd` plus these two files | **Passed.** Found: "Matches: 10 · Pages: 1", page 1 "maya okafor · daniel brooks · priya natarajan". In the preview, the four people, "Portsmouth" and "Fieldstone Design" are blacked out; "Harbour Hall" and "City Library" are not (the tagger's choice). The first run failed: a tap on the row's words doesn't turn the switch on. It now taps the switch, and checks it is on. |
+| `scripts/ui-test-one.sh` build (iPhone simulator) and `scripts/build-mac-app.sh` (debug), same copy | **Built, no warnings.** |
+| The copy against `HEAD` | Every file under `Sources`, `Tests`, `Apps` and `scripts` has HEAD's blob, except these two. |
+
+**Not run:**
+- The full `./scripts/test.sh`. The app change is one case in a DEBUG-only hook, and no unit test touches it. The full suite passed at `f464ac1`.
+- French, Spanish, the iPad, and the 6.9-inch iPhone (no slot).
+
 ## 2026-12-07 — Names in Find & Redact: the tagger's assets asked for first, and a note when names can't be checked; no joining words or sentence openers painted (Claude, feature engineer, PM team)
 
 PM, while core's session is down: two engine fixes from QA's findings on `bf01ff1` (`678f2a3`).

@@ -17,15 +17,17 @@ import PaperTackStore
 /// from `Samples/` by `scripts/appstore-screenshots-seed.sh`, with names in
 /// each language (see `docs/screenshots/appstore/README.md`). This adds a
 /// notebook of synthetic handwriting, synthetic markup on the letter, and the
-/// AI screens' synthetic documents: a café receipt, a team offsite plan and a
-/// host's welcome note, nobody's real hand or papers.
+/// AI screens' synthetic documents: a café receipt, a team offsite plan, a
+/// host's welcome note and board minutes, nobody's real hand or papers.
 ///
 /// The AI screens (07–10) use Apple's own on-device model, not the test model,
 /// so they show what the app really gives: run them on a simulator whose
 /// system runs Apple's model (iOS 26.5; on iOS 27.0 it fails). They open
 /// through `-PaperTackDebugShowAI`, with no taps, since the iOS 26.5 iPad's
 /// taps land to the right. Each one's words are written beside its PNG
-/// (`<name>.txt`) to check the language and the pages cited.
+/// (`<name>.txt`) to check the language and the pages cited. Screen 11 is
+/// Find & Redact's names on board minutes, read by Apple's language tagger
+/// with no model (on iOS 26.5; iOS 27.0 finds none).
 @MainActor final class AppStoreScreenshotsUITests: XCTestCase {
     private struct Words {
         let letter, notebook, margin: String
@@ -37,6 +39,8 @@ import PaperTackStore
         let question: String
         let note: String
         let notePage: DocumentPage
+        let minutes: String
+        let minutesPage: DocumentPage
     }
 
     private enum ReceiptRow {
@@ -81,12 +85,17 @@ import PaperTackStore
                                          + "Please send dietary needs and questions to Ana Ruiz by 1 March."),
                     ],
                     question: "When does the coach leave?",
-                    note: "Mot de bienvenue",
+                    note: "Note from the Host",
                     notePage: DocumentPage(title: "Bienvenue au chalet !", subtitle: nil,
                                            body: "La clé est dans la petite boîte près de la porte d’entrée. Wi-Fi : Lakeside-Guest.\n\n"
                                                + "Le bois de chauffage est dans la remise derrière la maison, et des kayaks vous attendent au quai. Les gilets de sauvetage sont accrochés derrière la porte de la remise.\n\n"
                                                + "Merci d’éteindre le chauffage et de verrouiller la porte en partant dimanche. Le départ est à 11 h.\n\n"
-                                               + "Bon séjour !")),
+                                               + "Bon séjour !"),
+                    minutes: "Board Minutes",
+                    minutesPage: DocumentPage(title: "Board meeting minutes", subtitle: "14 January 2027",
+                                              body: "Present: Maya Okafor (chair), Daniel Brooks, Priya Natarajan and Tom Becker.\n\n"
+                                                  + "Maya Okafor opened the meeting at Harbour Hall in Portsmouth. Daniel Brooks reported that Fieldstone Design will deliver the new signs in March.\n\n"
+                                                  + "Priya Natarajan will write to the City Library about the spring fair. Tom Becker will send the budget to the members before the next meeting.")),
         "fr": Words(letter: "Lettre de bienvenue", notebook: "Notes de réunion", margin: "important",
                     notes: "notes du lundi\nacheter du papier\nenvoyer le brouillon",
                     receipt: "Reçu du café",
@@ -111,7 +120,12 @@ import PaperTackStore
                                          + "Envoyez vos besoins alimentaires et vos questions à Ana Ruiz avant le 1er mars."),
                     ],
                     question: "À quelle heure part l’autocar ?",
-                    note: "Welcome Note", notePage: welcomeNoteEnglish),
+                    note: "Welcome Note", notePage: welcomeNoteEnglish,
+                    minutes: "Compte rendu du conseil",
+                    minutesPage: DocumentPage(title: "Compte rendu de la réunion du conseil", subtitle: "14 janvier 2027",
+                                              body: "Présents : Camille Durand (présidente), Julien Moreau, Inès Lefèvre et Marc Girard.\n\n"
+                                                  + "Camille Durand ouvre la séance à la salle Harbour, à Lyon. Julien Moreau annonce que l’atelier Fieldstone Design livrera les nouveaux panneaux en mars.\n\n"
+                                                  + "Inès Lefèvre écrira à la bibliothèque municipale au sujet de la foire du printemps. Marc Girard enverra le budget aux membres avant la prochaine réunion.")),
         "es": Words(letter: "Carta de bienvenida", notebook: "Notas de reunión", margin: "importante",
                     notes: "notas del lunes\ncomprar papel\nenviar el borrador",
                     receipt: "Recibo del café",
@@ -136,11 +150,16 @@ import PaperTackStore
                                          + "Envía tus necesidades alimentarias y preguntas a Ana Ruiz antes del 1 de marzo."),
                     ],
                     question: "¿A qué hora sale el autobús?",
-                    note: "Nota de bienvenida", notePage: welcomeNoteEnglish),
+                    note: "Nota de bienvenida", notePage: welcomeNoteEnglish,
+                    minutes: "Acta del consejo",
+                    minutesPage: DocumentPage(title: "Acta de la reunión del consejo", subtitle: "14 de enero de 2027",
+                                              body: "Asistentes: Lucía Fernández (presidenta), Javier Núñez, Elena Ortega y Pablo Ruiz.\n\n"
+                                                  + "Lucía Fernández abrió la reunión en la sala Harbour, en Sevilla. Javier Núñez informó que el taller Fieldstone Design entregará los nuevos letreros en marzo.\n\n"
+                                                  + "Elena Ortega escribirá a la Biblioteca Municipal sobre la feria de primavera. Pablo Ruiz enviará el presupuesto a los miembros antes de la próxima reunión.")),
     ]
 
     private static let allScreens = ["01-home", "02-library", "03-markup", "04-notebook", "05-document-tools", "06-reading",
-                                     "07-summary", "08-ask", "09-key-details", "10-translate"]
+                                     "07-summary", "08-ask", "09-key-details", "10-translate", "11-find-redact"]
 
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
@@ -193,6 +212,24 @@ import PaperTackStore
             try await store.saveObject(ink([CGPoint(x: 325, y: 238), CGPoint(x: 275, y: 200)], on: page.id, z: "m200",
                                      color: .init(red: 0.85, green: 0.15, blue: 0.2)))
         }
+        // The AI screens' documents, with real PDF text for the model to read.
+        // Made before the notebook, so Home's recent documents show the notes,
+        // the plan and the receipt.
+        let names = Set(items.map(\.item.name))
+        let receiptSize = CGSize(width: 300, height: 520)
+        let letterSize = CGSize(width: 612, height: 792)
+        let documents: [(String, Data, CGSize, Int)] = [
+            (words.note, documentPDF([words.notePage], size: letterSize), letterSize, 1),
+            (words.minutes, documentPDF([words.minutesPage], size: letterSize), letterSize, 1),
+            (words.receipt, receiptPDF(words.receiptRows, size: receiptSize), receiptSize, 1),
+            (words.plan, documentPDF(words.planPages, size: letterSize), letterSize, words.planPages.count),
+        ]
+        for (name, data, size, count) in documents where !names.contains(name) {
+            let asset = try store.assets.store(data, kind: .pdf, originalFilename: "\(name).pdf")
+            _ = try await store.createItem(kind: .document, name: name, pages: (0..<count).map {
+                .init(sourceSize: size, content: .pdfPage(asset.id, index: $0))
+            }, assets: [asset])
+        }
         // A notebook written by hand.
         if !items.contains(where: { $0.item.name == words.notebook }) {
             let lined: [LibraryStore.NewPage] = [.init(sourceSize: CGSize(width: 612, height: 792), content: .template(.lined))]
@@ -202,21 +239,6 @@ import PaperTackStore
             for (index, path) in try SyntheticHandwriting.strokes(words.notes, origin: CGPoint(x: 70, y: 150), size: 22).enumerated() {
                 try await store.saveObject(ink(path, on: page.id, z: String(format: "h%03d", index)))
             }
-        }
-        // The AI screens' documents, with real PDF text for the model to read.
-        let names = Set(items.map(\.item.name))
-        let receiptSize = CGSize(width: 300, height: 520)
-        let letterSize = CGSize(width: 612, height: 792)
-        let documents: [(String, Data, CGSize, Int)] = [
-            (words.receipt, receiptPDF(words.receiptRows, size: receiptSize), receiptSize, 1),
-            (words.plan, documentPDF(words.planPages, size: letterSize), letterSize, words.planPages.count),
-            (words.note, documentPDF([words.notePage], size: letterSize), letterSize, 1),
-        ]
-        for (name, data, size, count) in documents where !names.contains(name) {
-            let asset = try store.assets.store(data, kind: .pdf, originalFilename: "\(name).pdf")
-            _ = try await store.createItem(kind: .document, name: name, pages: (0..<count).map {
-                .init(sourceSize: size, content: .pdfPage(asset.id, index: $0))
-            }, assets: [asset])
         }
     }
 
@@ -382,6 +404,46 @@ import PaperTackStore
     private var aiMode: String? { ProcessInfo.processInfo.environment["PAPERTACK_SHOTS_AI"] }
     private var modelLine: String { aiMode.map { "model: \($0) (checking the steps only, not for the App Store)" } ?? "model: Apple's, on the device" }
 
+    /// Scrolls the sheet's form until `element` can be tapped. Up only: a
+    /// downward swipe could close the sheet.
+    private func scrolledTo(_ element: XCUIElement, in app: XCUIApplication) -> XCUIElement {
+        var swipes = 0
+        while swipes < 8, !(element.exists && element.isHittable) {
+            app.collectionViews.firstMatch.swipeUp(velocity: .slow)
+            swipes += 1
+        }
+        return element
+    }
+
+    /// Find & Redact's People, Places and Organizations on the board minutes,
+    /// shown on the page. No model: Apple's language tagger reads the names
+    /// (on iOS 26.5; iOS 27.0 finds none, QA 2026-12-04).
+    private func shootFindRedact(_ library: URL, language: String, words: Words, into folder: URL) throws {
+        let app = openAI("findRedact", item: words.minutes, library: library, language: language)
+        XCTAssertTrue(app.textFields["find-redact-query"].waitForExistence(timeout: 15), "\(language): no Find & Redact")
+        let names = scrolledTo(app.switches["find-redact-pattern-peoplePlacesOrganizations"], in: app)
+        XCTAssertTrue(names.isHittable, "\(language): no names option")
+        // On the switch itself: a tap on the row's words doesn't turn it on.
+        // `TEST_RUNNER_PAPERTACK_SHOTS_TAP_DX=-46` makes up for the iOS 26.5
+        // iPad's taps, which land about 46 points to the right.
+        let tapDX = Double(ProcessInfo.processInfo.environment["PAPERTACK_SHOTS_TAP_DX"] ?? "") ?? 0
+        if names.value as? String != "1" {
+            names.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).withOffset(CGVector(dx: tapDX, dy: 0)).tap()
+        }
+        XCTAssertEqual(names.value as? String, "1", "\(language): the names option didn't turn on")
+        scrolledTo(app.buttons["find-redact-search"], in: app).tap()
+        let settled = first(of: ["find-redact-summary", "find-redact-none", "find-redact-no-text"], in: app, timeout: 30)
+        XCTAssertEqual(settled, "find-redact-summary", "\(language): nothing found (\(settled ?? "still searching"))")
+        guard settled == "find-redact-summary" else { app.terminate(); return }
+        let page = scrolledTo(app.switches["find-redact-page-1"], in: app)
+        try note(["names: Apple's language tagger, on the device", element("find-redact-summary", in: app).label, page.label],
+                 as: "11-find-redact", in: folder)
+        scrolledTo(app.buttons["find-redact-preview-1"], in: app).tap()
+        sleep(2)
+        try save("11-find-redact", in: folder)
+        app.terminate()
+    }
+
     /// Opens a document straight onto an AI screen (`-PaperTackDebugShowAI`).
     private func openAI(_ screen: String, item: String, library: URL, language: String, extra: [String] = []) -> XCUIApplication {
         let model = aiMode.map { ["-PaperTackDebugAI", $0] } ?? []
@@ -457,6 +519,10 @@ import PaperTackStore
                 try note(["not translated: \(settled ?? "still checking")"], as: "10-translate", in: folder)
             }
             app.terminate()
+        }
+
+        if screens.contains("11-find-redact") {
+            try shootFindRedact(library, language: language, words: words, into: folder)
         }
     }
 }
