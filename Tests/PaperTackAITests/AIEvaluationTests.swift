@@ -176,8 +176,11 @@ struct AIEvaluationTests {
         guard let model = await realModel(for: "key details") else { return }
         var all = (expected: 0, returned: 0, right: 0)
         var wrongTotals: [String] = []
+        // Per field: right, dropped, wrong (shown, not the page's answer),
+        // and shown where the answer has none.
+        var tally: [DetailField: (right: Int, dropped: Int, wrong: Int, extra: Int)] = [:]
         for (set, fixtures) in [("tuned", EvaluationFixtures.details), ("held out", EvaluationFixtures.heldOutDetails),
-                                ("variants", EvaluationFixtures.variantDetails)] {
+                                ("variants", EvaluationFixtures.variantDetails), ("traps", EvaluationFixtures.trapDetails)] {
             var expected = 0, returned = 0, right = 0, kindsRight = 0
             for fixture in fixtures {
                 let start = ContinuousClock.now
@@ -190,6 +193,16 @@ struct AIEvaluationTests {
                     failure = " | FAILED: \(error)"
                 }
                 let got = details?.values.mapValues(\.text) ?? [:]
+                for field in Set(fixture.expected.keys).union(got.keys) {
+                    var t = tally[field] ?? (0, 0, 0, 0)
+                    switch (fixture.expected[field], got[field]) {
+                    case let (want?, shown?): if Self.same(want, shown) { t.right += 1 } else { t.wrong += 1 }
+                    case (_?, nil): t.dropped += 1
+                    case (nil, _?): t.extra += 1
+                    case (nil, nil): break
+                    }
+                    tally[field] = t
+                }
                 if let total = got[.total], fixture.notTheTotal.contains(where: { Self.same($0, total) }) {
                     wrongTotals.append("\(set) \(fixture.language) \(fixture.kind.rawValue): \(total)")
                 }
@@ -226,6 +239,9 @@ struct AIEvaluationTests {
                      Double(all.right) * 100 / Double(max(all.returned, 1)), all.right, all.returned)
               + " | a pre-tax amount or the tax shown as the total: \(wrongTotals.count)")
         for note in wrongTotals { print("EVAL | key details |   WRONG TOTAL: \(note)") }
+        for (field, t) in tally.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
+            print("EVAL | key details | field \(field.rawValue) | right \(t.right) | dropped \(t.dropped) | wrong \(t.wrong) | shown, not in the answer \(t.extra)")
+        }
     }
 
     /// The title's words the page writes with accents the title has lost

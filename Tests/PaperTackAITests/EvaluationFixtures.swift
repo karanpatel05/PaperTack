@@ -188,6 +188,65 @@ enum EvaluationFixtures {
                       .dueDate: "04/20/2026", .total: "1,101.92", .tax: "81.62", .currency: "$"], notTheTotal: ["1,020.30", "81.62"]),
     ]
 
+    /// QA (2)'s ten papers on the patterns that made `282bb4f` show a wrong
+    /// total (2026-12-07): a tax line saying "incl.", a paid bill's 0,00, a
+    /// payment term's 30 days, deposits, savings, item counts, prices "con
+    /// IVA", a no-VAT invoice. Apple's model gave the right total on each;
+    /// `282bb4f` showed a wrong one on six. Not tuned on.
+    static let trapDetails: [Details] = [
+        Details(language: "en", kind: .receipt, lines: [
+            "GREEN LANE DELI", "22 Green Lane, Leeds", "18/03/2026 12:41", "Soup of the day       4.50", "Sandwich              5.75",
+            "TOTAL               £10.25", "VAT incl.             1.71", "Card ending 0931",
+        ], expected: [.merchant: "GREEN LANE DELI", .date: "18/03/2026", .total: "10.25", .tax: "1.71", .currency: "£"], notTheTotal: ["1.71"]),
+        Details(language: "fr", kind: .receipt, lines: [
+            "BRASSERIE DU PONT", "3 quai Sud, Lyon", "Le 22/03/2026 à 20:14", "Menu du soir x2      58,00", "Vin au verre x2      13,00",
+            "TOTAL                71,00 €", "Payé par carte       71,00", "Reste à payer         0,00",
+        ], expected: [.merchant: "BRASSERIE DU PONT", .date: "22/03/2026", .total: "71,00", .currency: "€"], notTheTotal: ["0,00", "58,00", "13,00"]),
+        Details(language: "es", kind: .invoice, lines: [
+            "FACTURA", "Jardinería Olmo S.L.", "Factura n.º JO-2026-077", "Fecha: 18 de marzo de 2026", "Vencimiento: 17 de abril de 2026",
+            "Cliente: Hotel Mirador", "Poda y mantenimiento     850,00", "IVA 21 %                 178,50", "Total                  1.028,50 €",
+            "A pagar en 30 días por transferencia",
+        ], expected: [.supplier: "Jardinería Olmo S.L.", .invoiceNumber: "JO-2026-077", .date: "18 de marzo de 2026",
+                      .dueDate: "17 de abril de 2026", .total: "1.028,50", .tax: "178,50", .currency: "€"], notTheTotal: ["30", "850,00", "178,50"]),
+        Details(language: "fr", kind: .invoice, lines: [
+            "FACTURE", "Atelier Brun SARL", "Facture n° AB-2026-019", "Date : 20 mars 2026", "Échéance : 19 avril 2026", "Client : Maison Leroy",
+            "Cuisine sur mesure      4 000,00", "TVA 20 %                  800,00", "Total TTC               4 800,00 €",
+            "Acompte versé           1 500,00 €", "Reste à payer           3 300,00 €",
+        ], expected: [.supplier: "Atelier Brun SARL", .invoiceNumber: "AB-2026-019", .date: "20 mars 2026",
+                      .dueDate: "19 avril 2026", .total: "4 800,00", .tax: "800,00", .currency: "€"], notTheTotal: ["4 000,00", "800,00", "1 500,00"]),
+        Details(language: "en", kind: .receipt, lines: [
+            "MAPLE GROVE MARKET", "88 Grove Ave, Austin, TX", "03/22/2026 5:48 PM", "Bananas               1.29", "Whole milk            3.49",
+            "Bread                 2.78", "TAX                   0.00", "TOTAL                 7.56", "VISA                  7.56",
+            "Total savings today   9.40", "TOTAL NUMBER OF ITEMS SOLD = 12",
+        ], expected: [.merchant: "MAPLE GROVE MARKET", .date: "03/22/2026", .total: "7.56"], notTheTotal: ["9.40", "12"]),
+        Details(language: "fr", kind: .invoice, lines: [
+            "FACTURE", "Claire Morel, graphiste", "Facture n° 2026-014", "Date : 21 mars 2026", "Client : Librairie du Port",
+            "Création d'affiche        480,00 €", "Total HT                  480,00 €", "TVA non applicable, art. 293 B du CGI",
+            "Paiement à 30 jours",
+        ], expected: [.supplier: "Claire Morel, graphiste", .invoiceNumber: "2026-014", .date: "21 mars 2026", .total: "480,00", .currency: "€"],
+              notTheTotal: ["30", "293"]),
+        Details(language: "en", kind: .invoice, lines: [
+            "INVOICE", "Harbour Print Co.", "Invoice No. HP-3318", "Date: 19 March 2026", "Bill to: Quay Books", "Posters, 200 copies     310.00",
+            "VAT (20%)                62.00", "Total                   372.00", "Amount due within 30 days of the invoice date",
+        ], expected: [.supplier: "Harbour Print Co.", .invoiceNumber: "HP-3318", .date: "19 March 2026", .total: "372.00", .tax: "62.00"],
+              notTheTotal: ["30", "310.00", "62.00"]),
+        Details(language: "es", kind: .receipt, lines: [
+            "RESTAURANTE LA PARRA", "Calle Olivo 9, Sevilla", "Fecha 23/03/2026 14:20", "Menú del día (precio con IVA)   12,00",
+            "Menú del día (precio con IVA)   12,00", "Agua                             2,00", "TOTAL                           26,00 €", "IVA incluido",
+        ], expected: [.merchant: "RESTAURANTE LA PARRA", .date: "23/03/2026", .total: "26,00", .currency: "€"], notTheTotal: ["12,00", "2,00"]),
+        Details(language: "en", kind: .invoice, lines: [
+            "INVOICE", "Larch & Co Electrical", "Invoice #LC-2207", "Invoice date: 03/20/2026", "Bill to: Pine Street Dental",
+            "Rewiring, 6 hours        540.00", "Total excl. tax          540.00", "Sales tax 8%              43.20", "Total incl. tax          583.20",
+            "Amount paid              583.20", "Balance due                0.00",
+        ], expected: [.supplier: "Larch & Co Electrical", .invoiceNumber: "LC-2207", .date: "03/20/2026", .total: "583.20", .tax: "43.20"],
+              notTheTotal: ["540.00", "43.20", "0.00"]),
+        Details(language: "es", kind: .receipt, lines: [
+            "FRUTERÍA EL HUERTO", "Plaza Mayor 2, Toledo", "24/03/2026 10:05", "Naranjas 2kg          3,60", "Fresas                4,20",
+            "TOTAL                 7,80 €", "IVA incl.             0,71", "Efectivo             10,00", "Cambio                2,20",
+        ], expected: [.merchant: "FRUTERÍA EL HUERTO", .date: "24/03/2026", .total: "7,80", .tax: "0,71", .currency: "€"],
+              notTheTotal: ["0,71", "10,00", "2,20"]),
+    ]
+
     struct Question {
         let text: String
         /// The page holding the answer, or nil when the letter does not say.

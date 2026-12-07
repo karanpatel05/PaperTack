@@ -193,7 +193,62 @@ import PaperTackCore
         // A due date after the total is no larger total.
         #expect(found("7.56", .total, ["TOTAL   7.56", "Due date: 10 April 2026"], english) == "7.56")
         // Two different final amounts: none.
-        #expect(found("576,00", .total, ["Total TTC   576,00 €", "Net à payer   600,00 €"], french) == nil)
+        // The model's total passed its label: it stands (QA (2), 2026-12-07).
+        #expect(found("576,00", .total, ["Total TTC   576,00 €", "Net à payer   600,00 €"], french) == "576,00")
+    }
+
+    /// QA (2)'s 19 cases on `282bb4f` (2026-12-07), with the scripted model
+    /// giving the right total each time: a final line, a day count, a zero
+    /// balance or a tax line must never replace it, and a right one must not
+    /// be dropped for a later count, saving, deposit or balance.
+    @Test func theModelsRightTotalIsNeverReplacedOrDropped() {
+        let us = Locale(identifier: "en_US")
+        // Shown wrong on 282bb4f.
+        #expect(found("7.25", .total, ["TOTAL £7.25", "VAT incl. 1.21"], british) == "7.25")
+        #expect(found("7.25", .total, ["Total 7.25", "incl. VAT @ 20% 1.21"], british) == "7.25")
+        #expect(found("15,45", .total, ["TOTAL 15,45 €", "IVA incl. 1,40"], spanish) == "15,45")
+        #expect(found("8,40", .total, ["TOTAL 8,40 €", "TVA incl. 0,44"], french) == "8,40")
+        #expect(found("33,40", .total, ["TOTAL 33,40 €", "Payé par carte 33,40", "Reste à payer 0,00"], french) == "33,40")
+        #expect(found("1.234,56", .total, ["Total 1.234,56 €", "A pagar en 30 días"], spanish) == "1.234,56")
+        #expect(found("1,224.36", .total, ["Total 1,224.36", "Amount due within 30 days"], british) == "1,224.36")
+        // Dropped on 282bb4f.
+        #expect(found("576,00", .total, ["Total TTC 576,00 €", "À payer sous 30 jours"], french) == "576,00")
+        #expect(found("1 224,36", .total, ["Total TTC 1 224,36 €", "Acompte versé 500,00", "Reste à payer 724,36 €"], french) == "1 224,36")
+        #expect(found("7.56", .total, ["TOTAL 7.56", "TOTAL NUMBER OF ITEMS SOLD = 14"], us) == "7.56")
+        #expect(found("54.20", .total, ["TOTAL 54.20", "Total savings 61.35"], us) == "54.20")
+        #expect(found("14,50", .total, ["Menú del día (precio con IVA) 12,00", "Bebida (precio con IVA) 2,50", "TOTAL 14,50 €"], spanish) == "14,50")
+        #expect(found("12,00", .total, ["Menú del día (precio con IVA) 12,00", "Bebida (precio con IVA) 2,50", "TOTAL 14,50 €"], spanish) == nil,
+                "an item's price is no total")
+        #expect(found("480,00", .total, ["Total HT 480,00 €", "TVA non applicable, art. 293 B du CGI"], french) == "480,00",
+                "no VAT: the HT amount is the total")
+        #expect(found("12,15", .total, ["Sous-total 13,50", "Remise -1,35", "TOTAL NET 12,15 €"], french) == "12,15")
+        #expect(found("108.00", .total, ["Total incl. tax 108.00", "Amount paid 108.00", "Balance due 0.00"], us) == "108.00")
+        // Right on 282bb4f, and still.
+        #expect(found("1.21", .tax, ["TOTAL £7.25", "VAT incl. 1.21"], british) == "1.21")
+        #expect(found("1 020,30", .total, ["Total HT 1 020,30", "TVA 204,06", "Total TTC 1 224,36 €"], french) == "1 224,36")
+        #expect(found("28.00", .total, ["Total 24.00", "Tip 4.00", "Total with tip 28.00"], us) == "28.00")
+        #expect(found("7.56", .total, ["Subtotal 6.30", "VAT 20% 1.26", "TOTAL 7.56"], british) == "7.56")
+    }
+
+    /// An amount must be written as money, never a bare number, and is never
+    /// nothing; "TVA non applicable" means no tax value (PM, 2026-12-07: the
+    /// tax was shown as 293 from "art. 293 B du CGI").
+    @Test func anAmountIsMoneyAndANoTaxPageHasNoTax() {
+        let invoice = ["Total HT 480,00 €", "TVA non applicable, art. 293 B du CGI", "Paiement à 30 jours"]
+        #expect(found("TVA non applicable, art. 293 B du CGI", .tax, invoice, french) == nil)
+        #expect(found("293", .tax, invoice, french) == nil)
+        #expect(found("30", .total, invoice, french) == nil)
+        #expect(found("0.00", .tax, ["TAX 0.00", "TOTAL 7.56"], Locale(identifier: "en_US")) == nil, "a tax of nothing is not shown")
+        #expect(found("0,00", .total, ["Reste à payer 0,00"], french) == nil)
+        #expect(found("20", .tax, ["IVA 20 %   189,00"], spanish) == nil, "a rate is no amount")
+        #expect(found("15", .total, ["TOTAL 15 €"], french) == "15", "a currency beside it makes it money")
+        #expect(found("204,06", .total, ["Total TVA 204,06", "Total TTC 1 224,36 €"], french) == "1 224,36", "the tax's own total is no total")
+        // Before a discount (QA (2), 2026-12-07).
+        let canada = Locale(identifier: "fr_CA")
+        #expect(found("50,00", .total, ["Total avant rabais 50,00", "Rabais -5,00", "Total 45,00 $"], canada) == nil)
+        #expect(found("45,00", .total, ["Total avant rabais 50,00", "Rabais -5,00", "Total 45,00 $"], canada) == "45,00")
+        #expect(found("50,00", .total, ["Total antes de descuento 50,00", "Descuento -5,00", "Total 45,00 €"], spanish) == nil)
+        #expect(found("50.00", .total, ["Total before discount 50.00", "Discount -5.00", "Total 45.00"], english) == nil)
     }
 
     /// What is shown is the page's: its capitals and accents, not the model's.

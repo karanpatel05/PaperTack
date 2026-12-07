@@ -1,3 +1,58 @@
+## 2026-12-07 — Key details: the model's right total is never replaced; every amount is money; no tax where none applies (Claude, core engineer 2, PM team)
+
+QA (2)'s follow-up to `282bb4f`, which was held back from the push. With the scripted model giving the right total each time (19 cases):
+- **Shown wrong, all seven right before `282bb4f`:**
+  - the tax, where its line says "incl." ("VAT incl. 1.21");
+  - 0,00 ("Reste à payer 0,00");
+  - 30 ("A pagar en 30 días", "Amount due within 30 days").
+- **Dropped, 8 more:**
+  - after "TOTAL NUMBER OF ITEMS SOLD = 14" or "Total savings";
+  - with a deposit, or "À payer sous 30 jours";
+  - with prices "(precio con IVA)" or "Balance due 0.00";
+  - "TOTAL NET", or "Total HT" with "TVA non applicable".
+- **With Apple's model:** six wrong totals on QA's ten papers, where the model's own answer was right each time.
+- **Older than `282bb4f`:** "TVA non applicable, art. 293 B du CGI" showed a Tax of 293.
+
+The cause: any line with "incl", "payer", "pagar", "TTC" or "due" counted as the page's final amount and replaced the model's total, using that line's last number whatever it was.
+
+**What changed** (`DetailMatching`)
+- **The model's total stands when it passes its label check.** A final-amount line steps in only when the model's total was dropped or wasn't on the page. Such a line must:
+  - say total ("Total TTC", "Total con IVA", "Total incl. VAT", "Amount due", "Grand total");
+  - not be a saving, a count, a deposit, a payment, a balance or change;
+  - and the page must have only one.
+- **Every amount must be money:** decimals, or a currency sign or code beside it. Never an article number, a day count, a rate or an item count, and never zero.
+- **"A larger total follows" counts only plain total lines.** That means not "Total savings", "TOTAL NUMBER OF ITEMS", a deposit, "Amount paid", "Balance due" or "Reste à payer", and not a tax's own total ("Total TVA").
+- **A total isn't a tax's own amount.** "Total TVA 204,06" is no total; "Total con IVA" and "Total incl. tax" are.
+- **"Total net" and "Neto a pagar" are totals; "Importe neto" isn't.**
+- **Before a discount isn't the total:** "Total avant rabais", "Total antes de descuento", "Total before discount", "Total avant taxes" (QA (2), the same day).
+- **Where the page says no tax applies** ("TVA non applicable", "IVA no aplicable", "VAT exempt"), "Total HT" is the total and no Tax is shown.
+- **QA's 19 cases are a unit test; its ten papers are fixtures** (`EvaluationFixtures.trapDetails`). The harness now prints each field's right, dropped, wrong and "shown, not in the answer".
+
+**Results**
+
+| Check | Result |
+|---|---|
+| `DetailMatchingTests.theModelsRightTotalIsNeverReplacedOrDropped` (QA's 19) and `anAmountIsMoneyAndANoTaxPageHasNoTax` (new, Mac) | **21 failures against `282bb4f`'s code; all pass with the fix**, with the "before a discount" cases. |
+| `PaperTackAITests`, `KeyDetailsTests` | **Passed, 76 and 14 tests.** |
+| `./scripts/test.sh` (clean copy at `768ce06` with this commit, Mac, macOS 26.6.2) | **Passed: 2,649 tests in 7 bundles, no warnings.** |
+| Apple's model on the Mac, all 36 fixtures (9 tuned, 9 held out, QA's 8 variants and 10 papers), back to back | **Before (`768ce06`, with `282bb4f`): 6 wrong totals** (1.71, 0,00, 30, 30, 12,00, 0,71, all on QA's papers); recall 87% (174/201), precision 94%. **After: no wrong value in any field**; recall 92% (184/201), precision 98%; QA's papers 78% → 98% recall and 81% → 98% precision. |
+| iPad, French and Spanish | **Left for QA's batch check.** No screen changed. |
+
+**Per field, Apple's model on the Mac, all 36 fixtures (after):**
+
+| Field | Right | Dropped | Wrong | Shown, not in the answer |
+|---|---|---|---|---|
+| Total | 29 (19 before) | 1 (5) | **0** (6) | 0 |
+| Tax | 22 | 1 | **0** | 0 (2 before) |
+| Date | 29 | 1 | 0 | 0 |
+| Due date | 11 | 5 | 0 | 1 |
+| Supplier | 15 | 4 | 0 | 0 |
+| Merchant | 11 | 0 | 0 | 2: the two held-out invoices read as receipts, their supplier shown as the shop (a known item) |
+| Invoice number | 16 | 3 | 0 | 0 |
+| Currency | 22 | 2 | 0 | 0 |
+| Name, company, phone, email | 6 each | 0 | 0 | 0 |
+| Address, website | 2, 3 | 0 | 0 | 0 |
+
 ## 2026-12-07 — The AI sheets' footers read from the left on the Mac, and Key Details names no gesture (Claude, feature engineer 2, PM team)
 
 QA (2) found that on the Mac the footers under Ask and Key Details were set at the right, and that Key Details' footer said "tap". On a closer look, all four AI sheets' footers render at the trailing edge in a Mac grouped form, Summarize's and Translate's included.
