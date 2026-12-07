@@ -1,3 +1,44 @@
+## 2026-12-07 — App Store screenshots: the Mac set, with the Mac's own Apple Intelligence (Claude, feature engineer 2, PM team)
+
+After the owner switched Apple Intelligence on, the Mac app shows its AI features too. These are 21 Mac screenshots at 1440 × 900 px, all made from launch arguments (no clicks) and `screencapture -l` of the debug app's window:
+- 01 Home and 02 All Documents (grid), in en/fr/es;
+- 03 the letter with markup and 04 the notebook, in en/fr/es;
+- 07 Summarize, 08 Ask This Document and 09 Key Details, in en/fr/es.
+
+**What changed:**
+- **`-PaperTackDebugHideTools YES`** (DEBUG, `DocumentView.swift`). It opens the page without Document Tools beside it, where a wide window would show them (Mac). From 03 on the Mac shots use it. In French and Spanish the Mac's tool tiles break names mid-word ("Comentario/s", "Commentai/res"), so the panel stays out of the pictures in every language alike. The bug is reported, not fixed.
+- **The README.** The Mac section is updated and the file list regenerated.
+
+**What the Mac's model said** (each image looked at; none shows an error or "couldn't finish"):
+- **English:**
+  - 07: the same five points as the iPhone's, plus "The budget is $4,800 for twelve people, including lodging, meals, and the coach." The wrap-up slip is the same.
+  - 08: "Thursday 18 March at 7:30", p. 3.
+  - 09: HARBOUR LANE CAFÉ, 12 January 2027, Total 12.56, Tax 0.96.
+- **French:**
+  - 07: the same four points as the iPhone's; the Friday slip is the same.
+  - 08: "7 h 30", p. 3.
+  - 09: CAFÉ DU QUAI, 12 janvier 2027, 12,56, 0,96, Devise $.
+- **Spanish:**
+  - 07: the iPhone's six points, all correct.
+  - 08: "7:30", p. 3.
+  - 09: CAFÉ DEL MUELLE, 12 de enero de 2027, 136.88, 18.88.
+
+The simulators borrow this Mac's model, which explains why the summaries match word for word.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| The 21 Mac shots | **Made and looked at.** 1440 × 900, no alpha. 07–09 waited 75 s for the model; each finished. |
+| `scripts/build-mac-app.sh` with the new line | **Built, no warnings.** |
+| The iOS build with the new line (`scripts/ui-test-one.sh`, inside the iPad screenshot run) | **Built, no warnings.** |
+
+**Not made on the Mac:**
+- 05 Document Tools (the tile bug above);
+- 06 Reading View (the text-size control is squeezed to one "A");
+- 10 Translate (this Mac's languages are "supported", not downloaded);
+- 11 Find & Redact (needs clicks; the access prompt was never answered).
+
 ## 2026-12-07 — App Store screenshots: Summarize, Ask and Key Details on the iPhone, with Apple's real model (Claude, feature engineer 2, PM team)
 
 After the owner switched Apple Intelligence on. Core engineer: the model answers on the Mac since 09:31, and in the iOS 26.5 simulators since 09:33. Every image is the app's own output from Apple's on-device model, on the iPhone 17 Pro Max simulator (`414752ED`, iOS 26.5). The Pro Max ran as the second booted simulator and was shut down afterwards. Each run wrote its words beside its PNG (`<name>.txt`, not committed), and every kept image was checked against them. None shows an error or "couldn't finish".

@@ -33,8 +33,11 @@ Owner, 2026-12-04: "Yes go ahead" (release checklist, App Review preparation). P
   - **The totals carry no currency sign.** The model returns "12.56", so the outline marks the figure without the "$".
 - **10 (Translate)** can only be shown on a device, or on the Mac with the languages downloaded. A simulator says "This device can't translate between these languages."
 - **The iPad's 07–09 and 11** are not made yet.
-- **The Mac set** is 01–04. Spanish and French 03 and 04 are held back: the Mac's Document Tools panel breaks some tool names in the middle of a word ("Comentario/s", "Commentai/res"). Reading View on the Mac shows its text-size control squeezed to one "A", so 06 is left out. There are no AI screens on the Mac, since Apple Intelligence is off on this one.
-- **Mac 03** shows Document Tools beside the document, as the Mac opens it, so there is no separate 05.
+- **The Mac set** is 01–04 and 07–09 in all three languages.
+  - From 03 on, the page is shown without Document Tools beside it (`-PaperTackDebugHideTools`). In French and Spanish the Mac's Document Tools panel breaks some tool names in the middle of a word ("Comentario/s", "Commentai/res"), which is reported and not fixed, so there is no Mac 05 yet.
+  - Reading View on the Mac shows its text-size control squeezed to one "A", so 06 is left out.
+  - 07–09 are the Mac's own Apple Intelligence (switched on 2026-12-07), real output. The summaries match the iPhone's word for word, including the slips above.
+  - Key Details on the Mac shows its sheet of values rather than the outline on the receipt.
 ## How they were made
 - **Content:** synthetic only. Three throwaway libraries are seeded from `Samples/` by `scripts/appstore-screenshots-seed.sh`, with names in each language ("Welcome Letter" / "Lettre de bienvenue" / "Carta de bienvenida", and so on). `AppStoreScreenshotsUITests` then adds:
   - a notebook of synthetic handwriting (`SyntheticHandwriting`);
@@ -56,8 +59,9 @@ Owner, 2026-12-04: "Yes go ahead" (release checklist, App Review preparation). P
 - **Regenerate the Mac shots:**
   1. Run the iPhone shots first, so the libraries hold the notebook, the markup and the AI documents.
   2. Launch the debug Mac app with `-PaperTackLibraryPath <library> -PaperTackDebugSkipWelcome YES -AppleLanguages "(<lang>)" -AppleLocale <locale> -ApplePersistenceIgnoreState YES "-NSWindow Frame library-AppWindow-1" "240 75 1440 900 0 0 1920 1050 "`, plus one of:
-     - `-PaperTackDebugOpenItem <name>` (03, 04);
-     - `-PaperTackDebugShowAllDocuments YES -libraryLayout grid` (02).
+     - `-PaperTackDebugShowAllDocuments YES -libraryLayout grid` (02);
+     - `-PaperTackDebugOpenItem <name> -PaperTackDebugHideTools YES` (03, 04);
+     - the same with `-PaperTackDebugShowAI summary|ask|keyDetails` and `-PaperTackDebugAIQuestion <words>` (07–09). Wait for the model before capturing.
   3. Capture with `screencapture -x -o -l <window id>`.
   4. Fill the corners with white.
 - The PNGs here were re-saved losslessly with Pillow's optimiser.
@@ -125,10 +129,23 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `iphone-6.9/fr/09-key-details.png` | 1320 × 2868 | 547 KB |
 | `iphone-6.9/fr/11-find-redact.png` | 1320 × 2868 | 183 KB |
 | `mac/en/01-home.png` | 1440 × 900 | 72 KB |
-| `mac/en/02-library.png` | 1440 × 900 | 221 KB |
-| `mac/en/03-markup.png` | 1440 × 900 | 177 KB |
-| `mac/en/04-notebook.png` | 1440 × 900 | 178 KB |
+| `mac/en/02-library.png` | 1440 × 900 | 214 KB |
+| `mac/en/03-markup.png` | 1440 × 900 | 126 KB |
+| `mac/en/04-notebook.png` | 1440 × 900 | 130 KB |
+| `mac/en/07-summary.png` | 1440 × 900 | 130 KB |
+| `mac/en/08-ask.png` | 1440 × 900 | 95 KB |
+| `mac/en/09-key-details.png` | 1440 × 900 | 103 KB |
 | `mac/es/01-home.png` | 1440 × 900 | 79 KB |
 | `mac/es/02-library.png` | 1440 × 900 | 232 KB |
+| `mac/es/03-markup.png` | 1440 × 900 | 134 KB |
+| `mac/es/04-notebook.png` | 1440 × 900 | 139 KB |
+| `mac/es/07-summary.png` | 1440 × 900 | 134 KB |
+| `mac/es/08-ask.png` | 1440 × 900 | 103 KB |
+| `mac/es/09-key-details.png` | 1440 × 900 | 110 KB |
 | `mac/fr/01-home.png` | 1440 × 900 | 76 KB |
-| `mac/fr/02-library.png` | 1440 × 900 | 228 KB |
+| `mac/fr/02-library.png` | 1440 × 900 | 222 KB |
+| `mac/fr/03-markup.png` | 1440 × 900 | 131 KB |
+| `mac/fr/04-notebook.png` | 1440 × 900 | 140 KB |
+| `mac/fr/07-summary.png` | 1440 × 900 | 130 KB |
+| `mac/fr/08-ask.png` | 1440 × 900 | 101 KB |
+| `mac/fr/09-key-details.png` | 1440 × 900 | 110 KB |

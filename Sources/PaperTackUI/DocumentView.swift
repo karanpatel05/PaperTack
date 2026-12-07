@@ -505,6 +505,9 @@ struct DocumentView: View {
                 isShowingCompress = UserDefaults.standard.bool(forKey: "PaperTackDebugShowCompress")
                 if UserDefaults.standard.bool(forKey: "PaperTackDebugShowMarkup") { isMarkingUp = true }
                 isShowingOutline = UserDefaults.standard.bool(forKey: "PaperTackDebugShowOutline")
+                // `-PaperTackDebugHideTools YES`: the page without Document
+                // Tools beside it, where a wide window opens with them (Mac).
+                if UserDefaults.standard.bool(forKey: "PaperTackDebugHideTools") { isShowingPDFTools = false }
                 await showDebugAIScreen()
             }
             #endif
