@@ -396,5 +396,5 @@ These aren't on the checklist yet, but are worth a line in the same entry:
      *Expected:* Calendar opens and **asks** before adding "Payment due: Invoice 2041" on 15 January 2027 (choose a calendar, or OK and Cancel). Confirm, then delete the event.
   3. **If either app adds the item without asking, stop and tell the PM:** the privacy page's wording depends on this.
   4. Quit PaperTack. In Finder, Go → Go to Folder… `~/Library/Containers/com.example.papertack.dev/Data/tmp/`.
-     *Expected today:* a `KeyDetails-…` folder for each add, still holding the `.vcf` or `.ics`. PaperTack doesn't remove them yet (reported to the PM on 2026-12-05). Delete them.
-  - *Record:* what each app showed, whether it asked, and how many `KeyDetails-…` folders were left.
+     *Expected:* a `KeyDetails-…` folder for each add. PaperTack keeps each for an hour, while Contacts or Calendar may still be reading it, then removes it at the next Add or launch (since the fix after `abad274`). Open PaperTack again more than an hour later: the folders are gone.
+  - *Record:* what each app showed, whether it asked, and whether the `KeyDetails-…` folders were gone after an hour and a relaunch.

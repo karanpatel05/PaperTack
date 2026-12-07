@@ -58,6 +58,16 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — App Review notes up to date with the on-device AI at `8b62f76`; the checklist's AI line (PM; release engineer, PM team, 2026-12-07). COMMITTED in the commit that carries this line, not pushed; files free. Docs only.** Section 1's paste-in text (3,888 of 4,000 characters) and §6 now cover:
+- Summarize and Ask, for documents and transcripts, with citations;
+- Key Details, outlined values, labelled totals only;
+- smart names, a title only;
+- Translate Page;
+- names in Find & Redact;
+- the mistakes footers, and the Apple Intelligence device a reviewer needs.
+
+The checklist's AI item gives the real-model results and what still needs a device. Details: TEST_MATRIX "App Review notes up to date with the on-device AI".
+
 **Claude released — smart names as a title only, the AI's mistakes note and Key Details' labelled values in the docs (release docs writer, PM team, 2026-12-07; PM). COMMITTED in the commit that carries this line, not pushed; files free.** The privacy, support and terms pages, `docs/APP_REVIEW_NOTES.md` §6's table and `docs/APP_PRIVACY_ANSWERS.md` follow `2f4a4de`, `5cf6335` and `d7718d9`. For the release engineer: the review notes look as if they predate Summarize and Ask. Details: TEST_MATRIX "Docs follow the AI changes".
 
 **Claude released — App Store screenshots: the iPad's Spanish summary at the current engine; the Mac's Key Details rechecked (feature engineer 2, PM team, 2026-12-07). COMMITTED in the commit that carries this line, not pushed.** The iPad's Spanish 07 was retaken at `40dffc1`, and every point matches. Mac 09 is identical at HEAD. Results: TEST_MATRIX "the iPad's Spanish summary at the current engine".

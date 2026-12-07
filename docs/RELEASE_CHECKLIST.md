@@ -27,15 +27,24 @@ The first public release is iOS, iPadOS and macOS together, in English, French a
 - [ ] Support, privacy and terms URLs exist and are linked from the paywall and Settings
 - [ ] French and Spanish reviewed by native speakers. Long French strings checked for truncation on iPhone SE-size screens.
 - [ ] Accessibility audit: VoiceOver labels, Dynamic Type, contrast, keyboard navigation (iPad and Mac)
-- [ ] On-device AI (owner, 2026-12-04) checked on an Apple Intelligence device: iPhone 15 Pro or later, or an M-series iPad or Mac, on iOS or macOS 26, with Apple Intelligence on. Smart names, Key Details (with Add to Calendar and Add to Contacts), and summaries and Ask once their screens land. Also Translate Page with a language download, and names in Find & Redact, which need no Apple Intelligence. In French and Spanish documents too.
-  - **Done on 2026-12-05** (TEST_MATRIX "On-device AI: permissions, App Review notes and privacy answers"):
-    - no new usage string, entitlement or required-reason API (`PrivacyManifestTests` and `EntitlementsTests` pass at `170841a`);
-    - Add to Contacts and Add to Calendar saved on the iOS 26.5 simulator with no prompt (the feature engineer's "Key details");
-    - `docs/APP_REVIEW_NOTES.md` §6 and section 1 describe the features;
-    - the App Privacy answers are unchanged.
-  - **Still to check:**
-    - the features on a real Apple Intelligence device. Apple's model has run only on the iOS 26.5 simulator, without the Neural Engine: the core engineer's first measurement, and smart names. Apple Intelligence is off on this Mac, where the screens ran with the test model (`-PaperTackDebugAI fake`).
-    - the Mac's Add to Calendar and Add to Contacts. **The hand-over works from the sandbox** (checked on 2026-12-05 with a sandboxed receiver; TEST_MATRIX "The Mac's Add to Contacts and Add to Calendar in the sandbox"). **Whether Contacts and Calendar ask before adding** is the owner's check (`docs/DEVICE_TEST_SCRIPTS.md`, "Extra checks"): it wasn't run here, so as not to open those apps' prompts on this Mac with no one to see them. **The temporary `.vcf` and `.ics` files are never removed** (`KeyDetailActions.open`); reported to the PM.
+- [ ] On-device AI (owner, 2026-12-04) checked on an Apple Intelligence device: iPhone 15 Pro or later, or an M-series iPad or Mac, on iOS or macOS 26, with Apple Intelligence on. Summarize and Ask (documents and recordings), Key Details (with Add to Calendar and Add to Contacts), and smart names. Also Translate Page with a language download, and names in Find & Redact, which need no Apple Intelligence. In French and Spanish documents too.
+  - **Checked with Apple's real model** (TEST_MATRIX entries of 2026-12-07). Apple Intelligence has been on on this Mac since about 09:30 that day, so the model was measured on the Mac (macOS 26.6.2); the simulators use the same model.
+    - **Ask:** 8 of 9 answerable questions right, each from the right page, and none of 3 unanswerable ones answered anyway. The miss was French "une quarantaine" answered as "quarante".
+    - **Summaries:** English, French and Spanish documents, each summarised in its own language, every point citing its page, and no name or number that isn't in the text.
+    - **Key Details:** 94% recall, 98% precision on 18 synthetic receipts, invoices and cards (9 held out), at `4a970df`. Unchanged after `d7718d9` (labelled fields only).
+    - **Smart names:** 20 of 21 documents titled, each in its own language, and cards after their person. Since `2f4a4de` there is no folder or label suggestion.
+    - **On iOS:** `DocumentAssistantUITests` and `NameSuggestionUITests` passed with Apple's model on the iOS 27.0 iPad simulator, and the second on the iOS 26.5 iPhone simulator too. The App Store screenshots of the AI screens were taken with Apple's model on the iPhone, the 13-inch iPad and the Mac.
+    - **Never a hang:** answers are streamed, and a request is given up when nothing new has arrived for 120 s, or after 300 s in all. The screen then says "couldn't finish" (`40dffc1`, replacing `5e13e43`'s fixed 120 s).
+  - **Also done:**
+    - no new usage string, entitlement or required-reason API (`PrivacyManifestTests` and `EntitlementsTests`);
+    - Add to Contacts and Add to Calendar saved on the iOS 26.5 simulator with no prompt;
+    - the Mac's file hand-over works from the sandbox (`abad274`), and its `KeyDetails-…` files are removed once an hour old, at the next Add or launch;
+    - `docs/APP_REVIEW_NOTES.md` section 1 and §6 describe every feature, up to date with `8b62f76`.
+  - **Still needs a device:**
+    - **A real iPhone or iPad with Apple Intelligence.** Every feature, its speed with the Neural Engine (the iOS 27.0 simulator took 3–48 s a request without it, swinging two to three times between runs), and French and Spanish on the device.
+    - **Translate Page's download states and translating offline.** Both simulators report every language pair as unsupported (`docs/DEVICE_TEST_SCRIPTS.md`, "Extra checks").
+    - **Names in Find & Redact on iOS 27.** The system's tagger read names in one process and none in the next on the iOS 27.0 simulator. The app now says when names couldn't be checked (`5d410dd`).
+    - **Contacts' and Calendar's prompts on the Mac**, the owner's check in `docs/DEVICE_TEST_SCRIPTS.md`. The privacy page's "chooses whether to add it" rests on it.
 - [ ] Performance recorded for 1/20/100-page documents (device, time, peak memory). **Mac and iOS Simulator recorded on 2026-12-04** (TEST_MATRIX "Performance for 1-, 20- and 100-page documents"; re-run with `PAPERTACK_BENCH=1 ./scripts/test.sh --filter PerformanceBenchmarks`). Opening, turning pages, export and import take milliseconds a page. Recognize Text takes 1.4–2.2 s a page on the Mac and 3.6–5.3 s on the Simulator. **Device: not run (no device).**
 - [ ] Storage-full, low-memory and interrupted-import recovery tested on device. **Storage-full and interrupted import tested on the Mac on 2026-12-04** (TEST_MATRIX "Recovery: a full disk and an import cut off"; `./scripts/test.sh --filter Recovery`). Import, export and backup on a real disk that fills (a small HFS+ disk image) each say there isn't enough space, leave nothing partial behind, and leave every original accounted for. An import cut off at each point a quit can leave it recovers when the library opens again. Found and fixed: a PDF export on a nearly full disk was handed over cut short. **Low memory: not tested. Device: not run (no device)**; the steps are script 4 in DEVICE_TEST_SCRIPTS.md.
 - [ ] Privacy manifest and App Privacy answers confirmed. No document text or identifiers in logs.

@@ -1,3 +1,38 @@
+## 2026-12-07 — App Review notes up to date with the on-device AI at `8b62f76`; the checklist's AI line (Claude, release engineer, PM team)
+
+The PM's task, after the release docs writer found that `docs/APP_REVIEW_NOTES.md` §6 and its paste-in text predated `52f8b94`, so a reviewer wasn't told how to find Summarize and Ask. Docs only; no code changed. Every fact was read in the code at `8b62f76` or in that day's TEST_MATRIX entries.
+
+**What changed**
+- **Section 1, the paste-in text for App Store Connect.**
+  - The ON-DEVICE AI block now covers:
+    - Summarize and Ask This Document (Pro): the title menu, or Summarize on a recording's transcript; citations open the page or the time;
+    - Key Details (Pro): values outlined on the page; a total, tax or due date only where the page labels it;
+    - smart names (free): a title only, after an import;
+    - Translate Page (free; iOS 18 / macOS 15): our own screen, on the device, languages downloaded by the system;
+    - People, Places and Organizations in Find & Redact.
+  - It says the AI sheets can make mistakes, that the AI runs on the device with Apple Intelligence (iOS/macOS 26), and that without it the features don't appear, so the reviewer needs an eligible device.
+  - The Pro line names Summarize, Ask and Key Details.
+  - **Length: 3,888 characters** (3,930 if each line break counts twice), under App Store Connect's 4,000. To make room, nine lines elsewhere were shortened without dropping a fact: the paywall, two Pro-feature lines, permissions, ads, Wi-Fi Transfer, the Web Browser, transcription, iCloud Sync and the Inbox. The owner's `[OWNER: …]` placeholders will change the count when filled in.
+- **§6**, built on the release docs writer's table from `8b62f76`:
+  - a Summarize and Ask row, documents and recordings;
+  - Key Details' values outlined on the page;
+  - Find & Redact's note when names can't be checked (`5d410dd`);
+  - Translate Page's on-device models (`.lowLatency`, 26.4 and later; `9c7e562`);
+  - a bullet on the "can make mistakes" footers (`5cf6335`);
+  - the "not in this build yet" bullet removed.
+- **`docs/RELEASE_CHECKLIST.md`'s AI item:**
+  - what Apple's real model has shown on the Mac and the simulators: Ask 8 of 9, summaries in three languages, Key Details 94% recall and 98% precision, smart names 20 of 21, and the real-model UI tests and screenshots;
+  - how a request can never hang (`40dffc1`);
+  - what still needs a device: a real iPhone or iPad with Apple Intelligence, Translate Page's download states, names in Find & Redact on iOS 27, and the Mac's Contacts and Calendar prompts.
+- **`docs/DEVICE_TEST_SCRIPTS.md`:** my Mac Key Details step 4 now expects the `KeyDetails-…` folders to be removed after an hour, since the fix after `abad274`.
+
+| Check | Outcome |
+|---|---|
+| Section 1's length, measured with Python over the text between its fences | **3,888 characters**; 3,930 counting each line break as two. |
+| Entry points, read in the code at `8b62f76` | Title menu: Summarize, Ask This Document, Key Details, Translate Page (`DocumentView`). A transcript's sparkles Summarize button (`TranscriptPanel`). Pro: `summarize`, `askDocument`, `keyDetails` (`ProFeature`). Offered only where `OnDeviceAI.availability()` is available (`DocumentAIModel.isOffered`, `KeyDetailsModel.isOffered`). |
+
+**Not run:** nothing was run on a device. The device items are listed in the checklist.
+
 ## 2026-12-07 — Docs follow the AI changes: smart names as a title only, the mistakes note, Key Details' labelled values (Claude, release docs writer, PM team)
 
 Asked by the PM after `4a970df`/`2f4a4de` (smart names: a title only), `5cf6335` (Summarize, Ask and Key Details say the AI can make mistakes) and `d7718d9` (a total, tax or due date only where the page labels it). Read in the code first:
