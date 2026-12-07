@@ -31,6 +31,10 @@ public struct NameSuggestion: Hashable, Sendable {
 /// those given, by name; a label one of `ItemColor`'s; anything else is left
 /// out. A title must share a word with the document's own text, so it is
 /// drawn from the page rather than made up.
+///
+/// **No colour label is suggested** (2026-12-07): a colour means what its
+/// owner decided, and the model's picks were random. `label` stays in
+/// `NameSuggestion` for the screens and is always nil.
 public struct NameSuggester: Sendable {
     public let model: any DocumentLanguageModel
     /// The pages read for a name, at most.
@@ -58,7 +62,7 @@ public struct NameSuggester: Sendable {
             return [try await model.suggestName(shorter)]
         }.first
         guard let raw, let title = Self.title(raw.title, from: first) else { return nil }
-        return NameSuggestion(title: title, folderID: Self.folder(raw.folder, in: folders), label: Self.label(raw.label))
+        return NameSuggestion(title: title, folderID: Self.folder(raw.folder, in: folders), label: nil)
     }
 
     /// The title tidied for a file name, or nil when nothing is left of it or
@@ -82,8 +86,4 @@ public struct NameSuggester: Sendable {
         return folders.first { EngineSupport.tidy($0.name).compare(name, options: [.caseInsensitive]) == .orderedSame }?.id
     }
 
-    static func label(_ name: String?) -> ItemColor? {
-        guard let name else { return nil }
-        return ItemColor(rawValue: EngineSupport.tidy(name).lowercased())
-    }
 }

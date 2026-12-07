@@ -1,3 +1,34 @@
+## 2026-12-07 — Smart names without colour labels; every prompt starts with plain English; key details and smart names measured before and after (Claude, core engineer 2, PM team)
+
+The PM's tasks 2 and 3: key details' quality and smart names' quality, with before and after numbers. The owner turned this Mac's Apple Intelligence on at about 09:30, so Apple's model was measured on the Mac (macOS 26.6.2), with no simulator. Each run is one fixture set back to back, same machine, same hour, behind the harness's canary. Logs are `m1.log`–`m4.log` in `~/Library/Caches/PaperTack/claude-drafts/core2/`.
+
+**What changed** (`PaperTackAI`)
+- **Smart names suggest no colour label** (`NameSuggestion.label` is always nil). A colour means what its owner decided, and the model's picks had nothing to do with the document: in R1, red 6, purple 5, orange 2, blue 1 and none 7 of 21. The screens show the label switch only when there is a label, so it no longer appears; no screen change.
+- **The document's current name is no longer in the naming prompt.** The model gave it back as the title ("Scan"), which then failed the title check, so cards got no suggestion.
+- **Naming asks first what kind of document it is**, in a field filled before the title and the folder. A folder is given only when that kind clearly belongs in it by its name.
+- **Every prompt starts with a sentence of plain English** ("The document's text, page by page:"). Before answering, the system checks a request's language. On macOS 26.6 and iOS 26.5 it refused the English receipt's short capitalised lines as "Unsupported language" every time, for both key details and smart names; that is why the English receipt gave nothing in every run on those systems since 2026-12-04 (iOS 27.0 answered it). The same request answered with the sentence first. The French receipt and the English and Spanish cards answered either way.
+- **Kept out:** a reworded key-details instruction ("an invoice's supplier is the business that sent it…", "a date without its time"). In R3 it made the model call two held-out receipts invoices, and key details fell from 93% to 90% recall and from 99% to 95% precision. The engine already handles those two cases (`aff2805`).
+
+**Before and after** (Apple's model on the Mac, the 18 key-detail fixtures (9 tuned, 9 held out) and 21 naming cases)
+
+| Run | Engine | Key details: recall | precision | Smart names: titled | folder right | folder wrong | labels |
+|---|---|---|---|---|---|---|---|
+| R1 | `b27c08a`, before this series | 57% (55/96) | 85% (55/65) | 14 of 21 | 7 | 7 | red 6, purple 5, orange 2, blue 1, none 7 |
+| R2 | `aff2805`: the hardening and key details' matching, prompts as before | **93% (89/96)** | **99% (89/90)** | 15 of 21 | 8 | 7 | on 15 |
+| R3 | R2 with the naming changes and the reworded key-details instruction (not kept) | 90% (86/96) | 95% (86/91) | 18 of 21 | 11 | 4 | none |
+| R4 | **this commit**: R2 with the naming changes and the English lead sentence | **94% (90/96)** | **98% (90/92)** | **20 of 21** | **13** | **4** | none |
+
+**Results**
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh` (clean copy at `aff2805` with this commit, Mac, macOS 26.6.2) | **Passed: 2,636 tests in 7 bundles, no warnings.** After syncing to `b9f159d` (screenshot commits: `DocumentView`, `RootView`, a UI test), it was rebuilt with no warnings, and `PaperTackAITests`, `KeyDetailsTests`, `NameSuggestionTests`, `LocalizationTests` and `DebugLaunch` passed (97). |
+| Changed tests | `EngineTests.onlyAFolderThatExistsIsSuggestedAndNeverALabel`: a label from the model, "Blue" or "teal", is never suggested; a folder that exists is. `PromptTests`: every prompt starts with its English sentence; no colour label and no current name in the naming prompt; it asks what kind of document it is. |
+| Apple's model, before and after | **The table above** (R1–R4 on the Mac, behind the canary, which passed each time). On the iOS 27.0 iPad earlier today, before the Mac had a model: `aff2805`'s matching with unchanged prompts read 81% at 99%, and naming with R3's prompts gave 19 of 21 titled, 12 folders right, 5 wrong. |
+| The English receipt's "Unsupported language" | **Reproduced** on the iOS 26.5 iPhone at 09:33: the probe's name and details requests failed, while plain text, summary and answer answered. It was also reproduced on the Mac. **Gone with the English sentence first** (Mac, the same request, greedy, 120 tokens): the English receipt answered, and the French receipt and both cards answered either way. In R4 the English receipt's details were all right and its suggested name was "Harbour Light Cafe". |
+| `NameSuggestionUITests` on the iPhone 17 Pro, iOS 26.5 (`63992C10`), English | **Passed, 5 of 5.** A name is taken only on Use Name; the folder can be left out; Not Now changes nothing; nothing is offered without on-device AI or without words; French and Spanish at the largest size. **With Apple's model** (the simulator's, answering again): "Northwind Joinery invoice 2041 \| Move to “Northwind”", with no label switch. Before this change it offered "Invoice 2041 \| Move to “Northwind” \| Add the Red Label" (iPad, iOS 27.0, today). |
+| iPad, French and Spanish | **Left for QA's batch check.** No screen changed. |
+
 ## 2026-12-07 — App Store screenshots: the Mac set, with the Mac's own Apple Intelligence (Claude, feature engineer 2, PM team)
 
 After the owner switched Apple Intelligence on, the Mac app shows its AI features too. These are 21 Mac screenshots at 1440 × 900 px, all made from launch arguments (no clicks) and `screencapture -l` of the debug app's window:

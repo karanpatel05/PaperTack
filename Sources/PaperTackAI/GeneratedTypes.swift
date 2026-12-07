@@ -37,12 +37,12 @@ struct GeneratedAnswer {
 @available(iOS 26, macOS 26, *)
 @Generable
 struct GeneratedName {
+    @Guide(description: "What kind of document this is, in two or three words")
+    var kind: String
     @Guide(description: "A short title in the document's own words and language, at most eight words")
     var title: String
-    @Guide(description: "The exact name of one of the listed folders, or empty")
+    @Guide(description: "The exact name of one of the listed folders this kind of document belongs in, or empty")
     var folder: String
-    @Guide(description: "One of the listed colour labels, or empty")
-    var label: String
 }
 
 @available(iOS 26, macOS 26, *)

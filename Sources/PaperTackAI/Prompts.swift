@@ -16,9 +16,15 @@ enum Prompts {
         case part = "Part"
     }
 
-    /// The passages, each under its bracketed number: "[Page 3]".
+    /// The passages, each under its bracketed number ("[Page 3]"), after a
+    /// sentence saying what they are. The sentence matters: the system checks
+    /// a request's language before answering, and refused an English
+    /// receipt's short capitalised lines as "Unsupported language" on
+    /// macOS 26.6 and iOS 26.5, every time, until a sentence of plain English
+    /// came first (2026-12-07).
     static func passages(_ passages: [Passage], marker: Marker) -> String {
-        passages.map { "[\(marker.rawValue) \($0.label)]\n\($0.text)" }.joined(separator: "\n\n")
+        let lead = marker == .page ? "The document's text, page by page:" : "The recording's transcript, part by part:"
+        return lead + "\n\n" + passages.map { "[\(marker.rawValue) \($0.label)]\n\($0.text)" }.joined(separator: "\n\n")
     }
 
     /// The language's name in English ("French"), for instructions.
@@ -63,20 +69,26 @@ enum Prompts {
 
     // MARK: - Names
 
+    /// No colour label is asked for: a colour means only what its owner
+    /// decided, and the model's picks had nothing to do with the document
+    /// (purple 4, red 3, orange 1, blue 1 and none 3 of 12 fixtures,
+    /// 2026-12-05), so `NameSuggestion.label` stays empty. The document's
+    /// current name is not given either: the model gave it back as the title
+    /// ("Scan").
     static func nameInstructions(_ request: NameRequest) -> String {
         let folders = request.folders.isEmpty ? "none" : request.folders.map { "\"\($0)\"" }.joined(separator: ", ")
-        let labels = request.labels.joined(separator: ", ")
         return """
-        You suggest a short title for a document from its first pages. Use the document's own words and its own \
-        language: who it is from and what it is, and a date only if one stands out. At most eight words, no quotation \
-        marks, nothing that is not in the text. \
-        Folders: \(folders). Give a folder only if one clearly fits, by its exact name from that list; otherwise \
-        leave it empty. Colour labels: \(labels). Give a label only if one clearly fits; otherwise leave it empty.
+        You name documents from their first pages. First say in two or three words what kind of document it is. \
+        Then suggest a short title in the document's own words and its own language: what it is and who it is from \
+        or about, and a date only if one stands out. At most eight words, no quotation marks, nothing that is not in \
+        the text. \
+        Folders: \(folders). Give a folder only if this kind of document clearly belongs in it by its name, by its \
+        exact name from that list; otherwise leave it empty.
         """
     }
 
     static func namePrompt(_ request: NameRequest) -> String {
-        passages(request.passages, marker: .page) + "\n\nThe document is now called \"\(request.currentName)\". Suggest its title."
+        passages(request.passages, marker: .page) + "\n\nName this document."
     }
 
     // MARK: - Key details

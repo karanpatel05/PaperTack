@@ -168,7 +168,9 @@ import PaperTackCore
         #expect(model.names.isEmpty)
     }
 
-    @Test func onlyAFolderThatExistsAndALabelThatIsOneAreSuggested() async throws {
+    /// Only a folder that exists is suggested, and never a colour label,
+    /// whatever the model says (a colour means what its owner decided).
+    @Test func onlyAFolderThatExistsIsSuggestedAndNeverALabel() async throws {
         let receipts = FolderChoice(id: FolderID(rawValue: "f-receipts"), name: "Receipts")
         let travel = FolderChoice(id: FolderID(rawValue: "f-travel"), name: "Travel")
         let model = FakeLanguageModel()
@@ -176,7 +178,7 @@ import PaperTackCore
         model.onName = { _ in ModelNameSuggestion(title: "Harbour Light Cafe receipt", folder: "  receipts ", label: "Blue") }
         var suggestion = try #require(try await NameSuggester(model: model).suggest(for: cafe, currentName: "Scan", folders: [receipts, travel], language: english))
         #expect(suggestion.folderID == receipts.id)
-        #expect(suggestion.label == .blue)
+        #expect(suggestion.label == nil)
         #expect(model.names.first?.folders == ["Receipts", "Travel"])
         model.onName = { _ in ModelNameSuggestion(title: "Harbour Light Cafe receipt", folder: "Taxes 2026", label: "teal") }
         suggestion = try #require(try await NameSuggester(model: model).suggest(for: cafe, currentName: "Scan", folders: [receipts, travel], language: english))

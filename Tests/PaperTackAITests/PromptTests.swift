@@ -12,8 +12,9 @@ import PaperTackCore
     let pages = [Passage(label: 2, text: "Invoice NJ-2026-118"), Passage(label: 5, text: "Total due 1,500.00")]
 
     @Test func passagesAreUnderTheirBracketedNumbers() {
-        #expect(Prompts.passages(pages, marker: .page) == "[Page 2]\nInvoice NJ-2026-118\n\n[Page 5]\nTotal due 1,500.00")
-        #expect(Prompts.passages([Passage(label: 1, text: "Hello")], marker: .part) == "[Part 1]\nHello")
+        #expect(Prompts.passages(pages, marker: .page)
+                == "The document's text, page by page:\n\n[Page 2]\nInvoice NJ-2026-118\n\n[Page 5]\nTotal due 1,500.00")
+        #expect(Prompts.passages([Passage(label: 1, text: "Hello")], marker: .part) == "The recording's transcript, part by part:\n\n[Part 1]\nHello")
     }
 
     @Test func languagesAreNamedForTheInstructions() {
@@ -44,10 +45,12 @@ import PaperTackCore
         let name = Prompts.nameInstructions(NameRequest(passages: pages, currentName: "Scan 2", folders: ["Receipts", "Travel"],
                                                         labels: ["red", "blue"], language: french))
         #expect(name.contains("\"Receipts\", \"Travel\""))
-        #expect(name.contains("red, blue"))
+        #expect(!name.contains("red"), "no colour label is asked for")
         #expect(name.contains("exact name from that list"))
+        #expect(name.contains("what kind of document"))
         #expect(Prompts.nameInstructions(NameRequest(passages: [], currentName: "", folders: [], labels: [], language: french)).contains("Folders: none."))
-        #expect(Prompts.namePrompt(NameRequest(passages: pages, currentName: "Scan 2", folders: [], labels: [], language: french)).contains("\"Scan 2\""))
+        #expect(!Prompts.namePrompt(NameRequest(passages: pages, currentName: "Scan 2", folders: [], labels: [], language: french)).contains("Scan 2"),
+                "the current name is not given: the model gave it back")
 
         let details = Prompts.detailInstructions(DetailRequest(passages: pages, language: french))
         #expect(details.contains("exactly as it is written"))
