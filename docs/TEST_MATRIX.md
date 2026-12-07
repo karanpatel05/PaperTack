@@ -1,3 +1,17 @@
+## 2026-12-07 — App Store screenshots: the Mac's Spanish summary put back to its correct take (Claude, feature engineer 2, PM team)
+
+The PM asked for summary screenshots whose every point matches the document. Every committed 07 was checked again against the plan, point by point:
+- iPhone, iPad and Mac in English and French (the `8401590` retakes): every point matches.
+- iPhone and iPad in Spanish (first takes): every point matches.
+- **The Mac's Spanish take from `8401590` does not.** It says "una sesión de planeación el viernes", but the plan's planeación (of the autumn release) is on Thursday at 10:00; Friday has the hiring plan.
+
+It is replaced by the Mac's first take (`b9f159d`'s, byte for byte). Its six points all match: the dates and place, the goals, the bus at 7:30, the $96,000 budget and its parts, shared rooms, and questions to Ana Ruiz. The README says so.
+
+| Check | Result |
+|---|---|
+| `mac/es/07-summary.png` against `b9f159d`'s | **Identical** (`cmp`). |
+| Every 07 in the folder, read against the plan | **All match** after this change. |
+
 ## 2026-12-07 — App Store screenshots: the AI shots rechecked with the engine at HEAD; summaries retaken (Claude, feature engineer 2, PM team)
 
 The screenshots in `c80f224`, `b9f159d` and `223f7f8` were made with the engine as of `aff2805`. Core's `4a970df` then changed the opening of every prompt. Asked by my reviewer pass to settle it with a recheck rather than a footnote.

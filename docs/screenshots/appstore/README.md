@@ -28,7 +28,7 @@ Owner, 2026-12-04: "Yes go ahead" (release checklist, App Review preparation). P
 - **07–09 are Apple's real output,** on the iPhone 17 Pro Max (iOS 26.5) and iPad Pro 13-inch (iOS 27.0) simulators with Apple Intelligence on, 2026-12-07. Nothing in them is typed or scripted.
   - **Some takes failed** ("couldn't finish", or still summarising after four minutes) and were run again. Only completed answers are kept.
   - **The English and French summaries (07) were retaken with the engine at `223f7f8`,** after core's `4a970df` changed every prompt's opening. The first takes had a slip in each: English put the wrap-up at 14:00, French put the autumn planning on Friday. The retakes have none.
-  - **Spanish 07** on the iPhone and the iPad is still the first take (engine at `aff2805`), which has no slip. At `223f7f8` the iPad couldn't finish a Spanish summary twice, which is reported to core. The Mac's Spanish 07 is the `223f7f8` take.
+  - **Spanish 07** on every device is the first take (engine at `aff2805`), which has no slip. At `223f7f8` the iPad couldn't finish a Spanish summary twice (reported to core). The Mac's take there said "una sesión de planeación el viernes", though the plan's planeación is on Thursday, so it was put back.
   - Ask (08) and Key Details (09) came out pixel for pixel the same at `223f7f8` on the Mac, so they stand.
   - **The totals carry no currency sign.** The model returns "12.56", so the outline marks the figure without the "$".
 - **10 (Translate)** can only be shown on a device, or on the Mac with the languages downloaded. A simulator says "This device can't translate between these languages."
