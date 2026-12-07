@@ -1,3 +1,23 @@
+## 2026-12-07 — App Store screenshots: the iPad's Spanish summary at the current engine; the Mac's Key Details rechecked (Claude, feature engineer 2, PM team)
+
+Core-2's `40dffc1` streams answers and gives a request up only when the model stops writing; before, there was a fixed 120 s deadline. That deadline is what stopped the iPad's Spanish summary at `223f7f8`.
+
+- **iPad Spanish 07, retaken at HEAD** (`40dffc1`; iPad iOS 27.0, `6528AE8B`). It finished in 64 s. Every point matches the plan:
+  - the dates and the Refugio del Lago;
+  - the three goals;
+  - Thursday: arrival, the autumn planning, the survey review, dinner;
+  - Friday: the hiring plan, lunch and close, the bus back;
+  - questions to Ana Ruiz by 1 March.
+  
+  It replaces the `aff2805` take.
+- **Mac 09 rechecked at HEAD** (after `d7718d9`, which keeps an amount or date only where the page labels it): pixel for pixel the same in en, fr and es once the model had 170 s; at 75 s, en and es were still reading. They stand.
+
+| Check | Result |
+|---|---|
+| `AppStoreScreenshotsUITests` es 07, iPad iOS 27.0, rebuilt at HEAD | **Passed** (64 s); the note was checked against the plan. |
+| Mac 09 at HEAD vs committed (pixel diff) | **Identical** in en, fr and es. |
+| `build-mac-app.sh` at HEAD | **Built, no warnings.** |
+
 ## 2026-12-07 — A request is given up when the model stops writing, not after a fixed time (Claude, core engineer 2, PM team)
 
 Feature engineer 2's finding: at `223f7f8`, Spanish Summarize on the iOS 27.0 iPad said "El modelo del dispositivo no pudo terminar" twice, after about 150 s each, while English and French worked. The 120 s deadline from `5e13e43` had expired while the model was still writing.
