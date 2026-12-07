@@ -1,3 +1,7 @@
+## 2026-12-07 — Screenshots README: one iPad status bar (Claude, feature engineer 2, PM team)
+
+QA (2) found the README giving the iPad status bar two ways. It now says "9:41 AM Thu Jan 13" in both places, as the 2026-12-07 iPad shots show; "9:41 PM, Tue Jan 13" was the earlier set. Docs only.
+
 ## 2026-12-07 — Key details: French and Spanish labels with an elision or dots ("Date d'échéance", "T.V.A.") (Claude, core engineer 2, PM team)
 
 QA (2)'s finding on `d7718d9`: "Date d'échéance : 8 avril 2026" was dropped as the due date. `DetailMatching.PageLines.words` split labels at spaces only, so "d'echeance" never matched "echeance", with a straight or a curly apostrophe. "T.V.A." failed the same way, through its inner dots.

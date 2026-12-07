@@ -44,7 +44,7 @@ Owner, 2026-12-04: "Yes go ahead" (release checklist, App Review preparation). P
   - synthetic markup on the letter;
   - made-up PDFs for screens 07–11: a café receipt, a team offsite plan, a host's welcome note and board minutes. The names and businesses in them are invented.
 - **No ads:** a development build with no ad units, so there is no ad and no Free/Pro gate.
-- **Look:** light mode. The status bar is overridden to 9:41 with full Wi-Fi, signal and battery (`xcrun simctl status_bar`). On the iPad it reads "9:41 PM, Tue Jan 13", evening to match Home's greeting, which follows the clock.
+- **Look:** light mode. The status bar is overridden to 9:41 with full Wi-Fi, signal and battery (`xcrun simctl status_bar`). On the iPad it reads "9:41 AM Thu Jan 13" (`simctl` takes an ISO time with milliseconds, `2026-01-13T09:41:00.000-06:00`), morning to match Home's greeting, which follows the clock.
 - **Regenerate the iPhone and iPad shots:** run `scripts/appstore-screenshots-seed.sh`, which writes `/tmp/pt-appstore-lib-{en,fr,es}`. Set the status bar, then run:
   ```
   TEST_RUNNER_PAPERTACK_SHOTS_OUT=<dir> TEST_RUNNER_PAPERTACK_SHOTS_LIBRARY=/tmp/pt-appstore-lib- \
