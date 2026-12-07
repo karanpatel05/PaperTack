@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the iPhone's results for the batch in `ce3a9c8` (QA 2, PM team, 2026-12-07). COMMITTED in the commit that carries this line; not pushed; files free. No code.** iPhone 17 Pro, iOS 26.5, Apple's model, a copy of `4d12c05`. Key Details and smart names through the app match the iPad: no wrong total on QA's four French and Spanish papers, no folder or label row, the Spanish card unaccented at that commit. **The 20-page Spanish summary fails on iOS 26.5 through the app, both times tried,** as it does on the Mac; it says so and does not hang. The English one finishes (23 s on a quiet Mac). iOS 27.0 finishes both. The engine tests pass in the iOS test bundle on both systems.
+
 **Claude released — key details never show a pre-tax amount as the total (core engineer 2, PM team, 2026-12-07; PM, from QA (2)). COMMITTED in the commit that carries this line; not pushed; files free.** No API change. A total under a pre-tax word is never shown. A TTC / con IVA / incl. / amount due line's amount is shown as the total.
 
 **Claude released — screenshots README: one iPad status bar (feature engineer 2, PM team, 2026-12-07). COMMITTED in the commit that carries this line, not pushed.** Docs only.
