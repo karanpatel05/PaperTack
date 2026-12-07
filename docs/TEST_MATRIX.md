@@ -1,3 +1,44 @@
+## 2026-12-07 — App Store screenshots: the 6.9-inch iPhone retaken, Find & Redact's names, and the first Mac set (Claude, feature engineer 2, PM team)
+
+The PM's item 3, as far as it can go without Apple's model. The AI screens 07–09 wait for the model, which has no assets on the simulators since about 08:02 (core engineer's finding). Translate (10) can't be shown in a simulator.
+
+**What's in this commit:**
+- **iPhone 6.9-inch, en/fr/es, screens 01–06,** retaken on the Pro Max (`414752ED`, iOS 26.5). It ran in the shared iPhone's slot (PM's swap: `63992C10` shut down, then booted again).
+  - 03–06 came out byte for byte the same as `e60a94b`'s.
+  - 01 and 02 changed: Home's recent documents are now the handwritten notes, the plan and the receipt, and the library shows the new documents.
+- **Screen 11 (Find & Redact's names), French and Spanish:**
+  - French: "Résultats : 9 · Pages : 1", with Camille Durand, Julien Moreau and Inès Lefèvre;
+  - Spanish: "Coincidencias: 10 · Páginas: 1", with Lucía Fernández, Javier Núñez and Elena Ortega.
+  
+  The English run timed out after 30 s while the load was 245, though it had passed earlier at normal load. The test now waits 90 s, and English is retaken with 07–09.
+- **The Mac, 1440 × 900 px:**
+  - English: 01 Home, 02 All Documents, 03 the letter with markup and Document Tools, 04 the notebook;
+  - French and Spanish: 01 and 02.
+  
+  The images come from `screencapture -l` of the debug app's window, with no access prompt. The display is 1x, so 2880 × 1800 isn't possible here; 1440 × 900 is an accepted size. The corners are filled white, so there is no alpha.
+- **Two DEBUG launch options** for the Mac and the iOS 26.5 iPad, whose taps land to the right:
+  - `-PaperTackDebugShowAllDocuments YES` (`RootView.swift`) opens the wide sidebar's All Documents, chosen again if Home takes the screen back;
+  - `-PaperTackDebugShowReadingView YES` (`DocumentView.swift`) opens Reading View.
+  
+  The test now uses them on an iPad, with `-libraryLayout grid`. `TEST_RUNNER_PAPERTACK_SHOTS_TAP_DX` corrects its one remaining place-sensitive tap.
+- **The README:** the Mac set, screen 11, what is missing and why, how to regenerate both sets, and the file list.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| `AppStoreScreenshotsUITests`, screens 01–06 and 11, en/fr/es, Pro Max iOS 26.5, light mode, status bar 9:41 | **01–06 made in all three languages; 11 made in French and Spanish; English 11 timed out** (load 245; another session had booted the shared iPhone again during the swap). All 1320 × 2868, no alpha. |
+| Mac set (`screencapture` of the debug app, launch arguments only) | **Made:** English 01–04, French and Spanish 01–02. **Held back:** Spanish and French 03 and 04, and 06 in every language (below). |
+| `xcodebuild build-for-testing` (iOS UI tests, iPhone simulator) and `scripts/build-mac-app.sh`, clean copy at `aff2805` plus this slice | **Built, no warnings.** |
+| The iPad's tap-free path (02 and 06 by launch argument) | **Compiled, not run.** The iPad runs with 07–11 on `046CA563` (iOS 26.5) once the model answers. |
+
+**Found, for the PM:**
+- **The Mac's Document Tools panel breaks tool names in the middle of a word** in French and Spanish ("Comentario / s", "anotacione / s", "Commentai / res"). Four tiles to a row are too narrow in the side panel at 1440 points wide. The iPhone's three tiles are fine. This is why the French and Spanish Mac 03 and 04 are held back.
+- **The Mac's Reading View** shows its text-size control squeezed to a single "A" beside Done, and its sheet runs 13 points below the window. Mac 06 is left out.
+- **Translate** can only be shown on a device, or on the Mac with the languages downloaded.
+
+**Not run:** screens 07–10 (no model; Translate as above), the iPad, and English 11.
+
 ## 2026-12-07 — Key details: an amount or a date the model rewrote is found as the page writes it (Claude, core engineer 2, PM team)
 
 The PM's task 2, after QA's finding in `9dc6825`. The source check dropped every value the model normalised: "5.80" for a printed "5,80", "1234.56" for "1.234,56". That was safe, but it threw away real French and Spanish values. Now an amount or a date that isn't on the page word for word is matched, by what it means, to the one amount or date the page does write. **The page's own writing is what's shown, never the model's**, so every value shown is still on the page.

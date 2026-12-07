@@ -1325,12 +1325,16 @@ struct DocumentView: View {
     /// trusted): `-PaperTackDebugShowAI summary|ask|keyDetails|translate|findRedact`
     /// opens that screen once the document has loaded, and
     /// `-PaperTackDebugAIQuestion <words>` asks Ask This Document a question.
+    /// `-PaperTackDebugShowReadingView YES` opens Reading View the same way.
     private func showDebugAIScreen() async {
-        guard let screen = UserDefaults.standard.string(forKey: "PaperTackDebugShowAI") else { return }
+        let reading = UserDefaults.standard.bool(forKey: "PaperTackDebugShowReadingView")
+        let screen = UserDefaults.standard.string(forKey: "PaperTackDebugShowAI")
+        guard reading || screen != nil else { return }
         while !model.hasLoaded {
             try? await Task.sleep(for: .milliseconds(100))
             if Task.isCancelled { return }
         }
+        if reading { readingViewRequest = ReadingViewRequest(start: model.selectedPageID) }
         switch screen {
         case "summary":
             model.assistant.present(.summary, for: model)

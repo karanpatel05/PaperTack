@@ -784,6 +784,16 @@ public struct RootView: View {
         if UserDefaults.standard.bool(forKey: "PaperTackDebugShowTools") { model.isShowingTools = true }
         // The web browser's window, as the sidebar's row opens it.
         if UserDefaults.standard.bool(forKey: "PaperTackDebugShowWebBrowser") { model.isShowingWebPage = true }
+        // Screenshot hook: `-PaperTackDebugShowAllDocuments YES` opens the wide
+        // sidebar's All Documents (iPad, Mac), chosen again if Home takes
+        // the screen back just after launch.
+        if UserDefaults.standard.bool(forKey: "PaperTackDebugShowAllDocuments") {
+            for _ in 0..<6 {
+                sidebarBinding.wrappedValue = .library(.all)
+                try? await Task.sleep(for: .milliseconds(500))
+                if sidebarBinding.wrappedValue == .library(.all) { break }
+            }
+        }
         // Looked up until the library answers, and opened again if the split
         // view took Home back over it just after launch (`DebugLaunch`).
         guard let name = UserDefaults.standard.string(forKey: "PaperTackDebugOpenItem"),

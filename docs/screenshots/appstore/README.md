@@ -3,12 +3,12 @@
 Owner, 2026-12-04: "Yes go ahead" (release checklist, App Review preparation). Plain screenshots, with no frames or captions; captions are the owner's call (proposed below).
 
 ## What they are
-- **iPhone 6.9-inch** (`iphone-6.9/`): iPhone 17 Pro Max simulator, iOS 26.5, 1320 × 2868 px. Apple's required iPhone size; App Store Connect scales it down for smaller iPhones.
-- **iPad 13-inch** (`ipad-13/`): iPad Pro 13-inch (M5) simulator, iOS 27.0, 2064 × 2752 px. Apple's required iPad size.
-- **Mac:** not made yet (see TEST_MATRIX). The size to use is 2880 × 1800 px (16:10), from a window of 1440 × 900 points on a Retina display.
+- **iPhone 6.9-inch** (`iphone-6.9/`): iPhone 17 Pro Max simulator, iOS 26.5, 1320 × 2868 px. Apple's required iPhone size; App Store Connect scales it down for smaller iPhones. Screens 01–06 were retaken on 2026-12-07 on the current build. 03–06 came out byte for byte the same as on 2026-12-04. 01 and 02 changed: Home's recent documents and the library now show the new synthetic documents. Screen 11 was added in French and Spanish.
+- **iPad 13-inch** (`ipad-13/`): iPad Pro 13-inch (M5) simulator, iOS 27.0, 2064 × 2752 px. Apple's required iPad size. Unchanged since 2026-12-04.
+- **Mac** (`mac/`, 2026-12-07): the debug Mac app's window, 1440 × 900 px, one of Apple's accepted Mac sizes (16:10). This Mac's display is 1x (1920 × 1080), so 2880 × 1800 would need a Retina screen. The window's rounded corners are filled with white, so the PNGs have no transparency.
 - **Sizes:** checked against Apple's [Screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/) on 2026-12-04.
 
-## The six screens, in each language
+## The screens, in each language
 
 | File | Screen | Proposed caption (en) |
 |---|---|---|
@@ -18,17 +18,44 @@ Owner, 2026-12-04: "Yes go ahead" (release checklist, App Review preparation). P
 | `04-notebook.png` | A notebook written by hand | Take notes by hand |
 | `05-document-tools.png` | Document Tools beside the document | Pages, PDF tools and export in one panel |
 | `06-reading.png` | Reading View: the document's text, set for reading | Read in a clean, adjustable view |
+| `07-summary.png` | **Not made yet.** Summarize: a team offsite plan's points, each citing its page | Summaries that show their sources |
+| `08-ask.png` | **Not made yet.** Ask This Document: "When does the coach leave?", answered with its page | Ask your documents, get the page |
+| `09-key-details.png` | **Not made yet.** Key Details: a café receipt's total outlined on the receipt | Receipts read for you |
+| `10-translate.png` | **Not made yet.** Translate Page: a host's note, translated on the device | Translate a page, on your device |
+| `11-find-redact.png` | Find & Redact: board minutes with the people, places and organizations blacked out (page 1's preview) | Find and black out names in one go |
 
+**What's missing, and why:**
+- **07–09** use Apple's on-device model. They wait until the model answers again in the simulators: since 2026-12-07 it reports "no underlying assets", because Apple Intelligence is off on the Mac they borrow it from.
+- **10 (Translate)** can only be shown on a device, or on the Mac with the languages downloaded. A simulator says "This device can't translate between these languages."
+- **11** is in French and Spanish only. The English run timed out under heavy load (the test now waits longer); it is retaken with 07–09.
+- **The Mac set** is 01–04. Spanish and French 03 and 04 are held back: the Mac's Document Tools panel breaks some tool names in the middle of a word ("Comentario/s", "Commentai/res"). Reading View on the Mac shows its text-size control squeezed to one "A", so 06 is left out. There are no AI screens on the Mac, since Apple Intelligence is off on this one.
+- **Mac 03** shows Document Tools beside the document, as the Mac opens it, so there is no separate 05.
 ## How they were made
-- **Content:** synthetic only. Three throwaway libraries were seeded from `Samples/` by `papertack-seed`, with names in each language ("Welcome Letter" / "Lettre de bienvenue" / "Carta de bienvenida", and so on). `AppStoreScreenshotsUITests` then adds a notebook of synthetic handwriting (`SyntheticHandwriting`) and synthetic markup on the letter.
+- **Content:** synthetic only. Three throwaway libraries are seeded from `Samples/` by `scripts/appstore-screenshots-seed.sh`, with names in each language ("Welcome Letter" / "Lettre de bienvenue" / "Carta de bienvenida", and so on). `AppStoreScreenshotsUITests` then adds:
+  - a notebook of synthetic handwriting (`SyntheticHandwriting`);
+  - synthetic markup on the letter;
+  - made-up PDFs for screens 07–11: a café receipt, a team offsite plan, a host's welcome note and board minutes. The names and businesses in them are invented.
 - **No ads:** a development build with no ad units, so there is no ad and no Free/Pro gate.
 - **Look:** light mode. The status bar is overridden to 9:41 with full Wi-Fi, signal and battery (`xcrun simctl status_bar`). On the iPad it reads "9:41 PM, Tue Jan 13", evening to match Home's greeting, which follows the clock.
-- **Regenerate:** seed the libraries `/tmp/pt-appstore-lib-{en,fr,es}`, set the status bar, then run:
+- **Regenerate the iPhone and iPad shots:** run `scripts/appstore-screenshots-seed.sh`, which writes `/tmp/pt-appstore-lib-{en,fr,es}`. Set the status bar, then run:
   ```
   TEST_RUNNER_PAPERTACK_SHOTS_OUT=<dir> TEST_RUNNER_PAPERTACK_SHOTS_LIBRARY=/tmp/pt-appstore-lib- \
   scripts/ui-test-one.sh --device <udid> AppStoreScreenshotsUITests
   ```
-  The PNGs here were re-saved losslessly with Pillow's optimiser.
+  - `TEST_RUNNER_PAPERTACK_SHOTS_SCREENS` (for example `07-summary,08-ask`) and `TEST_RUNNER_PAPERTACK_SHOTS_LANGUAGES` make only some of them.
+  - The AI screens (07–10) and Find & Redact (11) open through DEBUG launch arguments (`-PaperTackDebugShowAI`), with no taps. On an iPad, so do All Documents (`-PaperTackDebugShowAllDocuments`) and Reading View (`-PaperTackDebugShowReadingView`).
+  - On the iOS 26.5 iPad, whose taps land about 46 points right, add `TEST_RUNNER_PAPERTACK_SHOTS_TAP_DX=-46`.
+  - Each AI screen writes its words beside its PNG (`<name>.txt`): the model used, the text shown, and the pages cited.
+  - `TEST_RUNNER_PAPERTACK_SHOTS_AI=fake` only checks the steps on the test model. Its words are canned and never for the App Store.
+  - Check that Apple's model answers a plain request before taking 07–09.
+- **Regenerate the Mac shots:**
+  1. Run the iPhone shots first, so the libraries hold the notebook, the markup and the AI documents.
+  2. Launch the debug Mac app with `-PaperTackLibraryPath <library> -PaperTackDebugSkipWelcome YES -AppleLanguages "(<lang>)" -AppleLocale <locale> -ApplePersistenceIgnoreState YES "-NSWindow Frame library-AppWindow-1" "240 75 1440 900 0 0 1920 1050 "`, plus one of:
+     - `-PaperTackDebugOpenItem <name>` (03, 04);
+     - `-PaperTackDebugShowAllDocuments YES -libraryLayout grid` (02).
+  3. Capture with `screencapture -x -o -l <window id>`.
+  4. Fill the corners with white.
+- The PNGs here were re-saved losslessly with Pillow's optimiser.
 
 ## Languages and App Store Connect
 
@@ -62,21 +89,31 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `ipad-13/fr/04-notebook.png` | 2064 × 2752 | 470 KB |
 | `ipad-13/fr/05-document-tools.png` | 2064 × 2752 | 460 KB |
 | `ipad-13/fr/06-reading.png` | 2064 × 2752 | 110 KB |
-| `iphone-6.9/en/01-home.png` | 1320 × 2868 | 196 KB |
-| `iphone-6.9/en/02-library.png` | 1320 × 2868 | 459 KB |
+| `iphone-6.9/en/01-home.png` | 1320 × 2868 | 206 KB |
+| `iphone-6.9/en/02-library.png` | 1320 × 2868 | 543 KB |
 | `iphone-6.9/en/03-markup.png` | 1320 × 2868 | 383 KB |
 | `iphone-6.9/en/04-notebook.png` | 1320 × 2868 | 432 KB |
 | `iphone-6.9/en/05-document-tools.png` | 1320 × 2868 | 362 KB |
 | `iphone-6.9/en/06-reading.png` | 1320 × 2868 | 123 KB |
-| `iphone-6.9/es/01-home.png` | 1320 × 2868 | 204 KB |
-| `iphone-6.9/es/02-library.png` | 1320 × 2868 | 469 KB |
+| `iphone-6.9/es/01-home.png` | 1320 × 2868 | 213 KB |
+| `iphone-6.9/es/02-library.png` | 1320 × 2868 | 560 KB |
 | `iphone-6.9/es/03-markup.png` | 1320 × 2868 | 387 KB |
 | `iphone-6.9/es/04-notebook.png` | 1320 × 2868 | 449 KB |
 | `iphone-6.9/es/05-document-tools.png` | 1320 × 2868 | 368 KB |
 | `iphone-6.9/es/06-reading.png` | 1320 × 2868 | 124 KB |
-| `iphone-6.9/fr/01-home.png` | 1320 × 2868 | 194 KB |
-| `iphone-6.9/fr/02-library.png` | 1320 × 2868 | 460 KB |
+| `iphone-6.9/es/11-find-redact.png` | 1320 × 2868 | 181 KB |
+| `iphone-6.9/fr/01-home.png` | 1320 × 2868 | 205 KB |
+| `iphone-6.9/fr/02-library.png` | 1320 × 2868 | 545 KB |
 | `iphone-6.9/fr/03-markup.png` | 1320 × 2868 | 382 KB |
 | `iphone-6.9/fr/04-notebook.png` | 1320 × 2868 | 455 KB |
 | `iphone-6.9/fr/05-document-tools.png` | 1320 × 2868 | 369 KB |
 | `iphone-6.9/fr/06-reading.png` | 1320 × 2868 | 122 KB |
+| `iphone-6.9/fr/11-find-redact.png` | 1320 × 2868 | 183 KB |
+| `mac/en/01-home.png` | 1440 × 900 | 72 KB |
+| `mac/en/02-library.png` | 1440 × 900 | 221 KB |
+| `mac/en/03-markup.png` | 1440 × 900 | 177 KB |
+| `mac/en/04-notebook.png` | 1440 × 900 | 178 KB |
+| `mac/es/01-home.png` | 1440 × 900 | 79 KB |
+| `mac/es/02-library.png` | 1440 × 900 | 232 KB |
+| `mac/fr/01-home.png` | 1440 × 900 | 76 KB |
+| `mac/fr/02-library.png` | 1440 × 900 | 228 KB |

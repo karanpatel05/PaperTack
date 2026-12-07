@@ -163,6 +163,11 @@ import PaperTackStore
 
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
+    /// `TEST_RUNNER_PAPERTACK_SHOTS_TAP_DX=-46` makes up for the iOS 26.5
+    /// iPad's taps, which land about 46 points to the right (memory
+    /// `ipad-26-5-tap-offset`). Used where a tap's place matters.
+    private var tapDX: Double { Double(ProcessInfo.processInfo.environment["PAPERTACK_SHOTS_TAP_DX"] ?? "") ?? 0 }
+
     func testAppStoreScreenshots() async throws {
         let environment = ProcessInfo.processInfo.environment
         guard let out = environment["PAPERTACK_SHOTS_OUT"], let prefix = environment["PAPERTACK_SHOTS_LIBRARY"] else {
@@ -349,15 +354,11 @@ import PaperTackStore
             app = launch(library, language: language)
             XCTAssertTrue(element("home-profile", in: app).waitForExistence(timeout: 30), "\(language): no Home")
             if screens.contains("01-home") { try save("01-home", in: folder) }
-            if screens.contains("02-library") {
-                if isPad {
-                    element("sidebar-documents", in: app).tap()
-                } else {
-                    element("home-files", in: app).tap()
-                    let documents = app.cells.containing(.any, identifier: "files-documents").firstMatch
-                    XCTAssertTrue(documents.waitForExistence(timeout: 10), "\(language): no All Documents")
-                    documents.tap()
-                }
+            if screens.contains("02-library") && !isPad {
+                element("home-files", in: app).tap()
+                let documents = app.cells.containing(.any, identifier: "files-documents").firstMatch
+                XCTAssertTrue(documents.waitForExistence(timeout: 10), "\(language): no All Documents")
+                documents.tap()
                 XCTAssertTrue(element("library-filter-recent", in: app).waitForExistence(timeout: 10), "\(language): no library")
                 // The grid: the first of the layout control's two segments.
                 let layout = element("library-layout", in: app)
@@ -366,10 +367,20 @@ import PaperTackStore
             }
             app.terminate()
         }
+        // On an iPad, All Documents and its grid come from launch arguments,
+        // with no taps: the iOS 26.5 iPad's taps land to the right.
+        if screens.contains("02-library") && isPad {
+            app = launch(library, language: language, extra: ["-PaperTackDebugShowAllDocuments", "YES", "-libraryLayout", "grid"])
+            XCTAssertTrue(element("library-filter-recent", in: app).waitForExistence(timeout: 30), "\(language): no library")
+            try save("02-library", in: folder)
+            app.terminate()
+        }
 
         for name in ["03-markup", "04-notebook", "05-document-tools", "06-reading"] where screens.contains(name) {
             let item = name == "04-notebook" ? words.notebook : words.letter
-            app = launch(library, language: language, extra: ["-PaperTackDebugOpenItem", item])
+            // An iPad opens Reading View by launch argument, with no taps.
+            let reading = isPad && name == "06-reading" ? ["-PaperTackDebugShowReadingView", "YES"] : []
+            app = launch(library, language: language, extra: ["-PaperTackDebugOpenItem", item] + reading)
             let panels = element("editor-panels", in: app)
             XCTAssertTrue(panels.waitForExistence(timeout: 30), "\(language): \(item) did not open")
             sleep(2) // an iPad opens with Document Tools beside the page
@@ -378,6 +389,8 @@ import PaperTackStore
             case "05-document-tools":
                 if !tools.exists { panels.tap() }
                 XCTAssertTrue(tools.waitForExistence(timeout: 10), "\(language): no Document Tools")
+            case "06-reading" where isPad:
+                sleep(2)
             case "06-reading":
                 let title = app.navigationBars.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", item)).firstMatch
                 XCTAssertTrue(title.waitForExistence(timeout: 10), "\(language): no title menu")
@@ -389,7 +402,8 @@ import PaperTackStore
                 reading.tap()
                 sleep(2)
             default:
-                if tools.exists { panels.tap() } // the page itself, as large as it goes
+                // The page itself, as large as it goes.
+                if tools.exists { panels.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: tapDX, dy: 0)).tap() }
             }
             try save(name, in: folder)
             app.terminate()
@@ -424,15 +438,13 @@ import PaperTackStore
         let names = scrolledTo(app.switches["find-redact-pattern-peoplePlacesOrganizations"], in: app)
         XCTAssertTrue(names.isHittable, "\(language): no names option")
         // On the switch itself: a tap on the row's words doesn't turn it on.
-        // `TEST_RUNNER_PAPERTACK_SHOTS_TAP_DX=-46` makes up for the iOS 26.5
-        // iPad's taps, which land about 46 points to the right.
-        let tapDX = Double(ProcessInfo.processInfo.environment["PAPERTACK_SHOTS_TAP_DX"] ?? "") ?? 0
         if names.value as? String != "1" {
             names.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).withOffset(CGVector(dx: tapDX, dy: 0)).tap()
         }
         XCTAssertEqual(names.value as? String, "1", "\(language): the names option didn't turn on")
         scrolledTo(app.buttons["find-redact-search"], in: app).tap()
-        let settled = first(of: ["find-redact-summary", "find-redact-none", "find-redact-no-text"], in: app, timeout: 30)
+        // Under load the search took over 30 seconds (2026-12-07).
+        let settled = first(of: ["find-redact-summary", "find-redact-none", "find-redact-no-text"], in: app, timeout: 90)
         XCTAssertEqual(settled, "find-redact-summary", "\(language): nothing found (\(settled ?? "still searching"))")
         guard settled == "find-redact-summary" else { app.terminate(); return }
         let page = scrolledTo(app.switches["find-redact-page-1"], in: app)
