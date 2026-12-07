@@ -1,3 +1,29 @@
+## 2026-12-07 — Translate Page asks for the reader's own English; Mac screenshot 10 in English and French (Claude, feature engineer 2, PM team)
+
+The owner downloaded the translation languages, and Mac screenshot 10 was taken.
+
+**A bug found on the way** (`PageTranslation.swift`). The Mac lists the translation languages as "en-GB", "fr", "es", "en", in that order. `ordered` kept the first variant of each language, so Translate Page targeted English (UK) for everyone, and asked a US reader to download British English. It now keeps the reader's own region's variant, else the plain language, else the first listed.
+
+**The downloads.** At first every pair reported "supported", not installed, in the app and in a separate probe (`LanguageAvailability(preferredStrategy: .lowLatency)`). The system's download sheet showed French and English (US) still downloading. About three minutes later fr↔en-US were installed; en→es is still "supported".
+
+**Screenshot 10, real on-device translations,** each read against its source:
+- **English (the French note into English):** "Welcome to the cottage! / The key is in the small box near the front door. Wi-Fi: Lakeside-Guest. / The firewood is in the shed behind the house, and kayaks are waiting for you by the lake. Life jackets are hung behind the door of the shed. / Please turn off the heating and lock the door when you leave on Sunday. The departure is at 11 a.m. / Enjoy your stay!"
+  - The first take turned "des kayaks vous attendent au quai" into "at the dory". A probe of four wordings showed "au bord du lac" gives "by the lake", so the note's French now says that (`AppStoreScreenshotsUITests`).
+  - This shot came from a library holding only that note (`papertack-seed`, the PDF drawn like the test's), because the screenshot libraries still have the old wording.
+- **French (the English note into French):** "Bienvenue au chalet ! … La clé se trouve dans la petite boîte près de la porte d'entrée … des kayaks près du quai … Veuillez éteindre le chauffage et fermer la porte à votre départ le dimanche. Le départ est à 11 heures. Profitez de votre séjour !" Correct.
+- **Spanish:** not made. Spanish isn't installed yet.
+
+**The capture.** `-PaperTackDebugShowAI translate` keeps its request in the document view's state, which is lost when the view is rebuilt just after launch. So the capture relaunches until the sheet's window is there (`claude-drafts/feature2/mac-translate.sh`), then waits for the translation.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter PageTranslationTests` | **Passed: 11 tests.** New `eachLanguageIsTheReadersOwnVariantNotTheFirstListed`: from ["en-GB", "fr", "es", "en"], a US reader gets "en", a UK reader "en-GB"; a Mexican reader gets "es-MX" over "es-ES". |
+| The Mac app (`build-mac-app.sh`, no warnings) | The download sheet asked for **English (US)** after the fix, where it had asked for English (UK). |
+| `scripts/build-ios-sim-app.sh` | **Built, no warnings.** |
+| Mac 10 en and fr | **Made and read** (1440 × 900); the README is updated. |
+
+**Not run:** the iPhone and iPad Translate shots (a simulator can't translate), and Spanish on the Mac.
+
 ## 2026-12-07 — Final Release build check before submission, at `a2da056` (Claude, release engineer, PM team)
 
 The owner asked for this ("run the final Release build check now"). It ran in a clean copy outside the iCloud checkout, holding exactly HEAD's files: no leftovers, and no `Config/Signing.local.xcconfig`. Xcode 27.2, macOS 26.6.2, Apple Intelligence on. Most checks ran at `4d12c05`. One commit landed meanwhile, `a2da056`, four lines in `PageTranslationSheet.swift` (`.formStyle(.grouped)`), so both Release builds and the translation tests ran again at `a2da056`. **Signed ad hoc:** distribution signing is the owner's. No code changed.

@@ -88,7 +88,7 @@ import PaperTackStore
                     note: "Note from the Host",
                     notePage: DocumentPage(title: "Bienvenue au chalet !", subtitle: nil,
                                            body: "La clé est dans la petite boîte près de la porte d’entrée. Wi-Fi : Lakeside-Guest.\n\n"
-                                               + "Le bois de chauffage est dans la remise derrière la maison, et des kayaks vous attendent au quai. Les gilets de sauvetage sont accrochés derrière la porte de la remise.\n\n"
+                                               + "Le bois de chauffage est dans la remise derrière la maison, et des kayaks vous attendent au bord du lac. Les gilets de sauvetage sont accrochés derrière la porte de la remise.\n\n"
                                                + "Merci d’éteindre le chauffage et de verrouiller la porte en partant dimanche. Le départ est à 11 h.\n\n"
                                                + "Bon séjour !"),
                     minutes: "Board Minutes",

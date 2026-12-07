@@ -48,6 +48,20 @@ import Translation
         #expect(ordered.map { $0.languageCode?.identifier ?? "" } == ["en", "fr", "es", "de", "it", "ja"])
     }
 
+    /// The Mac lists English as "en-GB" before "en" (2026-12-07): a US reader
+    /// gets the plain language, a UK reader their own, not whichever comes first.
+    @Test func eachLanguageIsTheReadersOwnVariantNotTheFirstListed() {
+        let listed = ["en-GB", "fr", "es", "en"].map(Locale.Language.init(identifier:))
+        let name: (Locale.Language) -> String = { $0.minimalIdentifier }
+        let us = PageTranslation.ordered(listed, region: Locale.Region("US"), names: name)
+        #expect(us.map(\.minimalIdentifier) == ["en", "fr", "es"])
+        let uk = PageTranslation.ordered(listed, region: Locale.Region("GB"), names: name)
+        #expect(uk.map(\.minimalIdentifier) == ["en-GB", "fr", "es"])
+        let mexico = PageTranslation.ordered(["es-ES", "es-MX", "en"].map(Locale.Language.init(identifier:)),
+                                             region: Locale.Region("MX"), names: name)
+        #expect(mexico.map(\.minimalIdentifier) == ["en", "es-MX"])
+    }
+
     /// The Mac these tests run on is newer than macOS 15.
     @Test func itIsOfferedWhereTheSystemTranslatesOnTheDevice() {
         #expect(PageTranslation.isAvailable)

@@ -21,7 +21,7 @@ Owner, 2026-12-04: "Yes go ahead" (release checklist, App Review preparation). P
 | `07-summary.png` | Summarize: a team offsite plan's points, each citing its page | Summaries that show their sources |
 | `08-ask.png` | Ask This Document: "When does the coach leave?", answered with its page | Ask your documents, get the page |
 | `09-key-details.png` | Key Details: a café receipt's total outlined on the receipt | Receipts read for you |
-| `10-translate.png` | **Not made yet.** Translate Page: a host's note, translated on the device | Translate a page, on your device |
+| `10-translate.png` | Translate Page: a host's note, translated on the device (Mac, English and French; not yet in Spanish, nor on iPhone or iPad) | Translate a page, on your device |
 | `11-find-redact.png` | Find & Redact: board minutes with the people, places and organizations blacked out (page 1's preview) | Find and black out names in one go |
 
 **What's missing, and why:**
@@ -31,7 +31,7 @@ Owner, 2026-12-04: "Yes go ahead" (release checklist, App Review preparation). P
   - **Spanish 07:** the iPhone and the Mac keep the first take (engine at `aff2805`), which has no slip. The Mac's take at `223f7f8` said "una sesión de planeación el viernes", though the plan's planeación is on Thursday, so it was put back. The iPad's was retaken at `40dffc1`, after core fixed the timeout that stopped it at `223f7f8`; every point matches.
   - Ask (08) on every device and the Mac's Key Details (09) were retaken after `5cf6335`, which added "It can make mistakes, so check the page" to their footers. The answers and values are the same as before.
   - **The totals carry no currency sign.** The model returns "12.56", so the outline marks the figure without the "$".
-- **10 (Translate)** can only be shown on a device, or on the Mac with the languages downloaded. A simulator says "This device can't translate between these languages."
+- **10 (Translate)** can only be shown on a device, or on the Mac with the languages downloaded; a simulator says "This device can't translate between these languages." Mac 10 has English (the French note into English) and French (the English note into French), each read against its source and correct. Spanish waits for the Spanish language to download. The French note says "au bord du lac": with "au quai", Apple's translation said "at the dory". The English shot was taken from a library holding only that note, since the screenshot libraries still had the old wording.
 - **The Mac set** is 01–09 in all three languages.
   - 03, 04 and 06–09 show the page without Document Tools beside it (`-PaperTackDebugHideTools`), so the AI sheets and the page have the room.
   - Mac 05 shows Document Tools. It came after a fix: the Mac panel broke long tool names in the middle of a word ("Commentai/res", "Attachment/s"). It now lays out four tiles across, or three with narrower padding, from the widest word among the tools' names, so today it shows three across in all three languages.
@@ -149,6 +149,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `mac/en/07-summary.png` | 1440 × 900 | 135 KB |
 | `mac/en/08-ask.png` | 1440 × 900 | 100 KB |
 | `mac/en/09-key-details.png` | 1440 × 900 | 107 KB |
+| `mac/en/10-translate.png` | 1440 × 900 | 121 KB |
 | `mac/es/01-home.png` | 1440 × 900 | 79 KB |
 | `mac/es/02-library.png` | 1440 × 900 | 232 KB |
 | `mac/es/03-markup.png` | 1440 × 900 | 134 KB |
@@ -167,3 +168,4 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `mac/fr/07-summary.png` | 1440 × 900 | 128 KB |
 | `mac/fr/08-ask.png` | 1440 × 900 | 106 KB |
 | `mac/fr/09-key-details.png` | 1440 × 900 | 113 KB |
+| `mac/fr/10-translate.png` | 1440 × 900 | 130 KB |

@@ -69,9 +69,23 @@ enum PageTranslation {
 
     /// Languages to offer: English, French and Spanish first, then the others
     /// the system offers, in the order of their names; each language once.
-    static func ordered(_ languages: [Locale.Language], names: (Locale.Language) -> String) -> [Locale.Language] {
-        var seen = Set<String>()
-        let unique = languages.filter { seen.insert($0.languageCode?.identifier ?? $0.minimalIdentifier).inserted }
+    /// Of a language's variants, the reader's own region's, else the plain
+    /// language, else the first the system lists. The Mac lists English as
+    /// "en-GB" before "en" (2026-12-07): keeping the first asked a US reader
+    /// to download British English.
+    static func ordered(_ languages: [Locale.Language], region: Locale.Region? = Locale.current.region,
+                        names: (Locale.Language) -> String) -> [Locale.Language] {
+        func code(_ language: Locale.Language) -> String { language.languageCode?.identifier ?? language.minimalIdentifier }
+        var codes: [String] = []
+        var variants: [String: [Locale.Language]] = [:]
+        for language in languages {
+            if variants[code(language)] == nil { codes.append(code(language)) }
+            variants[code(language), default: []].append(language)
+        }
+        let unique: [Locale.Language] = codes.compactMap { code in
+            guard let options = variants[code] else { return nil }
+            return options.first { region != nil && $0.region == region } ?? options.first { $0.region == nil } ?? options.first
+        }
         let first = ["en", "fr", "es"].compactMap { code in unique.first { $0.languageCode?.identifier == code } }
         let rest = unique.filter { language in !first.contains { sameLanguage($0, language) } }
             .sorted { names($0).localizedStandardCompare(names($1)) == .orderedAscending }
