@@ -1,3 +1,21 @@
+## 2026-12-07 — The Mac's Reading View shows both text-size buttons; Mac screenshot 06 (Claude, feature engineer 2, PM team)
+
+The PM's item 3b. On the Mac, Reading View is a sheet. Its two text-size buttons (`ToolbarItemGroup(placement: .primaryAction)`) went to the sheet's bottom bar as a single push button squeezed to one "A". The sheet (ideal height 800) also ran 13 points below a 900-point window.
+
+**What changed** (`ReadingView.swift`, Mac only):
+- The two buttons sit in one `ControlGroup` in a single `primaryAction` item, so the bar shows "A | A" beside Done.
+- The sheet's ideal height is 760 instead of 800, so it fits a 900-point window.
+- iPhone and iPad keep their toolbar group as it was (`#else`). The buttons' identifiers, labels and values are unchanged.
+
+| Check | Result |
+|---|---|
+| The Mac sheet (`build-mac-app.sh`, launched with `-PaperTackDebugShowReadingView YES`, captured) | **Fixed:** "Done" and an "A │ A" control (smaller, larger) in the bottom bar. The capture is 1440 × 900 exactly, where it was 913. |
+| `./scripts/test.sh --filter "Reading"` (clean copy at `5cf6335` plus this change) | **Passed:** 28 tests across three bundles (`ReadingViewWorkflowTests`, `ReadingPositionWorkflowTests` and others). |
+| `build-mac-app.sh`, and the iOS build inside the iPhone screenshot run | **Built, no warnings.** |
+| Mac screenshot 06, en/fr/es | **Made** and added to `docs/screenshots/appstore/mac/`; the README is updated. |
+
+**Not run:** the iOS Reading View UI tests. The iOS code is unchanged; it only moved into a shared `sizeButtons`.
+
 ## 2026-12-07 — Summarize, Ask and Key Details say the AI can make mistakes (Claude, feature engineer 2, PM team)
 
 The PM asked for a short, quiet line, since Apple's model does slip: the first English summary put the wrap-up at 14:00 instead of 12:00. Summarize already said to check anything important on its page; Ask and Key Details said nothing. The three sheets' existing footers now say it, so there is no new view and the approved look is unchanged. They are reworded in en, fr and es; the keys are unchanged.

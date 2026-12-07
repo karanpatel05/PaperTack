@@ -113,7 +113,9 @@ struct ReadingView: View {
             .toolbar { toolbar }
         }
         #if os(macOS)
-        .frame(minWidth: 520, idealWidth: 720, minHeight: 560, idealHeight: 800)
+        // 760 tall at most to begin with: 800 ran past the bottom of a
+        // 900-point window.
+        .frame(minWidth: 520, idealWidth: 720, minHeight: 560, idealHeight: 760)
         #endif
     }
 
@@ -121,22 +123,33 @@ struct ReadingView: View {
         ToolbarItem(placement: .cancellationAction) {
             Button(L10n.done) { dismiss() }.accessibilityIdentifier("reading-view-done")
         }
-        ToolbarItemGroup(placement: .primaryAction) {
-            Button { sizeIndex = max(sizeIndex - 1, 0) } label: {
-                Image(systemName: "textformat.size.smaller")
-            }
-            .disabled(sizeIndex <= 0)
-            .accessibilityLabel(L10n.readingViewSmaller)
-            .accessibilityValue(String(Int(size)))
-            .accessibilityIdentifier("reading-view-smaller")
-            Button { sizeIndex = min(sizeIndex + 1, Self.sizes.count - 1) } label: {
-                Image(systemName: "textformat.size.larger")
-            }
-            .disabled(sizeIndex >= Self.sizes.count - 1)
-            .accessibilityLabel(L10n.readingViewLarger)
-            .accessibilityValue(String(Int(size)))
-            .accessibilityIdentifier("reading-view-larger")
+        #if os(macOS)
+        // In a Mac sheet the two buttons went to its bottom bar as one push
+        // button squeezed to a single "A" (2026-12-07): kept together as one
+        // control there.
+        ToolbarItem(placement: .primaryAction) {
+            ControlGroup { sizeButtons }
         }
+        #else
+        ToolbarItemGroup(placement: .primaryAction) { sizeButtons }
+        #endif
+    }
+
+    @ViewBuilder private var sizeButtons: some View {
+        Button { sizeIndex = max(sizeIndex - 1, 0) } label: {
+            Image(systemName: "textformat.size.smaller")
+        }
+        .disabled(sizeIndex <= 0)
+        .accessibilityLabel(L10n.readingViewSmaller)
+        .accessibilityValue(String(Int(size)))
+        .accessibilityIdentifier("reading-view-smaller")
+        Button { sizeIndex = min(sizeIndex + 1, Self.sizes.count - 1) } label: {
+            Image(systemName: "textformat.size.larger")
+        }
+        .disabled(sizeIndex >= Self.sizes.count - 1)
+        .accessibilityLabel(L10n.readingViewLarger)
+        .accessibilityValue(String(Int(size)))
+        .accessibilityIdentifier("reading-view-larger")
     }
 
     @ViewBuilder private func section(_ page: Page, number: Int) -> some View {
