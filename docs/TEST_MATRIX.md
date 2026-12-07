@@ -1,3 +1,26 @@
+## 2026-12-07 — App Store screenshots: the AI shots rechecked with the engine at HEAD; summaries retaken (Claude, feature engineer 2, PM team)
+
+The screenshots in `c80f224`, `b9f159d` and `223f7f8` were made with the engine as of `aff2805`. Core's `4a970df` then changed the opening of every prompt. Asked by my reviewer pass to settle it with a recheck rather than a footnote.
+
+**Recheck (the Mac, clean copy at `223f7f8`, matching HEAD file for file).** The simulators run the Mac's model, so the Mac predicts them. Ask (08) and Key Details (09) came out pixel for pixel the same in en/fr/es, so they stand everywhere. All three summaries (07) changed.
+
+**Summaries retaken, real output:**
+- **English** (iPhone, iPad, Mac): the first takes' slip is gone. "Friday 19 March includes hiring plan for next year at 9:00, lunch and wrap-up at 12:00, and a coach back to the office at 14:00" (iPhone and Mac). The iPad's English doesn't mention Friday at all, and is correct.
+- **French** (iPhone, iPad, Mac): no Friday slip. "Le programme inclut une réunion sur le plan d'embauche de l'année prochaine et un bilan", the 4 800 $ budget, and the questions to Ana Ruiz.
+- **Spanish:**
+  - Mac: retaken at HEAD. One point reads "una sesión de planeación el viernes", which fits Friday's hiring plan.
+  - iPhone and iPad: the first takes stay (engine at `aff2805`, no slip). At HEAD the iPad (iOS 27.0) showed "El modelo del dispositivo no pudo terminar" twice, about 150 s each. Reported to core-2; it worked there at `aff2805` and works on the Mac at HEAD.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| Full `./scripts/test.sh`, clean copy at `223f7f8` (covers the DEBUG hooks of `b27c08a`, `e3fc298` and `b9f159d`) | **Passed: 2,636 tests in 7 bundles, no warnings.** |
+| `scripts/build-mac-app.sh` at `223f7f8` | **Built, no warnings.** |
+| Mac 07–09 at HEAD vs committed (pixel diff) | 08 and 09 identical in all three languages; 07 changed in all three. |
+| iPhone 07 en/fr at HEAD (Pro Max, the shared iPhone's slot, swapped back) | **Passed.** The first attempt (en/fr/es) died on an XCTest timeout ("Timed out while fetching snapshot from testmanagerd") under load, with no shot; the rerun passed in 117 s. |
+| iPad 07 at HEAD (iOS 27.0) | en and fr **passed**; es **failed twice** ("couldn't finish"). |
+
 ## 2026-12-07 — Key details: a total is never a subtotal or an amount before tax (Claude, core engineer 2, PM team)
 
 QA's finding in `61d0bf3`: a value on the page passed even under the wrong field. With the scripted model, a Spanish invoice's "Base imponible 1.020,30" given as the total was kept as the total. The engine checks a value is on the page, and now also checks that a total isn't labelled as a part of one.

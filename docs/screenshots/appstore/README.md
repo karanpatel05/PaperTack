@@ -27,9 +27,9 @@ Owner, 2026-12-04: "Yes go ahead" (release checklist, App Review preparation). P
 **What's missing, and why:**
 - **07–09 are Apple's real output,** on the iPhone 17 Pro Max (iOS 26.5) and iPad Pro 13-inch (iOS 27.0) simulators with Apple Intelligence on, 2026-12-07. Nothing in them is typed or scripted.
   - **Some takes failed** ("couldn't finish", or still summarising after four minutes) and were run again. Only completed answers are kept.
-  - **Some summaries contain a slip from the model:**
-    - The iPhone's and the Mac's English put the wrap-up at 14:00; the plan has lunch and wrap-up at 12:00 and the coach back at 14:00. The iPad's English (iOS 27.0) has no slip.
-    - French, on every device, puts the autumn planning on Friday morning; the plan has Thursday at 10 h.
+  - **The English and French summaries (07) were retaken with the engine at `223f7f8`,** after core's `4a970df` changed every prompt's opening. The first takes had a slip in each: English put the wrap-up at 14:00, French put the autumn planning on Friday. The retakes have none.
+  - **Spanish 07** on the iPhone and the iPad is still the first take (engine at `aff2805`), which has no slip. At `223f7f8` the iPad couldn't finish a Spanish summary twice, which is reported to core. The Mac's Spanish 07 is the `223f7f8` take.
+  - Ask (08) and Key Details (09) came out pixel for pixel the same at `223f7f8` on the Mac, so they stand.
   - **The totals carry no currency sign.** The model returns "12.56", so the outline marks the figure without the "$".
 - **10 (Translate)** can only be shown on a device, or on the Mac with the languages downloaded. A simulator says "This device can't translate between these languages."
 - **The Mac set** is 01–04 and 07–09 in all three languages.
@@ -85,7 +85,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `ipad-13/en/04-notebook.png` | 2064 × 2752 | 436 KB |
 | `ipad-13/en/05-document-tools.png` | 2064 × 2752 | 446 KB |
 | `ipad-13/en/06-reading.png` | 2064 × 2752 | 98 KB |
-| `ipad-13/en/07-summary.png` | 2064 × 2752 | 514 KB |
+| `ipad-13/en/07-summary.png` | 2064 × 2752 | 522 KB |
 | `ipad-13/en/08-ask.png` | 2064 × 2752 | 477 KB |
 | `ipad-13/en/09-key-details.png` | 2064 × 2752 | 572 KB |
 | `ipad-13/en/11-find-redact.png` | 2064 × 2752 | 489 KB |
@@ -105,7 +105,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `ipad-13/fr/04-notebook.png` | 2064 × 2752 | 470 KB |
 | `ipad-13/fr/05-document-tools.png` | 2064 × 2752 | 461 KB |
 | `ipad-13/fr/06-reading.png` | 2064 × 2752 | 97 KB |
-| `ipad-13/fr/07-summary.png` | 2064 × 2752 | 552 KB |
+| `ipad-13/fr/07-summary.png` | 2064 × 2752 | 554 KB |
 | `ipad-13/fr/08-ask.png` | 2064 × 2752 | 500 KB |
 | `ipad-13/fr/09-key-details.png` | 2064 × 2752 | 592 KB |
 | `ipad-13/fr/11-find-redact.png` | 2064 × 2752 | 526 KB |
@@ -135,7 +135,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `iphone-6.9/fr/04-notebook.png` | 1320 × 2868 | 455 KB |
 | `iphone-6.9/fr/05-document-tools.png` | 1320 × 2868 | 369 KB |
 | `iphone-6.9/fr/06-reading.png` | 1320 × 2868 | 122 KB |
-| `iphone-6.9/fr/07-summary.png` | 1320 × 2868 | 209 KB |
+| `iphone-6.9/fr/07-summary.png` | 1320 × 2868 | 189 KB |
 | `iphone-6.9/fr/08-ask.png` | 1320 × 2868 | 107 KB |
 | `iphone-6.9/fr/09-key-details.png` | 1320 × 2868 | 547 KB |
 | `iphone-6.9/fr/11-find-redact.png` | 1320 × 2868 | 183 KB |
@@ -143,7 +143,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `mac/en/02-library.png` | 1440 × 900 | 214 KB |
 | `mac/en/03-markup.png` | 1440 × 900 | 126 KB |
 | `mac/en/04-notebook.png` | 1440 × 900 | 130 KB |
-| `mac/en/07-summary.png` | 1440 × 900 | 130 KB |
+| `mac/en/07-summary.png` | 1440 × 900 | 135 KB |
 | `mac/en/08-ask.png` | 1440 × 900 | 95 KB |
 | `mac/en/09-key-details.png` | 1440 × 900 | 103 KB |
 | `mac/es/01-home.png` | 1440 × 900 | 79 KB |
@@ -157,6 +157,6 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `mac/fr/02-library.png` | 1440 × 900 | 222 KB |
 | `mac/fr/03-markup.png` | 1440 × 900 | 131 KB |
 | `mac/fr/04-notebook.png` | 1440 × 900 | 140 KB |
-| `mac/fr/07-summary.png` | 1440 × 900 | 130 KB |
+| `mac/fr/07-summary.png` | 1440 × 900 | 128 KB |
 | `mac/fr/08-ask.png` | 1440 × 900 | 101 KB |
 | `mac/fr/09-key-details.png` | 1440 × 900 | 110 KB |
