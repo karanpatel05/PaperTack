@@ -76,7 +76,7 @@ import AppKit
         if configuration?.source == source, configuration?.target == target {
             configuration?.invalidate()
         } else {
-            configuration = TranslationSession.Configuration(source: source, target: target)
+            configuration = PageTranslation.configuration(source: source, target: target)
         }
     }
 
@@ -99,11 +99,43 @@ import AppKit
     }
 
     nonisolated private static func supportedLanguages() async -> [Locale.Language] {
-        await LanguageAvailability().supportedLanguages
+        await PageTranslation.availability().supportedLanguages
     }
 
     nonisolated private static func status(from source: Locale.Language, to target: Locale.Language) async -> LanguageAvailability.Status {
-        await LanguageAvailability().status(from: source, to: target)
+        await PageTranslation.availability().status(from: source, to: target)
+    }
+}
+
+/// Translate Page asks for the translation models downloaded to the device
+/// (`.lowLatency`), to keep the promise that text is translated by language
+/// models on the device. Since iOS and macOS 26.4 a session can instead use
+/// Apple Intelligence (`.highFidelity`), the default where Apple Intelligence
+/// is on, and Apple doesn't say whether that text stays on the device.
+/// Before 26.4 there is no choice to make, and nothing is set.
+///
+/// The language checks use the same strategy as the session, so a pair
+/// counts as downloaded only when this session has it.
+@available(iOS 18, macOS 15, *)
+extension PageTranslation {
+    static func configuration(source: Locale.Language?, target: Locale.Language) -> TranslationSession.Configuration {
+        // The strategy is in the 26.4 SDK and later; Command Line Tools'
+        // 26.2 SDK (Translation 355.5.2) doesn't have it.
+        #if canImport(Translation, _version: 356)
+        if #available(iOS 26.4, macOS 26.4, *) {
+            return TranslationSession.Configuration(source: source, target: target, preferredStrategy: .lowLatency)
+        }
+        #endif
+        return TranslationSession.Configuration(source: source, target: target)
+    }
+
+    static func availability() -> LanguageAvailability {
+        #if canImport(Translation, _version: 356)
+        if #available(iOS 26.4, macOS 26.4, *) {
+            return LanguageAvailability(preferredStrategy: .lowLatency)
+        }
+        #endif
+        return LanguageAvailability()
     }
 }
 

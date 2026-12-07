@@ -1,3 +1,31 @@
+## 2026-12-07 — Translate Page asks for the translation models on the device (Claude, feature engineer 2, PM team)
+
+The PM's item 1, after the release docs writer's finding in `782368d`. Translate Page made its `TranslationSession` with no strategy. Since iOS and macOS 26.4 a session can use Apple Intelligence (`.highFidelity`), which Apple makes the default where Apple Intelligence is on. Apple's pages don't say whether that text stays on the device. The privacy page promises "language models on your device".
+
+**What changed** (`PageTranslationSheet.swift`):
+- The session's configuration and every language check now go through one place, `PageTranslation.configuration(source:target:)` and `PageTranslation.availability()`. On 26.4 and later both ask for `.lowLatency`, the translation models downloaded to the device. The language check uses the same strategy as the session, so a pair counts as downloaded only when this session has it.
+- Before 26.4 nothing is set. There is no choice to make there.
+- **Command Line Tools builds.** The strategy is in the 26.4 SDK and later. Command Line Tools' macOS 26.2 SDK (Translation 355.5.2) doesn't have it, so the code is also behind `#if canImport(Translation, _version: 356)`.
+- No strings changed.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter "PageTranslationTests\|KeyDetailsTests\|KeyDetailHandOverTests"` (clean copy at `a66609b`, Mac, macOS 26.6.2) | **Passed: 24 tests in 3 suites.** New: `itAsksForTheTranslationModelsOnTheDevice` (the session's configuration and the language check both `.lowLatency`) and `theMacRunningTheseTestsHasTheStrategy` (fails on a Mac older than 26.4, so the check above can't pass by being skipped). |
+| Does the test fail without the change? (probe, not committed) | **Yes.** On this Mac, with Apple Intelligence off, `TranslationSession.Configuration(source:target:)` with no strategy reports `.highFidelity`, and `LanguageAvailability()` doesn't report `.lowLatency`. So the old code fails the new test. |
+| The compile-time gate (probe file, not committed) | **Works.** Built with Xcode 27.2's SDK, the strategy is compiled in. Built with `DEVELOPER_DIR=/Library/Developer/CommandLineTools` (macOS 26.2 SDK), it is compiled out. Without the gate, Command Line Tools fails: "extra argument 'preferredStrategy' in call". |
+| Full `./scripts/test.sh` (same copy) | **Passed: 2,613 tests in 7 bundles, no warnings.** The opt-in suites skipped as usual (`PerformanceBenchmarks`, `AIEvaluationTests`). |
+| `scripts/build-ios-sim-app.sh` and `scripts/build-mac-app.sh debug --sandbox` (same copy) | **Built, no warnings.** |
+| `PageTranslationUITests` on the iPhone 17 Pro, iOS 26.5 (`63992C10`), English | **Passed, 2 of 2** (`testAPageWithNoWordsSaysSo`, `testAPageWithWordsOpensTheTranslationScreen`). The test accepts any settled state, so it doesn't say which one the simulator reached. |
+| The branch before 26.4 | **Compiled only, not run.** There is no older system here. |
+| iPad, French, Spanish | **Left for QA's batch check.** No screen changed. |
+
+**For the PM, not changed here:**
+- **"Preferred."** Apple names it `preferredStrategy`. Its pages say `lowLatency` uses the downloaded languages, but they don't promise the system never departs from a preference. The privacy page now rests on that wording, as the release docs writer said.
+- **Devices with Apple Intelligence now ask to download a language** that isn't on the device yet. Before, `highFidelity` might have translated it without asking.
+- **The note on Translate's strategies in `docs/APP_PRIVACY_ANSWERS.md`** (release docs writer, `782368d`) says PaperTack sets none. It needs updating; the file is the release docs writer's.
+
 ## 2026-12-07 — The Mac's Key Details files are removed once Contacts or Calendar has had them (Claude, feature engineer 2, PM team)
 
 The PM's item 2, after the release engineer's finding in `abad274`. On the Mac, Add to Contacts and Add to Calendar write `tmp/KeyDetails-<UUID>/Contact.vcf` or `Event.ics` in PaperTack's container and hand it over with `NSWorkspace.open`. Nothing removed it, so each Add left a copy of what was added: a name, phone and email, or a date and amount.

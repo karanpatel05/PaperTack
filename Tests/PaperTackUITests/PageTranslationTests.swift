@@ -1,6 +1,7 @@
 import Foundation
 import PaperTackCore
 import Testing
+import Translation
 @testable import PaperTackUI
 
 /// Translate Page's text and languages (owner, 2026-12-04: on the device).
@@ -50,5 +51,30 @@ import Testing
     /// The Mac these tests run on is newer than macOS 15.
     @Test func itIsOfferedWhereTheSystemTranslatesOnTheDevice() {
         #expect(PageTranslation.isAvailable)
+    }
+
+    /// Since 26.4 a session may use Apple Intelligence unless told otherwise:
+    /// Translate Page asks for the languages downloaded to the device, and
+    /// checks the languages with the same strategy. Before 26.4 nothing is set.
+    @available(iOS 18, macOS 15, *)
+    @Test func itAsksForTheTranslationModelsOnTheDevice() {
+        let config = PageTranslation.configuration(source: Locale.Language(identifier: "fr"),
+                                                   target: Locale.Language(identifier: "en"))
+        #expect(config.source?.languageCode?.identifier == "fr")
+        #expect(config.target?.languageCode?.identifier == "en")
+        #if canImport(Translation, _version: 356)
+        if #available(iOS 26.4, macOS 26.4, *) {
+            #expect(config.preferredStrategy == .lowLatency)
+            #expect(PageTranslation.availability().preferredStrategy == .lowLatency)
+        }
+        #endif
+    }
+
+    /// The Mac these tests run on is macOS 26.4 or later, so the strategy is
+    /// really set, not skipped by the check above.
+    @Test func theMacRunningTheseTestsHasTheStrategy() {
+        #if canImport(Translation, _version: 356)
+        if #available(macOS 26.4, *) {} else { Issue.record("macOS older than 26.4: the strategy isn't tested") }
+        #endif
     }
 }
