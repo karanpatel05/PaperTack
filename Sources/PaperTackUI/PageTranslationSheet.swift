@@ -163,7 +163,7 @@ struct PageTranslationSheet: View {
                 Section {
                     result
                 } footer: {
-                    Text(L10n.translateOnDevice)
+                    Text(L10n.translateOnDevice).sheetFooter()
                 }
             }
             // As Summarize and Key Details are. The Mac's own column style cut

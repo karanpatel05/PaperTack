@@ -965,7 +965,7 @@
 "keyDetails.unsupportedLanguage" = "L’IA sur l’appareil ne fonctionne pas encore dans cette langue.";
 "keyDetails.refused" = "Le modèle sur l’appareil a refusé de lire ce document.";
 "keyDetails.failed" = "Les informations clés n’ont pas pu être lues.";
-"keyDetails.footer" = "Lu sur cet appareil par Apple Intelligence ; chaque valeur a été trouvée dans le texte du document. Des erreurs restent possibles : touchez une valeur pour la vérifier sur sa page.";
+"keyDetails.footer" = "Lu sur cet appareil par Apple Intelligence ; chaque valeur a été trouvée dans le texte du document. Des erreurs restent possibles : choisissez une valeur pour la vérifier sur sa page.";
 "keyDetails.showHint" = "L’affiche à la page %lld.";
 "keyDetails.addContact" = "Ajouter aux contacts";
 "keyDetails.addEvent" = "Ajouter au calendrier";

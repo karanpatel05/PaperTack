@@ -965,7 +965,7 @@
 "keyDetails.unsupportedLanguage" = "La IA del dispositivo aún no funciona en este idioma.";
 "keyDetails.refused" = "El modelo del dispositivo se negó a leer este documento.";
 "keyDetails.failed" = "No se pudieron leer los datos clave.";
-"keyDetails.footer" = "Leído en este dispositivo por Apple Intelligence; cada valor se encontró en el texto del documento. Aun así puede cometer errores: toca un valor para comprobarlo en su página.";
+"keyDetails.footer" = "Leído en este dispositivo por Apple Intelligence; cada valor se encontró en el texto del documento. Aun así puede cometer errores: elige un valor para comprobarlo en su página.";
 "keyDetails.showHint" = "Lo muestra en la página %lld.";
 "keyDetails.addContact" = "Añadir a Contactos";
 "keyDetails.addEvent" = "Añadir al calendario";

@@ -29,6 +29,7 @@ Owner, 2026-12-04: "Yes go ahead" (release checklist, App Review preparation). P
   - **Some takes failed** ("couldn't finish", or still summarising after four minutes) and were run again. Only completed answers are kept.
   - **The English and French summaries (07) were retaken with the engine at `223f7f8`,** after core's `4a970df` changed every prompt's opening. The first takes had a slip in each: English put the wrap-up at 14:00, French put the autumn planning on Friday. The retakes have none.
   - **Spanish 07:** the iPhone and the Mac keep the first take (engine at `aff2805`), which has no slip. The Mac's take at `223f7f8` said "una sesión de planeación el viernes", though the plan's planeación is on Thursday, so it was put back. The iPad's was retaken at `40dffc1`, after core fixed the timeout that stopped it at `223f7f8`; every point matches.
+  - On the Mac, 08–10 were retaken once more after the sheets' footers were set at the leading edge, with Key Details' footer reworded to name no gesture (QA 2). They are forced to light appearance (`-NSRequiresAquaSystemAppearance YES`), since this Mac had switched to dark.
   - Ask (08) on every device and the Mac's Key Details (09) were retaken after `5cf6335`, which added "It can make mistakes, so check the page" to their footers. The answers and values are the same as before.
   - **The totals carry no currency sign.** The model returns "12.56", so the outline marks the figure without the "$".
 - **10 (Translate)** can only be shown on a device, or on the Mac with the languages downloaded; a simulator says "This device can't translate between these languages." Mac 10 has English (the French note into English) and French (the English note into French), each read against its source and correct. Spanish waits for the Spanish language to download. The French note says "au bord du lac": with "au quai", Apple's translation said "at the dory". The English shot was taken from a library holding only that note, since the screenshot libraries still had the old wording.
@@ -149,7 +150,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `mac/en/07-summary.png` | 1440 × 900 | 135 KB |
 | `mac/en/08-ask.png` | 1440 × 900 | 100 KB |
 | `mac/en/09-key-details.png` | 1440 × 900 | 107 KB |
-| `mac/en/10-translate.png` | 1440 × 900 | 121 KB |
+| `mac/en/10-translate.png` | 1440 × 900 | 120 KB |
 | `mac/es/01-home.png` | 1440 × 900 | 79 KB |
 | `mac/es/02-library.png` | 1440 × 900 | 232 KB |
 | `mac/es/03-markup.png` | 1440 × 900 | 134 KB |
@@ -158,7 +159,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `mac/es/06-reading.png` | 1440 × 900 | 94 KB |
 | `mac/es/07-summary.png` | 1440 × 900 | 134 KB |
 | `mac/es/08-ask.png` | 1440 × 900 | 110 KB |
-| `mac/es/09-key-details.png` | 1440 × 900 | 115 KB |
+| `mac/es/09-key-details.png` | 1440 × 900 | 114 KB |
 | `mac/fr/01-home.png` | 1440 × 900 | 76 KB |
 | `mac/fr/02-library.png` | 1440 × 900 | 222 KB |
 | `mac/fr/03-markup.png` | 1440 × 900 | 131 KB |
@@ -167,5 +168,5 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `mac/fr/06-reading.png` | 1440 × 900 | 92 KB |
 | `mac/fr/07-summary.png` | 1440 × 900 | 128 KB |
 | `mac/fr/08-ask.png` | 1440 × 900 | 106 KB |
-| `mac/fr/09-key-details.png` | 1440 × 900 | 113 KB |
+| `mac/fr/09-key-details.png` | 1440 × 900 | 114 KB |
 | `mac/fr/10-translate.png` | 1440 × 900 | 130 KB |

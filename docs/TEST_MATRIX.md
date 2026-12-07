@@ -1,3 +1,21 @@
+## 2026-12-07 — The AI sheets' footers read from the left on the Mac, and Key Details names no gesture (Claude, feature engineer 2, PM team)
+
+QA (2) found that on the Mac the footers under Ask and Key Details were set at the right, and that Key Details' footer said "tap". On a closer look, all four AI sheets' footers render at the trailing edge in a Mac grouped form, Summarize's and Translate's included.
+
+**What changed:**
+- `Text.sheetFooter()` (`DocumentAssistant.swift`) sets a footer at the leading edge, with leading-aligned lines. It is used for the footers of Summarize, Ask, Key Details (`KeyDetails.swift`) and Translate Page (`PageTranslationSheet.swift`). On iPhone and iPad footers were already at the leading edge.
+- `keyDetails.footer`, in en, fr and es: "…It can still make mistakes, so choose a value to check it on its page." Likewise "choisissez une valeur pour la vérifier sur sa page" and "elige un valor para comprobarlo en su página". Committed from `HEAD` plus that one line per file.
+- **Mac screenshots retaken with Apple's model:** 08 and 09 in en/fr/es, and 10 in en/fr.
+  - The answers, values and translations are the same as before.
+  - This Mac had switched to dark appearance, so the captures now force light (`-NSRequiresAquaSystemAppearance YES`). The first retake came out dark and was discarded.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter "LocalizationTests\|DocumentAssistantTests\|KeyDetailsTests\|PageTranslationTests"` (clean copy at `768ce06` plus this change) | **Passed: 34 tests in 5 suites.** |
+| `build-mac-app.sh` and `build-ios-sim-app.sh` | **Built, no warnings.** |
+| The Mac sheets on screen (captures) | Ask, Key Details and Translate: the footer starts at the left and wraps by words. Key Details' footer reads "choose" / "choisissez" / "elige". Light appearance. |
+| Spanish Mac 10 | **Not made:** `LanguageAvailability(preferredStrategy: .lowLatency)` still says en→es "supported", not installed (15:40). |
+
 ## 2026-12-07 — Key details never show a pre-tax amount as the total (Claude, core engineer 2, PM team)
 
 QA (2)'s finding with Apple's model at `4d12c05`: on 3 of QA's 8 variant invoices, Key Details showed the pre-tax amount as the Total:

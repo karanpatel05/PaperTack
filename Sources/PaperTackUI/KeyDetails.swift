@@ -239,7 +239,7 @@ struct KeyDetailsSheet: View {
         } header: {
             Text(found.kind.keyDetailsTitle).accessibilityIdentifier("key-details-kind")
         } footer: {
-            Text(L10n.keyDetailsFooter)
+            Text(L10n.keyDetailsFooter).sheetFooter()
         }
         let contact = KeyDetailActions.contact(from: found)
         let event = KeyDetailActions.event(from: found, documentName: document.item?.name ?? "")

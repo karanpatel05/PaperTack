@@ -965,7 +965,7 @@
 "keyDetails.unsupportedLanguage" = "On-device AI doesn’t work in this language yet.";
 "keyDetails.refused" = "The on-device model declined to read this document.";
 "keyDetails.failed" = "The key details couldn’t be read.";
-"keyDetails.footer" = "Read on this device by Apple Intelligence; each value was found in the document’s text. It can still make mistakes, so tap a value to check it on its page.";
+"keyDetails.footer" = "Read on this device by Apple Intelligence; each value was found in the document’s text. It can still make mistakes, so choose a value to check it on its page.";
 "keyDetails.showHint" = "Shows it on page %lld.";
 "keyDetails.addContact" = "Add to Contacts";
 "keyDetails.addEvent" = "Add to Calendar";

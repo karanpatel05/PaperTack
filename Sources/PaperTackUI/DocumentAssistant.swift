@@ -169,6 +169,14 @@ extension DocumentAIModel.Problem {
     }
 }
 
+extension Text {
+    /// A sheet's footer, read from the leading edge on every platform. A
+    /// Mac's grouped form set footers at the trailing edge (2026-12-07).
+    func sheetFooter() -> some View {
+        multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 /// Presents Summarize / Ask over the document.
 struct DocumentAIPresenter: ViewModifier {
     let document: DocumentModel
@@ -259,7 +267,7 @@ struct DocumentAISheet: View {
                     .padding(.vertical, Theme.Space.xxs)
                 }
             } footer: {
-                Text(L10n.aiSummaryFooter)
+                Text(L10n.aiSummaryFooter).sheetFooter()
             }
         case .problem(let problem):
             Section { Text(problem.message).accessibilityIdentifier("ai-problem") }
@@ -283,7 +291,7 @@ struct DocumentAISheet: View {
             .disabled(assistant.question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || assistant.isAsking)
             .accessibilityIdentifier("ai-ask")
         } footer: {
-            Text(L10n.aiAnswerFooter)
+            Text(L10n.aiAnswerFooter).sheetFooter()
         }
         ForEach(Array(assistant.exchanges.enumerated()), id: \.element.id) { index, exchange in
             Section {
