@@ -175,7 +175,9 @@ struct AIEvaluationTests {
     @Test func keyDetails() async throws {
         guard let model = await realModel(for: "key details") else { return }
         var all = (expected: 0, returned: 0, right: 0)
-        for (set, fixtures) in [("tuned", EvaluationFixtures.details), ("held out", EvaluationFixtures.heldOutDetails)] {
+        var wrongTotals: [String] = []
+        for (set, fixtures) in [("tuned", EvaluationFixtures.details), ("held out", EvaluationFixtures.heldOutDetails),
+                                ("variants", EvaluationFixtures.variantDetails)] {
             var expected = 0, returned = 0, right = 0, kindsRight = 0
             for fixture in fixtures {
                 let start = ContinuousClock.now
@@ -188,6 +190,9 @@ struct AIEvaluationTests {
                     failure = " | FAILED: \(error)"
                 }
                 let got = details?.values.mapValues(\.text) ?? [:]
+                if let total = got[.total], fixture.notTheTotal.contains(where: { Self.same($0, total) }) {
+                    wrongTotals.append("\(set) \(fixture.language) \(fixture.kind.rawValue): \(total)")
+                }
                 let correct = fixture.expected.filter { field, value in got[field].map { Self.same($0, value) } ?? false }
                 expected += fixture.expected.count
                 returned += got.count
@@ -216,9 +221,11 @@ struct AIEvaluationTests {
             all.returned += returned
             all.right += right
         }
-        print(String(format: "EVAL | key details | total, both | recall %.0f%% (%d/%d) | precision %.0f%% (%d/%d)",
+        print(String(format: "EVAL | key details | total, all | recall %.0f%% (%d/%d) | precision %.0f%% (%d/%d)",
                      Double(all.right) * 100 / Double(max(all.expected, 1)), all.right, all.expected,
-                     Double(all.right) * 100 / Double(max(all.returned, 1)), all.right, all.returned))
+                     Double(all.right) * 100 / Double(max(all.returned, 1)), all.right, all.returned)
+              + " | a pre-tax amount or the tax shown as the total: \(wrongTotals.count)")
+        for note in wrongTotals { print("EVAL | key details |   WRONG TOTAL: \(note)") }
     }
 
     /// The title's words the page writes with accents the title has lost

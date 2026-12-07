@@ -51,13 +51,16 @@ enum DetailMatching {
         // total written on the subtotal's line and again on the total's is
         // the total's.
         let lines = PageLines(layout: page.layout, search: search)
+        var found: Range<Int>?
         for candidate in candidates {
             if let shaped = shaped(candidate, field: field, in: folded, language: language),
                lines.labelFits(field, before: shaped) {
-                return Found(range: shaped, text: originalText(of: shaped, in: page.layout, search: search))
+                found = shaped
+                break
             }
         }
-        return nil
+        if field == .total { found = lines.total(found, in: folded, language: language) }
+        return found.map { Found(range: $0, text: originalText(of: $0, in: page.layout, search: search)) }
     }
 
     // MARK: - Shapes
@@ -165,6 +168,68 @@ enum DetailMatching {
             return words
         }
 
+        /// Whether a label's words say its amount is before tax, by any of
+        /// them: "Total hors taxes", "Total sin IVA", "Total excl. VAT",
+        /// "Total before tax", "Importe neto", "Base imponible", "Subtotal"
+        /// (QA (2), 2026-12-07: each was shown as the total). "Net à payer"
+        /// and "Neto a pagar" are the amount due, not a net before tax.
+        static func isBeforeTax(_ words: [String]) -> Bool {
+            let before: Set<String> = ["hors", "ht", "sin", "excl", "excluding", "exclusive", "before", "pretax", "pre-tax", "base",
+                                       "imponible", "subtotal", "sub-total", "sous-total", "netto"]
+            if words.contains(where: before.contains) { return true }
+            let net: Set<String> = ["net", "neto", "nette", "nets"]
+            let payable: Set<String> = ["payer", "pagar", "pay", "due", "payable"]
+            return words.contains(where: net.contains) && !words.contains(where: payable.contains)
+        }
+
+        /// Whether a label's words say its amount is the final one to pay:
+        /// "Total TTC", "Total con IVA", "Total incl. VAT", "Net à payer",
+        /// "Total a pagar", "Amount due", "Grand total".
+        static func isFinalTotal(_ words: [String]) -> Bool {
+            guard !isBeforeTax(words) else { return false }
+            let set = Set(words)
+            return !set.isDisjoint(with: ["ttc", "incl", "including", "inclusive", "payer", "pagar"])
+                || (set.contains("con") && set.contains("iva"))
+                || (set.contains("due") && !set.isDisjoint(with: ["amount", "balance", "total"]))
+                || (set.contains("grand") && set.contains("total"))
+        }
+
+        /// Each line's last amount, as a range of the search text, with its
+        /// label's words, in reading order.
+        func amounts(in folded: String, language: Locale) -> [(range: Range<Int>, words: [String])] {
+            lines.compactMap { line in
+                // Not a date's figures ("Due date: 10 April 2026" has no amount).
+                let dates = DetailMatching.dateSpans(in: line.text).map(\.range)
+                guard let span = DetailMatching.numberSpans(in: line.text)
+                    .filter({ number in !dates.contains { $0.overlaps(number) } })
+                    .last(where: { language.value(of: DetailMatching.substring(line.text, $0)) != nil }) else { return nil }
+                let range = (line.start + span.lowerBound)..<(line.start + span.upperBound)
+                return (range, Self.words(DetailMatching.substring(line.text, 0..<span.lowerBound)))
+            }
+        }
+
+        /// The total to show, given the one the model's value matched. A line
+        /// labelled as the final amount (TTC, con IVA, incl., à payer, amount
+        /// due) wins, when the page has one such amount. Otherwise the
+        /// model's is dropped when a larger amount labelled as a total
+        /// follows it. A wrong total is worse than none.
+        func total(_ found: Range<Int>?, in folded: String, language: Locale) -> Range<Int>? {
+            guard !lines.isEmpty else { return found }
+            let amounts = amounts(in: folded, language: language)
+            let finals = amounts.filter { Self.isFinalTotal($0.words) }.map(\.range)
+            if let final = finals.first {
+                let written = Set(finals.map { DetailMatching.substring(folded, $0) })
+                return written.count == 1 ? final : nil
+            }
+            guard let found, let value = language.value(of: DetailMatching.substring(folded, found)) else { return found }
+            let larger = amounts.contains { amount in
+                amount.range.lowerBound > found.upperBound
+                    && amount.words.contains { DetailMatching.labels[.total]?.contains($0) ?? false } && !Self.isBeforeTax(amount.words)
+                    && (language.value(of: DetailMatching.substring(folded, amount.range)).map { $0 > value } ?? false)
+            }
+            return larger ? nil : found
+        }
+
         /// A label's words: apart at spaces and at an elision's apostrophe
         /// ("d'échéance", "l’", "qu'"), and with a dotted abbreviation's dots
         /// gone ("T.V.A." is "tva"). QA (2), 2026-12-07: "Date d'échéance"
@@ -182,7 +247,9 @@ enum DetailMatching {
         func labelFits(_ field: DetailField, before range: Range<Int>) -> Bool {
             guard !lines.isEmpty, let words = label(before: range) else { return true }
             switch field {
-            case .total, .tax, .dueDate:
+            case .total:
+                return words.contains { DetailMatching.labels[.total]?.contains($0) ?? false } && !Self.isBeforeTax(words)
+            case .tax, .dueDate:
                 return words.contains { DetailMatching.labels[field]?.contains($0) ?? false }
             case .date:
                 return !words.contains { DetailMatching.labels[.dueDate]?.contains($0) ?? false }

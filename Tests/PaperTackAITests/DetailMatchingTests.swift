@@ -123,7 +123,8 @@ import PaperTackCore
         #expect(found("1.020,30", .total, factura, spanish) == nil)
         #expect(found("1020.30", .total, factura, spanish) == nil)
         #expect(found("1.234,56", .total, factura, spanish) == "1.234,56")
-        #expect(found("480,00", .total, ["Total HT   480,00", "TVA 20 %   96,00", "Total TTC   576,00 €"], french) == nil)
+        // The pre-tax amount is never the total; the page's TTC line is (PM, 2026-12-07).
+        #expect(found("480,00", .total, ["Total HT   480,00", "TVA 20 %   96,00", "Total TTC   576,00 €"], french) == "576,00")
         #expect(found("2,75", .total, ["Sous-total   2,75"], french) == nil)
         #expect(found("1.020,30", .tax, factura, spanish) == nil, "nor is a base amount the tax")
         let receipt = page(["Subtotal            7.56", "TOTAL               7.56"])
@@ -165,6 +166,34 @@ import PaperTackCore
         #expect(found("480,00", .total, ["Total H.T.   480,00"], french) == nil, "before tax, dotted")
         // A date with no label at all is still a receipt's date.
         #expect(found("14/03/2026", .date, ["14/03/2026 18:22  Till 2"], british) == "14/03/2026")
+    }
+
+    /// A pre-tax amount is never shown as the total (QA (2), 2026-12-07:
+    /// three of eight invoices did): any word before it can say so, and the
+    /// final amount (TTC, con IVA, incl., à payer, amount due) wins.
+    @Test func aPreTaxAmountIsNeverTheTotal() {
+        let fr = ["Remplacement chauffe-eau   1 020,30", "Total hors taxes           1 020,30", "TVA 20 %   204,06", "Total TTC   1 224,36 €"]
+        let es = ["Reparación de caldera   1.020,30", "Total sin IVA   1.020,30", "IVA 21 %   214,26", "Total con IVA   1.234,56 €"]
+        let en = ["Website redesign     1,020.30", "Total excl. VAT      1,020.30", "VAT (20%)   204.06", "Total incl. VAT      1,224.36"]
+        #expect(found("1 020,30", .total, fr, french) == "1 224,36", "the final amount wins")
+        #expect(found("1.020,30", .total, es, spanish) == "1.234,56")
+        #expect(found("1,020.30", .total, en, english) == "1,224.36")
+        #expect(found("1 224,36", .total, fr, french) == "1 224,36")
+        // No final line: a total under a pre-tax word is dropped, and so is
+        // one with a larger total after it.
+        #expect(found("1,020.30", .total, ["Shelving   1,020.30", "Total before tax   1,020.30", "Sales tax 8%   81.62"], english) == nil)
+        #expect(found("640,00", .total, ["Importe neto   640,00", "IVA 21 %   134,40", "Importe total   774,40 €"], spanish) == nil,
+                "neto is before tax, and with no TTC-like line nothing else is taken for it")
+        #expect(found("774,40", .total, ["Importe neto   640,00", "IVA 21 %   134,40", "Importe total   774,40 €"], spanish) == "774,40")
+        #expect(found("640,00", .total, ["Total   640,00", "IVA 21 %   134,40", "Total factura   774,40 €"], spanish) == nil,
+                "a larger total after it: none rather than a wrong one")
+        // The amount due is no net before tax.
+        #expect(found("1 500,00", .total, ["Net à payer   1 500,00 €"], french) == "1 500,00")
+        #expect(found("1.234,56", .total, ["Neto a pagar   1.234,56 €"], spanish) == "1.234,56")
+        // A due date after the total is no larger total.
+        #expect(found("7.56", .total, ["TOTAL   7.56", "Due date: 10 April 2026"], english) == "7.56")
+        // Two different final amounts: none.
+        #expect(found("576,00", .total, ["Total TTC   576,00 €", "Net à payer   600,00 €"], french) == nil)
     }
 
     /// What is shown is the page's: its capitals and accents, not the model's.

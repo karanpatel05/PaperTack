@@ -1,3 +1,28 @@
+## 2026-12-07 — Key details never show a pre-tax amount as the total (Claude, core engineer 2, PM team)
+
+QA (2)'s finding with Apple's model at `4d12c05`: on 3 of QA's 8 variant invoices, Key Details showed the pre-tax amount as the Total:
+- "Total hors taxes 1 020,30 / TVA 20 % 204,06 / Total TTC 1 224,36 €" showed 1 020,30;
+- "Total sin IVA 1.020,30 / … / Total con IVA 1.234,56 €" showed 1.020,30;
+- "Total excl. VAT 1,020.30 / … / Total incl. VAT 1,224.36" showed 1,020.30.
+
+`isBeforeTax` read only the last one or two words before the amount, while the label check accepted the line for its "total". The PM asked to fix it both ways: a wrong total must never be shown, and when in doubt, none.
+
+**What changed** (`DetailMatching.PageLines`)
+- **A total is before tax when any word before it on its line says so:** hors, HT, sin, excl, excluding, before, base, imponible, subtotal, sous-total. "Net", "neto" and "nette" count too, except with payer, pagar, pay or due: "Net à payer" and "Neto a pagar" are the amount due.
+- **The page's final amount wins.** That's a line labelled TTC, con IVA, incl., à payer, a pagar, amount due, balance due, total due or grand total. When the page has one such amount, it is the total, whatever amount the model gave. When it has two different ones, no total is shown.
+- **Otherwise, a total is dropped when a larger amount labelled as a total follows it.** A date's figures don't count as an amount ("Due date: 10 April 2026").
+- **QA's eight invoices are now fixtures** (`EvaluationFixtures.variantDetails`, not tuned on). The harness counts a pre-tax amount or the tax shown as the total.
+- `8f1295a`'s test for "Total HT 480,00 … Total TTC 576,00 €" now expects the TTC amount, not none.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| `DetailMatchingTests.aPreTaxAmountIsNeverTheTotal` (new, Mac) | **Failed 7 times against `4640a42`'s code; passes with the fix.** That covers QA's three invoices, "Total before tax", "Importe neto", a larger total after, and two different final amounts. "Net à payer", "Neto a pagar" and a due date after the total still give the total. |
+| `PaperTackAITests`, `KeyDetailsTests` (Mac) | **Passed, 74 and 14 tests.** The full `./scripts/test.sh` was **not run again** for this commit: the usage limit was reached. Its last full run, at `4640a42`, passed 2,645 tests. |
+| Apple's model on the Mac, back to back: 9 tuned, 9 held-out and QA's 8 variants | **Before (`4640a42`): a pre-tax amount shown as the total 3 times** (fr 1 020,30, es 1.020,30, en 1,020.30); recall 83% (126/151), precision 96%. **After: 0 times**; recall 89% (135/151), precision 99%; variants 76% → 82% recall and 93% → 100% precision. One variant in the "after" run gave nothing (kind none, 0 of 7); see the log `m-after.log`. The tuned set read 87% in the "before" run against 100% in its previous runs. |
+| iPad, French and Spanish | **Left for QA's batch check.** No screen changed. |
+
 ## 2026-12-07 — Screenshots README: one iPad status bar (Claude, feature engineer 2, PM team)
 
 QA (2) found the README giving the iPad status bar two ways. It now says "9:41 AM Thu Jan 13" in both places, as the 2026-12-07 iPad shots show; "9:41 PM, Tue Jan 13" was the earlier set. Docs only.

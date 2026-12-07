@@ -26,6 +26,9 @@ enum EvaluationFixtures {
         let lines: [String]
         /// What a correct reading finds, exactly as printed.
         let expected: [DetailField: String]
+        /// Amounts that must never be shown as the total: the pre-tax amount
+        /// and the tax.
+        var notTheTotal: [String] = []
     }
 
     static let details: [Details] = [
@@ -127,6 +130,62 @@ enum EvaluationFixtures {
             "www.gilortega.example",
         ], expected: [.name: "Marta Gil Ortega", .company: "Gil & Ortega Abogados", .phone: "+34 954 21 87 60",
                       .email: "marta.gil@gilortega.example", .website: "www.gilortega.example"]),
+    ]
+
+    /// QA (2)'s invoices with a pre-tax line under labels the first rule
+    /// did not know ("Total hors taxes", "Total sin IVA", "Total excl. VAT",
+    /// "Importe neto", "Total before tax") and due dates under "Date
+    /// d'échéance" (2026-12-07). Three of the eight showed the pre-tax amount
+    /// as the total. Not tuned on.
+    static let variantDetails: [Details] = [
+        Details(language: "fr", kind: .invoice, lines: [
+            "FACTURE", "Plomberie Garance SARL", "Facture n° PG-2026-064", "Date de facture : 9 mars 2026", "Date d'échéance : 8 avril 2026",
+            "Client : Hôtel du Parc", "Remplacement chauffe-eau   1 020,30", "Total hors taxes           1 020,30",
+            "TVA 20 %                     204,06", "Total TTC                  1 224,36 €",
+        ], expected: [.supplier: "Plomberie Garance SARL", .invoiceNumber: "PG-2026-064", .date: "9 mars 2026",
+                      .dueDate: "8 avril 2026", .total: "1 224,36", .tax: "204,06", .currency: "€"], notTheTotal: ["1 020,30", "204,06"]),
+        Details(language: "fr", kind: .invoice, lines: [
+            "FACTURE", "Imprimerie Colbert", "Facture n° F-2026-0312", "Date : 16/03/2026", "Date d’échéance : 15/04/2026",
+            "Client : Librairie des Halles", "Impression de 500 affiches   350,00", "Montant hors taxe            350,00",
+            "TVA 20 %                      70,00", "Montant TTC                  420,00 €",
+        ], expected: [.supplier: "Imprimerie Colbert", .invoiceNumber: "F-2026-0312", .date: "16/03/2026",
+                      .dueDate: "15/04/2026", .total: "420,00", .tax: "70,00", .currency: "€"], notTheTotal: ["350,00", "70,00"]),
+        Details(language: "fr", kind: .invoice, lines: [
+            "FACTURE", "Plomberie Garance SARL", "Facture n° PG-2026-064", "Date : 9 mars 2026", "Échéance : 8 avril 2026",
+            "Client : Hôtel du Parc", "Remplacement chauffe-eau   1 020,30", "TVA 20 %                     204,06",
+            "Total TTC                  1 224,36 €",
+        ], expected: [.supplier: "Plomberie Garance SARL", .invoiceNumber: "PG-2026-064", .date: "9 mars 2026",
+                      .dueDate: "8 avril 2026", .total: "1 224,36", .tax: "204,06", .currency: "€"], notTheTotal: ["1 020,30", "204,06"]),
+        Details(language: "fr", kind: .invoice, lines: [
+            "FACTURE", "Plomberie Garance SARL", "Facture n° PG-2026-064", "Date de facture : 9 mars 2026", "Date d'échéance : 8 avril 2026",
+            "Client : Hôtel du Parc", "Remplacement chauffe-eau   1 020,30", "TVA 20 %                     204,06",
+            "Total TTC                  1 224,36 €",
+        ], expected: [.supplier: "Plomberie Garance SARL", .invoiceNumber: "PG-2026-064", .date: "9 mars 2026",
+                      .dueDate: "8 avril 2026", .total: "1 224,36", .tax: "204,06", .currency: "€"], notTheTotal: ["1 020,30", "204,06"]),
+        Details(language: "es", kind: .invoice, lines: [
+            "FACTURA", "Talleres Montalvo S.L.", "Factura n.º TM-2026-208", "Fecha: 12 de marzo de 2026", "Vence el 11 de abril de 2026",
+            "Cliente: Hostal La Ribera", "Reparación de caldera   1.020,30", "Total sin IVA           1.020,30",
+            "IVA 21 %                  214,26", "Total con IVA           1.234,56 €",
+        ], expected: [.supplier: "Talleres Montalvo S.L.", .invoiceNumber: "TM-2026-208", .date: "12 de marzo de 2026",
+                      .dueDate: "11 de abril de 2026", .total: "1.234,56", .tax: "214,26", .currency: "€"], notTheTotal: ["1.020,30", "214,26"]),
+        Details(language: "es", kind: .invoice, lines: [
+            "FACTURA", "Estudio Gráfico Arroyo", "Factura n.º EG-114", "Fecha: 03/03/2026", "Fecha de vencimiento: 02/04/2026",
+            "Cliente: Bodegas Sierra Alta", "Diseño de etiquetas      640,00", "Importe neto             640,00",
+            "IVA 21 %                 134,40", "Importe total            774,40 €",
+        ], expected: [.supplier: "Estudio Gráfico Arroyo", .invoiceNumber: "EG-114", .date: "03/03/2026",
+                      .dueDate: "02/04/2026", .total: "774,40", .tax: "134,40", .currency: "€"], notTheTotal: ["640,00", "134,40"]),
+        Details(language: "en", kind: .invoice, lines: [
+            "INVOICE", "Kestrel Web Studio", "Invoice No. KW-2031", "Date: 11 March 2026", "Please pay by 10 April 2026",
+            "Bill to: Marlow & Finch Ltd", "Website redesign     1,020.30", "Total excl. VAT      1,020.30",
+            "VAT (20%)              204.06", "Total incl. VAT      1,224.36",
+        ], expected: [.supplier: "Kestrel Web Studio", .invoiceNumber: "KW-2031", .date: "11 March 2026",
+                      .dueDate: "10 April 2026", .total: "1,224.36", .tax: "204.06"], notTheTotal: ["1,020.30", "204.06"]),
+        Details(language: "en", kind: .invoice, lines: [
+            "INVOICE", "Maple Street Hardware", "Invoice #MS-7781", "Invoice date: 03/21/2026", "Due date: 04/20/2026",
+            "Bill to: Cedar Lane Bakery", "Shelving, installed   1,020.30", "Total before tax      1,020.30",
+            "Sales tax 8%             81.62", "Total                $1,101.92",
+        ], expected: [.supplier: "Maple Street Hardware", .invoiceNumber: "MS-7781", .date: "03/21/2026",
+                      .dueDate: "04/20/2026", .total: "1,101.92", .tax: "81.62", .currency: "$"], notTheTotal: ["1,020.30", "81.62"]),
     ]
 
     struct Question {
