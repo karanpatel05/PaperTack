@@ -1,5 +1,8 @@
 import PaperTackCore
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 /// Where Document Utilities remembers which of its two sections were open.
 /// A preference about the panel, not about any document.
@@ -147,6 +150,8 @@ struct ToolGridSection<Content: View>: View {
             grid { content() }
                 .buttonStyle(UtilityTileStyle())
                 .labelStyle(UtilityTileLabelStyle())
+                .environment(\.utilityTilePadding,
+                             ToolGridLayout.usesTouchMetrics ? UtilityTileFaceMetrics.padding : ToolTileNames.macTiles.padding)
         }
     }
 }
@@ -357,6 +362,31 @@ struct ToolGridLayout: Layout {
     /// The fewest tiles a row may hold. One only at accessibility text sizes,
     /// where two tiles side by side cannot hold a word.
     var minimumColumns = 2
+    /// The most tiles a row may hold, or no limit (`MacTiles`).
+    var maximumColumns: Int?
+
+    /// How a Mac panel lays its tiles out: four across in its usual 272-point
+    /// grid when the widest single word of the tiles' names fits a tile's
+    /// text there, even shrunk as far as a name may be; otherwise three
+    /// across with 2 points of padding. A word wider than its tile broke in
+    /// the middle ("Commentai" / "res", "Attachment" / "s", 2026-12-07);
+    /// chosen from the names themselves, not the language.
+    struct MacTiles: Equatable {
+        var maximumColumns: Int?
+        var padding: CGFloat
+    }
+
+    static func macTiles(widestWord: CGFloat, gridWidth: CGFloat = 272, spacing: CGFloat = 8,
+                         smallestScale: CGFloat = UtilityTileFaceMetrics.macSmallestScale) -> MacTiles {
+        let four = (gridWidth - 3 * spacing) / 4 - 2 * UtilityTileFaceMetrics.padding
+        if widestWord * smallestScale <= four { return MacTiles(maximumColumns: nil, padding: UtilityTileFaceMetrics.padding) }
+        return MacTiles(maximumColumns: 3, padding: UtilityTileFaceMetrics.narrowPadding)
+    }
+
+    /// The widest single word of `names`, as `measure` sizes a word.
+    static func widestWord(in names: [String], measure: (String) -> CGFloat) -> CGFloat {
+        names.flatMap { $0.split(whereSeparator: \.isWhitespace) }.map { measure(String($0)) }.max() ?? 0
+    }
 
     /// The grid for a text size. Three across on a phone cut names off and
     /// broke words once text reached an accessibility size (review,
@@ -364,7 +394,7 @@ struct ToolGridLayout: Layout {
     /// largest three sizes one. `touch` is false on a Mac, which has no
     /// text-size setting and keeps its denser grid.
     static func forTextSize(_ size: DynamicTypeSize, touch: Bool = usesTouchMetrics) -> ToolGridLayout {
-        guard touch else { return ToolGridLayout(minimumWidth: 58) }
+        guard touch else { return ToolGridLayout(minimumWidth: 58, maximumColumns: ToolTileNames.macTiles.maximumColumns) }
         if size >= .accessibility3 { return ToolGridLayout(minimumWidth: 260, minimumColumns: 1) }
         if size.isAccessibilitySize { return ToolGridLayout(minimumWidth: 150, minimumColumns: 1) }
         return ToolGridLayout(minimumWidth: 96)
@@ -390,7 +420,8 @@ struct ToolGridLayout: Layout {
 
     func columns(for width: CGFloat) -> Int {
         let width = Self.usableWidth(width)
-        return max(minimumColumns, Int((width + spacing) / (minimumWidth + spacing)))
+        let fitting = max(minimumColumns, Int((width + spacing) / (minimumWidth + spacing)))
+        return min(fitting, max(maximumColumns ?? fitting, minimumColumns))
     }
 
     private func rows(_ subviews: Subviews, width: CGFloat) -> (column: CGFloat, rows: [(height: CGFloat, items: [LayoutSubview])]) {
@@ -424,6 +455,69 @@ struct ToolGridLayout: Layout {
     }
 }
 
+/// How far a tile's name may shrink before it wraps, on the Mac. Shared
+/// with `ToolGridLayout.macTiles`, which counts on it.
+enum UtilityTileFaceMetrics {
+    static let macSmallestScale: CGFloat = 0.85
+    /// A tile's padding each side of its name, and the narrower padding a
+    /// Mac panel of three across uses (`ToolGridLayout.MacTiles`).
+    static let padding: CGFloat = 4
+    static let narrowPadding: CGFloat = 2
+}
+
+private struct UtilityTilePaddingKey: EnvironmentKey {
+    static let defaultValue: CGFloat = UtilityTileFaceMetrics.padding
+}
+
+extension EnvironmentValues {
+    /// The padding each side of a tile's name (`ToolGridSection` sets it).
+    var utilityTilePadding: CGFloat {
+        get { self[UtilityTilePaddingKey.self] }
+        set { self[UtilityTilePaddingKey.self] = newValue }
+    }
+}
+
+/// The names the Document Tools panel can show on its tiles, by their
+/// localization keys: the tools `DocumentView` builds into its sections
+/// (`utilitiesSections`, its buttons, and the Pages row). A Mac panel chooses
+/// how many tiles go across from the widest word among them, measured once a
+/// launch in the tiles' own face (`ToolGridLayout.macTiles`). Add a key here
+/// when a tile is added there.
+enum ToolTileNames {
+    static let keys = [
+        "page.crop", "page.rotate", "page.filter", "page.rotateLeft", "page.rotateRight", "page.delete",
+        "page.addOrReplace", "page.drawWithFinger", "utilities.addPage", "document.pages", "document.recognizeText",
+        "tools2.split", "tools2.replacePage", "tools2.organize", "tools2.highlightText", "tools2.underlineText",
+        "tools2.strikeText", "tools2.draw", "tools2.fillForm", "tools2.compress", "tools2.convert",
+        "editorTools.text", "editorTools.image", "measure.title", "form.formTitle", "signature.title",
+        "compare.title", "callout.title", "shape.title", "stamp.title", "stamp.text.title", "comments.title",
+        "markup.manage", "attachments.title", "layers.title", "signatures.title", "outline.title",
+        "annotation.title", "textBox.title", "findRedact.title", "redact.title", "cleanup.button", "details.extract",
+    ]
+
+    /// The tiles' layout on this Mac, in the app's language.
+    static let macTiles: ToolGridLayout.MacTiles = {
+        #if os(macOS)
+        let widest = ToolGridLayout.widestWord(in: keys.map { L10n.tr($0) }, measure: measure)
+        return ToolGridLayout.macTiles(widestWord: widest)
+        #else
+        return ToolGridLayout.MacTiles(maximumColumns: nil, padding: UtilityTileFaceMetrics.padding)
+        #endif
+    }()
+
+    #if os(macOS)
+    /// A word's width in a tile's name: the app's face at caption size.
+    static func measure(_ word: String) -> CGFloat {
+        _ = AppFont.isAvailable
+        let size = AppFont.size(for: .caption2)
+        let font = AppFont.isAvailable
+            ? NSFontManager.shared.font(withFamily: AppFont.family, traits: [], weight: 5, size: size) ?? .systemFont(ofSize: size)
+            : .systemFont(ofSize: size)
+        return (word as NSString).size(withAttributes: [.font: font]).width
+    }
+    #endif
+}
+
 /// A compact tool: symbol above its name.
 struct UtilityTileLabelStyle: LabelStyle {
     /// The symbol's own colour, where it differs from the name's (a tool that
@@ -448,7 +542,7 @@ private struct UtilityTileFace<Icon: View, Title: View>: View {
     private let iconSize: CGFloat = 15
     private let gap: CGFloat = 4
     private var titleFont: Font { .app(.caption2) }
-    private let smallestScale: CGFloat = 0.85
+    private let smallestScale: CGFloat = UtilityTileFaceMetrics.macSmallestScale
     // Three lines: in the Mac's narrow tiles two cut "Text or Image Stamp" off.
     private let nameLines = 3
     #else
@@ -540,9 +634,11 @@ struct UtilityTileStyle: ButtonStyle {
 
     private let radius = Theme.Radius.control
 
+    @Environment(\.utilityTilePadding) private var horizontalPadding
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .padding(.horizontal, 4).padding(.vertical, 6)
+            .padding(.horizontal, horizontalPadding).padding(.vertical, 6)
             // Fills the row it is laid out in, so a row of one-line and
             // two-line names is one height.
             .frame(maxWidth: .infinity, minHeight: height, maxHeight: .infinity)

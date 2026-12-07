@@ -1,3 +1,35 @@
+## 2026-12-07 — The Mac's Document Tools: tool names no longer break mid-word; Mac screenshot 05 (Claude, feature engineer 2, PM team)
+
+The PM's item 3a, as the PM chose it: the number of tiles across comes from the names themselves, not from the language.
+
+On the Mac the panel packed four tiles across its usual 272-point grid: 62-point tiles, 54 points of text inside 4 points of padding. A tile's name may shrink to 0.85 (caption, 11-point Plus Jakarta Sans). A single word wider than that broke in the middle:
+- "Commentai" / "res", 77.8 points;
+- "Comentario" / "s", 68.2;
+- "anotacione" / "s", 65.1;
+- "Compresser", 65.2;
+- **in English too:** "Attachments", 67.4, in the Process section below the fold, which nobody had seen.
+
+**What changed** (`DocumentUtilitiesSidebar.swift`):
+- **`ToolTileNames.keys`** lists the localization keys of the names the panel can show: the tools `DocumentView` builds into its sections and buttons, and the Pages row. A comment says to add a key when a tile is added.
+- **Once per launch, on the Mac,** the widest word among them is measured in the tiles' own face (`NSFontManager`, the app's family, caption size).
+- **`ToolGridLayout.macTiles`:**
+  - four across (no limit, 4-point padding) when that word, shrunk to 0.85, fits a tile's 54 points;
+  - otherwise at most three across, with 2-point padding (as `98ce20c` did for Files).
+- **Wiring:** `ToolGridLayout` gains `maximumColumns`. `UtilityTileStyle` takes its padding from the environment, which `ToolGridSection` sets. The constants live in a plain `UtilityTileFaceMetrics`, since a `ButtonStyle` is main-actor isolated.
+- **iPhone and iPad are unchanged.** The touch metrics never read the measurement.
+
+**The result today is three across in every language,** English included, because of "Attachments". The PM expected English to keep four across; the measurement says English had a broken word too. A per-section rule would keep four across in English's Edit, Annotate and Insert sections and three only in Process, but the PM asked for one rule per panel. Shorter names would bring four back by themselves.
+
+| Check | Result |
+|---|---|
+| New `ToolGridColumnsTests` (`./scripts/test.sh --filter "ToolGridColumnsTests\|ToolGrid\|DocumentUtilities"`) | **Passed: 5 tests (11 cases).** <br>• Every listed name exists in en, fr and es. <br>• The rule: 63 points stays four across, 64 and 77.8 go three across with padding 2. <br>• The grid holds to its maximum at 272 and 352 points, and drops to 2 at 150. <br>• Measured in the tiles' face, no name in en, fr or es is wider than its tile (it checks the face is registered). <br>• Today's names go three across in each language. <br>The width check fails without the fix (French: 66 shrunk vs 54). |
+| The panel on the Mac (`build-mac-app.sh`, no warnings; launch arguments only) | **Looked at in en, fr and es,** whole and with Pages, Edit PDF and Annotate collapsed through their stored keys, to see Insert and Process. Three across everywhere. No name breaks: "Commentaires", "Comentarios", "Gestionar anotaciones", "Attachments", "Pièces jointes", "Compresser", "Remplacer la page". |
+| `scripts/build-ios-sim-app.sh` | **Built, no warnings.** |
+| Full `./scripts/test.sh` (clean copy at `2bd3980` plus this change) | **2,641 tests, 4 issues in 3 tests:** <br>• `DocumentToolsPanelTests.theMacGridDoesNotChange` expected four across on the Mac; it now expects the same count at every text size, as the names give it. <br>• `MediaPlaybackTests.itPlaysToTheEndAndStartsAgain` and `RecoveryTests.restoringABackupOntoAFullDiskSaysWhatWasLeftOut`: timing at load 110–180. <br>Rerun: `DocumentToolsPanelTests`, `ToolGridColumnsTests` and `RecoveryTests` **passed**. `MediaPlaybackTests` failed once more on another timing check (`playingWritesThePlaceDown`), then **passed 16 of 16** alone at load 110. No other failures. |
+| Mac screenshot 05, en/fr/es | **Made** (1440 × 900); the README is updated. |
+
+**Not run:** the Mac panel dragged to its narrowest width, 280 points. There three across leaves 68 points of text, so "Commentaires" (77.8) would still have to shrink, which it can't enough. That was already so before this change.
+
 ## 2026-12-07 — App Store screenshots: Ask and the Mac's Key Details retaken with the "can make mistakes" footers (Claude, feature engineer 2, PM team)
 
 `5cf6335` reworded the AI sheets' footers. These shots show them, so they were retaken with Apple's model:

@@ -32,8 +32,9 @@ Owner, 2026-12-04: "Yes go ahead" (release checklist, App Review preparation). P
   - Ask (08) on every device and the Mac's Key Details (09) were retaken after `5cf6335`, which added "It can make mistakes, so check the page" to their footers. The answers and values are the same as before.
   - **The totals carry no currency sign.** The model returns "12.56", so the outline marks the figure without the "$".
 - **10 (Translate)** can only be shown on a device, or on the Mac with the languages downloaded. A simulator says "This device can't translate between these languages."
-- **The Mac set** is 01–04 and 06–09 in all three languages.
-  - From 03 on, the page is shown without Document Tools beside it (`-PaperTackDebugHideTools`). In French and Spanish the Mac's Document Tools panel breaks some tool names in the middle of a word ("Comentario/s", "Commentai/res"), which is reported and not fixed, so there is no Mac 05 yet.
+- **The Mac set** is 01–09 in all three languages.
+  - 03, 04 and 06–09 show the page without Document Tools beside it (`-PaperTackDebugHideTools`), so the AI sheets and the page have the room.
+  - Mac 05 shows Document Tools. It came after a fix: the Mac panel broke long tool names in the middle of a word ("Commentai/res", "Attachment/s"). It now lays out four tiles across, or three with narrower padding, from the widest word among the tools' names, so today it shows three across in all three languages.
   - Mac 06 (Reading View) came after its text-size control was fixed: it was squeezed to one "A" in the sheet's bottom bar.
   - 07–09 are the Mac's own Apple Intelligence (switched on 2026-12-07), real output. The summaries match the iPhone's word for word, including the slips above.
   - Key Details on the Mac shows its sheet of values rather than the outline on the receipt.
@@ -143,6 +144,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `mac/en/02-library.png` | 1440 × 900 | 214 KB |
 | `mac/en/03-markup.png` | 1440 × 900 | 126 KB |
 | `mac/en/04-notebook.png` | 1440 × 900 | 130 KB |
+| `mac/en/05-document-tools.png` | 1440 × 900 | 174 KB |
 | `mac/en/06-reading.png` | 1440 × 900 | 88 KB |
 | `mac/en/07-summary.png` | 1440 × 900 | 135 KB |
 | `mac/en/08-ask.png` | 1440 × 900 | 100 KB |
@@ -151,6 +153,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `mac/es/02-library.png` | 1440 × 900 | 232 KB |
 | `mac/es/03-markup.png` | 1440 × 900 | 134 KB |
 | `mac/es/04-notebook.png` | 1440 × 900 | 139 KB |
+| `mac/es/05-document-tools.png` | 1440 × 900 | 183 KB |
 | `mac/es/06-reading.png` | 1440 × 900 | 94 KB |
 | `mac/es/07-summary.png` | 1440 × 900 | 134 KB |
 | `mac/es/08-ask.png` | 1440 × 900 | 110 KB |
@@ -159,6 +162,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `mac/fr/02-library.png` | 1440 × 900 | 222 KB |
 | `mac/fr/03-markup.png` | 1440 × 900 | 131 KB |
 | `mac/fr/04-notebook.png` | 1440 × 900 | 140 KB |
+| `mac/fr/05-document-tools.png` | 1440 × 900 | 181 KB |
 | `mac/fr/06-reading.png` | 1440 × 900 | 92 KB |
 | `mac/fr/07-summary.png` | 1440 × 900 | 128 KB |
 | `mac/fr/08-ask.png` | 1440 × 900 | 106 KB |

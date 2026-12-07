@@ -33,12 +33,15 @@ import AppKit
     }
 
     /// A pointer does not need the room a finger does, and the Mac has no
-    /// text-size setting: its denser grid is the same whatever is asked.
+    /// text-size setting: its denser grid is the same whatever is asked. How
+    /// many go across comes from the tools' names, four or three
+    /// (`ToolGridColumnsTests`, 2026-12-07).
     @Test func theMacGridDoesNotChange() {
+        let across = ToolTileNames.macTiles.maximumColumns ?? 4
         for size in [DynamicTypeSize.large, .accessibility3] {
             let layout = ToolGridLayout.forTextSize(size, touch: false)
             #expect(layout.minimumWidth == 58)
-            #expect(layout.columns(for: Self.padColumnWidth) == 4)
+            #expect(layout.columns(for: Self.padColumnWidth) == across)
         }
     }
 
