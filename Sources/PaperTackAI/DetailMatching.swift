@@ -50,8 +50,10 @@ enum DetailMatching {
         // The first place the page writes it that has the field's shape: a
         // total written on the subtotal's line and again on the total's is
         // the total's.
+        let lines = PageLines(layout: page.layout, search: search)
         for candidate in candidates {
-            if let shaped = shaped(candidate, field: field, in: folded, language: language) {
+            if let shaped = shaped(candidate, field: field, in: folded, language: language),
+               lines.labelFits(field, before: shaped) {
                 return Found(range: shaped, text: originalText(of: shaped, in: page.layout, search: search))
             }
         }
@@ -113,6 +115,75 @@ enum DetailMatching {
         let lastTwo = words.suffix(2).joined(separator: " ")
         return ["subtotal", "sub-total", "sous-total", "ht", "h.t.", "base"].contains(last)
             || ["sub total", "sous total", "base imponible"].contains(lastTwo)
+    }
+
+    // MARK: - Labels
+
+    /// The words a field's value is labelled with on a page, in English,
+    /// French and Spanish, as find folds them. An amount or a date the model
+    /// put under a field is kept only where the page labels it so (PM and
+    /// QA, 2026-12-07: a base amount given as the total was shown as the
+    /// total, since it is on the page).
+    static let labels: [DetailField: Set<String>] = [
+        .total: ["total", "totale", "ttc", "due", "payer", "pagar", "pay", "importe", "montant", "amount", "suma", "sum"],
+        .tax: ["tax", "taxe", "taxes", "vat", "tva", "iva", "impuesto", "impuestos", "gst", "hst", "mwst"],
+        .dueDate: ["due", "echeance", "vencimiento", "regler", "payable", "avant", "antes", "limite", "payment", "pago"],
+    ]
+
+    /// A page's lines as find folds them, to read the words a value is
+    /// labelled with: those before it on its line, or the line before when
+    /// the value starts its own.
+    struct PageLines {
+        /// Each line's folded text and where it starts in the search text.
+        let lines: [(text: String, start: Int)]
+
+        init(layout: PageTextLayout, search: PageSearchText) {
+            let fold = { (word: Substring) in
+                word.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+            }
+            var lines: [(text: String, start: Int)] = []
+            var offset = 0
+            for line in layout.text.split(separator: "\n") {
+                let words = line.split(whereSeparator: \.isWhitespace).map(fold).filter { !$0.isEmpty }
+                guard !words.isEmpty else { continue }
+                let text = words.joined(separator: " ")
+                lines.append((text, offset))
+                offset += text.utf16.count + 1
+            }
+            // Only where the lines put together are the search text.
+            self.lines = lines.map(\.text).joined(separator: " ") == search.folded ? lines : []
+        }
+
+        /// The words labelling the value at `range`: before it on its line,
+        /// or the whole line before when nothing comes before it.
+        func label(before range: Range<Int>) -> [String]? {
+            guard let index = lines.lastIndex(where: { $0.start <= range.lowerBound }) else { return nil }
+            let line = lines[index]
+            let before = DetailMatching.substring(line.text, 0..<(range.lowerBound - line.start))
+            let words = Self.words(before)
+            if words.isEmpty, index > 0 { return Self.words(lines[index - 1].text) }
+            return words
+        }
+
+        static func words(_ text: String) -> [String] {
+            text.split(separator: " ").map { $0.trimmingCharacters(in: CharacterSet(charactersIn: ":-–—·.,()*#")) }.filter { !$0.isEmpty }
+        }
+
+        /// Whether the page labels the value at `range` as `field`: a total,
+        /// a tax or a due date needs its own words before it; a date may not
+        /// be labelled as the due date. Other fields, and a page whose lines
+        /// cannot be read, are not checked.
+        func labelFits(_ field: DetailField, before range: Range<Int>) -> Bool {
+            guard !lines.isEmpty, let words = label(before: range) else { return true }
+            switch field {
+            case .total, .tax, .dueDate:
+                return words.contains { DetailMatching.labels[field]?.contains($0) ?? false }
+            case .date:
+                return !words.contains { DetailMatching.labels[.dueDate]?.contains($0) ?? false }
+            default:
+                return true
+            }
+        }
     }
 
     /// Words that put a business on an invoice as its customer, in English,

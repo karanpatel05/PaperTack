@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — key details' field labels, smart names as a title only, and a watchdog for slow answers (core engineer 2, PM team, 2026-12-07; PM). Key details' labels COMMITTED in the commit that carries this line; the other two follow; not pushed.** Files: `Sources/PaperTackAI/`, `Tests/PaperTackAITests/`, `Apps/iOS/UITests/NameSuggestionUITests.swift`.
+
 **Claude released — the Mac's Document Tools: tool names no longer break mid-word; Mac screenshot 05 (feature engineer 2, PM team, 2026-12-07). COMMITTED in the commit that carries this line, not pushed; `DocumentUtilitiesSidebar.swift` is free.** The Mac panel picks four or three tiles across from the widest word of its tools' names, measured in their face. Today that is three across in en, fr and es: English's "Attachments" didn't fit four across either. New `ToolGridColumnsTests`. Results: TEST_MATRIX "The Mac's Document Tools: tool names no longer break mid-word".
 
 **Claude released — App Store screenshots: Ask and the Mac's Key Details with the "can make mistakes" footers (feature engineer 2, PM team, 2026-12-07). COMMITTED in the commit that carries this line, not pushed.** 08 on every device and the Mac's 09, en/fr/es, real output, same answers as before. Results: TEST_MATRIX "Ask and the Mac's Key Details retaken with the footers".

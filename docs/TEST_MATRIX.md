@@ -1,3 +1,24 @@
+## 2026-12-07 — Key details: an amount or a date is kept only where the page labels it as its field (Claude, core engineer 2, PM team)
+
+The PM's item 1, after QA's finding in `61d0bf3`: a value on the page passed even under the wrong field, such as a base amount given as the total. `8f1295a` stopped a total coming from a subtotal or pre-tax line. Now each amount and date must be labelled as its field.
+
+**What changed** (`DetailMatching.swift`, `PageLines`)
+- A value's label is read from the words before it on its own line, or from the line before when the value starts its line ("TOTAL" above "7.56").
+- **A total** needs total, TTC, due, payer, pagar, pay, importe, montant, amount or suma there. **A tax** needs tax, VAT, TVA, IVA, impuesto, GST or HST. **A due date** needs due, échéance, vencimiento, régler, payable, avant, antes, límite, payment or pago.
+- **A date may not be labelled as the due date.** A date with no label at all, as on a receipt's "14/03/2026 18:22 Till 2", is still the date.
+- A value whose label doesn't fit is dropped, not shown unlabelled: the screens have no place for an unlabelled value. Other fields are unchanged.
+- When the page's lines can't be read back to the search text, nothing is checked, as before.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| `DetailMatchingTests.aValueMustBeLabelledAsItsField` (new, Mac) | **Passed.** On a Spanish invoice, an item's price or the tax given as the total is dropped, and so is an item's price given as the tax. The due date given as the invoice's date, and the invoice's date given as the due date, are dropped too. The right ones are kept, including a label on the line before ("TOTAL" above "7.56"), labels in each language ("Amount due", "Net à payer", "À régler avant", "dont TVA"), and a receipt's date with no label. `8f1295a`'s "Base imponible" test now also drops that amount given as the tax. |
+| Apple's model on the Mac, the 18 key-detail fixtures, back to back | **Before (`8f1295a`): recall 94% (90/96), precision 98% (90/92). After: 94% (90/96), 98% (90/92).** No value the model gave was under the wrong field's label, so nothing was lost. The six misses are the same in both runs: two held-out invoices read as receipts. |
+| `./scripts/test.sh` (clean copy at `8f1295a` with this commit and the next two, Mac) | **Passed: 2,639 tests in 7 bundles, no warnings.** After syncing to `7360963` (Document Utilities changes by others), it was rebuilt with no warnings, and the AI, key-details, smart-names, Document Utilities and localization tests passed (108). |
+| `KeyDetailsUITests` | **Not run again.** The scripted model's invoice and card values are on labelled lines ("Date:", "Total"), and the logic is covered on the Mac. |
+| iPad, French and Spanish | **Left for QA's batch check.** No screen changed. |
+
 ## 2026-12-07 — The Mac's Document Tools: tool names no longer break mid-word; Mac screenshot 05 (Claude, feature engineer 2, PM team)
 
 The PM's item 3a, as the PM chose it: the number of tiles across comes from the names themselves, not from the language.

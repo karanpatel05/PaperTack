@@ -125,11 +125,36 @@ import PaperTackCore
         #expect(found("1.234,56", .total, factura, spanish) == "1.234,56")
         #expect(found("480,00", .total, ["Total HT   480,00", "TVA 20 %   96,00", "Total TTC   576,00 €"], french) == nil)
         #expect(found("2,75", .total, ["Sous-total   2,75"], french) == nil)
-        #expect(found("1.020,30", .tax, factura, spanish) == "1.020,30", "only a total is held to it")
+        #expect(found("1.020,30", .tax, factura, spanish) == nil, "nor is a base amount the tax")
         let receipt = page(["Subtotal            7.56", "TOTAL               7.56"])
         let total = DetailMatching.find("7.56", field: .total, on: receipt, language: english)
         let folded = receipt.layout.searchText.folded as NSString
         #expect(total?.range.lowerBound == folded.range(of: "total 7.56", options: .backwards).location + 6, "the total line's, not the subtotal's")
+    }
+
+    /// An amount or a date is kept only where the page labels it as the
+    /// field the model put it under (PM and QA, 2026-12-07).
+    @Test func aValueMustBeLabelledAsItsField() {
+        let factura = ["Factura n.º CR-2026-031", "Fecha: 6 de marzo de 2026", "Vencimiento: 5 de abril de 2026",
+                       "Mesa de roble a medida   900,00", "IVA 21 %                 189,00", "Total                  1.089,00 €"]
+        #expect(found("900,00", .total, factura, spanish) == nil, "an item's price is no total")
+        #expect(found("189,00", .total, factura, spanish) == nil, "the tax is no total")
+        #expect(found("1.089,00", .total, factura, spanish) == "1.089,00")
+        #expect(found("900,00", .tax, factura, spanish) == nil)
+        #expect(found("189,00", .tax, factura, spanish) == "189,00")
+        #expect(found("5 de abril de 2026", .date, factura, spanish) == nil, "the due date is not the invoice's date")
+        #expect(found("5 de abril de 2026", .dueDate, factura, spanish) == "5 de abril de 2026")
+        #expect(found("6 de marzo de 2026", .dueDate, factura, spanish) == nil)
+        #expect(found("6 de marzo de 2026", .date, factura, spanish) == "6 de marzo de 2026")
+        // The label on the line before.
+        #expect(found("7.56", .total, ["TOTAL", "7.56"], english) == "7.56")
+        // Labels in each language.
+        #expect(found("358.05", .total, ["Amount due          $358.05"], english) == "358.05")
+        #expect(found("1 500,00", .total, ["Net à payer         1 500,00 €"], french) == "1 500,00")
+        #expect(found("11/04/2026", .dueDate, ["À régler avant le 11/04/2026"], french) == "11/04/2026")
+        #expect(found("0,44", .tax, ["dont TVA              0,44"], french) == "0,44")
+        // A date with no label at all is still a receipt's date.
+        #expect(found("14/03/2026", .date, ["14/03/2026 18:22  Till 2"], british) == "14/03/2026")
     }
 
     /// What is shown is the page's: its capitals and accents, not the model's.
