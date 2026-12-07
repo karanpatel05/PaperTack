@@ -153,6 +153,16 @@ import PaperTackCore
         #expect(found("1 500,00", .total, ["Net à payer         1 500,00 €"], french) == "1 500,00")
         #expect(found("11/04/2026", .dueDate, ["À régler avant le 11/04/2026"], french) == "11/04/2026")
         #expect(found("0,44", .tax, ["dont TVA              0,44"], french) == "0,44")
+        // French and Spanish label forms (QA (2), 2026-12-07): an elision's
+        // apostrophe, straight or curly, and a dotted abbreviation.
+        #expect(found("8 avril 2026", .dueDate, ["Date d'échéance : 8 avril 2026"], french) == "8 avril 2026")
+        #expect(found("8 avril 2026", .dueDate, ["Date d’échéance : 8 avril 2026"], french) == "8 avril 2026")
+        #expect(found("5 mars 2026", .date, ["Date d'émission : 5 mars 2026"], french) == "5 mars 2026")
+        #expect(found("8 avril 2026", .date, ["Date d'échéance : 8 avril 2026"], french) == nil, "the due date is not the date")
+        #expect(found("96,00", .tax, ["T.V.A. 20 %   96,00"], french) == "96,00")
+        #expect(found("189,00", .tax, ["I.V.A. 21 %   189,00"], spanish) == "189,00")
+        #expect(found("576,00", .total, ["Total T.T.C.   576,00 €"], french) == "576,00")
+        #expect(found("480,00", .total, ["Total H.T.   480,00"], french) == nil, "before tax, dotted")
         // A date with no label at all is still a receipt's date.
         #expect(found("14/03/2026", .date, ["14/03/2026 18:22  Till 2"], british) == "14/03/2026")
     }

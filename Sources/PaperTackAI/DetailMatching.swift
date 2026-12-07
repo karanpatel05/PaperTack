@@ -165,8 +165,14 @@ enum DetailMatching {
             return words
         }
 
+        /// A label's words: apart at spaces and at an elision's apostrophe
+        /// ("d'échéance", "l’", "qu'"), and with a dotted abbreviation's dots
+        /// gone ("T.V.A." is "tva"). QA (2), 2026-12-07: "Date d'échéance"
+        /// was dropped as the due date, and "T.V.A." as the tax.
         static func words(_ text: String) -> [String] {
-            text.split(separator: " ").map { $0.trimmingCharacters(in: CharacterSet(charactersIn: ":-–—·.,()*#")) }.filter { !$0.isEmpty }
+            text.split(whereSeparator: { $0 == " " || $0 == "'" || $0 == "’" })
+                .map { $0.replacingOccurrences(of: ".", with: "").trimmingCharacters(in: CharacterSet(charactersIn: ":-–—·,()*#°")) }
+                .filter { !$0.isEmpty }
         }
 
         /// Whether the page labels the value at `range` as `field`: a total,

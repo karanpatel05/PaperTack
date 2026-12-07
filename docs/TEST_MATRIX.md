@@ -1,3 +1,21 @@
+## 2026-12-07 — Key details: French and Spanish labels with an elision or dots ("Date d'échéance", "T.V.A.") (Claude, core engineer 2, PM team)
+
+QA (2)'s finding on `d7718d9`: "Date d'échéance : 8 avril 2026" was dropped as the due date. `DetailMatching.PageLines.words` split labels at spaces only, so "d'echeance" never matched "echeance", with a straight or a curly apostrophe. "T.V.A." failed the same way, through its inner dots.
+
+**What changed** (`PageLines.words`)
+- **A label is also split at an elision's apostrophe**, straight or curly ("d'", "l’", "qu'").
+- **A dotted abbreviation loses its dots** ("T.V.A." becomes "tva", "I.V.A." becomes "iva", "T.T.C." becomes "ttc").
+- **Checked as well:** "Date d'émission" stays a date; "Total H.T." stays before tax (`8f1295a`); "N° de facture" isn't a field this check covers.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| `DetailMatchingTests.aValueMustBeLabelledAsItsField`, new cases (Mac) | **Failed against `a2da056`'s code, five times:** "Date d'échéance" with a straight and with a curly apostrophe dropped as the due date and taken as the invoice's date, and "T.V.A." and "I.V.A." not read as tax. **All pass with the fix,** with "Date d'émission" still a date, "Total T.T.C." a total, and "Total H.T." not one. |
+| Apple's model on the Mac, the 18 key-detail fixtures, back to back | **94% recall (90/96), 98% precision, before and after.** No fixture has those labels. QA's invoices that do ("Date d'échéance", "Total hors taxes") are added with the next fix, a pre-tax amount shown as the total, and measured there. |
+| `./scripts/test.sh` (same copy) | **Passed: 2,645 tests, no warnings.** |
+| iPad, French and Spanish | **Left for QA's batch check.** No screen changed. |
+
 ## 2026-12-07 — Smart names: a card's email no longer keeps its title unaccented (Claude, core engineer 2, PM team)
 
 QA (2)'s finding on `ed6be83`: with Apple's model at `4d12c05`, the Spanish card's title stayed "Lucia Fernandez Jefa de proyectos Grupo Alameda". `NameSuggester.withAccents` leaves a word alone when the page also writes it without accents, and the card's email line ("lucia.fernandez@alameda.example") counted as that. The harness's count used the same rule, so it reported 0 titles missing accents.
