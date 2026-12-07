@@ -1,3 +1,21 @@
+## 2026-12-07 — Smart names: a card's email no longer keeps its title unaccented (Claude, core engineer 2, PM team)
+
+QA (2)'s finding on `ed6be83`: with Apple's model at `4d12c05`, the Spanish card's title stayed "Lucia Fernandez Jefa de proyectos Grupo Alameda". `NameSuggester.withAccents` leaves a word alone when the page also writes it without accents, and the card's email line ("lucia.fernandez@alameda.example") counted as that. The harness's count used the same rule, so it reported 0 titles missing accents.
+
+**What changed**
+- **Words inside an email or a web address don't count as the page's spelling** (`NameSuggester.pageWordsOutsideAddresses`). That covers a token with "@", "://", "www." or a dot between letters.
+- **The harness counts the same way, with its own code**, apart from the engine's code it measures.
+- **Correction to `ed6be83`'s entry:** it said the Spanish card's title "this change turns into 'Lucía Fernández…'". It didn't, because of the email line. It does now.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| `EngineTests.aTitleTakesThePagesAccents`, a card with an email line and a web address (Mac) | **Failed against `a2da056`'s code** ("Lucia Fernandez Jefa de proyectos Grupo Alameda" kept), and **passes with the fix** ("Lucía Fernández Jefa de proyectos Grupo Alameda"). |
+| Apple's model on the Mac, the 21 naming cases, back to back | **Before (`a2da056`): 20 of 21 titled; 1 title missing the page's accents** (the Spanish card, "Lucia, Fernandez"), now counted, where the old count said 0. **After: 20 of 21 titled; 0 missing**, with "Lucía Fernández Jefa de proyectos Grupo Alameda". In both runs: no title in another language, and 6 of 6 cards named after their person or company. |
+| `./scripts/test.sh` (clean copy at `a2da056` with this commit and the next, Mac) | **Passed: 2,645 tests in 7 bundles, no warnings.** |
+| iPad, French and Spanish | **Left for QA's batch check.** No screen changed. |
+
 ## 2026-12-07 — Version 1.0.0 (build 1) for the first release (Claude, release engineer, PM team)
 
 The PM's call for the first release: marketing version **1.0.0**, build **1**, on both apps. Before, it was 0.1.0, as the final Release check noted.

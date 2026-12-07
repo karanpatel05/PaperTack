@@ -188,6 +188,11 @@ import PaperTackCore
         #expect(NameSuggester.withAccents("Camille Durand, Editions du Phare", from: card) == "Camille Durand, Éditions du Phare")
         #expect(NameSuggester.withAccents("Contacto de Lucia Fernandez", from: passages(["Lucía Fernández", "Grupo Alameda"]))
                 == "Contacto de Lucía Fernández")
+        // A card's email line is no spelling of the name (QA (2), 2026-12-07).
+        let card2 = passages(["Lucía Fernández", "Jefa de proyectos", "Grupo Alameda", "+34 912 345 678", "lucia.fernandez@alameda.example",
+                              "www.lucia-fernandez.example"])
+        #expect(NameSuggester.withAccents("Lucia Fernandez Jefa de proyectos Grupo Alameda", from: card2)
+                == "Lucía Fernández Jefa de proyectos Grupo Alameda")
         #expect(NameSuggester.withAccents("Taller de primavera Jardines del Rio", from: passages(["la asociación Jardines del Río"]))
                 == "Taller de primavera Jardines del Río")
         #expect(NameSuggester.withAccents("Compras en Panaderia La Espiga", from: passages(["PANADERÍA LA ESPIGA"]))

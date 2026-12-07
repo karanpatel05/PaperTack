@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — two engine fixes from QA (2): a card's email kept its smart name unaccented; "Date d'échéance" and "T.V.A." weren't read as labels (core engineer 2, PM team, 2026-12-07; PM). COMMITTED; not pushed; files free.** No API change.
+
 **Claude released — version 1.0.0 (build 1) for both apps (PM; release engineer, PM team, 2026-12-07). COMMITTED in the commit that carries this line, not pushed; files free.** `MARKETING_VERSION` in `project.yml` is 1.0.0, read by both Info.plists. `scripts/build-mac-app.sh`'s dev Info.plist follows. Settings' About reads the bundle. For each upload, raise `CURRENT_PROJECT_VERSION` (`docs/APPLE_SETUP.md` §6a). Details: TEST_MATRIX "Version 1.0.0 (build 1)".
 
 **Claude released — Translate Page asks for the reader's own English; Mac screenshot 10 in English and French (feature engineer 2, PM team, 2026-12-07). COMMITTED in the commit that carries this line, not pushed; `PageTranslation.swift` is free; I keep `docs/screenshots/appstore/` for Spanish 10.** The variant fix: the Mac had targeted en-GB for everyone. Mac 10 en and fr are real translations, read against their sources. Spanish isn't installed yet. Results: TEST_MATRIX "Translate Page asks for the reader's own English".

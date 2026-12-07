@@ -223,10 +223,15 @@ struct AIEvaluationTests {
 
     /// The title's words the page writes with accents the title has lost
     /// ("Lucia" for the page's "Lucía"). A word the page also writes without
-    /// them is not counted.
+    /// them is not counted, unless only inside an email or a web address.
     static func wordsMissingAccents(_ title: String, page: String) -> [String] {
         let fold = { (word: String) in word.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil) }
-        let pageWords = page.split(whereSeparator: { !$0.isLetter }).map(String.init)
+        // Not the words of an email or a web address: counted here on its
+        // own, apart from the engine's code it measures.
+        let pageWords = page.split(whereSeparator: \.isWhitespace).filter { token in
+            !(token.contains("@") || token.contains("://") || token.lowercased().hasPrefix("www.")
+              || token.range(of: #"\p{L}\.\p{L}"#, options: .regularExpression) != nil)
+        }.flatMap { $0.split(whereSeparator: { !$0.isLetter }) }.map(String.init)
         let accented = Set(pageWords.filter { $0.lowercased() != fold($0) }.map(fold))
         let spelled = Set(pageWords.map { $0.lowercased() })
         return title.split(whereSeparator: { !$0.isLetter }).map(String.init).filter { word in

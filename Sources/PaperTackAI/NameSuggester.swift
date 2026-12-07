@@ -89,9 +89,19 @@ public struct NameSuggester: Sendable {
     /// writes it as the title does; it keeps the title's capitals
     /// ("Panaderia" and the page's "PANADERÍA" give "Panadería"). No accent is
     /// added that the page does not have.
+    /// A page's words, leaving out those inside an email or a web address:
+    /// "lucia.fernandez@alameda.example" is no spelling of "Lucía Fernández"
+    /// (QA (2), 2026-12-07: a card's email line kept its title unaccented).
+    static func pageWordsOutsideAddresses(_ text: String) -> [Substring] {
+        text.split(whereSeparator: \.isWhitespace).filter { token in
+            !(token.contains("@") || token.contains("://") || token.lowercased().hasPrefix("www.")
+              || token.range(of: #"\p{L}\.\p{L}"#, options: .regularExpression) != nil)
+        }.flatMap { $0.split(whereSeparator: { !$0.isLetter }) }
+    }
+
     static func withAccents(_ title: String, from passages: [Passage]) -> String {
         let fold = { (word: Substring) in word.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil) }
-        let pageWords = passages.flatMap { $0.text.split(whereSeparator: { !$0.isLetter }) }
+        let pageWords = passages.flatMap { pageWordsOutsideAddresses($0.text) }
         let spelled = Set(pageWords.map { $0.lowercased() })
         // Each word's accented spellings on the page, by its folded form.
         var accented: [String: Set<String>] = [:]
