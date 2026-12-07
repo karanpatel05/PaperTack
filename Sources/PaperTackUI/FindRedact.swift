@@ -237,6 +237,10 @@ final class FindRedactModel {
     var results: [PageResult] = []
     /// No page has any text to look in: scans nobody has run recognition on.
     private(set) var noText = false
+    /// Names were asked for, and this system's tagger reads none even with
+    /// its assets asked for (`PersonalDetailFinder.prepare`): the results
+    /// must say so, not look as though the pages have none.
+    private(set) var namesUnchecked = false
 
     let document: DocumentModel
 
@@ -277,6 +281,9 @@ final class FindRedactModel {
         if wholeWords { options.insert(.wholeWords) }
         var found: [PageResult] = []
         var anyText = false
+        phase = .searching(done: 0, of: pages.count)
+        // The tagger's assets first: without them iOS 27.0 reads no names.
+        let readsNames = patterns.contains(.peoplePlacesOrganizations) ? await PersonalDetailFinder.prepare() : true
         for (index, page) in pages.enumerated() {
             phase = .searching(done: index, of: pages.count)
             guard let layout = try? await renderer.textLayout(for: page) else { continue }
@@ -287,6 +294,7 @@ final class FindRedactModel {
         }
         results = found
         noText = !anyText
+        namesUnchecked = !readsNames
         phase = .results
     }
 

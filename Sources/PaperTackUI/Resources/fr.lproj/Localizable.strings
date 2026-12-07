@@ -2113,3 +2113,4 @@
 
 /* Find & Redact names: people, places and organisations (NLTagger) */
 "findRedact.peoplePlaces" = "Personnes, lieux et organisations";
+"findRedact.namesUnchecked" = "Les personnes, lieux et organisations n’ont pas pu être vérifiés sur ce système ; certains peuvent manquer. Vérifiez les pages vous-même avant de caviarder.";

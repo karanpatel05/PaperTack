@@ -26,10 +26,40 @@ public struct PersonalDetail: Hashable, Sendable {
 /// redaction that is the right trade: every match is shown before anything is
 /// applied, and a name missed stays readable in the file.
 ///
-/// **Spans are trimmed** to their capitalised words at each end: the tagger
-/// sometimes runs a name into the next word ("Sevilla para"), and painting
-/// over a word that is not a name would be wrong.
+/// **Spans are cut to their runs of capitalised words.** The tagger
+/// sometimes runs a name into the next word ("Sevilla para"), or joins two
+/// names over the small word between them ("Banco Santander de Sevilla",
+/// "Bilbao con Iberia"; QA, 2026-12-04), and painting over a word that is
+/// not a name would be wrong. A run that is only a common word that opens
+/// sentences ("Nuestro", "Notre", "Our") is no name either.
+///
+/// **The tagger's assets are asked for first** (`prepare`). iOS 27.0, not
+/// yet released, lists name tagging only once its assets have been asked for
+/// in the process, and a simulator that had never used it read no names at
+/// all (QA, 2026-12-04; probed 2026-12-07). Whether it then reads names is
+/// checked (`readsNames`), and when it does not, a page must not look as
+/// though it has none.
 public enum PersonalDetailFinder {
+    /// A sentence with three known names, for the check.
+    static let probe = "Maria Thompson met David Chen in Chicago."
+
+    /// Asks the system for the tagger's name assets in `languages`
+    /// (downloaded on first use where they are not on the device yet), then
+    /// says whether it reads names. Call before tagging.
+    public static func prepare(_ languages: [NLLanguage] = [.english, .french, .spanish]) async -> Bool {
+        for language in languages {
+            _ = try? await NLTagger.requestAssets(for: language, tagScheme: .nameType)
+        }
+        return readsNames()
+    }
+
+    /// Whether the tagger reads names on this system now: the probe sentence,
+    /// read in English. When it finds none, Find & Redact says names could
+    /// not be checked rather than that there are none.
+    public static func readsNames() -> Bool {
+        !tagged(probe, as: .english, kinds: [.personalName]).isEmpty
+    }
+
     /// The details of `kinds` in `text`, in order. `language` is the text's,
     /// worked out from the text when not given.
     public static func details(in text: String, kinds: Set<PersonalDetailKind>,
@@ -66,11 +96,12 @@ public enum PersonalDetailFinder {
         var found: [PersonalDetail] = []
         tagger.enumerateTags(in: text.startIndex..<text.endIndex, unit: .word, scheme: .nameType,
                              options: [.omitWhitespace, .omitPunctuation, .joinNames]) { tag, range in
-            guard let kind = tag.flatMap(kind(of:)), kinds.contains(kind),
-                  let trimmed = trimmed(range, in: text) else { return true }
-            let utf16 = NSRange(trimmed, in: text)
-            found.append(PersonalDetail(kind: kind, range: utf16.location..<(utf16.location + utf16.length),
-                                        text: String(text[trimmed])))
+            guard let kind = tag.flatMap(kind(of:)), kinds.contains(kind) else { return true }
+            for piece in pieces(range, in: text) {
+                let utf16 = NSRange(piece, in: text)
+                found.append(PersonalDetail(kind: kind, range: utf16.location..<(utf16.location + utf16.length),
+                                            text: String(text[piece])))
+            }
             return true
         }
         return found
@@ -85,9 +116,10 @@ public enum PersonalDetailFinder {
         }
     }
 
-    /// `range` without the words at either end that do not begin with a
-    /// capital; nil when none does.
-    static func trimmed(_ range: Range<String.Index>, in text: String) -> Range<String.Index>? {
+    /// `range` cut into its runs of capitalised words: a word that does not
+    /// begin with a capital ends a name, at either end or between two. A run
+    /// of one common word that opens sentences is dropped.
+    static func pieces(_ range: Range<String.Index>, in text: String) -> [Range<String.Index>] {
         var words: [Range<String.Index>] = []
         var start: String.Index?
         var index = range.lowerBound
@@ -103,7 +135,33 @@ public enum PersonalDetailFinder {
         func capitalised(_ word: Range<String.Index>) -> Bool {
             text[word].first(where: \.isLetter)?.isUppercase ?? false
         }
-        guard let first = words.firstIndex(where: capitalised), let last = words.lastIndex(where: capitalised) else { return nil }
-        return words[first].lowerBound..<words[last].upperBound
+        var runs: [[Range<String.Index>]] = [[]]
+        for word in words {
+            if capitalised(word) { runs[runs.count - 1].append(word) } else if !runs[runs.count - 1].isEmpty { runs.append([]) }
+        }
+        return runs.filter { run in
+            guard let first = run.first else { return false }
+            guard run.count == 1 else { return true }
+            let letters = text[first].filter(\.isLetter).lowercased().folding(options: .diacriticInsensitive, locale: nil)
+            return !commonOpeners.contains(letters)
+        }.map { $0[0].lowerBound..<$0[$0.count - 1].upperBound }
     }
+
+    /// Words that open sentences and are no name on their own, in English,
+    /// French and Spanish: articles, possessives, demonstratives, pronouns,
+    /// greetings, days relative to today; without accents, as find's text
+    /// has them. A capital is all the tagger has to go on, so a sentence's
+    /// first word is sometimes taken for a name.
+    static let commonOpeners: Set<String> = [
+        "the", "a", "an", "our", "my", "your", "his", "her", "its", "their", "this", "that", "these", "those",
+        "we", "you", "he", "she", "it", "they", "i", "dear", "please", "thanks", "hello", "hi", "yes",
+        "today", "tomorrow", "yesterday",
+        "le", "la", "les", "un", "une", "des", "du", "notre", "nos", "mon", "ma", "mes", "ton", "ta", "tes",
+        "son", "sa", "ses", "votre", "vos", "leur", "leurs", "ce", "cet", "cette", "ces", "nous", "vous", "il",
+        "elle", "ils", "elles", "je", "merci", "bonjour", "cher", "chere", "oui", "demain", "hier",
+        "el", "los", "las", "una", "unos", "unas", "nuestro", "nuestra", "nuestros", "nuestras", "mi", "mis",
+        "tu", "tus", "su", "sus", "este", "esta", "estos", "estas", "ese", "esa", "esos", "esas", "nosotros",
+        "nosotras", "usted", "ustedes", "ella", "ellos", "ellas", "yo", "gracias", "hola", "querido",
+        "querida", "si", "hoy", "manana", "ayer",
+    ]
 }

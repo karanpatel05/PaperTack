@@ -94,9 +94,13 @@ import PaperTackStore
         var moves = 0
         while moves < 14, !whole() {
             moves += 1
+            // Down the form, unless the row is above what shows (the iPad's
+            // results open with the first page's row under the title).
+            let above = element.exists && element.frame.minY < visible.minY + 70
+            let (from, to) = above ? (0.4, 0.75) : (0.75, 0.4)
             let origin = app.coordinate(withNormalizedOffset: .zero)
-            let start = origin.withOffset(CGVector(dx: visible.midX, dy: visible.minY + visible.height * 0.75))
-            start.press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: visible.midX, dy: visible.minY + visible.height * 0.4)))
+            let start = origin.withOffset(CGVector(dx: visible.midX, dy: visible.minY + visible.height * from))
+            start.press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: visible.midX, dy: visible.minY + visible.height * to)))
         }
         return element
     }
@@ -167,18 +171,23 @@ import PaperTackStore
             XCTAssertEqual(option.value as? String, "1", "\(test.language): the switch did not turn on")
             reach(app.buttons["find-redact-search"], in: app).tap()
 
+            // Either the people are found, or the sheet says names couldn't be
+            // checked on this system: never "nothing found" alone. iOS 27.0's
+            // tagger reads no names (QA, 2026-12-04); iOS 26 reads them.
+            let summary = app.descendants(matching: .any)["find-redact-summary"].firstMatch
+            let none = app.descendants(matching: .any)["find-redact-none"].firstMatch
+            let deadline = Date().addingTimeInterval(30)
+            while Date() < deadline, !summary.exists, !none.exists { usleep(250_000) }
+            // The note is the results' first row, which the sheet scrolls to.
+            let unchecked = app.descendants(matching: .any)["find-redact-names-unchecked"].firstMatch
+            _ = unchecked.waitForExistence(timeout: 2)
             var record: String?
-            if Self.taggerFindsNames {
-                record = findPeople(test, in: app)
+            if unchecked.exists {
+                XCTAssertFalse(Self.taggerFindsNames, "\(test.language): names said unchecked where the tagger reads them")
+                found.append("\(test.language): names unchecked | \(unchecked.label)")
             } else {
-                // QA, 2026-12-04 (TEST_MATRIX, batch check of `bf01ff1`): on
-                // iOS 27.0 the system's tagger finds no names on an English
-                // page, on the iPad and the iPhone; iOS 26.5 finds them all.
-                let options = XCTExpectedFailure.Options()
-                options.isStrict = false
-                XCTExpectFailure("iOS 27.0's tagger finds no names (QA, 2026-12-04)", options: options) {
-                    record = findPeople(test, in: app)
-                }
+                XCTAssertTrue(summary.exists, "\(test.language): nothing found, and no word that names couldn't be checked")
+                record = findPeople(test, in: app)
             }
             snap(app, "names-found-\(test.language)")
             // Remove Marks is shown only with results.

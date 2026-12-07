@@ -101,18 +101,25 @@ import PaperTackCore
     }
 
     /// What this system's tagger can read, for the record; English always.
-    @Test func whatTheTaggerReadsOnThisSystem() {
+    /// iOS 27.0 lists name tagging only once its assets have been asked for
+    /// (probed 2026-12-07), so they are asked for first, as Find & Redact
+    /// does; then English name tagging must be listed wherever names are read.
+    @Test func whatTheTaggerReadsOnThisSystem() async {
+        let listedBefore = PersonalDetailFinder.tagsNames(in: .english)
+        let reads = await PersonalDetailFinder.prepare()
         for (code, language) in [("en", NLLanguage.english), ("fr", .french), ("es", .spanish)] {
             print("NAMES | \(code): name tagging \(PersonalDetailFinder.tagsNames(in: language) ? "available" : "not available")")
         }
-        #expect(PersonalDetailFinder.tagsNames(in: .english))
+        print("NAMES | English listed before the assets were asked for: \(listedBefore); reads names: \(reads)")
+        #expect(!reads || PersonalDetailFinder.tagsNames(in: .english))
     }
 
     /// The finder in each language, against each reading alone, printed.
     /// What it must keep: most people's names found in every language, the
     /// English reading included for Spanish, which has no reading of its own
     /// here.
-    @Test(arguments: ["en", "fr", "es"])
+    @Test(.enabled(if: PersonalDetailFinder.readsNames(), "this system's tagger reads no names (iOS 27.0)"),
+          arguments: ["en", "fr", "es"])
     func namesAreFoundInEachLanguage(_ code: String) {
         let language = NLLanguage(rawValue: code)
         let joined = Self.score(code) { PersonalDetailFinder.details(in: $0, kinds: Self.all) }
@@ -129,22 +136,54 @@ import PaperTackCore
         #expect(Double(people.found) / Double(max(people.truth, 1)) >= 0.75, "people's names: \(people.found) of \(people.truth)")
     }
 
-    /// A span the tagger runs on into the next word is cut back to its
-    /// capitalised words; one with none is dropped.
-    @Test func spansAreTrimmedToTheirCapitalisedWords() {
-        let text = "Javier Nunez en Sevilla para hablar"
-        func trim(_ words: String) -> String? {
-            guard let range = text.range(of: words) else { return nil }
-            return PersonalDetailFinder.trimmed(range, in: text).map { String(text[$0]) }
+    /// A span is cut to its runs of capitalised words: one the tagger runs on
+    /// into the next word is cut back, and two names it joins over the small
+    /// word between them come apart (QA, 2026-12-04). A run of one word that
+    /// opens sentences is no name.
+    @Test func spansAreCutToTheirRunsOfCapitalisedWords() {
+        func pieces(_ words: String, in text: String) -> [String] {
+            guard let range = text.range(of: words) else { return ["<absent>"] }
+            return PersonalDetailFinder.pieces(range, in: text).map { String(text[$0]) }
         }
-        #expect(trim("Sevilla para") == "Sevilla")
-        #expect(trim("en Sevilla para") == "Sevilla")
-        #expect(trim("Javier Nunez en Sevilla") == "Javier Nunez en Sevilla", "inside a name, a small word stays")
-        #expect(trim("para hablar") == nil)
+        let text = "Javier Nunez en Sevilla para hablar"
+        #expect(pieces("Sevilla para", in: text) == ["Sevilla"])
+        #expect(pieces("en Sevilla para", in: text) == ["Sevilla"])
+        #expect(pieces("Javier Nunez en Sevilla", in: text) == ["Javier Nunez", "Sevilla"])
+        #expect(pieces("para hablar", in: text) == [])
+        #expect(pieces("Banco Santander de Sevilla", in: "en el Banco Santander de Sevilla.") == ["Banco Santander", "Sevilla"])
+        #expect(pieces("Bilbao con Iberia", in: "Volamos de Bilbao con Iberia.") == ["Bilbao", "Iberia"])
+        for opener in ["Nuestro", "Notre", "Our", "El", "Manana"] {
+            #expect(pieces(opener, in: "\(opener) contable") == [], "\(opener)")
+        }
+        #expect(pieces("La Paz", in: "La Paz es alta.") == ["La Paz"], "a name that starts with an article stays whole")
+    }
+
+    /// What the tagger finds never paints a small word or a sentence's
+    /// opening word, whatever it tags.
+    @Test func noSmallWordOrSentenceOpenerIsOffered() {
+        let sentences = ["Abrimos una cuenta en el Banco Santander de Sevilla.", "Volamos de Bilbao con Iberia.",
+                         "Nuestro contable de Grupo Alameda le llamará desde Málaga.",
+                         "Notre comptable chez Éditions du Phare vous appellera."]
+        for sentence in sentences {
+            for detail in PersonalDetailFinder.details(in: Self.cased(sentence), kinds: Self.all) {
+                let words = detail.text.split(separator: " ")
+                #expect(words.allSatisfy { $0.first(where: \.isLetter)?.isUppercase ?? false }, "\(detail.text)")
+                #expect(!(words.count == 1 && PersonalDetailFinder.commonOpeners.contains(detail.text.lowercased())), "\(detail.text)")
+            }
+        }
+    }
+
+    /// The check of whether this system's tagger reads names agrees with
+    /// what it reads; recorded, since iOS 27.0's reads none (QA).
+    @Test func theTaggerCheckAgreesWithTheTagger() {
+        let found = PersonalDetailFinder.details(in: "Maria Thompson met David Chen in Chicago.", kinds: [.personalName])
+        print("NAMES | this system's tagger reads names: \(PersonalDetailFinder.readsNames()); found \(found.map(\.text))")
+        #expect(PersonalDetailFinder.readsNames() == !found.isEmpty)
     }
 
     /// Only the kinds asked for.
-    @Test func onlyTheKindsAskedFor() {
+    @Test(.enabled(if: PersonalDetailFinder.readsNames(), "this system's tagger reads no names (iOS 27.0)"))
+    func onlyTheKindsAskedFor() {
         let text = Self.cased("Maya Okafor met Daniel Brooks in Portsmouth to discuss the new library.")
         let places = PersonalDetailFinder.details(in: text, kinds: [.place])
         #expect(!places.isEmpty)
@@ -154,7 +193,8 @@ import PaperTackCore
 
     /// On a page's search text, the ranges are of its folded text, where
     /// find paints: they cover exactly the name, accents and case folded.
-    @Test func rangesAreOfTheFoldedTextFindPaints() {
+    @Test(.enabled(if: PersonalDetailFinder.readsNames(), "this system's tagger reads no names (iOS 27.0)"))
+    func rangesAreOfTheFoldedTextFindPaints() {
         let search = PageSearchText(pageString: "Lucía Fernández se reunió con Javier Núñez en Sevilla.")
         let ranges = PersonalDetailFinder.ranges(in: search, kinds: [.personalName])
         let folded = search.folded as NSString

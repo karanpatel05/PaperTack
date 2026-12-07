@@ -1,3 +1,56 @@
+## 2026-12-07 — Names in Find & Redact: the tagger's assets asked for first, and a note when names can't be checked; no joining words or sentence openers painted (Claude, feature engineer, PM team)
+
+PM, while core's session is down: two engine fixes from QA's findings on `bf01ff1` (`678f2a3`).
+
+**1. iOS 27.0's tagger and "Nothing found".** QA saw "Maria Thompson met David Chen in Chicago." give "Nothing found" on iOS 27.0, while in another run the engine's English reading found 9 of 11 names. QA's lead (`9dc6825`) was that `availableTagSchemes` lists no name tagging there.
+- **What probes found** on the iOS 27.0 iPad (2026-12-07), all in the `PaperTack-Canvas` test bundle, the same build:
+  - **Process 1:** before the tagger's assets were asked for, English listed `[Language, Script, TokenType, Lemma]`, with no NameType, yet the finder read all three names. After `NLTagger.requestAssets(for: .english, tagScheme: .nameType)` returned "available", NameType was listed.
+  - **Process 2:** the finder read all three names on five tries a second apart. A tagger with no language set tagged every word "Other"; the finder sets English.
+  - **Processes 3 and 4:** the finder read no names at all, before and after asking for the English, French and Spanish assets. Every request returned "available", and French and Spanish were now listed.
+  - **The app:** the first English launch on 2026-12-05 read none, and the later French and Spanish launches read them. Today's UI run read them in all three.
+  - Language detection gave English for the sentence each time, so the page's language and text are not the cause.
+  - **So iOS 27.0's tagger reads names in one process and none in the next, intermittently.** Asking for the assets does not change that, though it makes iOS 27 list name tagging, as on 26.5.
+- **The fix:**
+  - Find & Redact asks for the tagger's name assets in English, French and Spanish before it reads any page (`PersonalDetailFinder.prepare`). They download on first use where they aren't on the device yet, and iOS 27 then lists name tagging.
+  - It then checks, at every search, that the tagger reads names (`readsNames()`: the same sentence, in English).
+  - When it reads none, the results start with a warning: "People, places and organizations couldn't be checked on this system, so some may not be found. Check the pages yourself before you redact."
+  - The note comes before "Nothing found." or the pages found, so "nothing found" is never read as "no names". Anything the readings do find is still offered.
+- **Not built:** a heuristic fallback (capitalised words), which would flag every sentence's first word. A retry would not help either: within a failing process every try failed.
+- **Speed:** on this Mac each request returns in about 0.1 s once the assets are there. The first request in a fresh test process once took 24.5 s; the search shows "Searching…" meanwhile.
+- **`whatTheTaggerReadsOnThisSystem`** asks for the assets first, as Find & Redact does. It then expects English name tagging listed only where names are read, so iOS 27's listing before the request no longer fails it.
+
+**2. No joining words or sentence openers.**
+- A tagged span is now cut into its runs of capitalised words. "Banco Santander de Sevilla" becomes "Banco Santander" and "Sevilla"; "Bilbao con Iberia" becomes "Bilbao" and "Iberia". The ends are trimmed as before ("Sevilla para" becomes "Sevilla").
+- A run of one common sentence-opening word is dropped ("Nuestro", "Notre", "Our", "El"…). The list covers English, French and Spanish articles, possessives, demonstratives, pronouns, greetings and days relative to today, without accents as find's text has them.
+- Names that start with an article ("La Paz") stay whole.
+- **The trade, measured** on core's synthetic sentences (Mac):
+  - **English:** 82%, unchanged.
+  - **Spanish:** 73%, unchanged.
+  - **French:** down from 91% to 73%. "Jardins du Fleuve" and "Éditions du Phare" are now offered as two pieces each, so they no longer match whole. Every capitalised word is still painted; only "du" stays readable.
+  - People's names: 4 of 4 in every language.
+- This reverses core's choice to keep a small word inside a name ("Javier Nunez en Sevilla" was one span, now "Javier Nunez" and "Sevilla"); its test is replaced.
+
+**Tests:**
+- `PersonalDetailFinderTests`:
+  - new: spans cut to their runs of capitalised words (QA's two examples, the openers, "La Paz");
+  - new: no small word or sentence opener offered on QA-style sentences, whatever the tagger tags;
+  - new: the tagger check agrees with the tagger, and is printed.
+  - The measured-recall test, and the two tests that need the tagger's output, now run only where the tagger reads names, and say why when skipped.
+- `FindRedactEntitiesUITests`: on any system, either the people are found, or the "couldn't be checked" note is shown, never "nothing found" alone. It replaces `c45ac61`'s expected failure on iOS 27.
+
+**Results** (from `~/Library/Caches/PaperTack/verify-feature`; the iOS UI runs at `52f8b94` plus this commit; then synced to `f464ac1`, whose code (Translate's strategy, the Mac's Key Details clean-up, the screenshot hook) touches nothing of Find & Redact's, and the Mac tests and the iOS bundle run again there, where the Mac's tests (40 + 7) and the iOS bundle on the iPhone (7 of 7, the app built for iOS) passed; each device claimed only for its run and released)
+
+| Check | Result |
+|---|---|
+| Mac: `PersonalDetailFinderTests`, `FindRedactTests`, `LocalizationTests` | **All passed**. The tagger reads names here, English listed even before the assets were asked for. |
+| `PersonalDetailFinderTests`, iOS `PaperTack-Canvas` bundle, iPhone 17 Pro (iOS 26.5) | **7 of 7 passed** (40 s, mostly the first asset request). The tagger reads names, and English name tagging was listed before the assets were asked for. |
+| The same, iPad Pro 13-inch (iOS 27.0) | **4 passed, 3 skipped**, with "this system's tagger reads no names (iOS 27.0)". This was one of the processes that read none, even after the assets were asked for. An earlier run of this commit's first version also had 4 passed and 3 skipped; before the three tests were conditioned, two failed for want of names. |
+| `FindRedactEntitiesUITests`, iPhone 17 Pro (iOS 26.5) | **Passed** (664 s): both people and the city in en, fr and es, no note. |
+| `FindRedactEntitiesUITests`, iPad Pro 13-inch (iOS 27.0) | **Passed** (919 s): both people and the city in en, fr and es; the tagger read names in that process, so no note. An earlier run of this commit's first version, before the asset request, showed the note on the English page. Its French and Spanish pages found names, and the test then failed to reach their page row, which was above the visible area. The test's scroll now goes either way. |
+| `FindRedactUITests` (QA's), iPhone | **2 of 2 passed** (first version). |
+
+**Translate Page's strategy** (the PM's other ask today) is not in this commit: feature engineer 2 had already committed it as `9c7e562`. I dropped my own version.
+
 ## 2026-12-07 — App Store screenshots of the AI screens: the code, but no real-model screenshots yet (Claude, feature engineer 2, PM team)
 
 The PM's item 3: refresh the App Store screenshots (`e60a94b`) with Summarize, Ask with a cited answer, Key details highlighted on a receipt, and Translate. They should be made with Apple's real model, in en, fr and es, on the iPhone 6.9-inch first and then the iPad 13-inch. This commit has the code that makes them. **No new screenshot is in it: Apple's model can't run on any simulator here now** (see below). The PNGs in `docs/screenshots/appstore/` are unchanged.

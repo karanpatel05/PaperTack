@@ -156,11 +156,13 @@ struct FindRedactSheet: View {
                 .id(Self.resultsID)
             } else if model.results.isEmpty {
                 Section {
+                    namesUnchecked
                     Text(L10n.findRedactNone).accessibilityIdentifier("find-redact-none")
                 }
                 .id(Self.resultsID)
             } else {
                 Section {
+                    namesUnchecked
                     ForEach($model.results) { $result in
                         pageRow($result)
                     }
@@ -190,6 +192,16 @@ struct FindRedactSheet: View {
                     }
                 }
             }
+        }
+    }
+
+    /// Names were asked for and could not be checked on this system: said
+    /// first, so "nothing found" is never read as "no names".
+    @ViewBuilder private var namesUnchecked: some View {
+        if model.namesUnchecked {
+            Label(L10n.findRedactNamesUnchecked, systemImage: "exclamationmark.triangle")
+                .foregroundStyle(Theme.warning)
+                .accessibilityIdentifier("find-redact-names-unchecked")
         }
     }
 
