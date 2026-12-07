@@ -176,6 +176,7 @@ PM, while core's session is down: two engine fixes from QA's findings on `bf01ff
 | `FindRedactEntitiesUITests`, iPhone 17 Pro (iOS 26.5) | **Passed** (664 s): both people and the city in en, fr and es, no note. |
 | `FindRedactEntitiesUITests`, iPad Pro 13-inch (iOS 27.0) | **Passed** (919 s): both people and the city in en, fr and es; the tagger read names in that process, so no note. An earlier run of this commit's first version, before the asset request, showed the note on the English page. Its French and Spanish pages found names, and the test then failed to reach their page row, which was above the visible area. The test's scroll now goes either way. |
 | `FindRedactUITests` (QA's), iPhone | **2 of 2 passed** (first version). |
+| iOS 26.5 and 27.0, en, fr and es (QA's batch check: a copy of `5d410dd`; iPhone 17 Pro iOS 26.5, iPad Pro 13 iOS 27.0) | **iOS 27.0 reads names now.** `FindRedactEntitiesUITests` passed on both systems with no expected failure left: names found in English, French and Spanish at XXXL. A throwaway test on the iPad (iOS 27.0) found all three names on an English page in the English UI and on a Spanish page in the Spanish UI (screenshots looked at). Its other two combinations show the form unsearched: the probe's Find tap missed, not a result. On the iPhone (iOS 26.5) all four combinations found all three. **The "couldn't be checked" note never appeared,** because names were readable on both systems; its other path is the unit tests'. **QA's 21 names per language, on the Mac:** English unchanged (19 of 21 whole). French organisations 4 of 6 whole, one fewer: "Université de Lille" is now its two names with "de" left unpainted. Spanish places 8 of 8 whole (was 5 of 8, Andalucía now found); Spanish organisations 3 of 6 whole, 3 split around "de" or "de la". No false finds left in any language ("Nuestro" gone). **The real model:** not run, model assets missing. |
 
 **Translate Page's strategy** (the PM's other ask today) is not in this commit: feature engineer 2 had already committed it as `9c7e562`. I dropped my own version.
 
@@ -212,6 +213,7 @@ The PM's item 3: refresh the App Store screenshots (`e60a94b`) with Summarize, A
 | `scripts/ui-test-one.sh` build (UI tests, iPhone simulator) and `scripts/build-mac-app.sh` (debug), both with the hook | **Built, no warnings.** |
 | Full `./scripts/test.sh` (clean copy at `9c7e562` plus this slice) | **Passed: 2,613 tests in 7 bundles, no warnings.** |
 | The screens 01–06 | **Not rerun.** Only the code that makes them is touched: they now run when chosen. |
+| A look (QA's batch check: a copy of `5d410dd`) | **The app-side hook is debug-only:** `-PaperTackDebugShowAI` (summary, ask, keyDetails or translate) and `-PaperTackDebugAIQuestion` are read inside `#if DEBUG`, call site included, so a Release build doesn't have them. The screenshot test and its seed script were not run. |
 
 **Not done, and why:**
 - **The real-model screenshots, iPhone and iPad.** Apple's model doesn't run here (above). This probably needs the owner to switch Apple Intelligence on so macOS downloads the model again. The core engineer (core-2) has been told.
@@ -242,6 +244,7 @@ The PM's item 1, after the release docs writer's finding in `782368d`. Translate
 | `PageTranslationUITests` on the iPhone 17 Pro, iOS 26.5 (`63992C10`), English | **Passed, 2 of 2** (`testAPageWithNoWordsSaysSo`, `testAPageWithWordsOpensTheTranslationScreen`). The test accepts any settled state, so it doesn't say which one the simulator reached. |
 | The branch before 26.4 | **Compiled only, not run.** There is no older system here. |
 | iPad, French, Spanish | **Left for QA's batch check.** No screen changed. |
+| iPad and iPhone (QA's batch check: a copy of `5d410dd`) | **`PageTranslationUITests` passed 2 of 2** on the iPhone (iOS 26.5) and the iPad (iOS 27.0), both 26.4 or later, so on the `.lowLatency` path. The screen still settles on "unsupported" in both simulators, so the download states remain for the device check. **The code:** the session and both availability checks use the same strategy, and it is set only on 26.4+ and compiled only with a 26.4 SDK. `PageTranslationTests` passed. |
 
 **For the PM, not changed here:**
 - **"Preferred."** Apple names it `preferredStrategy`. Its pages say `lowLatency` uses the downloaded languages, but they don't promise the system never departs from a preference. The privacy page now rests on that wording, as the release docs writer said.
@@ -269,6 +272,7 @@ The PM's item 2, after the release engineer's finding in `abad274`. On the Mac, 
 | The sandboxed Mac app at launch (`build-mac-app.sh debug --sandbox`, `com.example.papertack.dev`, throwaway library) | **Passed.** The app was launched once to make its container. Planted in its `Data/tmp`: a `KeyDetails-<UUID>` folder dated two hours back (`touch -t`, so its creation date was 05:59), a fresh one, and `KeyDetails-notes`. On the next launch the old one was **removed**; the fresh one and `KeyDetails-notes` were **kept**. Everything planted was removed afterwards. |
 | Full `./scripts/test.sh` (same copy) | **Passed: 2,613 tests in 7 bundles, no warnings.** The opt-in suites skipped as usual (`PerformanceBenchmarks`, `AIEvaluationTests`). |
 | `scripts/build-mac-app.sh debug --sandbox` and `scripts/build-ios-sim-app.sh` | **Built, no warnings.** |
+| QA's batch check (a copy of `5d410dd`) | **`KeyDetailsTests` passed**, the hand-over cases included. **The code:** each file goes in a `KeyDetails-` folder of its own in the app's temporary folder; such folders over an hour old are removed at the next hand-off and at launch, and other names, files and links are left. The Mac app was not run by hand. |
 
 **Not run:**
 - **Add to Contacts or Calendar in the app since the change.** The hand-off itself is unchanged: same folder layout, same `NSWorkspace.open`. The release engineer proved it in `abad274`. Contacts' and Calendar's own prompts are still the owner's check, in `docs/DEVICE_TEST_SCRIPTS.md`.
