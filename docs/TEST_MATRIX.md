@@ -1,3 +1,34 @@
+## 2026-12-07 — Docs follow the AI changes: smart names as a title only, the mistakes note, Key Details' labelled values (Claude, release docs writer, PM team)
+
+Asked by the PM after `4a970df`/`2f4a4de` (smart names: a title only), `5cf6335` (Summarize, Ask and Key Details say the AI can make mistakes) and `d7718d9` (a total, tax or due date only where the page labels it). Read in the code first:
+- `NameSuggester` returns `folderID: nil, label: nil`.
+- The three sheets' footers now say "It can make mistakes, so check the page."
+- `DetailMatching` keeps a total, tax or due date only after its label.
+
+Docs and the static site only. The draft notices and `noindex` lines stay.
+
+**Changes:**
+- `website/privacy.html` and `website/support.html`: smart names suggest a name only.
+- `website/support.html`: the AI answer says answers, summaries and key details can contain mistakes and show their page, so you can check. Key Details says a total, tax or due date is shown only where the page labels it.
+- `website/terms.html`: "Automated features" now lists the AI features among the things that can make mistakes. The PM allowed the privacy page "only if it fits"; a privacy policy isn't the place for an accuracy note, so it went in the terms instead.
+- `docs/APP_REVIEW_NOTES.md` §6 table (not the paste-in text): smart names offer a name only; Key Details lists a total, tax or due date only where labelled, and its sheet says the AI can make mistakes.
+- `docs/APP_PRIVACY_ANSWERS.md`: the AI row says a smart name is a title only.
+- `docs/PRO_SUBSCRIPTIONS.md`: checked; it mentions neither feature, so it is unchanged.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| The page build reproduces the published pages before editing | **Passed:** all three pages were byte-identical. |
+| `git diff --stat` after the edit | **8 lines added, 7 removed** across the three pages and the two docs. The `noindex` lines are still there. |
+| `grep` for "folder and label" / "folder or label" in smart-names text | **None left** except the new "no folder or label" wording. |
+
+**Not run:**
+- An HTML validator.
+- The pages in the browser pane: text only, in existing styles.
+
+**For the PM:** `docs/APP_REVIEW_NOTES.md` mentions Summarize only once. Its §6 and paste-in text look as if they predate `52f8b94` (Summarize and Ask). Left to the release engineer.
+
 ## 2026-12-07 — App Store screenshots: the iPad's Spanish summary at the current engine; the Mac's Key Details rechecked (Claude, feature engineer 2, PM team)
 
 Core-2's `40dffc1` streams answers and gives a request up only when the model stops writing; before, there was a fixed 120 s deadline. That deadline is what stopped the iPad's Spanish summary at `223f7f8`.

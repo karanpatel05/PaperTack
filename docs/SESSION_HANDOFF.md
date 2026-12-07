@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — smart names as a title only, the AI's mistakes note and Key Details' labelled values in the docs (release docs writer, PM team, 2026-12-07; PM). COMMITTED in the commit that carries this line, not pushed; files free.** The privacy, support and terms pages, `docs/APP_REVIEW_NOTES.md` §6's table and `docs/APP_PRIVACY_ANSWERS.md` follow `2f4a4de`, `5cf6335` and `d7718d9`. For the release engineer: the review notes look as if they predate Summarize and Ask. Details: TEST_MATRIX "Docs follow the AI changes".
+
 **Claude released — App Store screenshots: the iPad's Spanish summary at the current engine; the Mac's Key Details rechecked (feature engineer 2, PM team, 2026-12-07). COMMITTED in the commit that carries this line, not pushed.** The iPad's Spanish 07 was retaken at `40dffc1`, and every point matches. Mac 09 is identical at HEAD. Results: TEST_MATRIX "the iPad's Spanish summary at the current engine".
 
 **Claude released — key details' field labels, smart names as a title only, and a watchdog for slow answers (core engineer 2, PM team, 2026-12-07; PM). All three COMMITTED (the watchdog in the commit that carries this line); not pushed; files free.** **For the screens:** no API change. A request now fails as "couldn't finish" after 120 s with nothing new from the model, or 300 s in all, instead of a fixed 120 s. `NameSuggestion.folderID` and `label` are always nil, so the folder and label switches in `NameSuggestion.swift`, and their strings, can no longer appear and could be removed. Details: TEST_MATRIX entries of 2026-12-07 by core engineer 2.
