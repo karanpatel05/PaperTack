@@ -1,3 +1,22 @@
+## 2026-12-07 — Key details: a total is never a subtotal or an amount before tax (Claude, core engineer 2, PM team)
+
+QA's finding in `61d0bf3`: a value on the page passed even under the wrong field. With the scripted model, a Spanish invoice's "Base imponible 1.020,30" given as the total was kept as the total. The engine checks a value is on the page, and now also checks that a total isn't labelled as a part of one.
+
+**What changed** (`DetailMatching.swift`)
+- **A total is dropped when the words just before it say it is a subtotal or an amount before tax:** "Subtotal", "Sub-total", "Sous-total", "Base imponible", "Base", "HT" ("Total HT", "Montant HT").
+- **Every place the page writes the value is tried, in order, and the first with the field's shape is taken.** A total written on the subtotal's line and again on the total's is now the total line's, outlined there. Before, the first place was taken whatever it was.
+- Other fields are unchanged. A value under the wrong field is otherwise still the model's call.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| `DetailMatchingTests.aTotalIsNotASubtotalOrABaseBeforeTax` (new, Mac) | **Passed.** Covered: "1.020,30" and "1020.30" as the total under "Base imponible", "480,00" under "Total HT" and "2,75" under "Sous-total" are all dropped. "1.234,56" under "Total" is kept, and "1.020,30" is still taken as a tax, since only a total is checked this way. "7.56" written under both "Subtotal" and "TOTAL" is found on the total's line. |
+| `PaperTackAITests`, `KeyDetailsTests` (Mac) | **Passed, 70 and 14 tests.** |
+| `./scripts/test.sh` (clean copy at `61d0bf3` with this commit, Mac, load 150–175) | **2,637 tests, no warnings; one failure unrelated to this change:** `MediaPlaybackTests.itPlaysToTheEndAndStartsAgain`, a 10 s wait for playback. Run alone right after, `MediaPlaybackTests` **passed 16 of 16**. |
+| Apple's model on the fixtures | **Not run again.** No fixture has a total equal to an amount on a subtotal or pre-tax line, so this commit can't change their numbers (`4a970df`'s R4: 94% recall, 98% precision). |
+| iPad, French and Spanish | **Left for QA's batch check.** No screen changed. |
+
 ## 2026-12-07 — App Store screenshots: the iPad 13-inch set, with Apple's real model (Claude, feature engineer 2, PM team)
 
 The iPad set was retaken on the iPad Pro 13-inch (M5) simulator (`6528AE8B`, iOS 27.0), in en, fr and es:

@@ -33,22 +33,29 @@ enum DetailMatching {
     static func find(_ value: String, field: DetailField, on page: DocumentText.Page, language: Locale) -> Found? {
         let search = page.layout.searchText
         let folded = search.folded
-        var range: Range<Int>?
+        var candidates: [Range<Int>] = []
         if let query = PageSearchQuery(EngineSupport.tidy(value)) {
             // A currency symbol touches its amount ("£7.25"): not a whole word.
             let symbol = !value.contains(where: { $0.isLetter || $0.isNumber })
-            range = search.ranges(of: query, options: symbol ? [] : [.wholeWords]).first { !isInsideANumber($0, in: folded) }
+            candidates = search.ranges(of: query, options: symbol ? [] : [.wholeWords]).filter { !isInsideANumber($0, in: folded) }
         }
-        if range == nil {
+        if candidates.isEmpty {
             switch field {
-            case .total, .tax: range = amountSpan(meaning: value, in: folded, language: language)
-            case .date, .dueDate: range = dateSpan(meaning: value, in: folded, language: language)
-            case .currency: range = currencySpan(meaning: value, in: search)
+            case .total, .tax: candidates = amountSpans(meaning: value, in: folded, language: language)
+            case .date, .dueDate: candidates = dateMatches(meaning: value, in: folded, language: language)
+            case .currency: candidates = currencySpan(meaning: value, in: search).map { [$0] } ?? []
             default: break
             }
         }
-        guard let found = range, let shaped = shaped(found, field: field, in: folded, language: language) else { return nil }
-        return Found(range: shaped, text: originalText(of: shaped, in: page.layout, search: search))
+        // The first place the page writes it that has the field's shape: a
+        // total written on the subtotal's line and again on the total's is
+        // the total's.
+        for candidate in candidates {
+            if let shaped = shaped(candidate, field: field, in: folded, language: language) {
+                return Found(range: shaped, text: originalText(of: shaped, in: page.layout, search: search))
+            }
+        }
+        return nil
     }
 
     // MARK: - Shapes
@@ -65,7 +72,10 @@ enum DetailMatching {
             // The amount alone, without a label or currency ("TOTAL £7.25");
             // of several, the last, as a line ends with its amount ("VAT 20% 1.26").
             guard let amount = numberSpans(in: text).last(where: { language.value(of: substring(text, $0)) != nil }) else { return nil }
-            return (range.lowerBound + amount.lowerBound)..<(range.lowerBound + amount.upperBound)
+            let narrowed = (range.lowerBound + amount.lowerBound)..<(range.lowerBound + amount.upperBound)
+            // A total is not a subtotal or a pre-tax base (QA, 2026-12-07:
+            // "Base imponible 1.020,30" given as the total was kept).
+            return field == .total && isBeforeTax(narrowed, in: folded) ? nil : narrowed
         case .date, .dueDate:
             // The date without its time or words around it ("14/03/2026
             // 09:05"); one written in a way not read here is kept if it has a
@@ -93,6 +103,18 @@ enum DetailMatching {
         }
     }
 
+    /// Whether the words just before `range` say it is an amount before tax
+    /// or a part of the total: "Subtotal", "Sous-total", "Base imponible",
+    /// "Total HT", as find folds them.
+    static func isBeforeTax(_ range: Range<Int>, in folded: String) -> Bool {
+        let before = substring(folded, max(0, range.lowerBound - 32)..<range.lowerBound)
+        let words = before.trimmingCharacters(in: CharacterSet(charactersIn: " :-–—\t€$£")).split(separator: " ").map(String.init)
+        guard let last = words.last else { return false }
+        let lastTwo = words.suffix(2).joined(separator: " ")
+        return ["subtotal", "sub-total", "sous-total", "ht", "h.t.", "base"].contains(last)
+            || ["sub total", "sous total", "base imponible"].contains(lastTwo)
+    }
+
     /// Words that put a business on an invoice as its customer, in English,
     /// French and Spanish, as find folds them.
     static let customerLabels = ["bill to", "billed to", "invoice to", "sold to", "ship to", "customer", "client",
@@ -118,13 +140,13 @@ enum DetailMatching {
     /// own number may be meant (it may have rewritten it in another
     /// language's way). Nil when none does, or when the page writes it two
     /// different ways.
-    static func amountSpan(meaning value: String, in folded: String, language: Locale) -> Range<Int>? {
+    static func amountSpans(meaning value: String, in folded: String, language: Locale) -> [Range<Int>] {
         let given = numberSpans(in: value).compactMap { NumberReading.values(of: substring(value, $0)) }
-        guard given.count == 1, let meanings = given.first, !meanings.isEmpty else { return nil }
+        guard given.count == 1, let meanings = given.first, !meanings.isEmpty else { return [] }
         let matches = amountCandidates(in: folded).filter { span in
             language.value(of: substring(folded, span)).map(meanings.contains) ?? false
         }
-        return onlyOne(matches, in: folded)
+        return writtenOneWay(matches, in: folded)
     }
 
     /// Spans of digits joined by marks a number is written with: "7.56",
@@ -153,12 +175,10 @@ enum DetailMatching {
         matches(#"(?<![\p{L}\p{N}])\p{N}(?:[.,' ’]?\p{N})*(?![\p{L}\p{N}])"#, in: text)
     }
 
-    /// The span when every match writes the same thing; nil when there is
-    /// none, or two written differently.
-    static func onlyOne(_ spans: [Range<Int>], in folded: String) -> Range<Int>? {
-        guard let first = spans.first else { return nil }
-        let written = Set(spans.map { substring(folded, $0) })
-        return written.count == 1 ? first : nil
+    /// The spans when every one writes the same thing; none when the page
+    /// writes it two different ways.
+    static func writtenOneWay(_ spans: [Range<Int>], in folded: String) -> [Range<Int>] {
+        Set(spans.map { substring(folded, $0) }).count == 1 ? spans : []
     }
 
     // MARK: - Currencies
@@ -205,9 +225,9 @@ enum DetailMatching {
     /// ("4/3/2026" for "04.03.2026"). Otherwise a date the page writes in
     /// figures means what the document's language reads it as; one it cannot
     /// read either way (an English page with no country) means nothing.
-    static func dateSpan(meaning value: String, in folded: String, language: Locale) -> Range<Int>? {
+    static func dateMatches(meaning value: String, in folded: String, language: Locale) -> [Range<Int>] {
         let foldedValue = value.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
-        guard let given = dateSpans(in: foldedValue).first else { return nil }
+        guard let given = dateSpans(in: foldedValue).first else { return [] }
         let matches = dateSpans(in: folded).filter { page in
             if let a = given.figures, let b = page.figures {
                 return a[0] == b[0] && a[1] == b[1] && fullYear(a[2]) == fullYear(b[2])
@@ -215,7 +235,7 @@ enum DetailMatching {
             let meant = page.figures == nil ? page.days : language.days(ofFigures: page.figures ?? [])
             return !meant.isDisjoint(with: given.days)
         }.map(\.range)
-        return onlyOne(matches, in: folded)
+        return writtenOneWay(matches, in: folded)
     }
 
     static func fullYear(_ year: Int) -> Int { year < 100 ? 2000 + year : year }

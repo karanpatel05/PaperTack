@@ -115,6 +115,23 @@ import PaperTackCore
         #expect(found("Total", .currency, ["Total 576,00 EUR"], french) == nil)
     }
 
+    /// A total is never a subtotal or an amount before tax (QA's case:
+    /// "Base imponible 1.020,30" kept as the total). Written on both lines,
+    /// it is the total line's.
+    @Test func aTotalIsNotASubtotalOrABaseBeforeTax() {
+        let factura = ["Base imponible   1.020,30", "IVA 21 %           214,26", "Total            1.234,56 €"]
+        #expect(found("1.020,30", .total, factura, spanish) == nil)
+        #expect(found("1020.30", .total, factura, spanish) == nil)
+        #expect(found("1.234,56", .total, factura, spanish) == "1.234,56")
+        #expect(found("480,00", .total, ["Total HT   480,00", "TVA 20 %   96,00", "Total TTC   576,00 €"], french) == nil)
+        #expect(found("2,75", .total, ["Sous-total   2,75"], french) == nil)
+        #expect(found("1.020,30", .tax, factura, spanish) == "1.020,30", "only a total is held to it")
+        let receipt = page(["Subtotal            7.56", "TOTAL               7.56"])
+        let total = DetailMatching.find("7.56", field: .total, on: receipt, language: english)
+        let folded = receipt.layout.searchText.folded as NSString
+        #expect(total?.range.lowerBound == folded.range(of: "total 7.56", options: .backwards).location + 6, "the total line's, not the subtotal's")
+    }
+
     /// What is shown is the page's: its capitals and accents, not the model's.
     @Test func whatIsShownIsThePagesOwnWords() {
         #expect(found("Panaderia la Espiga", .merchant, ["PANADERÍA LA ESPIGA"], spanish) == "PANADERÍA LA ESPIGA")
