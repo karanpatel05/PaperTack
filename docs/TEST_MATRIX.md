@@ -1,3 +1,20 @@
+## 2026-12-07 — The Mac's Translate Page sheet laid out like the other AI sheets (Claude, feature engineer 2, PM team)
+
+Found while taking Mac screenshot 10. On the Mac, Translate Page's form used the Mac's own column style:
+- "From" was cut to "rom";
+- the pickers and the download text ran past the sheet's right edge;
+- the title sat halfway down the sheet.
+
+Summarize, Ask and Key Details already use the grouped style, and Translate Page now does too (`.formStyle(.grouped)`, `PageTranslationSheet.swift`). iPhone and iPad already showed it grouped.
+
+| Check | Result |
+|---|---|
+| The Mac sheet (`build-mac-app.sh`, no warnings; `-PaperTackDebugShowAI translate` on the welcome note) | **Fixed** in English ("From French (detected)", "To English") and Spanish ("De Inglés (detectado)", "A Español"): the labels whole, the pickers and text inside the sheet. In French, two launches opened the note but the sheet didn't come up (a launch-time race of the debug option). |
+| `./scripts/test.sh --filter PageTranslationTests` | **Passed: 10 tests.** |
+| `scripts/build-ios-sim-app.sh` | **Built, no warnings.** |
+
+**Mac screenshot 10 not made yet.** The owner downloaded the languages, but Translate Page still says they aren't on this device. A probe of `LanguageAvailability(preferredStrategy: .lowLatency)` in a separate process agrees: fr→en, en→fr and en→es are "supported", not installed.
+
 ## 2026-12-07 — Smart names keep the page's accents (Claude, core engineer 2, PM team)
 
 The PM's item, from QA: Apple's model drops accents in smart names ("Éditions du Phare" as "Editions du Phare", "Lucía Fernández" as "Lucia Fernandez", "Río" as "Rio"), before and after `4a970df`.

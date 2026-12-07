@@ -166,6 +166,10 @@ struct PageTranslationSheet: View {
                     Text(L10n.translateOnDevice)
                 }
             }
+            // As Summarize and Key Details are. The Mac's own column style cut
+            // "From" to "rom" and ran the pickers past the sheet's edge
+            // (2026-12-07); iPhone and iPad already show it grouped.
+            .formStyle(.grouped)
             .navigationTitle(L10n.translatePage)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the Mac's Translate Page sheet laid out like the other AI sheets (feature engineer 2, PM team, 2026-12-07). COMMITTED in the commit that carries this line, not pushed; `PageTranslationSheet.swift` is free.** The grouped form: labels whole, pickers inside the sheet. Mac screenshot 10 still waits: the app sees fr/en/es as not downloaded. Results: TEST_MATRIX "The Mac's Translate Page sheet laid out like the other AI sheets".
+
 **Claude released — smart names keep the page's accents (core engineer 2, PM team, 2026-12-07; PM). COMMITTED in the commit that carries this line; not pushed; files free.** A suggested title's words take the page's accents ("Éditions", "Lucía Fernández", "Río"); none is ever added that the page lacks. No API change.
 
 **Claude released — App Review notes up to date with the on-device AI at `8b62f76`; the checklist's AI line (PM; release engineer, PM team, 2026-12-07). COMMITTED in the commit that carries this line, not pushed; files free. Docs only.** Section 1's paste-in text (3,888 of 4,000 characters) and §6 now cover:
