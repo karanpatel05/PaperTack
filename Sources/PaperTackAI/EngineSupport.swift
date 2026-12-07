@@ -52,10 +52,22 @@ enum EngineSupport {
     /// cancelled still cannot keep the caller waiting. Cancelling the caller
     /// cancels it too, and throws `CancellationError` at once.
     static func withDeadline<T: Sendable>(_ limit: Duration, _ work: @escaping @Sendable () async throws -> T) async throws -> T {
+        try await withWatchdog(idle: limit, total: limit) { _ in try await work() }
+    }
+
+    /// `work`, given up with `AIError.failed` once it has made no progress
+    /// for `idle` (it reports progress by calling the closure it is handed)
+    /// or has run `total` in all. A model still writing its answer is not cut
+    /// off for being slow: the iOS 27.0 simulator under load took 18 to 48 s
+    /// for one summary, and a longer document over 120 s (2026-12-07). One
+    /// that stops answering is given up. As with a deadline, the work is
+    /// cancelled but not waited for, and cancelling the caller cancels it.
+    static func withWatchdog<T: Sendable>(idle: Duration, total: Duration,
+                                         _ work: @escaping @Sendable (_ alive: @escaping @Sendable () -> Void) async throws -> T) async throws -> T {
         let race = DeadlineRace<T>()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
-                race.start(continuation, limit: limit, work: work)
+                race.start(continuation, idle: idle, total: total, work: work)
             }
         } onCancel: {
             race.finish(.failure(CancellationError()))
@@ -84,8 +96,11 @@ private final class DeadlineRace<T: Sendable>: @unchecked Sendable {
     /// Set when the caller was cancelled before the race began.
     private var outcome: Result<T, any Error>?
 
-    func start(_ continuation: CheckedContinuation<T, any Error>, limit: Duration,
-               work: @escaping @Sendable () async throws -> T) {
+    /// When the work last made progress.
+    private var lastProgress = ContinuousClock.now
+
+    func start(_ continuation: CheckedContinuation<T, any Error>, idle: Duration, total: Duration,
+               work: @escaping @Sendable (_ alive: @escaping @Sendable () -> Void) async throws -> T) {
         lock.lock()
         if let outcome {
             lock.unlock()
@@ -93,17 +108,34 @@ private final class DeadlineRace<T: Sendable>: @unchecked Sendable {
             return
         }
         self.continuation = continuation
+        let started = ContinuousClock.now
+        lastProgress = started
         tasks = [
             Task { [self] in
-                do { finish(.success(try await work())) } catch { finish(.failure(error)) }
+                do { finish(.success(try await work { [self] in alive() })) } catch { finish(.failure(error)) }
             },
             Task { [self] in
-                guard (try? await Task.sleep(for: limit)) != nil else { return }
-                EngineSupport.log.error("A request had no answer within \(limit, privacy: .public) and was given up")
-                finish(.failure(AIError.failed("no answer within \(limit)")))
+                let step = min(idle, .seconds(1))
+                while !Task.isCancelled {
+                    guard (try? await Task.sleep(for: step)) != nil else { return }
+                    let now = ContinuousClock.now
+                    let quiet = now - lastSeen()
+                    guard quiet >= idle || now - started >= total else { continue }
+                    EngineSupport.log.error("A request was given up: no progress for \(quiet, privacy: .public), \(now - started, privacy: .public) in all")
+                    finish(.failure(AIError.failed(quiet >= idle ? "no progress within \(idle)" : "no answer within \(total)")))
+                    return
+                }
             },
         ]
         lock.unlock()
+    }
+
+    private func alive() {
+        lock.withLock { lastProgress = .now }
+    }
+
+    private func lastSeen() -> ContinuousClock.Instant {
+        lock.withLock { lastProgress }
     }
 
     func finish(_ result: Result<T, any Error>) {

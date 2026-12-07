@@ -1,3 +1,28 @@
+## 2026-12-07 — A request is given up when the model stops writing, not after a fixed time (Claude, core engineer 2, PM team)
+
+Feature engineer 2's finding: at `223f7f8`, Spanish Summarize on the iOS 27.0 iPad said "El modelo del dispositivo no pudo terminar" twice, after about 150 s each, while English and French worked. The 120 s deadline from `5e13e43` had expired while the model was still writing.
+
+**What was measured** (iPad, iOS 27.0, `AIEvaluationTests.summaries`, back to back)
+- The Spanish letter's summary was **the same text with and without `4a970df`'s lead sentence**. Only the time changed, and not because of the sentence:
+  - with the sentence: Spanish 47.9 s, French 16.8 s;
+  - without it: Spanish 18.0 s, French 39.7 s.
+- The simulator's model speed swings two to three times from run to run while others use it. A three-page plan can pass a fixed 120 s and still be on its way.
+
+**What changed**
+- **Each answer is streamed.** Every part of it that arrives counts as progress, and the last part is the whole answer, with the same answer shape and greedy sampling.
+- **A request is given up when nothing new has arrived for 120 s, or after 300 s in all** (`EngineSupport.withWatchdog`). A model that stops is still given up: never a hang. A slow one still writing is no longer cut off.
+- As before, the work is cancelled but not waited for, and cancelling the screen's task throws `CancellationError` at once.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| `OnDeviceAITests.aRequestStillWritingIsNotCutOffAndAQuietOneIs` (new, Mac) | **Passed.** A request writing for 1.2 s, never quiet for more than 0.1 s, with a 0.3 s quiet limit, finishes. One that goes quiet is given up in under 3 s. One that never stops is given up at its 0.6 s total. The deadline tests from `5e13e43` still pass. |
+| Apple's model on the Mac, streamed: Ask, Summarize, key details and smart names | **Ask: 8 of 9 right, 0 of 3 unanswerable answered. Summaries: 7, 5 and 6 points in en, fr and es, each in its language, nothing outside the text, 19–28 s.** Smart names: the table in the previous entry. **First run, with a 60 s quiet limit:** one held-out card was given up after 60 s without a word, while another run used the model, and it answered at once when asked again. So the limit is 120 s. **Key details at 120 s:** 94% recall at 98% precision, the same as before streaming, with no failure. |
+| The Spanish offsite plan on the iPad (iOS 27.0) | **Not run again here.** Feature engineer 2 can retake it. The timings above show why the fixed limit failed it. |
+| `./scripts/test.sh` (clean copy at `8f1295a` with this commit and the two before, Mac) | **Passed: 2,639 tests in 7 bundles, no warnings.** After syncing to `7360963` (Document Utilities changes by others), it was rebuilt with no warnings, and the AI, key-details, smart-names, Document Utilities and localization tests passed (108). |
+| iPad, French and Spanish | **Left for QA's batch check.** No screen changed. |
+
 ## 2026-12-07 — Smart names: a title only, in the document's language, a card after its person (Claude, core engineer 2, PM team)
 
 The PM's item 2: re-measure smart names after `4a970df`, and if folders stay under about 80% right, drop the folder suggestion and keep the title only. On the Mac at `8f1295a`, the folder was right 12 times out of 21 (57%) and wrong 4, so it is dropped.

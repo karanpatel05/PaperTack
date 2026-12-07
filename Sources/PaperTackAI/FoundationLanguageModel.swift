@@ -122,52 +122,67 @@ struct FoundationLanguageModel: DocumentLanguageModel {
     }
 
     func summarize(_ request: SummaryRequest) async throws -> [ModelSummaryPoint] {
-        try await EngineSupport.withDeadline(Self.requestDeadline) {
+        try await EngineSupport.withWatchdog(idle: Self.requestIdleLimit, total: Self.requestDeadline) { alive in
             let summary = try await generate(GeneratedSummary.self, instructions: Prompts.summaryInstructions(request),
-                                             prompt: Prompts.summaryPrompt(request), task: .summary, language: request.language)
+                                             prompt: Prompts.summaryPrompt(request), task: .summary, language: request.language, alive: alive)
             return Prompts.points(texts: summary.points.map(\.text), sources: summary.points.map(\.parts), maximum: request.maximumPoints)
         }
     }
 
     func answer(_ request: AnswerRequest) async throws -> ModelAnswer {
-        try await EngineSupport.withDeadline(Self.requestDeadline) {
+        try await EngineSupport.withWatchdog(idle: Self.requestIdleLimit, total: Self.requestDeadline) { alive in
             let answer = try await generate(GeneratedAnswer.self, instructions: Prompts.answerInstructions(request),
-                                            prompt: Prompts.answerPrompt(request), task: .answer, language: request.language)
+                                            prompt: Prompts.answerPrompt(request), task: .answer, language: request.language, alive: alive)
             return ModelAnswer(found: answer.answered, text: answer.answer, labels: answer.pages)
         }
     }
 
     func suggestName(_ request: NameRequest) async throws -> ModelNameSuggestion {
-        try await EngineSupport.withDeadline(Self.requestDeadline) {
+        try await EngineSupport.withWatchdog(idle: Self.requestIdleLimit, total: Self.requestDeadline) { alive in
             let name = try await generate(GeneratedName.self, instructions: Prompts.nameInstructions(request),
-                                          prompt: Prompts.namePrompt(request), task: .naming, language: request.language)
+                                          prompt: Prompts.namePrompt(request), task: .naming, language: request.language, alive: alive)
             return ModelNameSuggestion(title: name.title)
         }
     }
 
     func readDetails(_ request: DetailRequest) async throws -> ModelDetails {
-        try await EngineSupport.withDeadline(Self.requestDeadline) {
+        try await EngineSupport.withWatchdog(idle: Self.requestIdleLimit, total: Self.requestDeadline) { alive in
             let details = try await generate(GeneratedDetails.self, instructions: Prompts.detailInstructions(request),
-                                             prompt: Prompts.detailPrompt(request), task: .details, language: request.language)
+                                             prompt: Prompts.detailPrompt(request), task: .details, language: request.language, alive: alive)
             guard let kind = Prompts.kind(details.kind) else { return ModelDetails(kind: nil) }
             return ModelDetails(kind: kind, values: Prompts.values(details.fields))
         }
     }
 
-    /// The longest one request may take before it is given up as failed, so a
-    /// model that never answers cannot leave a screen waiting for ever. The
-    /// slowest measured was 30 s (a three-page summary on the iOS 27.0
-    /// simulator, 2026-12-07); a full request on a device is quicker.
-    static let requestDeadline: Duration = .seconds(120)
+    /// A request is given up when the model has written nothing new for
+    /// this long, or has taken `requestDeadline` in all, so a model that
+    /// stops answering cannot leave a screen waiting for ever. One still
+    /// writing is not cut off: a fixed 120 s cut off a Spanish summary on the
+    /// iOS 27.0 simulator under load (2026-12-07; the same summary took 18 to
+    /// 48 s from run to run). A request can also wait its turn behind
+    /// another app's before its first word: 60 s gave one up that answered
+    /// at once when asked again.
+    static let requestIdleLimit: Duration = .seconds(120)
+    static let requestDeadline: Duration = .seconds(300)
 
     /// One request in a fresh session, the most likely answer each time
     /// (greedy), so the same text gives the same answer.
+    /// The answer is streamed so the watchdog sees it being written: each
+    /// part of it that arrives counts as progress, and the last is the whole.
     private func generate<T: Generable>(_ type: T.Type, instructions: String, prompt: String, task: AITask,
-                                        language: Locale) async throws -> T {
+                                        language: Locale, alive: @escaping @Sendable () -> Void) async throws -> T {
         let session = LanguageModelSession(model: model, instructions: instructions)
         let options = GenerationOptions(samplingMode: .greedy, maximumResponseTokens: Self.responseTokens(for: task))
         do {
-            return try await session.respond(to: prompt, generating: T.self, options: options).content
+            var last: GeneratedContent?
+            for try await snapshot in session.streamResponse(to: prompt, generating: T.self, options: options) {
+                last = snapshot.rawContent
+                alive()
+            }
+            guard let last else { throw AIError.failed("the model gave nothing") }
+            return try T(last)
+        } catch let error as AIError {
+            throw error
         } catch {
             EngineSupport.log.error("A \(String(describing: task), privacy: .public) request failed: \(Self.chain(error), privacy: .public): \(String(describing: error), privacy: .private)")
             throw Self.refined(Self.aiError(error), languageListed: model.supportsLocale(language))

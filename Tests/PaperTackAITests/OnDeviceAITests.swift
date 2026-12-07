@@ -161,6 +161,50 @@ import FoundationModels
         #expect(ContinuousClock.now - start < .seconds(2))
     }
 
+    /// A request still making progress is not cut off for being slow; one
+    /// that goes quiet is given up at the idle limit; none runs past the
+    /// total (2026-12-07: a fixed 120 s cut off a Spanish summary still being
+    /// written on the iOS 27.0 simulator under load).
+    @Test func aRequestStillWritingIsNotCutOffAndAQuietOneIs() async throws {
+        let answer = try await EngineSupport.withWatchdog(idle: .milliseconds(300), total: .seconds(10)) { alive -> Int in
+            for _ in 0..<12 {  // 1.2 s in all, never quiet for more than 0.1 s
+                try await Task.sleep(for: .milliseconds(100))
+                alive()
+            }
+            return 7
+        }
+        #expect(answer == 7)
+
+        var start = ContinuousClock.now
+        do {
+            _ = try await EngineSupport.withWatchdog(idle: .milliseconds(300), total: .seconds(10)) { alive -> Int in
+                alive()
+                try await Task.sleep(for: .seconds(5))  // goes quiet
+                return 1
+            }
+            Issue.record("a quiet request was not given up")
+        } catch AIError.failed {
+        } catch {
+            Issue.record("\(error)")
+        }
+        #expect(ContinuousClock.now - start < .seconds(3))
+
+        start = ContinuousClock.now
+        do {
+            _ = try await EngineSupport.withWatchdog(idle: .seconds(5), total: .milliseconds(600)) { alive -> Int in
+                while true {
+                    try await Task.sleep(for: .milliseconds(50))
+                    alive()
+                }
+            }
+            Issue.record("a request ran past its total")
+        } catch AIError.failed {
+        } catch {
+            Issue.record("\(error)")
+        }
+        #expect(ContinuousClock.now - start < .seconds(3))
+    }
+
     @Test func aRequestInTimeGivesItsAnswerOrItsError() async throws {
         #expect(try await EngineSupport.withDeadline(.seconds(5)) { 7 } == 7)
         await #expect(throws: AIError.refused) {
