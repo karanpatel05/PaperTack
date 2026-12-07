@@ -1,0 +1,122 @@
+import Foundation
+import Testing
+import PaperTackCore
+@testable import PaperTackAI
+
+/// Key details found on the page when the model rewrote them: an amount or a
+/// date matched by what it means, shown as the page writes it, and nothing
+/// taken that the page does not say or says two ways.
+@Suite struct DetailMatchingTests {
+    let english = Locale(identifier: "en")
+    let british = Locale(identifier: "en_GB")
+    let french = Locale(identifier: "fr_FR")
+    let spanish = Locale(identifier: "es_ES")
+
+    func page(_ lines: [String]) -> DocumentText.Page {
+        EvaluationFixtures.document([lines]).pages[0]
+    }
+
+    func found(_ value: String, _ field: DetailField, _ lines: [String], _ language: Locale) -> String? {
+        DetailMatching.find(value, field: field, on: page(lines), language: language)?.text
+    }
+
+    // MARK: - Amounts
+
+    @Test func anAmountTheModelRewroteIsFoundAsThePageWritesIt() {
+        #expect(found("5.80", .total, ["TOTAL TTC   5,80 €"], french) == "5,80")
+        #expect(found("1234.56", .total, ["Total   1.234,56 €"], spanish) == "1.234,56")
+        #expect(found("1500.00", .total, ["Net à payer   1 500,00 €"], french) == "1 500,00")
+        #expect(found("1500", .total, ["Total due   1,500.00"], english) == "1,500.00")
+        #expect(found("€2.75", .total, ["TOTAL   2,75 €"], french) == "2,75")
+        #expect(found("5.8", .total, ["TOTAL   5,80"], french) == "5,80", "a figure dropped at the end is the same amount")
+    }
+
+    @Test func anAmountThatIsOnlyPartOfOneOrNotThereIsNotTaken() {
+        #expect(found("580", .total, ["TOTAL   5,80 €"], french) == nil)
+        #expect(found("1.234", .total, ["Total   1.234,56 €"], spanish) == nil, "only part of the number")
+        #expect(found("12.40", .total, ["TOTAL   7.56"], english) == nil)
+        #expect(found("56", .total, ["TOTAL   7.56"], english) == nil)
+    }
+
+    /// "1.500" is fifteen hundred or one and a half: with both on the page,
+    /// written differently, neither is taken.
+    @Test func anAmountThePageWritesTwoWaysIsDropped() {
+        #expect(found("1.500", .total, ["Remise   1,50", "Total   1 500,00"], french) == nil)
+        #expect(found("7.56", .total, ["Subtotal  7,56", "TOTAL  7,56"], french) == "7,56", "written the same way twice is one value")
+    }
+
+    /// A single mark with three figures after it is the language's: between
+    /// thousands in English, decimal in French.
+    @Test func aSingleMarkWithThreeFiguresIsTheLanguages() {
+        #expect(english.value(of: "1,500") == 1500)
+        #expect(french.value(of: "1,500") == Decimal(string: "1.5"))
+        #expect(spanish.value(of: "1.500") == 1500)
+        #expect(english.value(of: "04 72 18 33 90") == nil)
+    }
+
+    @Test func anAmountIsShownWithoutItsLabelOrCurrency() {
+        #expect(found("TOTAL £7.25", .total, ["TOTAL   £7.25"], english) == "7.25")
+        #expect(found("VAT 20% 1.26", .tax, ["VAT 20%   1.26"], english) == "1.26")
+        #expect(found("Thank you", .total, ["Thank you"], english) == nil)
+    }
+
+    // MARK: - Dates
+
+    @Test func aDateTheModelRewroteIsFoundAsThePageWritesIt() {
+        #expect(found("2026-03-14", .date, ["Le 14/03/2026 à 08:15"], french) == "14/03/2026")
+        #expect(found("March 14, 2026", .date, ["Date: 03/14/2026  10:42"], english) == "03/14/2026")
+        #expect(found("6 de marzo de 2026", .date, ["Fecha: 06/03/2026"], spanish) == "06/03/2026")
+        #expect(found("2026-04-01", .dueDate, ["Due date: 1 April 2026"], english) == "1 April 2026")
+        #expect(found("4/3/2026", .date, ["Fecha 04.03.2026"], spanish) == "04.03.2026", "the same figures in the same order")
+        #expect(found("5 March 2026", .date, ["Date : 5 mars 2026"], french) == "5 mars 2026")
+        #expect(found("2026-02-05", .date, ["Le 5 février 2026"], french) == "5 février 2026", "with its accent")
+    }
+
+    /// "03/04/2026" is March or April: an English page with no country says
+    /// neither; Britain says April's 3rd; the United States, March's 4th.
+    @Test func aDateInFiguresMeansWhatItsLanguageReadsItAs() {
+        #expect(found("2026-04-03", .date, ["Date 03/04/2026"], english) == nil)
+        #expect(found("2026-04-03", .date, ["Date 03/04/2026"], british) == "03/04/2026")
+        #expect(found("2026-04-03", .date, ["Date 03/04/2026"], Locale(identifier: "en_US")) == nil)
+        #expect(found("2026-03-04", .date, ["Date 03/04/2026"], Locale(identifier: "en_US")) == "03/04/2026")
+        #expect(found("2026-03-15", .date, ["Le 14/03/2026"], french) == nil, "another day")
+    }
+
+    @Test func aDateIsShownWithoutItsTime() {
+        #expect(found("14/03/2026 09:05", .date, ["Fecha: 14/03/2026 09:05"], spanish) == "14/03/2026")
+        #expect(found("Thank you", .date, ["Thank you"], english) == nil, "words alone are no date")
+    }
+
+    // MARK: - Shapes
+
+    @Test func aValueOfTheWrongShapeIsDropped() {
+        let invoice = ["Northwind Joinery Ltd", "Bill to: Elm Street Studio"]
+        #expect(found("Elm Street Studio", .supplier, invoice, english) == nil, "the customer is not the supplier")
+        #expect(found("Northwind Joinery Ltd", .supplier, invoice, english) == "Northwind Joinery Ltd")
+        #expect(found("Studio des Quais", .supplier, ["Client : Studio des Quais"], french) == nil)
+        #expect(found("Librería El Faro", .supplier, ["Facturar a: Librería El Faro"], spanish) == nil)
+        let card = ["Maya Okafor", "maya.okafor@fieldstone.example", "fieldstone.example", "12 Quay Road, Portsmouth"]
+        #expect(found("fieldstone.example", .address, card, english) == nil, "a web address is no postal address")
+        #expect(found("12 Quay Road, Portsmouth", .address, card, english) == "12 Quay Road, Portsmouth")
+        #expect(found("fieldstone.example", .website, card, english) == "fieldstone.example")
+        #expect(found("Maya Okafor", .email, card, english) == nil)
+        #expect(found("4417", .phone, ["Card ending 4417"], english) == nil)
+    }
+
+    /// A currency the model names another way ("EUR" for a printed "€") is
+    /// found as the page writes it; a symbol touching its amount is found.
+    @Test func aCurrencyIsFoundAsThePageWritesIt() {
+        #expect(found("EUR", .currency, ["Total TTC   8,40 €"], french) == "€")
+        #expect(found("GBP", .currency, ["TOTAL   £7.25"], english) == "£")
+        #expect(found("£", .currency, ["TOTAL   £7.25"], english) == "£")
+        #expect(found("euros", .currency, ["Total 576,00 EUR"], french) == "EUR")
+        #expect(found("USD", .currency, ["TOTAL   7.56"], english) == nil, "no currency printed")
+        #expect(found("CAD", .currency, ["Amount due $358.05"], english) == nil, "a dollar is not said to be Canadian")
+        #expect(found("Total", .currency, ["Total 576,00 EUR"], french) == nil)
+    }
+
+    /// What is shown is the page's: its capitals and accents, not the model's.
+    @Test func whatIsShownIsThePagesOwnWords() {
+        #expect(found("Panaderia la Espiga", .merchant, ["PANADERÍA LA ESPIGA"], spanish) == "PANADERÍA LA ESPIGA")
+    }
+}

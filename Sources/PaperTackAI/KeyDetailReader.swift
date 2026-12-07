@@ -5,8 +5,9 @@ import PaperTackCore
 /// the document's own text.
 public struct KeyDetails: Hashable, Sendable {
     public struct Value: Hashable, Sendable {
-        /// As the model gave it, which is how the page has it, case and
-        /// accents aside.
+        /// As the page writes it: the model's value where the page has it
+        /// word for word, or the page's amount or date that means what the
+        /// model's rewritten one does.
         public let text: String
         /// The page it was found on.
         public let citation: PageCitation
@@ -29,10 +30,11 @@ public struct KeyDetails: Hashable, Sendable {
 
 /// Reads key details (merchant, date, total, due date, name, phone, email…)
 /// with the model, and **keeps only what is in the text.** Each value is
-/// looked for, as a whole word or words, on the pages the model was shown;
-/// one that is not there is dropped, however likely it looks. Nothing is
-/// reformatted to make it match: a date or an amount written differently
-/// from the page is not the page's.
+/// looked for on the pages the model was shown (`DetailMatching`): as whole
+/// words, or, for an amount or a date the model rewrote ("5.80" for a printed
+/// "5,80"), as the one amount or date there that means the same. What is
+/// shown is the page's own writing, never the model's, so a value the page
+/// does not have is dropped, however likely it looks.
 public struct KeyDetailReader: Sendable {
     public let model: any DocumentLanguageModel
     /// The pages read, at most: receipts, invoices and cards are short.
@@ -59,39 +61,40 @@ public struct KeyDetailReader: Sendable {
         let pages = document.pages.filter { shown.contains($0.number) }
         var values: [DetailField: KeyDetails.Value] = [:]
         for raw in read where raw.kind == kind {
-            for (field, value) in raw.values where values[field] == nil && kind.fields.contains(field) {
-                if let found = Self.find(value, on: pages) { values[field] = found }
+            for field in kind.fields where values[field] == nil {
+                for value in Self.candidates(for: field, in: raw.values) {
+                    if let found = Self.find(value, field: field, on: pages, language: language) {
+                        values[field] = found
+                        break
+                    }
+                }
             }
         }
         return values.isEmpty ? nil : KeyDetails(kind: kind, values: values)
     }
 
-    /// `value` as whole words on one of `pages`, the first page that has it,
-    /// with its boxes there; nil when no page has it.
-    static func find(_ value: String, on pages: [DocumentText.Page]) -> KeyDetails.Value? {
-        let text = EngineSupport.tidy(value)
-        guard let query = PageSearchQuery(text) else { return nil }
-        for page in pages {
-            let search = page.layout.searchText
-            guard let range = search.ranges(of: query, options: [.wholeWords])
-                .first(where: { !isInsideANumber($0, in: search.folded) }) else { continue }
-            let boxes = page.layout.boxes(for: range)
-            guard !boxes.isEmpty else { continue }
-            return KeyDetails.Value(text: text, citation: page.citation, boxes: boxes)
-        }
-        return nil
+    /// What the model gave that may be `field`: its own answer first, then
+    /// the field it is often put under instead. Apple's model put an
+    /// invoice's sender under the shop and its customer under the supplier,
+    /// on 6 of 6 invoices, and a card's web address under the address
+    /// (2026-12-07). Each is still looked for on the page and checked for
+    /// the field's shape, so the customer after "Bill to" and a web address
+    /// as an address are still dropped.
+    static func candidates(for field: DetailField, in values: [DetailField: String]) -> [String] {
+        let instead: [DetailField: [DetailField]] = [.supplier: [.merchant], .merchant: [.supplier], .website: [.address]]
+        return ([field] + (instead[field] ?? [])).compactMap { values[$0] }
     }
 
-    /// Whether `range` is only part of a longer number: a decimal point or a
-    /// thousands comma joins it to digits on one side ("56" in "7.56", "1" in
-    /// "1,500"). A whole-word match alone would take it, since neither mark
-    /// is a letter or a digit.
-    static func isInsideANumber(_ range: Range<Int>, in text: String) -> Bool {
-        let units = Array(text.utf16)
-        func isDigit(_ index: Int) -> Bool { index >= 0 && index < units.count && (48...57).contains(units[index]) }
-        func isJoin(_ index: Int) -> Bool { index >= 0 && index < units.count && (units[index] == 46 || units[index] == 44) }
-        let before = range.lowerBound - 1, after = range.upperBound
-        return (isJoin(before) && isDigit(before - 1) && isDigit(range.lowerBound))
-            || (isJoin(after) && isDigit(after + 1) && isDigit(range.upperBound - 1))
+    /// `value` for `field` on one of `pages`, the first page that has it,
+    /// with the page's own writing of it and its boxes there; nil when no
+    /// page has it.
+    static func find(_ value: String, field: DetailField, on pages: [DocumentText.Page], language: Locale) -> KeyDetails.Value? {
+        for page in pages {
+            guard let found = DetailMatching.find(value, field: field, on: page, language: language) else { continue }
+            let boxes = page.layout.boxes(for: found.range)
+            guard !boxes.isEmpty else { continue }
+            return KeyDetails.Value(text: found.text, citation: page.citation, boxes: boxes)
+        }
+        return nil
     }
 }

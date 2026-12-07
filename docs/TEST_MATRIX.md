@@ -1,3 +1,51 @@
+## 2026-12-07 — Key details: an amount or a date the model rewrote is found as the page writes it (Claude, core engineer 2, PM team)
+
+The PM's task 2, after QA's finding in `9dc6825`. The source check dropped every value the model normalised: "5.80" for a printed "5,80", "1234.56" for "1.234,56". That was safe, but it threw away real French and Spanish values. Now an amount or a date that isn't on the page word for word is matched, by what it means, to the one amount or date the page does write. **The page's own writing is what's shown, never the model's**, so every value shown is still on the page.
+
+**What changed** (`Sources/PaperTackAI/DetailMatching.swift`, new, used by `KeyDetailReader`):
+- **Amounts** (total, tax). Every number on the page is read in the document's language:
+  - a mark with one or two figures after it is always decimal;
+  - a single mark with three figures after it is the language's ("1,500" is 1500 in English and 1.5 in French);
+  - "1.234,56", "1 500,00" and "1'250.00" are read as one number;
+  - a run with spaces is also tried piece by piece ("2 250,00" may be a quantity and a price).
+  - The model's number may mean either reading. The page's number that means the same is taken.
+- **Dates** (date, due date):
+  - in figures ("14/03/2026", "2026-03-14", "4.3.26");
+  - with a month's name in English, French or Spanish ("5 mars 2026", "6 de marzo de 2026", "March 9, 2026", "1er avril 2026").
+  - Two dates in figures match when their numbers are the same in the same order.
+  - Otherwise a page date in figures means what the language reads it as: day first in French, Spanish and British English, month first in the US. An English page with no country ("en", as the screens pass it) means neither for "03/04/2026", so it is dropped.
+- **Nothing is guessed.** When the page writes the matching value two different ways, it is dropped.
+- **Each value is narrowed to its field's shape**, for a value found word for word too. Shape checks can only drop a value or shorten it to a span of the page, never add one:
+  - an amount to its number ("TOTAL £7.25" gives "7.25"; "VAT 20% 1.26" gives "1.26");
+  - a date without its time ("14/03/2026 09:05" gives "14/03/2026");
+  - words alone are no date or amount;
+  - an email needs an "@" and a phone at least six figures;
+  - a postal address isn't a web address;
+  - a business or person right after "Bill to", "Client", "Cliente", "Facturar a" and the like is the customer, not the supplier.
+- **Three misplacings by Apple's model are put right, still checked against the page.** On the iOS 27.0 simulator it put every invoice's sender under the shop and its customer under the supplier (6 of 6), wrote "EUR" or "GBP" for a printed "€" or "£" (8 of 10 documents that print a currency missed it), and put 2 cards' web addresses under the address (`ipadA.log`).
+  - An invoice's supplier is taken from the shop's field when the supplier's is the customer, and a receipt's shop from the supplier's.
+  - A card's website is taken from the address field when that holds a web address.
+  - A currency named another way is found as the page writes it ("EUR" gives "€").
+  - A symbol touching its amount ("£7.25") is found too.
+  - A currency must be a symbol, a three-letter code or a currency's name, and an invoice number must have a figure.
+- **What's shown keeps the page's capitals and accents** ("PANADERÍA LA ESPIGA", "5 février 2026"), taken from the page's words. Before, the model's spelling was shown.
+- The prompts are unchanged in this commit.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh` (clean copy at `b27c08a` with this commit and the one before, Mac, macOS 26.6.2) | **Passed: 2,636 tests in 7 bundles, no warnings.** |
+| `DetailMatchingTests` (new, Mac) | **Passed, 11 tests.** Positive cases:<br>• "5.80" for "5,80", "1234.56" for "1.234,56", "1500.00" for "1 500,00", "1500" for "1,500.00", "€2.75" for "2,75 €", "5.8" for "5,80";<br>• "2026-03-14" for "14/03/2026", "March 14, 2026" for "03/14/2026", "6 de marzo de 2026" for "06/03/2026";<br>• "EUR" for "€", "GBP" for "£7.25". <br>Negative cases:<br>• "580" against "5,80", "1.234" against "1.234,56", a value nowhere on the page;<br>• "1.500" where the page has both "1,50" and "1 500,00";<br>• "03/04/2026" on an English page with no country;<br>• the "Bill to" customer as the supplier, a web address as the address;<br>• "CAD" for a "$", and "Total" as a currency. |
+| `EngineTests`, `KeyDetailsTests` (Mac) | **Passed** (in the full run). The existing key-details cases hold: a made-up value, a value inside a longer number, and a field not the kind's are still dropped. |
+| `KeyDetailsUITests` on the iPad Pro 13, iOS 27.0, English (the scripted model) | **Passed, 7 of 7.** An invoice's values are outlined on their page and its day goes to Calendar; a card goes to Contacts with no permission prompt; a value on page 2; a letter with none; nothing without on-device AI; the free user's paywall; French and Spanish at the largest size. |
+| Apple's model on the iPad, iOS 27.0, the 18 fixtures: this commit's matching before its three misplacing fixes, with the prompts unchanged (`ipadA.log`, about 08:35) | **Tuned: recall 87% (39/45), precision 100% (39/39), kind right 9/9. Held out: recall 76% (39/51), precision 98% (39/40), kind right 8/9. Both: recall 81% (78/96), precision 99%.** The misses were: <br>• the supplier on all 6 invoices: the model gave the customer, dropped as billed-to, and the sender sat under the shop's field;<br>• the currency on 8 of the 10 documents that print one ("EUR", "GBP" or nothing for "€", "£" or "$");<br>• the website on 2 cards, given as the address;<br>• one French invoice read as a receipt. <br>The one wrong value was that invoice's sender, given as a receipt's shop. |
+| HEAD's engine on the same fixtures and model | **Not measured in the same window.** The baseline's build failed on the harness's canary, which used this commit series' engine; that is fixed. It runs with the prompt work. For context only: on iOS 26.5 on 2026-12-05, HEAD read 67% at 77% precision on the 9 tuned fixtures, with a narrower answer key. |
+| The three misplacing fixes with Apple's model | **Unit-tested only, as this commit.** Apple's model was measured on them only together with prompt changes not in this commit: recall 90% (86/96), precision 91%. Those prompts made the model call some receipts invoices, so they are not committed. |
+| iPad, French and Spanish | **Left for QA's batch check** (the UI test's French and Spanish case passed on the iPad). |
+
+**Not done here:** the real model's before and after numbers on the fixtures. Apple's model on both simulators has failed every request since 08:02 (entry "On-device AI on iOS 27, and when the model can't answer"). The key-details prompt changes wait to be measured.
+
 ## 2026-12-07 — On-device AI on iOS 27, and when the model can't answer (Claude, core engineer 2, PM team)
 
 The PM's task 1. On the iOS 27.0 iPad simulator (`6528AE8B`), Summarize said "couldn't finish" and smart names offered nothing (feature engineer, `52f8b94`). The questions were whether it's our prompts or budget, a simulator limitation, or iOS 27 itself, and to fix what's ours. The app must never hang, and must say clearly when the model can't finish. Logs are in `~/Library/Caches/PaperTack/claude-drafts/core2/`.

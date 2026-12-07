@@ -1,0 +1,431 @@
+import Foundation
+import PaperTackCore
+
+/// Where on a page a value the model read is written, and how the page
+/// writes it.
+///
+/// The model is asked to copy each value character for character, and often
+/// does not: a printed "5,80" comes back "5.80", "1.234,56" comes back
+/// "1234.56", "14/03/2026" comes back "2026-03-14". Such a value is not on the
+/// page as given, yet the page has it. So an amount or a date that is not on
+/// the page word for word is compared, by what it means, with the amounts or
+/// dates the page does write, and the one that means the same is taken: **its
+/// span, written as the page writes it, is what is shown.** The model's own
+/// spelling never is, so every value shown is the page's.
+///
+/// Nothing is guessed. A reading that could mean two things (a "1,500" that
+/// is fifteen hundred in English and one and a half in French, a "03/04/2026"
+/// that is March or April) takes the document's language's meaning, or none
+/// where the language does not settle it. When the page writes the value in
+/// two different ways, it is dropped.
+enum DetailMatching {
+    /// What a found value is: its span of the page's search text
+    /// (`PageSearchText.folded`) and the page's own words there.
+    struct Found: Equatable {
+        let range: Range<Int>
+        let text: String
+    }
+
+    /// `value` for `field` on a page: as whole words, or, for an amount or a
+    /// date, by what it means. The span is then narrowed to the field's
+    /// shape (the amount alone, the date without its time) and checked
+    /// against it (an email has an "@", a phone enough digits).
+    static func find(_ value: String, field: DetailField, on page: DocumentText.Page, language: Locale) -> Found? {
+        let search = page.layout.searchText
+        let folded = search.folded
+        var range: Range<Int>?
+        if let query = PageSearchQuery(EngineSupport.tidy(value)) {
+            // A currency symbol touches its amount ("£7.25"): not a whole word.
+            let symbol = !value.contains(where: { $0.isLetter || $0.isNumber })
+            range = search.ranges(of: query, options: symbol ? [] : [.wholeWords]).first { !isInsideANumber($0, in: folded) }
+        }
+        if range == nil {
+            switch field {
+            case .total, .tax: range = amountSpan(meaning: value, in: folded, language: language)
+            case .date, .dueDate: range = dateSpan(meaning: value, in: folded, language: language)
+            case .currency: range = currencySpan(meaning: value, in: search)
+            default: break
+            }
+        }
+        guard let found = range, let shaped = shaped(found, field: field, in: folded, language: language) else { return nil }
+        return Found(range: shaped, text: originalText(of: shaped, in: page.layout, search: search))
+    }
+
+    // MARK: - Shapes
+
+    /// `range` narrowed to what `field` holds, or nil when it holds none:
+    /// an amount to its number, a date to the date in it; an email must have
+    /// an "@", a phone at least six digits, an address a space and more than
+    /// a web address; a business or a person must not be the customer an
+    /// invoice is billed to.
+    static func shaped(_ range: Range<Int>, field: DetailField, in folded: String, language: Locale) -> Range<Int>? {
+        let text = substring(folded, range)
+        switch field {
+        case .total, .tax:
+            // The amount alone, without a label or currency ("TOTAL £7.25");
+            // of several, the last, as a line ends with its amount ("VAT 20% 1.26").
+            guard let amount = numberSpans(in: text).last(where: { language.value(of: substring(text, $0)) != nil }) else { return nil }
+            return (range.lowerBound + amount.lowerBound)..<(range.lowerBound + amount.upperBound)
+        case .date, .dueDate:
+            // The date without its time or words around it ("14/03/2026
+            // 09:05"); one written in a way not read here is kept if it has a
+            // figure, as before; words alone are no date.
+            guard let date = dateSpans(in: text).first else { return text.contains(where: \.isNumber) ? range : nil }
+            return (range.lowerBound + date.range.lowerBound)..<(range.lowerBound + date.range.upperBound)
+        case .email:
+            return text.contains("@") ? range : nil
+        case .phone:
+            return text.filter(\.isNumber).count >= 6 ? range : nil
+        case .address:
+            return text.contains(" ") && !text.contains("@") && !looksLikeAWebAddress(text) ? range : nil
+        case .website:
+            return !text.contains("@") && text.contains(".") ? range : nil
+        case .merchant, .supplier, .company, .name:
+            return isBilledTo(range, in: folded) ? nil : range
+        case .currency:
+            // A symbol, a three-letter code or a currency's name; not other
+            // words or figures.
+            let letters = text.filter(\.isLetter)
+            let isSymbol = letters.isEmpty && !text.contains(where: \.isNumber) && !text.isEmpty
+            return isSymbol || letters.count == 3 && letters == text || currencies.contains { $0.contains(text) } ? range : nil
+        case .invoiceNumber:
+            return text.contains(where: \.isNumber) ? range : nil
+        }
+    }
+
+    /// Words that put a business on an invoice as its customer, in English,
+    /// French and Spanish, as find folds them.
+    static let customerLabels = ["bill to", "billed to", "invoice to", "sold to", "ship to", "customer", "client",
+                                 "facture a", "factures a", "adresse de facturation", "destinataire",
+                                 "cliente", "facturar a", "facturado a", "factura a"]
+
+    /// Whether the words just before `range` are a customer label ("Bill to:").
+    static func isBilledTo(_ range: Range<Int>, in folded: String) -> Bool {
+        let before = substring(folded, max(0, range.lowerBound - 32)..<range.lowerBound)
+        let trimmed = before.trimmingCharacters(in: CharacterSet(charactersIn: " :-–—\t"))
+        return customerLabels.contains { trimmed.hasSuffix($0) }
+    }
+
+    static func looksLikeAWebAddress(_ text: String) -> Bool {
+        !text.contains(" ") && text.contains(".")
+            || text.hasPrefix("www.") || text.hasPrefix("http")
+    }
+
+    // MARK: - Amounts
+
+    /// The one amount on the page that means what `value` does: the
+    /// document's language reads the page, and either reading of the model's
+    /// own number may be meant (it may have rewritten it in another
+    /// language's way). Nil when none does, or when the page writes it two
+    /// different ways.
+    static func amountSpan(meaning value: String, in folded: String, language: Locale) -> Range<Int>? {
+        let given = numberSpans(in: value).compactMap { NumberReading.values(of: substring(value, $0)) }
+        guard given.count == 1, let meanings = given.first, !meanings.isEmpty else { return nil }
+        let matches = amountCandidates(in: folded).filter { span in
+            language.value(of: substring(folded, span)).map(meanings.contains) ?? false
+        }
+        return onlyOne(matches, in: folded)
+    }
+
+    /// Spans of digits joined by marks a number is written with: "7.56",
+    /// "1.234,56", "1 500,00", "1'250.00". A run with spaces is also offered
+    /// piece by piece, since a space may only separate two numbers ("2 250,00"
+    /// may be a quantity and a price).
+    static func amountCandidates(in folded: String) -> [Range<Int>] {
+        var spans: [Range<Int>] = []
+        for run in numberSpans(in: folded) {
+            spans.append(run)
+            let text = substring(folded, run)
+            guard text.contains(" ") else { continue }
+            var offset = 0
+            for piece in text.split(separator: " ", omittingEmptySubsequences: false) {
+                let length = piece.utf16.count
+                if length > 0 { spans.append((run.lowerBound + offset)..<(run.lowerBound + offset + length)) }
+                offset += length + 1
+            }
+        }
+        return spans
+    }
+
+    /// Runs of digits with the marks numbers use between them, never touching
+    /// another digit or letter, as UTF-16 ranges.
+    static func numberSpans(in text: String) -> [Range<Int>] {
+        matches(#"(?<![\p{L}\p{N}])\p{N}(?:[.,' ’]?\p{N})*(?![\p{L}\p{N}])"#, in: text)
+    }
+
+    /// The span when every match writes the same thing; nil when there is
+    /// none, or two written differently.
+    static func onlyOne(_ spans: [Range<Int>], in folded: String) -> Range<Int>? {
+        guard let first = spans.first else { return nil }
+        let written = Set(spans.map { substring(folded, $0) })
+        return written.count == 1 ? first : nil
+    }
+
+    // MARK: - Currencies
+
+    /// Ways a currency is written: symbol, code and name, folded. The model
+    /// gave "EUR" and "GBP" for a printed "€" and "£" (2026-12-07).
+    static let currencies: [[String]] = [
+        ["€", "eur", "euro", "euros"],
+        ["£", "gbp"],
+        ["$", "usd", "us$"],
+        ["¥", "jpy", "yen"],
+        ["chf", "fr."],
+    ]
+
+    /// Where the page writes the currency `value` names in another of its
+    /// ways: the first place it does, as the page writes it.
+    static func currencySpan(meaning value: String, in search: PageSearchText) -> Range<Int>? {
+        let folded = value.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+            .trimmingCharacters(in: .whitespaces)
+        guard let forms = currencies.first(where: { $0.contains(folded) }) else { return nil }
+        return forms.compactMap { form -> Range<Int>? in
+            guard let query = PageSearchQuery(form) else { return nil }
+            let symbol = !form.contains(where: \.isLetter)
+            return search.ranges(of: query, options: symbol ? [] : [.wholeWords]).first
+        }.min { $0.lowerBound < $1.lowerBound }
+    }
+
+    // MARK: - Dates
+
+    struct Day: Hashable {
+        let year: Int, month: Int, day: Int
+    }
+
+    /// A date as written: the days it can mean, and whether it is figures
+    /// alone ("14/03/2026"), kept as its three numbers in order.
+    struct DateReading {
+        let range: Range<Int>
+        let days: Set<Day>
+        let figures: [Int]?
+    }
+
+    /// The one date on the page that means what `value` does. Two dates in
+    /// figures alone match when their numbers are the same in the same order
+    /// ("4/3/2026" for "04.03.2026"). Otherwise a date the page writes in
+    /// figures means what the document's language reads it as; one it cannot
+    /// read either way (an English page with no country) means nothing.
+    static func dateSpan(meaning value: String, in folded: String, language: Locale) -> Range<Int>? {
+        let foldedValue = value.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+        guard let given = dateSpans(in: foldedValue).first else { return nil }
+        let matches = dateSpans(in: folded).filter { page in
+            if let a = given.figures, let b = page.figures {
+                return a[0] == b[0] && a[1] == b[1] && fullYear(a[2]) == fullYear(b[2])
+            }
+            let meant = page.figures == nil ? page.days : language.days(ofFigures: page.figures ?? [])
+            return !meant.isDisjoint(with: given.days)
+        }.map(\.range)
+        return onlyOne(matches, in: folded)
+    }
+
+    static func fullYear(_ year: Int) -> Int { year < 100 ? 2000 + year : year }
+
+    /// Month names in English, French and Spanish, folded, with their
+    /// numbers; shortened forms too.
+    static let months: [String: Int] = {
+        let names: [[String]] = [
+            ["january", "jan", "janvier", "janv", "enero", "ene"],
+            ["february", "feb", "fevrier", "fevr", "fev", "febrero"],
+            ["march", "mar", "mars", "marzo"],
+            ["april", "apr", "avril", "avr", "abril", "abr"],
+            ["may", "mai", "mayo"],
+            ["june", "jun", "juin", "junio"],
+            ["july", "jul", "juillet", "juil", "julio"],
+            ["august", "aug", "aout", "agosto", "ago"],
+            ["september", "sep", "sept", "septembre", "septiembre", "setiembre"],
+            ["october", "oct", "octobre", "octubre"],
+            ["november", "nov", "novembre", "noviembre"],
+            ["december", "dec", "decembre", "diciembre", "dic"],
+        ]
+        var table: [String: Int] = [:]
+        for (index, forms) in names.enumerated() { for form in forms { table[form] = index + 1 } }
+        return table
+    }()
+
+    /// The dates written in folded text, in order: in figures ("14/03/2026",
+    /// "2026-03-14", "4.3.26") or with a month's name ("5 mars 2026",
+    /// "6 de marzo de 2026", "March 9, 2026", "1er avril 2026").
+    static func dateSpans(in folded: String) -> [DateReading] {
+        let ns = folded as NSString
+        var found: [DateReading] = []
+        func number(_ result: NSTextCheckingResult, _ group: Int) -> Int? {
+            let range = result.range(at: group)
+            return range.location == NSNotFound ? nil : Int(ns.substring(with: range))
+        }
+        func span(_ result: NSTextCheckingResult) -> Range<Int> {
+            result.range.location..<(result.range.location + result.range.length)
+        }
+        for result in regex(#"(?<![\p{N}.,/-])(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?![\p{N}])"#, in: folded) {
+            guard let y = number(result, 1), let m = number(result, 2), let d = number(result, 3),
+                  let day = valid(y, m, d) else { continue }
+            found.append(DateReading(range: span(result), days: [day], figures: nil))
+        }
+        for result in regex(#"(?<![\p{N}.,/-])(\d{1,2})([-/.])(\d{1,2})\2(\d{4}|\d{2})(?![\p{N}])"#, in: folded) {
+            guard let a = number(result, 1), let b = number(result, 3), let y = number(result, 4) else { continue }
+            let days = Set([valid(fullYear(y), b, a), valid(fullYear(y), a, b)].compactMap { $0 })
+            guard !days.isEmpty else { continue }
+            found.append(DateReading(range: span(result), days: days, figures: [a, b, y]))
+        }
+        let month = #"(\p{L}+)\.?"#
+        // 5 mars 2026, 6 de marzo de 2026, 1er avril 2026, 9th March 2026
+        for result in regex(#"(?<![\p{N}\p{L}])(\d{1,2})(?:er|st|nd|rd|th|º|°)?\.? (?:de )?"# + month + #" (?:de )?(\d{4})(?![\p{N}])"#, in: folded) {
+            guard let d = number(result, 1), let m = months[ns.substring(with: result.range(at: 2))],
+                  let y = number(result, 3), let day = valid(y, m, d) else { continue }
+            found.append(DateReading(range: span(result), days: [day], figures: nil))
+        }
+        // March 9, 2026; March 9 2026
+        for result in regex(#"(?<![\p{L}])"# + month + #" (\d{1,2})(?:st|nd|rd|th)?,? (\d{4})(?![\p{N}])"#, in: folded) {
+            guard let m = months[ns.substring(with: result.range(at: 1))], let d = number(result, 2),
+                  let y = number(result, 3), let day = valid(y, m, d) else { continue }
+            found.append(DateReading(range: span(result), days: [day], figures: nil))
+        }
+        return found.sorted { $0.range.lowerBound < $1.range.lowerBound }
+    }
+
+    static func valid(_ year: Int, _ month: Int, _ day: Int) -> Day? {
+        guard (1...12).contains(month), (1...31).contains(day), (1900...2200).contains(year) else { return nil }
+        var parts = DateComponents()
+        parts.year = year; parts.month = month; parts.day = day
+        let calendar = Calendar(identifier: .gregorian)
+        guard let date = calendar.date(from: parts), calendar.component(.day, from: date) == day else { return nil }
+        return Day(year: year, month: month, day: day)
+    }
+
+    // MARK: - Text
+
+    /// The page's own words for `range` of its search text: with their
+    /// accents and capitals, as the layout has them, where the words line up
+    /// with the search text; the search text's otherwise.
+    static func originalText(of range: Range<Int>, in layout: PageTextLayout, search: PageSearchText) -> String {
+        let fallback = substring(search.folded, range)
+        let fold = { (word: Substring) in
+            word.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+        }
+        let words = layout.text.split(whereSeparator: \.isWhitespace).filter { !fold($0).isEmpty }
+        guard words.map(fold).joined(separator: " ") == search.folded else { return fallback }
+        var result: [String] = []
+        var offset = 0
+        for word in words {
+            let folded = fold(word)
+            let span = offset..<(offset + folded.utf16.count)
+            offset = span.upperBound + 1
+            let overlap = span.clamped(to: range)
+            guard !overlap.isEmpty else { continue }
+            if overlap == span {
+                result.append(String(word))
+            } else if word.utf16.count == folded.utf16.count {
+                // Part of a word ("7.25" in "£7.25"): the same units of it.
+                let units = Array(word.utf16)[(overlap.lowerBound - span.lowerBound)..<(overlap.upperBound - span.lowerBound)]
+                result.append(String(decoding: units, as: UTF16.self))
+            } else {
+                result.append(substring(search.folded, overlap))
+            }
+        }
+        return result.isEmpty ? fallback : result.joined(separator: " ")
+    }
+
+    static func substring(_ text: String, _ range: Range<Int>) -> String {
+        let ns = text as NSString
+        let clamped = range.clamped(to: 0..<ns.length)
+        return ns.substring(with: NSRange(location: clamped.lowerBound, length: clamped.count))
+    }
+
+    static func regex(_ pattern: String, in text: String) -> [NSTextCheckingResult] {
+        guard let expression = try? NSRegularExpression(pattern: pattern) else { return [] }
+        return expression.matches(in: text, range: NSRange(location: 0, length: (text as NSString).length))
+    }
+
+    static func matches(_ pattern: String, in text: String) -> [Range<Int>] {
+        regex(pattern, in: text).map { $0.range.location..<($0.range.location + $0.range.length) }
+    }
+
+    /// Whether `range` is only part of a longer number: a decimal point or a
+    /// thousands comma joins it to digits on one side ("56" in "7.56", "1" in
+    /// "1,500"). A whole-word match alone would take it, since neither mark
+    /// is a letter or a digit.
+    static func isInsideANumber(_ range: Range<Int>, in text: String) -> Bool {
+        let units = Array(text.utf16)
+        func isDigit(_ index: Int) -> Bool { index >= 0 && index < units.count && (48...57).contains(units[index]) }
+        func isJoin(_ index: Int) -> Bool { index >= 0 && index < units.count && (units[index] == 46 || units[index] == 44) }
+        let before = range.lowerBound - 1, after = range.upperBound
+        return (isJoin(before) && isDigit(before - 1) && isDigit(range.lowerBound))
+            || (isJoin(after) && isDigit(after + 1) && isDigit(range.upperBound - 1))
+    }
+}
+
+/// How a number is written: which mark is the decimal one.
+enum NumberReading {
+    /// Every value `text` can mean, in any of the three languages' ways:
+    /// "1,500" is 1500 or 1.5, "5.80" is 5.8, "1.234,56" is 1234.56. Empty
+    /// when it is no well-formed number.
+    static func values(of text: String) -> [Decimal] {
+        // An array, not a set: two equal decimals ("5.8", "5.80") need not
+        // hash alike.
+        var values: [Decimal] = []
+        for value in [value(of: text, decimalMark: "."), value(of: text, decimalMark: ",")].compactMap({ $0 }) where !values.contains(value) {
+            values.append(value)
+        }
+        return values
+    }
+
+    /// `text` read with `decimalMark` as the decimal mark and the other mark,
+    /// a space or an apostrophe between thousands; nil when it is not
+    /// written that way (groups of three, at most one decimal mark, last).
+    static func value(of text: String, decimalMark: Character) -> Decimal? {
+        let separators: Set<Character> = [".", ",", " ", "'", "’"]
+        var integer = text
+        var fraction = ""
+        if let mark = text.lastIndex(of: decimalMark) {
+            integer = String(text[..<mark])
+            fraction = String(text[text.index(after: mark)...])
+            guard !fraction.isEmpty, fraction.allSatisfy(\.isNumber) else { return nil }
+        }
+        guard !integer.isEmpty, integer.first?.isNumber == true, integer.last?.isNumber == true else { return nil }
+        let groups = integer.split(omittingEmptySubsequences: false, whereSeparator: { separators.contains($0) })
+        let marks = Set(integer.filter { separators.contains($0) })
+        guard marks.count <= 1, !marks.contains(decimalMark) else { return nil }
+        if groups.count > 1 {
+            guard groups.dropFirst().allSatisfy({ $0.count == 3 }), (1...3).contains(groups[0].count) else { return nil }
+        }
+        let digits = groups.joined()
+        guard digits.allSatisfy(\.isNumber) else { return nil }
+        return Decimal(string: fraction.isEmpty ? digits : digits + "." + fraction, locale: Locale(identifier: "en_US_POSIX"))
+    }
+}
+
+extension Locale {
+    /// What an amount written on a page in this language means: a mark with
+    /// one or two figures after it is always decimal; a single mark with
+    /// three is the language's (a comma is between thousands in English, a
+    /// point in French and Spanish); nil for a number written no known way.
+    func value(of text: String) -> Decimal? {
+        let comma = NumberReading.value(of: text, decimalMark: ",")
+        let point = NumberReading.value(of: text, decimalMark: ".")
+        switch (comma, point) {
+        case (nil, nil): return nil
+        case (let value?, nil), (nil, let value?): return value
+        case (let comma?, let point?):
+            if comma == point { return comma }
+            return language.languageCode?.identifier == "en" ? point : comma
+        }
+    }
+
+    /// The days a date in figures alone means here: day first in French and
+    /// Spanish and in English outside the United States; month first in the
+    /// United States; both, kept only when they agree, where English has no
+    /// country.
+    func days(ofFigures figures: [Int]) -> Set<DetailMatching.Day> {
+        guard figures.count == 3 else { return [] }
+        let year = DetailMatching.fullYear(figures[2])
+        let dayFirst = DetailMatching.valid(year, figures[1], figures[0])
+        let monthFirst = DetailMatching.valid(year, figures[0], figures[1])
+        let candidates = Set([dayFirst, monthFirst].compactMap { $0 })
+        if candidates.count <= 1 { return candidates }
+        guard language.languageCode?.identifier == "en" else { return dayFirst.map { [$0] } ?? [] }
+        switch region?.identifier {
+        case "US": return monthFirst.map { [$0] } ?? []
+        case nil: return []
+        default: return dayFirst.map { [$0] } ?? []
+        }
+    }
+}
