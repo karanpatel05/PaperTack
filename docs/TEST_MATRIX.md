@@ -1,3 +1,44 @@
+## 2026-12-07 — App Store screenshots of the AI screens: the code, but no real-model screenshots yet (Claude, feature engineer 2, PM team)
+
+The PM's item 3: refresh the App Store screenshots (`e60a94b`) with Summarize, Ask with a cited answer, Key details highlighted on a receipt, and Translate. They should be made with Apple's real model, in en, fr and es, on the iPhone 6.9-inch first and then the iPad 13-inch. This commit has the code that makes them. **No new screenshot is in it: Apple's model can't run on any simulator here now** (see below). The PNGs in `docs/screenshots/appstore/` are unchanged.
+
+**What changed:**
+- **`DocumentView.swift`, DEBUG only:** `-PaperTackDebugShowAI summary|ask|keyDetails|translate` opens that screen once the document has loaded. `-PaperTackDebugAIQuestion <words>` asks Ask This Document a question. With these, the shots need no taps, which matters because the iOS 26.5 iPad's taps land to the right (memory `ipad-26-5-tap-offset`). Release builds don't have it.
+- **`AppStoreScreenshotsUITests`** gains screens 07–10:
+  - `07-summary`: the offsite plan summarised;
+  - `08-ask`: "When does the coach leave?", with its page;
+  - `09-key-details`: a café receipt's total outlined on the receipt;
+  - `10-translate`: a host's welcome note in another language.
+- **Synthetic documents, per language,** made by the test as real PDF text:
+  - a café receipt in the region's currency;
+  - a three-page team offsite plan;
+  - the welcome note: French for the English set, English for the French and Spanish sets.
+  
+  No real people or businesses.
+- **Each AI screen writes its words beside its PNG** (`<name>.txt`), so the language and the pages cited can be checked. The file's first line names the model used.
+- **Choosing what to make:**
+  - `TEST_RUNNER_PAPERTACK_SHOTS_SCREENS` makes only some screens;
+  - `TEST_RUNNER_PAPERTACK_SHOTS_AI=fake` runs the test model, to check the steps only. That model's words are never for the App Store, and the note says so.
+- **New `scripts/appstore-screenshots-seed.sh`:** the seeding the README describes. Until now it lived only outside the repo.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| The steps, on the test model (`TEST_RUNNER_PAPERTACK_SHOTS_AI=fake`), English, iPhone 17 Pro, iOS 26.5 (`63992C10`) | **Passed.** The test passed in 47 s and saved 07, 08 and 09 to a scratch folder (not committed). The receipt shows with its total outlined and the bar reading "Total $12.56". The answer cites page 2. The summary cites pages 1, 2 and 3. That model's words are canned; this checks only the steps and the layout. |
+| The same with Apple's model (no `-PaperTackDebugAI`) | **Failed: Apple's model can't run.** Summarize, Ask and Key Details each came back "couldn't finish" within seconds. The simulator's log: `HostInferenceProviderService: HostInferenceProvider execute failed due to: Asset com.apple.fm.language.instruct_3b.fm_api_generic not found in Model Catalog`. The simulator runs the model through this Mac ("host-inference"), and Apple Intelligence is off here. The same error is in the iOS 27.0 iPad's log today (`6528AE8B`, 08:03), and on this iPhone already on 2026-12-05 at 01:11, the oldest log kept. So the "iOS 27.0 model fails" finding and this one likely share the cause. |
+| `10-translate` on the simulator | **Not translated:** "This device can't translate between these languages" (`translate-unsupported`). The test then writes a note and no PNG. |
+| `scripts/ui-test-one.sh` build (UI tests, iPhone simulator) and `scripts/build-mac-app.sh` (debug), both with the hook | **Built, no warnings.** |
+| Full `./scripts/test.sh` (clean copy at `9c7e562` plus this slice) | **Passed: 2,613 tests in 7 bundles, no warnings.** |
+| The screens 01–06 | **Not rerun.** Only the code that makes them is touched: they now run when chosen. |
+
+**Not done, and why:**
+- **The real-model screenshots, iPhone and iPad.** Apple's model doesn't run here (above). This probably needs the owner to switch Apple Intelligence on so macOS downloads the model again. The core engineer (core-2) has been told.
+- **The 6.9-inch iPhone** (iPhone 17 Pro Max, iOS 26.5, `414752ED`) wasn't booted: two simulators were already booted.
+- **Translate** can't be shown in a simulator. It needs a real device, or the Mac with the languages downloaded.
+- **The Mac set** needs screen access.
+- **iPad, French, Spanish:** not run.
+
 ## 2026-12-07 — Translate Page asks for the translation models on the device (Claude, feature engineer 2, PM team)
 
 The PM's item 1, after the release docs writer's finding in `782368d`. Translate Page made its `TranslationSession` with no strategy. Since iOS and macOS 26.4 a session can use Apple Intelligence (`.highFidelity`), which Apple makes the default where Apple Intelligence is on. Apple's pages don't say whether that text stays on the device. The privacy page promises "language models on your device".

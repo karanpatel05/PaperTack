@@ -505,6 +505,7 @@ struct DocumentView: View {
                 isShowingCompress = UserDefaults.standard.bool(forKey: "PaperTackDebugShowCompress")
                 if UserDefaults.standard.bool(forKey: "PaperTackDebugShowMarkup") { isMarkingUp = true }
                 isShowingOutline = UserDefaults.standard.bool(forKey: "PaperTackDebugShowOutline")
+                await showDebugAIScreen()
             }
             #endif
             .proPaywall(Binding(get: { model.proPaywall }, set: { model.proPaywall = $0 }))
@@ -1318,6 +1319,36 @@ struct DocumentView: View {
             model.assistant.present(mode, for: model)
         }
     }
+
+    #if DEBUG
+    /// Screenshot hook (App Store screenshots, where an iPad's taps can't be
+    /// trusted): `-PaperTackDebugShowAI summary|ask|keyDetails|translate`
+    /// opens that screen once the document has loaded, and
+    /// `-PaperTackDebugAIQuestion <words>` asks Ask This Document a question.
+    private func showDebugAIScreen() async {
+        guard let screen = UserDefaults.standard.string(forKey: "PaperTackDebugShowAI") else { return }
+        while !model.hasLoaded {
+            try? await Task.sleep(for: .milliseconds(100))
+            if Task.isCancelled { return }
+        }
+        switch screen {
+        case "summary":
+            model.assistant.present(.summary, for: model)
+        case "ask":
+            model.assistant.present(.ask, for: model)
+            if let question = UserDefaults.standard.string(forKey: "PaperTackDebugAIQuestion") {
+                model.assistant.question = question
+                model.assistant.ask(model)
+            }
+        case "keyDetails":
+            model.keyDetails.present(for: model)
+        case "translate":
+            if let page = model.selectedPage { translation = await PageTranslation.request(for: page, in: model) }
+        default:
+            break
+        }
+    }
+    #endif
 
     private func showGoToPage() {
         goToPageText = ""
