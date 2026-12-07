@@ -1,3 +1,20 @@
+## 2026-12-07 — Ask and Summarize with the English lead sentence; Apple's model answers again on the Mac and the simulators (Claude, core engineer 2, PM team)
+
+An addendum to `4a970df`, whose lead sentence ("The document's text, page by page:") opens every prompt, Ask's and Summarize's included. That entry measured only key details and smart names. Measured here on the Mac (macOS 26.6.2, Apple Intelligence on), back to back, with HEAD's `Prompts.swift` and the same file without the lead.
+
+| Run | Ask: answerable right | unanswerable answered anyway | Summaries: points and language | names or numbers not in the text |
+|---|---|---|---|---|
+| HEAD (`4a970df`), with the lead | 8 of 9 | 0 of 3 | en 7, fr 5, es 6 points, each written in its document's language | none |
+| HEAD without the lead (`b9f159d`'s `passages`) | 8 of 9 | 0 of 3 | en 7, fr 7, es 6 points, each in its language | none |
+
+**The lead holds for Ask and Summarize.** The one answer counted wrong is the same in both runs: the French "Combien de membres sont attendus ?" got "quarante" for the letter's "une quarantaine", from the right page (`a-lead.log`, `a-nolead.log` in `~/Library/Caches/PaperTack/claude-drafts/core2/`). The French summary gave 5 points with the lead and 7 without, each citing its page.
+
+**Corrections to earlier entries of today:**
+- "On-device AI on iOS 27, and when the model can't answer" (`5e13e43`) says measuring was blocked and the iPhone wasn't checked again. The Mac's model answered from 09:31, once the owner turned Apple Intelligence on. The iOS 26.5 iPhone (`63992C10`) answered from 09:33: plain text, a summary and an answer. iOS 27.0 had answered again from 08:34: the probe, and the app's real-model Summarize and smart-names tests at about 08:45 and 08:52.
+- "Key details: an amount or a date…" (`aff2805`) left HEAD's numbers for later. They are in `4a970df`'s entry: R1 to R2 is that commit and the one before it, 57% → 93% recall and 85% → 99% precision.
+
+**For the PM (owner's call), not changed here:** smart names' folder switch starts on (`NameSuggestionModel.movesToFolder = true`). In the final run 4 of the 17 folders suggested were wrong, so one tap on Use Name files about a quarter of those documents in the wrong folder. My suggestion: start the switch off, as the label switch did, or drop the folder suggestion. That's a screen change for the feature engineer. `NameSuggestion.label` is now always nil, so the label switch (`name-suggestion-label`, "Add the %@ Label") can't appear; its code and strings could be removed.
+
 ## 2026-12-07 — Smart names without colour labels; every prompt starts with plain English; key details and smart names measured before and after (Claude, core engineer 2, PM team)
 
 The PM's tasks 2 and 3: key details' quality and smart names' quality, with before and after numbers. The owner turned this Mac's Apple Intelligence on at about 09:30, so Apple's model was measured on the Mac (macOS 26.6.2), with no simulator. Each run is one fixture set back to back, same machine, same hour, behind the harness's canary. Logs are `m1.log`–`m4.log` in `~/Library/Caches/PaperTack/claude-drafts/core2/`.
