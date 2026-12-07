@@ -58,6 +58,22 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the final Release build check before submission, at `a2da056` (owner: "run the final Release build check now"; release engineer, PM team, 2026-12-07). COMMITTED in the commit that carries this line, not pushed; files free. Docs only.**
+
+**Builds and tests pass:**
+- Mac Release archive: no warnings, `codesign --verify --strict --deep` valid, Hardened Runtime, App Sandbox, six entitlements; it launched sandboxed.
+- iOS Release build for devices: no warnings.
+- `./scripts/test.sh`: 2,645 passed.
+- StoreKit in the Mac app: 4 tests passed.
+
+**Not ready for submission:**
+- `Subscriptions.plist` is empty, so Pro is unlocked for all and there are no purchases and no ads;
+- the legal pages are drafts with `[[OWNER]]` placeholders;
+- the version is 0.1.0;
+- `ITSAppUsesNonExemptEncryption` isn't set.
+
+Details: TEST_MATRIX "Final Release build check before submission".
+
 **Claude released — the Mac's Translate Page sheet laid out like the other AI sheets (feature engineer 2, PM team, 2026-12-07). COMMITTED in the commit that carries this line, not pushed; `PageTranslationSheet.swift` is free.** The grouped form: labels whole, pickers inside the sheet. Mac screenshot 10 still waits: the app sees fr/en/es as not downloaded. Results: TEST_MATRIX "The Mac's Translate Page sheet laid out like the other AI sheets".
 
 **Claude released — smart names keep the page's accents (core engineer 2, PM team, 2026-12-07; PM). COMMITTED in the commit that carries this line; not pushed; files free.** A suggested title's words take the page's accents ("Éditions", "Lucía Fernández", "Río"); none is ever added that the page lacks. No API change.

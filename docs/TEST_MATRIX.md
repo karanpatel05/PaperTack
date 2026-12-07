@@ -1,3 +1,27 @@
+## 2026-12-07 — Final Release build check before submission, at `a2da056` (Claude, release engineer, PM team)
+
+The owner asked for this ("run the final Release build check now"). It ran in a clean copy outside the iCloud checkout, holding exactly HEAD's files: no leftovers, and no `Config/Signing.local.xcconfig`. Xcode 27.2, macOS 26.6.2, Apple Intelligence on. Most checks ran at `4d12c05`. One commit landed meanwhile, `a2da056`, four lines in `PageTranslationSheet.swift` (`.formStyle(.grouped)`), so both Release builds and the translation tests ran again at `a2da056`. **Signed ad hoc:** distribution signing is the owner's. No code changed.
+
+| Check | Outcome |
+|---|---|
+| Mac: `xcodebuild archive -scheme PaperTack-macOS` (Release) | **ARCHIVE SUCCEEDED, no warnings,** at `4d12c05` and again at `a2da056`. |
+| Mac: `codesign --verify --strict --deep` on the archived app | **Valid on disk, satisfies its Designated Requirement** (both). |
+| Mac: signature and contents | `flags=0x10002(adhoc,runtime)`: Hardened Runtime on. Universal (x86_64, arm64). Exactly the six sandbox entitlements, no `get-task-allow`. Version 0.1.0 (1), macOS 14 minimum. The privacy manifest is in the bundle (tracking false, the four reason categories), as are en, fr and es. `spctl`: "rejected", as expected for ad hoc. |
+| Mac: the archived app launched (`4d12c05`), sandboxed, on the throwaway library in `com.example.papertack`'s container | **Up after 12 s with its 900×572 window.** It reopened the library in its container. Nothing on stdout. No sandbox refusal by PaperTack; only the usual App Intents `linkd` errors. **Quit cleanly**, no crash report. |
+| iOS: `xcodebuild build -scheme PaperTack-iOS -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO` | **BUILD SUCCEEDED, no warnings,** at `4d12c05` and again at `a2da056`. arm64, iOS 17 minimum, version 0.1.0 (1). Three privacy manifests: PaperTack's, Google Mobile Ads' and UMP's. Both Google frameworks are embedded. Info.plist has the usage strings, `GADApplicationIdentifier`, 50 `SKAdNetworkIdentifier`s and the background modes. Without the owner's signing file the build has Google's sample app ID and no ad units, so it requests no ads, as designed. |
+| `./scripts/test.sh` (full, `4d12c05`) | **Passed: 2,645 tests in 7 bundles, no warnings, no failures.** |
+| `./scripts/test.sh --filter PageTranslation` (`a2da056`) | **Passed: 10 tests.** |
+| `xcodebuild test -scheme PaperTack-MacSubscriptions` (local StoreKit, in the Mac app, `4d12c05`) | **Passed: 4 tests, 5 cases.** Pro arrived 0.0–0.6 s after each purchase. |
+
+**Release inputs, as they stand at HEAD: not ready for submission**
+- **`Sources/PaperTackUI/Resources/Subscriptions.plist` is empty:** no product IDs, no privacy, terms or support URL. A build made now has Pro unlocked for everyone, offers no purchase and shows no ads (`enforcesProBoundary`, `AdAudience`).
+- **The legal pages it would link to are drafts:** `website/privacy.html` (16 `[[OWNER]]` placeholders), `terms.html` (11) and `support.html` (2). Each has a visible draft notice and `noindex`, pending the lawyer.
+- **Version 0.1.0, build 1** (`project.yml`). The owner decides the App Store version, for example 1.0.
+- **`ITSAppUsesNonExemptEncryption`** is in neither Info.plist. It is the owner's export-compliance answer (`docs/APPLE_SETUP.md` §6a).
+- **`Config/Signing.local.xcconfig`** sets the real bundle ID, team and AdMob IDs (values not read here). iCloud stays off unless its three lines are added.
+
+**Not run:** signing with Apple Distribution, uploading, TestFlight, the device checks still open in `docs/RELEASE_CHECKLIST.md`, and the iOS app on a device.
+
 ## 2026-12-07 — The Mac's Translate Page sheet laid out like the other AI sheets (Claude, feature engineer 2, PM team)
 
 Found while taking Mac screenshot 10. On the Mac, Translate Page's form used the Mac's own column style:
