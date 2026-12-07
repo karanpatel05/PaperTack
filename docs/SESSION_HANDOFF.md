@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Summarize, Ask and Key Details say the AI can make mistakes (feature engineer 2, PM team, 2026-12-07). COMMITTED in the commit that carries this line, not pushed.** The three footers are reworded in en/fr/es: made on this device by Apple Intelligence; it can make mistakes, so check the page. No new view or key. Results: TEST_MATRIX "Summarize, Ask and Key Details say the AI can make mistakes".
+
 **Claude released — App Store screenshots: the Mac's Spanish summary put back to its correct take (feature engineer 2, PM team, 2026-12-07). COMMITTED in the commit that carries this line, not pushed; files free.** Every summary screenshot (07) now matches the document point for point. The Mac's Spanish HEAD take put a planning session on Friday, so `b9f159d`'s take is back. Results: TEST_MATRIX "the Mac's Spanish summary put back to its correct take".
 
 **Claude released — App Store screenshots: the AI shots rechecked with the engine at HEAD; summaries retaken (feature engineer 2, PM team, 2026-12-07). COMMITTED in the commit that carries this line, not pushed; files free.** At `223f7f8` Ask and Key Details are unchanged, and the summaries changed for the better. The English and French 07s were retaken on every device, with no slips left. Spanish at HEAD couldn't finish on the iOS 27.0 iPad (reported to core-2), so the iPhone and iPad keep the earlier, correct take. Full suite: 2,636 passed. Results: TEST_MATRIX "the AI shots rechecked with the engine at HEAD".

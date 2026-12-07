@@ -965,7 +965,7 @@
 "keyDetails.unsupportedLanguage" = "L’IA sur l’appareil ne fonctionne pas encore dans cette langue.";
 "keyDetails.refused" = "Le modèle sur l’appareil a refusé de lire ce document.";
 "keyDetails.failed" = "Les informations clés n’ont pas pu être lues.";
-"keyDetails.footer" = "Lu sur cet appareil. Chaque valeur a été trouvée dans le texte du document ; touchez-en une pour la voir sur sa page.";
+"keyDetails.footer" = "Lu sur cet appareil par Apple Intelligence ; chaque valeur a été trouvée dans le texte du document. Des erreurs restent possibles : touchez une valeur pour la vérifier sur sa page.";
 "keyDetails.showHint" = "L’affiche à la page %lld.";
 "keyDetails.addContact" = "Ajouter aux contacts";
 "keyDetails.addEvent" = "Ajouter au calendrier";
@@ -986,7 +986,7 @@
 "ai.mode.summary" = "Résumé";
 "ai.mode.ask" = "Questions";
 "ai.summarizing" = "Résumé en cours…";
-"ai.summary.footer" = "Résumé sur cet appareil à partir des mots du document. Vérifiez sur sa page tout ce qui compte.";
+"ai.summary.footer" = "Créé sur cet appareil par Apple Intelligence à partir des mots du document. Des erreurs sont possibles : vérifiez sur la page.";
 "ai.transcript.footer" = "Résumé sur cet appareil à partir de la transcription. Écoutez un passage pour le vérifier.";
 "ai.summary.empty" = "Aucun résumé n’a pu en être fait.";
 "ai.summary.ready" = "Résumé prêt.";
@@ -994,7 +994,7 @@
 "ai.askButton" = "Demander";
 "ai.asking" = "Recherche dans le document…";
 "ai.notInDocument" = "Ce document ne le dit pas.";
-"ai.answer.footer" = "Les réponses viennent uniquement des mots de ce document, sur cet appareil.";
+"ai.answer.footer" = "Les réponses viennent uniquement des mots de ce document, créées sur cet appareil par Apple Intelligence. Des erreurs sont possibles : vérifiez sur la page.";
 "ai.citation.hint" = "Ouvre la page %lld.";
 "ai.failed" = "Le modèle sur l’appareil n’a pas pu terminer. Réessayez.";
 "pro.feature.summarize" = "Résumés de documents et d’enregistrements";

@@ -1,3 +1,25 @@
+## 2026-12-07 — Summarize, Ask and Key Details say the AI can make mistakes (Claude, feature engineer 2, PM team)
+
+The PM asked for a short, quiet line, since Apple's model does slip: the first English summary put the wrap-up at 14:00 instead of 12:00. Summarize already said to check anything important on its page; Ask and Key Details said nothing. The three sheets' existing footers now say it, so there is no new view and the approved look is unchanged. They are reworded in en, fr and es; the keys are unchanged.
+
+| Sheet | English (fr and es say the same) |
+|---|---|
+| Summarize | "Made on this device by Apple Intelligence from the document's own words. It can make mistakes, so check the page." |
+| Ask This Document | "Answers come only from this document's words, made on this device by Apple Intelligence. It can make mistakes, so check the page." |
+| Key Details | "Read on this device by Apple Intelligence; each value was found in the document's text. It can still make mistakes, so tap a value to check it on its page." |
+
+The French uses no-break spaces before ";" and ":", as the file already does.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter "LocalizationTests\|DocumentAssistantTests\|KeyDetailsTests"` (clean copy at `31e725b` plus these strings) | **Passed: 23 tests in 4 suites.** No key was added or dropped. |
+| Committed from `HEAD` plus my three lines per file | Another session's uncommitted Playlists move in the same files is left out of the commit and kept in the working tree. |
+| The sheets on screen | **Mac, default size:** French Ask and Spanish Key Details show the new footers whole, under the question field and under the values (`build-mac-app.sh`, no warnings). **iPad, Accessibility XXXL** (`simctl ui content_size`, then `sim-try.sh`): French Ask's footer wraps by whole words and scrolls with the sheet. Spanish Key Details was still reading after 40 s, so its footer wasn't reached on screen; it is the same kind of footer. |
+
+These footers show in the Ask screenshots (08) on every device and in the Mac's Key Details (09), which are retaken next.
+
+**Seen in passing, not mine:** at XXXL in French, the iPad sidebar's "Synchronisation iCloud" breaks mid-word ("Synchronisatio" / "n iCloud").
+
 ## 2026-12-07 — App Store screenshots: the Mac's Spanish summary put back to its correct take (Claude, feature engineer 2, PM team)
 
 The PM asked for summary screenshots whose every point matches the document. Every committed 07 was checked again against the plan, point by point:

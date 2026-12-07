@@ -965,7 +965,7 @@
 "keyDetails.unsupportedLanguage" = "On-device AI doesn’t work in this language yet.";
 "keyDetails.refused" = "The on-device model declined to read this document.";
 "keyDetails.failed" = "The key details couldn’t be read.";
-"keyDetails.footer" = "Read on this device. Each value was found in the document’s text; tap one to see it on its page.";
+"keyDetails.footer" = "Read on this device by Apple Intelligence; each value was found in the document’s text. It can still make mistakes, so tap a value to check it on its page.";
 "keyDetails.showHint" = "Shows it on page %lld.";
 "keyDetails.addContact" = "Add to Contacts";
 "keyDetails.addEvent" = "Add to Calendar";
@@ -986,7 +986,7 @@
 "ai.mode.summary" = "Summary";
 "ai.mode.ask" = "Ask";
 "ai.summarizing" = "Summarizing…";
-"ai.summary.footer" = "Summarized on this device from the document’s own words. Check anything important on its page.";
+"ai.summary.footer" = "Made on this device by Apple Intelligence from the document’s own words. It can make mistakes, so check the page.";
 "ai.transcript.footer" = "Summarized on this device from the transcript. Play a time to check it.";
 "ai.summary.empty" = "No summary could be made from this.";
 "ai.summary.ready" = "Summary ready.";
@@ -994,7 +994,7 @@
 "ai.askButton" = "Ask";
 "ai.asking" = "Looking in the document…";
 "ai.notInDocument" = "This document doesn’t say.";
-"ai.answer.footer" = "Answers come only from this document’s words, on this device.";
+"ai.answer.footer" = "Answers come only from this document’s words, made on this device by Apple Intelligence. It can make mistakes, so check the page.";
 "ai.citation.hint" = "Opens page %lld.";
 "ai.failed" = "The on-device model couldn’t finish. Try again.";
 "pro.feature.summarize" = "Summaries of documents and recordings";
