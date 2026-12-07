@@ -1,3 +1,24 @@
+## 2026-12-07 — Version 1.0.0 (build 1) for the first release (Claude, release engineer, PM team)
+
+The PM's call for the first release: marketing version **1.0.0**, build **1**, on both apps. Before, it was 0.1.0, as the final Release check noted.
+
+**What changed**
+- `project.yml`: `MARKETING_VERSION` from "0.1.0" to "1.0.0". `CURRENT_PROJECT_VERSION` stays "1". Both `Apps/iOS/Info.plist` and `Apps/Mac/Info.plist` read these settings (`$(MARKETING_VERSION)`, `$(CURRENT_PROJECT_VERSION)`).
+- `scripts/build-mac-app.sh`: the dev app's own Info.plist says 1.0.0 too, so a development build agrees with the Xcode builds.
+
+**What reads the version, checked:**
+- Settings' About shows `CFBundleShortVersionString (CFBundleVersion)` from the running bundle (`SettingsView.version`): "1.0.0 (1)".
+- No test, App Review note, privacy page or checklist line hard-codes the number. `docs/APPLE_SETUP.md` §6a already says to raise `CURRENT_PROJECT_VERSION` for each upload.
+
+| Check (clean copy at `9c2a264` plus this change) | Outcome |
+|---|---|
+| `xcodebuild archive -scheme PaperTack-macOS` (Release) | **ARCHIVE SUCCEEDED, no warnings.** The app's Info.plist: `CFBundleShortVersionString` 1.0.0, `CFBundleVersion` 1. |
+| `xcodebuild build -scheme PaperTack-iOS -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO` | **BUILD SUCCEEDED, no warnings.** The app's Info.plist: 1.0.0, 1. |
+| `./scripts/build-mac-app.sh` (debug) | **Built.** The dev app's Info.plist: 1.0.0, 1. |
+| `./scripts/test.sh --filter "EntitlementsTests\|PrivacyManifestTests"` (they read `project.yml`) | **Passed: 9 tests.** |
+
+**Next:** the PM will bring me back for the Release check once more at the final commit, after the key-details total fix and the long-summary fix have landed and QA has checked them.
+
 ## 2026-12-07 — Translate Page asks for the reader's own English; Mac screenshot 10 in English and French (Claude, feature engineer 2, PM team)
 
 The owner downloaded the translation languages, and Mac screenshot 10 was taken.
