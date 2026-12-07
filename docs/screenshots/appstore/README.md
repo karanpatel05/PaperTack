@@ -29,7 +29,7 @@ Owner, 2026-12-04: "Yes go ahead" (release checklist, App Review preparation). P
   - **Some takes failed** ("couldn't finish", or still summarising after four minutes) and were run again. Only completed answers are kept.
   - **The English and French summaries (07) were retaken with the engine at `223f7f8`,** after core's `4a970df` changed every prompt's opening. The first takes had a slip in each: English put the wrap-up at 14:00, French put the autumn planning on Friday. The retakes have none.
   - **Spanish 07** on every device is the first take (engine at `aff2805`), which has no slip. At `223f7f8` the iPad couldn't finish a Spanish summary twice (reported to core). The Mac's take there said "una sesión de planeación el viernes", though the plan's planeación is on Thursday, so it was put back.
-  - Ask (08) and Key Details (09) came out pixel for pixel the same at `223f7f8` on the Mac, so they stand.
+  - Ask (08) on every device and the Mac's Key Details (09) were retaken after `5cf6335`, which added "It can make mistakes, so check the page" to their footers. The answers and values are the same as before.
   - **The totals carry no currency sign.** The model returns "12.56", so the outline marks the figure without the "$".
 - **10 (Translate)** can only be shown on a device, or on the Mac with the languages downloaded. A simulator says "This device can't translate between these languages."
 - **The Mac set** is 01–04 and 06–09 in all three languages.
@@ -86,7 +86,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `ipad-13/en/05-document-tools.png` | 2064 × 2752 | 446 KB |
 | `ipad-13/en/06-reading.png` | 2064 × 2752 | 98 KB |
 | `ipad-13/en/07-summary.png` | 2064 × 2752 | 522 KB |
-| `ipad-13/en/08-ask.png` | 2064 × 2752 | 477 KB |
+| `ipad-13/en/08-ask.png` | 2064 × 2752 | 492 KB |
 | `ipad-13/en/09-key-details.png` | 2064 × 2752 | 572 KB |
 | `ipad-13/en/11-find-redact.png` | 2064 × 2752 | 489 KB |
 | `ipad-13/es/01-home.png` | 2064 × 2752 | 226 KB |
@@ -96,7 +96,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `ipad-13/es/05-document-tools.png` | 2064 × 2752 | 465 KB |
 | `ipad-13/es/06-reading.png` | 2064 × 2752 | 100 KB |
 | `ipad-13/es/07-summary.png` | 2064 × 2752 | 545 KB |
-| `ipad-13/es/08-ask.png` | 2064 × 2752 | 505 KB |
+| `ipad-13/es/08-ask.png` | 2064 × 2752 | 519 KB |
 | `ipad-13/es/09-key-details.png` | 2064 × 2752 | 603 KB |
 | `ipad-13/es/11-find-redact.png` | 2064 × 2752 | 525 KB |
 | `ipad-13/fr/01-home.png` | 2064 × 2752 | 224 KB |
@@ -106,7 +106,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `ipad-13/fr/05-document-tools.png` | 2064 × 2752 | 461 KB |
 | `ipad-13/fr/06-reading.png` | 2064 × 2752 | 97 KB |
 | `ipad-13/fr/07-summary.png` | 2064 × 2752 | 554 KB |
-| `ipad-13/fr/08-ask.png` | 2064 × 2752 | 500 KB |
+| `ipad-13/fr/08-ask.png` | 2064 × 2752 | 515 KB |
 | `ipad-13/fr/09-key-details.png` | 2064 × 2752 | 592 KB |
 | `ipad-13/fr/11-find-redact.png` | 2064 × 2752 | 526 KB |
 | `iphone-6.9/en/01-home.png` | 1320 × 2868 | 206 KB |
@@ -116,7 +116,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `iphone-6.9/en/05-document-tools.png` | 1320 × 2868 | 362 KB |
 | `iphone-6.9/en/06-reading.png` | 1320 × 2868 | 123 KB |
 | `iphone-6.9/en/07-summary.png` | 1320 × 2868 | 209 KB |
-| `iphone-6.9/en/08-ask.png` | 1320 × 2868 | 115 KB |
+| `iphone-6.9/en/08-ask.png` | 1320 × 2868 | 130 KB |
 | `iphone-6.9/en/09-key-details.png` | 1320 × 2868 | 541 KB |
 | `iphone-6.9/en/11-find-redact.png` | 1320 × 2868 | 164 KB |
 | `iphone-6.9/es/01-home.png` | 1320 × 2868 | 213 KB |
@@ -126,7 +126,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `iphone-6.9/es/05-document-tools.png` | 1320 × 2868 | 368 KB |
 | `iphone-6.9/es/06-reading.png` | 1320 × 2868 | 124 KB |
 | `iphone-6.9/es/07-summary.png` | 1320 × 2868 | 199 KB |
-| `iphone-6.9/es/08-ask.png` | 1320 × 2868 | 112 KB |
+| `iphone-6.9/es/08-ask.png` | 1320 × 2868 | 131 KB |
 | `iphone-6.9/es/09-key-details.png` | 1320 × 2868 | 569 KB |
 | `iphone-6.9/es/11-find-redact.png` | 1320 × 2868 | 181 KB |
 | `iphone-6.9/fr/01-home.png` | 1320 × 2868 | 205 KB |
@@ -136,7 +136,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `iphone-6.9/fr/05-document-tools.png` | 1320 × 2868 | 369 KB |
 | `iphone-6.9/fr/06-reading.png` | 1320 × 2868 | 122 KB |
 | `iphone-6.9/fr/07-summary.png` | 1320 × 2868 | 189 KB |
-| `iphone-6.9/fr/08-ask.png` | 1320 × 2868 | 107 KB |
+| `iphone-6.9/fr/08-ask.png` | 1320 × 2868 | 123 KB |
 | `iphone-6.9/fr/09-key-details.png` | 1320 × 2868 | 547 KB |
 | `iphone-6.9/fr/11-find-redact.png` | 1320 × 2868 | 183 KB |
 | `mac/en/01-home.png` | 1440 × 900 | 72 KB |
@@ -145,21 +145,21 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `mac/en/04-notebook.png` | 1440 × 900 | 130 KB |
 | `mac/en/06-reading.png` | 1440 × 900 | 88 KB |
 | `mac/en/07-summary.png` | 1440 × 900 | 135 KB |
-| `mac/en/08-ask.png` | 1440 × 900 | 95 KB |
-| `mac/en/09-key-details.png` | 1440 × 900 | 103 KB |
+| `mac/en/08-ask.png` | 1440 × 900 | 100 KB |
+| `mac/en/09-key-details.png` | 1440 × 900 | 107 KB |
 | `mac/es/01-home.png` | 1440 × 900 | 79 KB |
 | `mac/es/02-library.png` | 1440 × 900 | 232 KB |
 | `mac/es/03-markup.png` | 1440 × 900 | 134 KB |
 | `mac/es/04-notebook.png` | 1440 × 900 | 139 KB |
 | `mac/es/06-reading.png` | 1440 × 900 | 94 KB |
 | `mac/es/07-summary.png` | 1440 × 900 | 134 KB |
-| `mac/es/08-ask.png` | 1440 × 900 | 103 KB |
-| `mac/es/09-key-details.png` | 1440 × 900 | 110 KB |
+| `mac/es/08-ask.png` | 1440 × 900 | 110 KB |
+| `mac/es/09-key-details.png` | 1440 × 900 | 115 KB |
 | `mac/fr/01-home.png` | 1440 × 900 | 76 KB |
 | `mac/fr/02-library.png` | 1440 × 900 | 222 KB |
 | `mac/fr/03-markup.png` | 1440 × 900 | 131 KB |
 | `mac/fr/04-notebook.png` | 1440 × 900 | 140 KB |
 | `mac/fr/06-reading.png` | 1440 × 900 | 92 KB |
 | `mac/fr/07-summary.png` | 1440 × 900 | 128 KB |
-| `mac/fr/08-ask.png` | 1440 × 900 | 101 KB |
-| `mac/fr/09-key-details.png` | 1440 × 900 | 110 KB |
+| `mac/fr/08-ask.png` | 1440 × 900 | 106 KB |
+| `mac/fr/09-key-details.png` | 1440 × 900 | 113 KB |

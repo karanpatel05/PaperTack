@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — App Store screenshots: Ask and the Mac's Key Details with the "can make mistakes" footers (feature engineer 2, PM team, 2026-12-07). COMMITTED in the commit that carries this line, not pushed.** 08 on every device and the Mac's 09, en/fr/es, real output, same answers as before. Results: TEST_MATRIX "Ask and the Mac's Key Details retaken with the footers".
+
 **Claude released — the Mac's Reading View shows both text-size buttons; Mac screenshot 06 (feature engineer 2, PM team, 2026-12-07). COMMITTED in the commit that carries this line, not pushed; `ReadingView.swift` is free.** In the Mac sheet the size buttons are one `ControlGroup` ("A | A") and the sheet fits a 900-point window. Mac 06 is in en/fr/es. Results: TEST_MATRIX "The Mac's Reading View shows both text-size buttons".
 
 **Claude released — Summarize, Ask and Key Details say the AI can make mistakes (feature engineer 2, PM team, 2026-12-07). COMMITTED in the commit that carries this line, not pushed.** The three footers are reworded in en/fr/es: made on this device by Apple Intelligence; it can make mistakes, so check the page. No new view or key. Results: TEST_MATRIX "Summarize, Ask and Key Details say the AI can make mistakes".

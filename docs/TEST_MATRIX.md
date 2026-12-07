@@ -1,3 +1,23 @@
+## 2026-12-07 — App Store screenshots: Ask and the Mac's Key Details retaken with the "can make mistakes" footers (Claude, feature engineer 2, PM team)
+
+`5cf6335` reworded the AI sheets' footers. These shots show them, so they were retaken with Apple's model:
+- 08 Ask: iPhone 6.9-inch (Pro Max, in the shared iPhone's slot, swapped back), iPad 13-inch (iOS 27.0) and Mac, in en/fr/es;
+- 09 Key Details: Mac, en/fr/es.
+
+The iPhone and iPad 09 show the receipt rather than the sheet, so they are unchanged.
+
+**What the model said** (each note checked; no error or "couldn't finish"):
+- English: "Thursday 18 March at 7:30", p. 3, on every device.
+- French: "7 h 30", p. 3.
+- Spanish: "7:30", p. 3.
+- Key Details: the same values as before (merchant, date, total, tax; Devise $ in French).
+
+| Check | Result |
+|---|---|
+| `AppStoreScreenshotsUITests` 08, en/fr/es, iPhone and iPad | **Passed** on both: 154 s on the iPhone, 402 s on the iPad. |
+| Mac 08 and 09, en/fr/es | **Made and looked at:** the footers read whole. |
+| The 12 PNGs | The right sizes, no alpha. The README's note and file list are updated. |
+
 ## 2026-12-07 — The Mac's Reading View shows both text-size buttons; Mac screenshot 06 (Claude, feature engineer 2, PM team)
 
 The PM's item 3b. On the Mac, Reading View is a sheet. Its two text-size buttons (`ToolbarItemGroup(placement: .primaryAction)`) went to the sheet's bottom bar as a single push button squeezed to one "A". The sheet (ideal height 800) also ran 13 points below a 900-point window.
