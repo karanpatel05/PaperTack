@@ -18,16 +18,21 @@ Owner, 2026-12-04: "Yes go ahead" (release checklist, App Review preparation). P
 | `04-notebook.png` | A notebook written by hand | Take notes by hand |
 | `05-document-tools.png` | Document Tools beside the document | Pages, PDF tools and export in one panel |
 | `06-reading.png` | Reading View: the document's text, set for reading | Read in a clean, adjustable view |
-| `07-summary.png` | **Not made yet.** Summarize: a team offsite plan's points, each citing its page | Summaries that show their sources |
-| `08-ask.png` | **Not made yet.** Ask This Document: "When does the coach leave?", answered with its page | Ask your documents, get the page |
-| `09-key-details.png` | **Not made yet.** Key Details: a café receipt's total outlined on the receipt | Receipts read for you |
+| `07-summary.png` | Summarize: a team offsite plan's points, each citing its page (iPhone; iPad not yet) | Summaries that show their sources |
+| `08-ask.png` | Ask This Document: "When does the coach leave?", answered with its page (iPhone; iPad not yet) | Ask your documents, get the page |
+| `09-key-details.png` | Key Details: a café receipt's total outlined on the receipt (iPhone; iPad not yet) | Receipts read for you |
 | `10-translate.png` | **Not made yet.** Translate Page: a host's note, translated on the device | Translate a page, on your device |
 | `11-find-redact.png` | Find & Redact: board minutes with the people, places and organizations blacked out (page 1's preview) | Find and black out names in one go |
 
 **What's missing, and why:**
-- **07–09** use Apple's on-device model. They wait until the model answers again in the simulators: since 2026-12-07 it reports "no underlying assets", because Apple Intelligence is off on the Mac they borrow it from.
+- **07–09 are Apple's real output,** on the iPhone 17 Pro Max simulator (iOS 26.5) with Apple Intelligence on, 2026-12-07. Nothing in them is typed or scripted.
+  - **Some takes failed** ("couldn't finish", or still summarising after four minutes) and were run again. Only completed answers are kept.
+  - **Two summaries contain a slip from the model:**
+    - English puts the wrap-up at 14:00; the plan has lunch and wrap-up at 12:00 and the coach back at 14:00.
+    - French puts the autumn planning on Friday morning; the plan has Thursday at 10 h. French gave the same summary on a second run.
+  - **The totals carry no currency sign.** The model returns "12.56", so the outline marks the figure without the "$".
 - **10 (Translate)** can only be shown on a device, or on the Mac with the languages downloaded. A simulator says "This device can't translate between these languages."
-- **11** is in French and Spanish only. The English run timed out under heavy load (the test now waits longer); it is retaken with 07–09.
+- **The iPad's 07–09 and 11** are not made yet.
 - **The Mac set** is 01–04. Spanish and French 03 and 04 are held back: the Mac's Document Tools panel breaks some tool names in the middle of a word ("Comentario/s", "Commentai/res"). Reading View on the Mac shows its text-size control squeezed to one "A", so 06 is left out. There are no AI screens on the Mac, since Apple Intelligence is off on this one.
 - **Mac 03** shows Document Tools beside the document, as the Mac opens it, so there is no separate 05.
 ## How they were made
@@ -95,12 +100,19 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `iphone-6.9/en/04-notebook.png` | 1320 × 2868 | 432 KB |
 | `iphone-6.9/en/05-document-tools.png` | 1320 × 2868 | 362 KB |
 | `iphone-6.9/en/06-reading.png` | 1320 × 2868 | 123 KB |
+| `iphone-6.9/en/07-summary.png` | 1320 × 2868 | 209 KB |
+| `iphone-6.9/en/08-ask.png` | 1320 × 2868 | 115 KB |
+| `iphone-6.9/en/09-key-details.png` | 1320 × 2868 | 541 KB |
+| `iphone-6.9/en/11-find-redact.png` | 1320 × 2868 | 164 KB |
 | `iphone-6.9/es/01-home.png` | 1320 × 2868 | 213 KB |
 | `iphone-6.9/es/02-library.png` | 1320 × 2868 | 560 KB |
 | `iphone-6.9/es/03-markup.png` | 1320 × 2868 | 387 KB |
 | `iphone-6.9/es/04-notebook.png` | 1320 × 2868 | 449 KB |
 | `iphone-6.9/es/05-document-tools.png` | 1320 × 2868 | 368 KB |
 | `iphone-6.9/es/06-reading.png` | 1320 × 2868 | 124 KB |
+| `iphone-6.9/es/07-summary.png` | 1320 × 2868 | 199 KB |
+| `iphone-6.9/es/08-ask.png` | 1320 × 2868 | 112 KB |
+| `iphone-6.9/es/09-key-details.png` | 1320 × 2868 | 569 KB |
 | `iphone-6.9/es/11-find-redact.png` | 1320 × 2868 | 181 KB |
 | `iphone-6.9/fr/01-home.png` | 1320 × 2868 | 205 KB |
 | `iphone-6.9/fr/02-library.png` | 1320 × 2868 | 545 KB |
@@ -108,6 +120,9 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `iphone-6.9/fr/04-notebook.png` | 1320 × 2868 | 455 KB |
 | `iphone-6.9/fr/05-document-tools.png` | 1320 × 2868 | 369 KB |
 | `iphone-6.9/fr/06-reading.png` | 1320 × 2868 | 122 KB |
+| `iphone-6.9/fr/07-summary.png` | 1320 × 2868 | 209 KB |
+| `iphone-6.9/fr/08-ask.png` | 1320 × 2868 | 107 KB |
+| `iphone-6.9/fr/09-key-details.png` | 1320 × 2868 | 547 KB |
 | `iphone-6.9/fr/11-find-redact.png` | 1320 × 2868 | 183 KB |
 | `mac/en/01-home.png` | 1440 × 900 | 72 KB |
 | `mac/en/02-library.png` | 1440 × 900 | 221 KB |

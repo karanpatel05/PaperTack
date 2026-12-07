@@ -1,3 +1,42 @@
+## 2026-12-07 — App Store screenshots: Summarize, Ask and Key Details on the iPhone, with Apple's real model (Claude, feature engineer 2, PM team)
+
+After the owner switched Apple Intelligence on. Core engineer: the model answers on the Mac since 09:31, and in the iOS 26.5 simulators since 09:33. Every image is the app's own output from Apple's on-device model, on the iPhone 17 Pro Max simulator (`414752ED`, iOS 26.5). The Pro Max ran as the second booted simulator and was shut down afterwards. Each run wrote its words beside its PNG (`<name>.txt`, not committed), and every kept image was checked against them. None shows an error or "couldn't finish".
+
+**The kept takes, and what the model said:**
+- **English:**
+  - 07: five points. The offsite on 18 and 19 March at Lakeside Lodge, p. 1. The goals, p. 1. Thursday's schedule, p. 2. Friday: "a hiring plan discussion at 9:00, lunch at 12:00, and a wrap-up at 14:00", p. 2 (**slip**: the plan has lunch and wrap-up at 12:00, then the coach at 14:00). The coach at 7:30 on Thursday and shared rooms, p. 3.
+  - 08: "When does the coach leave?" → "Thursday 18 March at 7:30", p. 3.
+  - 09: Merchant HARBOUR LANE CAFÉ, Date 12 January 2027, Total 12.56, Tax 0.96; the total outlined on the receipt.
+  - 11: the names found by the tagger, "Matches: 10 · Pages: 1".
+- **French:**
+  - 07: four points, citing pages 1–3. One says the autumn planning is "le vendredi matin" (**slip**: the plan has Thursday at 10 h). A second run gave the same summary word for word.
+  - 08: "À quelle heure part l'autocar ?" → "7 h 30", p. 3.
+  - 09: Commerçant CAFÉ DU QUAI, 12 janvier 2027, Total 12,56, Taxe 0,96, Devise $.
+- **Spanish:**
+  - 07: six points, all correct, citing pages 1 and 3: the dates and place, the goals, the bus at 7:30, the budget of $96,000 and its parts, shared rooms, and questions to Ana Ruiz.
+  - 08: "¿A qué hora sale el autobús?" → "7:30", p. 3.
+  - 09: Comercio CAFÉ DEL MUELLE, 12 de enero de 2027, Total 136.88, Impuesto 18.88.
+
+**Takes that failed and were run again** (Apple's model, not the app; recorded for core):
+- English 07 was still summarising at 240 s on the run's first model call, and showed "couldn't finish" on the second try. The third try finished.
+- English 08 showed "couldn't finish" once.
+- Spanish 09 showed "Key details couldn't be read" once.
+
+The test now writes the problem's words into the note when a screen fails.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| `AppStoreScreenshotsUITests` 07–11, en/fr/es, Pro Max iOS 26.5, Apple's model | **Made: 07, 08 and 09 in all three languages, and English 11**, after the retries above. French and Spanish 11 came out byte for byte the same as in `e3fc298`. `10-translate`: "This device can't translate between these languages", so no image. |
+| The test's new failure notes | Built and run in the third English 07 take (which passed). The failure branch hasn't been reached since. |
+
+**For the PM:**
+- **Two summaries contain a factual slip** (English, French), as above. They are real output and are left as they are. Rewording the plan's schedule might avoid them, but that means retaking 07 and 08. Your call.
+- **The Key Details totals carry no currency sign.** The model returns "12.56", so the outline marks the figure without "$". QA's earlier finding was that a total the model normalises ("5.80" for "5,80") is dropped. Here it is kept and shown as the model wrote it.
+
+**Not run:** the iPad (next), Translate (needs a device, or the Mac with languages downloaded; this Mac's pairs are "supported", not downloaded).
+
 ## 2026-12-07 — App Store screenshots: the 6.9-inch iPhone retaken, Find & Redact's names, and the first Mac set (Claude, feature engineer 2, PM team)
 
 The PM's item 3, as far as it can go without Apple's model. The AI screens 07–09 wait for the model, which has no assets on the simulators since about 08:02 (core engineer's finding). Translate (10) can't be shown in a simulator.

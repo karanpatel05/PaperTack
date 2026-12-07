@@ -473,6 +473,9 @@ import PaperTackStore
             let app = openAI("summary", item: words.plan, library: library, language: language)
             let settled = first(of: ["ai-summary-point-0", "ai-summary-empty", "ai-problem"], in: app, timeout: modelTime)
             XCTAssertEqual(settled, "ai-summary-point-0", "\(language): no summary (\(settled ?? "still summarizing"))")
+            if let settled, settled != "ai-summary-point-0" {
+                try note([modelLine, "no summary: \(settled): \(element(settled, in: app).label)"], as: "07-summary", in: folder)
+            }
             if settled == "ai-summary-point-0" {
                 sleep(1)
                 let points = elements("ai-summary-point-", in: app).map(\.label)
@@ -488,6 +491,9 @@ import PaperTackStore
                              extra: ["-PaperTackDebugAIQuestion", words.question])
             let settled = first(of: ["ai-answer-0", "ai-not-in-document-0", "ai-answer-problem-0"], in: app, timeout: modelTime)
             XCTAssertEqual(settled, "ai-answer-0", "\(language): no answer (\(settled ?? "still asking"))")
+            if let settled, settled != "ai-answer-0" {
+                try note([modelLine, words.question, "no answer: \(settled): \(element(settled, in: app).label)"], as: "08-ask", in: folder)
+            }
             if settled == "ai-answer-0" {
                 sleep(1)
                 let pages = elements("ai-answer-citation-0-", in: app).map(\.identifier)
@@ -504,6 +510,9 @@ import PaperTackStore
             let settled = first(of: ["key-detail-total", "key-details-none", "key-details-failed", "key-details-refused",
                                      "key-details-unsupported-language", "key-details-no-text"], in: app, timeout: modelTime)
             XCTAssertEqual(settled, "key-detail-total", "\(language): no total (\(settled ?? "still reading"))")
+            if let settled, settled != "key-detail-total" {
+                try note([modelLine, "no total: \(settled): \(element(settled, in: app).label)"], as: "09-key-details", in: folder)
+            }
             if settled == "key-detail-total" {
                 sleep(1)
                 let found = elements("key-detail-", in: app).filter { !$0.identifier.hasPrefix("key-detail-bar") }.map(\.label)
