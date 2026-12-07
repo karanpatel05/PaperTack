@@ -209,6 +209,7 @@ The iPhone and iPad 09 show the receipt rather than the sheet, so they are uncha
 | `AppStoreScreenshotsUITests` 08, en/fr/es, iPhone and iPad | **Passed** on both: 154 s on the iPhone, 402 s on the iPad. |
 | Mac 08 and 09, en/fr/es | **Made and looked at:** the footers read whole. |
 | The 12 PNGs | The right sizes, no alpha. The README's note and file list are updated. |
+| The shots read against the documents (QA's batch check) | **English: correct.** Ask on the iPhone, iPad and Mac answers "Thursday 18 March at 7:30", citing Page 3, with the new footer. The Mac's Key Details shows HARBOUR LANE CAFÉ, 12 January 2027, total 12.56, tax 0.96, Page 1, with the footer. **French and Spanish not read yet.** |
 
 ## 2026-12-07 — The Mac's Reading View shows both text-size buttons; Mac screenshot 06 (Claude, feature engineer 2, PM team)
 
@@ -245,6 +246,7 @@ The French uses no-break spaces before ";" and ":", as the file already does.
 | `./scripts/test.sh --filter "LocalizationTests\|DocumentAssistantTests\|KeyDetailsTests"` (clean copy at `31e725b` plus these strings) | **Passed: 23 tests in 4 suites.** No key was added or dropped. |
 | Committed from `HEAD` plus my three lines per file | Another session's uncommitted Playlists move in the same files is left out of the commit and kept in the working tree. |
 | The sheets on screen | **Mac, default size:** French Ask and Spanish Key Details show the new footers whole, under the question field and under the values (`build-mac-app.sh`, no warnings). **iPad, Accessibility XXXL** (`simctl ui content_size`, then `sim-try.sh`): French Ask's footer wraps by whole words and scrolls with the sheet. Spanish Key Details was still reading after 40 s, so its footer wasn't reached on screen; it is the same kind of footer. |
+| The notes on the iPad (iOS 27.0) and the iPhone 17 Pro (iOS 26.5), en, fr and es, default size and XXXL (QA's batch check: a copy of `5cf6335`) | **Passed on both.** `DocumentAssistantUITests` and `KeyDetailsUITests` `testInFrenchAndSpanishAtTheLargestSize` passed on each device. A throwaway QA probe (not committed) found each note under Summarize, Ask and Key Details in all three languages, at both sizes, with the new wording and hittable on both devices: 12 of 12 places on each, Spanish Key Details at XXXL included. Not read as screenshots, so a mid-word break would not show. |
 
 These footers show in the Ask screenshots (08) on every device and in the Mac's Key Details (09), which are retaken next.
 
@@ -263,6 +265,7 @@ It is replaced by the Mac's first take (`b9f159d`'s, byte for byte). Its six poi
 |---|---|
 | `mac/es/07-summary.png` against `b9f159d`'s | **Identical** (`cmp`). |
 | Every 07 in the folder, read against the plan | **All match** after this change. |
+| The nine summaries (07) read against the plan, as committed at `31e725b` (this commit and `8401590`; QA's batch check) | **No factual slip in any.** Every day, time, amount and name matches the plan, the Mac's Spanish included. Wording only: the English iPhone and Mac say "includes hiring plan" without "the"; the French iPhone and iPad give only the first of the goals; the iPad's Spanish is terse ("planeación de otoño"). The iPad's Spanish was retaken afterwards in `b66782b`; that take is not read yet. |
 
 ## 2026-12-07 — App Store screenshots: the AI shots rechecked with the engine at HEAD; summaries retaken (Claude, feature engineer 2, PM team)
 
@@ -392,6 +395,7 @@ The PM's tasks 2 and 3: key details' quality and smart names' quality, with befo
 | The English receipt's "Unsupported language" | **Reproduced** on the iOS 26.5 iPhone at 09:33: the probe's name and details requests failed, while plain text, summary and answer answered. It was also reproduced on the Mac. **Gone with the English sentence first** (Mac, the same request, greedy, 120 tokens): the English receipt answered, and the French receipt and both cards answered either way. In R4 the English receipt's details were all right and its suggested name was "Harbour Light Cafe". |
 | `NameSuggestionUITests` on the iPhone 17 Pro, iOS 26.5 (`63992C10`), English | **Passed, 5 of 5.** A name is taken only on Use Name; the folder can be left out; Not Now changes nothing; nothing is offered without on-device AI or without words; French and Spanish at the largest size. **With Apple's model** (the simulator's, answering again): "Northwind Joinery invoice 2041 \| Move to “Northwind”", with no label switch. Before this change it offered "Invoice 2041 \| Move to “Northwind” \| Add the Red Label" (iPad, iOS 27.0, today). |
 | iPad, French and Spanish | **Left for QA's batch check.** No screen changed. |
+| QA's batch check: Apple's model again (a copy of `5cf6335`, so this commit's prompts) | **R4 reproduced** (`PAPERTACK_AI_EVAL=1` on the Mac, 1,197 s, 7 of 7 passed): <br>• **Key details:** recall 94% (90/96), precision 98% (90/92). Tuned set 100% and 100%. Held out 88% and 96%, with the French and Spanish invoices read as receipts (kind right 7 of 9). <br>• **Smart names:** 20 of 21 titled, no labels, and each business card named with its person. Folder given 17 times, right 13 of 21; `2f4a4de` has since dropped the folder. **The model drops accents in French and Spanish names:** "Editions du Phare", "Lucia Fernandez", "Jardines del Rio", "Comida en panaderia". Reported to the PM; the core engineer (2) has it. <br>• **Ask:** 8 of 9 answerable questions right, each citing the right page; 0 of 3 unanswerable ones answered. |
 
 ## 2026-12-07 — App Store screenshots: the Mac set, with the Mac's own Apple Intelligence (Claude, feature engineer 2, PM team)
 
