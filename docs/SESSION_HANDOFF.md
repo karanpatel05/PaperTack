@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — App Store screenshots: the iPad 13-inch set, with Apple's real model (feature engineer 2, PM team, 2026-12-07). COMMITTED in the commit that carries this line, not pushed; files free.** iPad iOS 27.0, en/fr/es: 01–09 and 11, the AI screens real output, every note checked. With the iPhone (`c80f224`, `e3fc298`) and the Mac (`b9f159d`) sets, only Translate (needs a device) and the Mac's 05/06 (two Mac UI bugs, reported) are missing. Results: TEST_MATRIX "the iPad 13-inch set, with Apple's real model".
+
 **Claude released — App Store screenshots: the Mac set, with the Mac's own Apple Intelligence (feature engineer 2, PM team, 2026-12-07). COMMITTED in the commit that carries this line, not pushed; `DocumentView.swift` is free; I keep `docs/screenshots/appstore/` for the iPad.** 21 Mac shots, 1440 × 900, en/fr/es: 01–04 and 07–09, the AI ones real output. `-PaperTackDebugHideTools` (DEBUG) keeps the Mac's Document Tools out of the pictures; its French and Spanish tiles break names mid-word (reported). Results: TEST_MATRIX "the Mac set, with the Mac's own Apple Intelligence".
 
 **Claude released — App Store screenshots: Summarize, Ask and Key Details on the iPhone, with Apple's real model (feature engineer 2, PM team, 2026-12-07). COMMITTED in the commit that carries this line, not pushed; I keep `docs/screenshots/appstore/` and `AppStoreScreenshotsUITests.swift` for the iPad.** 07–09 in en/fr/es and English 11, real output only. The English and French summaries each have one slip from the model (in the README). Translate still needs a device. Results: TEST_MATRIX "Summarize, Ask and Key Details on the iPhone, with Apple's real model".

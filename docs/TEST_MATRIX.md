@@ -1,3 +1,42 @@
+## 2026-12-07 — App Store screenshots: the iPad 13-inch set, with Apple's real model (Claude, feature engineer 2, PM team)
+
+The iPad set was retaken on the iPad Pro 13-inch (M5) simulator (`6528AE8B`, iOS 27.0), in en, fr and es:
+- screens 01–06, so Home and the library show the same documents as the iPhone and the Mac;
+- the new 07 Summarize, 08 Ask and 09 Key Details, from Apple's model;
+- 11 Find & Redact's names.
+
+The iPad was the second booted simulator, claimed for the run and shut down after; QA took it next. The status bar reads "9:41 AM Thu Jan 13". The first try left the real time showing: `simctl` wants an ISO time with milliseconds. Those shots were discarded.
+
+**No taps for the place-sensitive steps.** All Documents and its grid, and Reading View, open by launch argument (`b9f159d`'s and `e3fc298`'s DEBUG options).
+
+**What the model said** (each note checked; no error or "couldn't finish" was kept, and none occurred):
+- **English:**
+  - 07: five points, all correct: the dates and place; twelve people going; the goals; "Thursday 18 March includes arriving, planning the release, reviewing the survey, and dinner"; the $4,800 budget. iOS 27.0's English has none of the iPhone's wrap-up slip.
+  - 08: "Thursday 18 March at 7:30", p. 3.
+  - 09: HARBOUR LANE CAFÉ, 12 January 2027, Total 12.56, Tax 0.96, the total outlined on the receipt.
+  - 11: "Matches: 10 · Pages: 1".
+- **French:**
+  - 07: the same four points as on the iPhone and the Mac, including the Friday-morning slip.
+  - 08: "7 h 30", p. 3.
+  - 09: CAFÉ DU QUAI, 12 janvier 2027, 12,56, 0,96, Devise $.
+  - 11: "Résultats : 9 · Pages : 1".
+- **Spanish:**
+  - 07: five points, all correct, the Friday schedule included.
+  - 08: "7:30", p. 3.
+  - 09: CAFÉ DEL MUELLE, 12 de enero de 2027, 136.88, 18.88.
+  - 11: "Coincidencias: 10 · Páginas: 1".
+
+**Results**
+
+| Check | Result |
+|---|---|
+| `AppStoreScreenshotsUITests` 01–09 and 11, en/fr/es, iPad iOS 27.0 | **Passed in all three languages** (352 s, 325 s, 245 s). 30 PNGs at 2064 × 2752, no alpha, all looked at. |
+| Status bar | 9:41 AM, full Wi-Fi, signal and battery. |
+
+**Seen in passing:** on the iPad the Document Tools tiles don't break French or Spanish words; the mid-word bug is the Mac's alone. QA had already found that iOS 27.0 reads names now (`491f88f`); it does here too.
+
+**Not made:** 10 Translate (the simulator can't translate), and iPad screen 11's tap-offset path on the iOS 26.5 iPad, which wasn't needed.
+
 ## 2026-12-07 — Ask and Summarize with the English lead sentence; Apple's model answers again on the Mac and the simulators (Claude, core engineer 2, PM team)
 
 An addendum to `4a970df`, whose lead sentence ("The document's text, page by page:") opens every prompt, Ask's and Summarize's included. That entry measured only key details and smart names. Measured here on the Mac (macOS 26.6.2, Apple Intelligence on), back to back, with HEAD's `Prompts.swift` and the same file without the lead.

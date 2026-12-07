@@ -4,7 +4,7 @@ Owner, 2026-12-04: "Yes go ahead" (release checklist, App Review preparation). P
 
 ## What they are
 - **iPhone 6.9-inch** (`iphone-6.9/`): iPhone 17 Pro Max simulator, iOS 26.5, 1320 × 2868 px. Apple's required iPhone size; App Store Connect scales it down for smaller iPhones. Screens 01–06 were retaken on 2026-12-07 on the current build. 03–06 came out byte for byte the same as on 2026-12-04. 01 and 02 changed: Home's recent documents and the library now show the new synthetic documents. Screen 11 was added in French and Spanish.
-- **iPad 13-inch** (`ipad-13/`): iPad Pro 13-inch (M5) simulator, iOS 27.0, 2064 × 2752 px. Apple's required iPad size. Unchanged since 2026-12-04.
+- **iPad 13-inch** (`ipad-13/`): iPad Pro 13-inch (M5) simulator, iOS 27.0, 2064 × 2752 px. Apple's required iPad size. Retaken on 2026-12-07 (01–09 and 11); the status bar reads "9:41 AM Thu Jan 13", morning to match Home's greeting.
 - **Mac** (`mac/`, 2026-12-07): the debug Mac app's window, 1440 × 900 px, one of Apple's accepted Mac sizes (16:10). This Mac's display is 1x (1920 × 1080), so 2880 × 1800 would need a Retina screen. The window's rounded corners are filled with white, so the PNGs have no transparency.
 - **Sizes:** checked against Apple's [Screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/) on 2026-12-04.
 
@@ -18,21 +18,20 @@ Owner, 2026-12-04: "Yes go ahead" (release checklist, App Review preparation). P
 | `04-notebook.png` | A notebook written by hand | Take notes by hand |
 | `05-document-tools.png` | Document Tools beside the document | Pages, PDF tools and export in one panel |
 | `06-reading.png` | Reading View: the document's text, set for reading | Read in a clean, adjustable view |
-| `07-summary.png` | Summarize: a team offsite plan's points, each citing its page (iPhone; iPad not yet) | Summaries that show their sources |
-| `08-ask.png` | Ask This Document: "When does the coach leave?", answered with its page (iPhone; iPad not yet) | Ask your documents, get the page |
-| `09-key-details.png` | Key Details: a café receipt's total outlined on the receipt (iPhone; iPad not yet) | Receipts read for you |
+| `07-summary.png` | Summarize: a team offsite plan's points, each citing its page | Summaries that show their sources |
+| `08-ask.png` | Ask This Document: "When does the coach leave?", answered with its page | Ask your documents, get the page |
+| `09-key-details.png` | Key Details: a café receipt's total outlined on the receipt | Receipts read for you |
 | `10-translate.png` | **Not made yet.** Translate Page: a host's note, translated on the device | Translate a page, on your device |
 | `11-find-redact.png` | Find & Redact: board minutes with the people, places and organizations blacked out (page 1's preview) | Find and black out names in one go |
 
 **What's missing, and why:**
-- **07–09 are Apple's real output,** on the iPhone 17 Pro Max simulator (iOS 26.5) with Apple Intelligence on, 2026-12-07. Nothing in them is typed or scripted.
+- **07–09 are Apple's real output,** on the iPhone 17 Pro Max (iOS 26.5) and iPad Pro 13-inch (iOS 27.0) simulators with Apple Intelligence on, 2026-12-07. Nothing in them is typed or scripted.
   - **Some takes failed** ("couldn't finish", or still summarising after four minutes) and were run again. Only completed answers are kept.
-  - **Two summaries contain a slip from the model:**
-    - English puts the wrap-up at 14:00; the plan has lunch and wrap-up at 12:00 and the coach back at 14:00.
-    - French puts the autumn planning on Friday morning; the plan has Thursday at 10 h. French gave the same summary on a second run.
+  - **Some summaries contain a slip from the model:**
+    - The iPhone's and the Mac's English put the wrap-up at 14:00; the plan has lunch and wrap-up at 12:00 and the coach back at 14:00. The iPad's English (iOS 27.0) has no slip.
+    - French, on every device, puts the autumn planning on Friday morning; the plan has Thursday at 10 h.
   - **The totals carry no currency sign.** The model returns "12.56", so the outline marks the figure without the "$".
 - **10 (Translate)** can only be shown on a device, or on the Mac with the languages downloaded. A simulator says "This device can't translate between these languages."
-- **The iPad's 07–09 and 11** are not made yet.
 - **The Mac set** is 01–04 and 07–09 in all three languages.
   - From 03 on, the page is shown without Document Tools beside it (`-PaperTackDebugHideTools`). In French and Spanish the Mac's Document Tools panel breaks some tool names in the middle of a word ("Comentario/s", "Commentai/res"), which is reported and not fixed, so there is no Mac 05 yet.
   - Reading View on the Mac shows its text-size control squeezed to one "A", so 06 is left out.
@@ -80,24 +79,36 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 
 | File | Pixels | Size |
 |---|---|---|
-| `ipad-13/en/01-home.png` | 2064 × 2752 | 195 KB |
-| `ipad-13/en/02-library.png` | 2064 × 2752 | 382 KB |
-| `ipad-13/en/03-markup.png` | 2064 × 2752 | 396 KB |
+| `ipad-13/en/01-home.png` | 2064 × 2752 | 203 KB |
+| `ipad-13/en/02-library.png` | 2064 × 2752 | 602 KB |
+| `ipad-13/en/03-markup.png` | 2064 × 2752 | 397 KB |
 | `ipad-13/en/04-notebook.png` | 2064 × 2752 | 436 KB |
-| `ipad-13/en/05-document-tools.png` | 2064 × 2752 | 445 KB |
-| `ipad-13/en/06-reading.png` | 2064 × 2752 | 97 KB |
-| `ipad-13/es/01-home.png` | 2064 × 2752 | 217 KB |
-| `ipad-13/es/02-library.png` | 2064 × 2752 | 425 KB |
-| `ipad-13/es/03-markup.png` | 2064 × 2752 | 413 KB |
-| `ipad-13/es/04-notebook.png` | 2064 × 2752 | 464 KB |
-| `ipad-13/es/05-document-tools.png` | 2064 × 2752 | 464 KB |
-| `ipad-13/es/06-reading.png` | 2064 × 2752 | 99 KB |
-| `ipad-13/fr/01-home.png` | 2064 × 2752 | 212 KB |
-| `ipad-13/fr/02-library.png` | 2064 × 2752 | 419 KB |
+| `ipad-13/en/05-document-tools.png` | 2064 × 2752 | 446 KB |
+| `ipad-13/en/06-reading.png` | 2064 × 2752 | 98 KB |
+| `ipad-13/en/07-summary.png` | 2064 × 2752 | 514 KB |
+| `ipad-13/en/08-ask.png` | 2064 × 2752 | 477 KB |
+| `ipad-13/en/09-key-details.png` | 2064 × 2752 | 572 KB |
+| `ipad-13/en/11-find-redact.png` | 2064 × 2752 | 489 KB |
+| `ipad-13/es/01-home.png` | 2064 × 2752 | 226 KB |
+| `ipad-13/es/02-library.png` | 2064 × 2752 | 665 KB |
+| `ipad-13/es/03-markup.png` | 2064 × 2752 | 414 KB |
+| `ipad-13/es/04-notebook.png` | 2064 × 2752 | 465 KB |
+| `ipad-13/es/05-document-tools.png` | 2064 × 2752 | 465 KB |
+| `ipad-13/es/06-reading.png` | 2064 × 2752 | 100 KB |
+| `ipad-13/es/07-summary.png` | 2064 × 2752 | 545 KB |
+| `ipad-13/es/08-ask.png` | 2064 × 2752 | 505 KB |
+| `ipad-13/es/09-key-details.png` | 2064 × 2752 | 603 KB |
+| `ipad-13/es/11-find-redact.png` | 2064 × 2752 | 525 KB |
+| `ipad-13/fr/01-home.png` | 2064 × 2752 | 224 KB |
+| `ipad-13/fr/02-library.png` | 2064 × 2752 | 654 KB |
 | `ipad-13/fr/03-markup.png` | 2064 × 2752 | 406 KB |
 | `ipad-13/fr/04-notebook.png` | 2064 × 2752 | 470 KB |
-| `ipad-13/fr/05-document-tools.png` | 2064 × 2752 | 460 KB |
-| `ipad-13/fr/06-reading.png` | 2064 × 2752 | 110 KB |
+| `ipad-13/fr/05-document-tools.png` | 2064 × 2752 | 461 KB |
+| `ipad-13/fr/06-reading.png` | 2064 × 2752 | 97 KB |
+| `ipad-13/fr/07-summary.png` | 2064 × 2752 | 552 KB |
+| `ipad-13/fr/08-ask.png` | 2064 × 2752 | 500 KB |
+| `ipad-13/fr/09-key-details.png` | 2064 × 2752 | 592 KB |
+| `ipad-13/fr/11-find-redact.png` | 2064 × 2752 | 526 KB |
 | `iphone-6.9/en/01-home.png` | 1320 × 2868 | 206 KB |
 | `iphone-6.9/en/02-library.png` | 1320 × 2868 | 543 KB |
 | `iphone-6.9/en/03-markup.png` | 1320 × 2868 | 383 KB |
