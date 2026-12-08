@@ -171,6 +171,15 @@ enum DetailMatching {
         /// CGI", "IVA no aplicable", "VAT exempt"): its HT amount is the
         /// total, and it has no tax value.
         var noTaxApplies: Bool { lines.contains { Self.saysNoTax(Self.words($0.text)) } }
+        /// The page has another total line, or records a payment or a
+        /// deposit: then a balance due is what is left, not the total.
+        var balanceIsAfterAPayment: Bool {
+            lines.contains { line in
+                let words = Self.words(line.text)
+                return (words.contains { ["total", "totale", "importe", "montant"].contains($0) } && !words.contains("balance"))
+                    || words.contains { ["paid", "paye", "payee", "pagado", "deposit", "acompte", "anticipo", "received"].contains($0) }
+            }
+        }
 
         init(layout: PageTextLayout, search: PageSearchText) {
             let fold = { (word: Substring) in
@@ -265,7 +274,7 @@ enum DetailMatching {
         }
 
         static let taxWords: Set<String> = ["tax", "taxe", "taxes", "vat", "tva", "iva", "impuesto", "impuestos", "gst", "hst", "mwst"]
-        static let inclusion: Set<String> = ["incl", "including", "inclusive", "included", "con", "comprise", "compris", "incluido",
+        static let inclusion: Set<String> = ["inc", "incl", "including", "inclusive", "included", "con", "comprise", "compris", "incluido",
                                              "incluida", "ttc", "with"]
 
         /// A tax's own amount, not a total with tax in it: "Total VAT",
@@ -307,7 +316,7 @@ enum DetailMatching {
             let set = Set(words)
             guard !set.isDisjoint(with: ["total", "totale", "importe", "montant", "amount"]), !Self.isBeforeTax(words, noTax: noTaxApplies),
                   !words.contains(where: Self.notATotal.contains) else { return false }
-            return !set.isDisjoint(with: ["ttc", "incl", "including", "inclusive", "payer", "pagar"])
+            return !set.isDisjoint(with: ["ttc", "inc", "incl", "including", "inclusive", "payer", "pagar", "payable"])
                 || (set.contains("con") && set.contains("iva"))
                 || (set.contains("due") && !set.isDisjoint(with: ["amount", "total"]))
                 || (set.contains("grand") && set.contains("total"))
@@ -350,8 +359,11 @@ enum DetailMatching {
                 return written.count == 1 ? finals.first : nil
             }
             guard let value = language.value(of: DetailMatching.substring(folded, found)) else { return found }
+            // A total with a suggested tip after it ("Total with 18% tip")
+            // leaves the total as it was; a service charge does not.
+            let tips: Set<String> = ["tip", "tips", "gratuity", "pourboire", "propina"]
             let larger = amounts.contains { amount in
-                amount.range.lowerBound > found.upperBound && isPlainTotal(amount.words)
+                amount.range.lowerBound > found.upperBound && isPlainTotal(amount.words) && amount.words.allSatisfy { !tips.contains($0) }
                     && (language.value(of: DetailMatching.substring(folded, amount.range)).map { $0 > value } ?? false)
             }
             return larger ? nil : found
@@ -375,6 +387,9 @@ enum DetailMatching {
             guard !lines.isEmpty, let words = label(before: range) else { return true }
             switch field {
             case .total:
+                // "Balance due" is the total on an invoice that has no other
+                // total line and records no payment ("Balance due $259.20").
+                if words.contains("balance"), words.contains("due"), !balanceIsAfterAPayment { return !Self.isBeforeTax(words) }
                 return words.contains { DetailMatching.labels[.total]?.contains($0) ?? false }
                     && !Self.isBeforeTax(words, noTax: noTaxApplies) && !Self.isTaxAmount(words)
                     && !words.contains(where: Self.notATotal.contains)

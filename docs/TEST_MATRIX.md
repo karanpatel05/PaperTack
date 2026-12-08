@@ -1,3 +1,19 @@
+## 2026-12-08 — Key details: safe totals the matcher dropped are recovered (Claude, core engineer 2, PM team)
+
+QA (2) found right totals dropped after `9028ff7`. Four are recovered where nothing else can be meant; a wrong total is still worse than none. `DetailMatching`, `Sources/PaperTackAI`; no API change.
+- **"Balance due" is the total** when the page has no other total line and records no payment or deposit ("Labor 240.00 / Sales tax 19.20 / Balance due $259.20"). After a payment or beside a total line it is what is left, never the total.
+- **"Total inc. VAT"** is read like "Total incl. VAT".
+- **"Total payable"** is a final amount: it steps in when the model gave "Total before discount".
+- **A suggested tip after the total** ("Total with 18% tip 28.32") no longer drops the total. A service charge still does ("Total with service").
+- A whole-number total with no currency ("Total 120") stays dropped.
+
+| Check | Result |
+|---|---|
+| `DetailMatchingTests.safeTotalsAreRecovered` (new, Mac) | **Failed on the engine before this commit with 5 issues** (both "Balance due" invoices, "Total inc. VAT", "Total payable" after a discount, the total before a tip line: each dropped). **Passes with this commit.** Its guards hold: "Balance due 0.00" after "Amount paid" gives none; a balance after a deposit gives the "Total TTC" line, not the balance; "Total with service" still drops the smaller total; "Total 120" gives none. |
+| `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests"` (clean copy at `71a22f2` with this commit, Mac, macOS 26.6.2) | **Passed: 82 tests in 8 suites and 14 in 2, no warnings.** |
+| Apple's model on the Mac, `cfd246d` then this commit with the one before it (`w-after.log`, `x-tu.log`, an hour apart, behind the canary) | **No change:** recall 94% (246/263), precision 99% (246/248), wrong totals 0; every paper and every field the same (total 35 right, 1 dropped, 0 wrong; tax 28 right, 1 dropped, 0 wrong). None of the fixtures has these four forms, so Apple's model was not measured on them. |
+| Not run | The full `./scripts/test.sh`, the UI tests (no screen changed), the devices, and QA (2)'s papers with these forms. |
+
 ## 2026-12-08 — Key details: savings, a thousands group and total lines are never the value (Claude, core engineer 2, PM team)
 
 QA (2)'s scripted leftovers after `9028ff7`. The model has to err first for each, so Apple's model shows no change; the scripted cases are the test. `DetailMatching`, `Sources/PaperTackAI`; no API change.

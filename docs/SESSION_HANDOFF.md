@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — key details: safe totals the matcher dropped are recovered (core engineer 2, PM team, 2026-12-08; PM, from QA (2)). COMMITTED in the commit that carries this line; not pushed; files free.** No API change.
+
 **Claude released — key details: savings, a thousands group and total lines are never the value (core engineer 2, PM team, 2026-12-08; PM, from QA (2)). COMMITTED in the commit that carries this line; not pushed; files free.** No API change.
 
 **Claude released — key details: a date is shown whole or not at all; two-figure years are read (core engineer 2, PM team, 2026-12-08; PM, from QA (2)'s hold on `6bb0060`). COMMITTED in the commit that carries this line; not pushed; files free.** Fixes "8 avr. 26" shown as "avr. 26" in both date fields. No API change.

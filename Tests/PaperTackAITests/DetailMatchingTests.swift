@@ -450,6 +450,23 @@ import PaperTackCore
         #expect(found("204,06", .tax, ["Total HT 1 020,30", "Total TVA 204,06", "Total TTC 1 224,36 €"], french) == "204,06")
     }
 
+    /// Right totals the matcher dropped, recovered where nothing else could
+    /// be meant (QA (2), 2026-12-07); a balance after a payment stays out.
+    @Test func safeTotalsAreRecovered() {
+        let us = Locale(identifier: "en_US")
+        #expect(found("259.20", .total, ["Labor 240.00", "Sales tax 19.20", "Balance due $259.20"], us) == "259.20")
+        #expect(found("0.00", .total, ["Total 108.00", "Amount paid 108.00", "Balance due 0.00"], us) == nil)
+        #expect(found("724,36", .total, ["Total TTC 1 224,36 €", "Acompte versé 500,00", "Balance due 724,36"], french) == "1 224,36",
+                "a balance after a payment is what is left, not the total; the final line steps in")
+        #expect(found("1,224.36", .total, ["Total excl. VAT 1,020.30", "Total inc. VAT 1,224.36"], british) == "1,224.36")
+        #expect(found("1,224.36", .total, ["Total excl. VAT 1,020.30", "Total incl. VAT 1,224.36"], british) == "1,224.36")
+        #expect(found("480.00", .total, ["Total before discount 480.00", "Discount -48.00", "Total payable £432.00"], british) == "432.00")
+        #expect(found("24.00", .total, ["Total 24.00", "Total with 18% tip 28.32"], us) == "24.00")
+        #expect(found("24.00", .total, ["Total 24.00", "Total with service 26.40"], us) == nil, "a service charge is paid")
+        #expect(found("120", .total, ["Total 120"], us) == nil, "a whole number with no currency stays dropped")
+        #expect(found("432.00", .total, ["Subtotal 400.00", "VAT 32.00", "Balance due £432.00"], british) == "432.00")
+    }
+
     /// What is shown is the page's: its capitals and accents, not the model's.
     @Test func whatIsShownIsThePagesOwnWords() {
         #expect(found("Panaderia la Espiga", .merchant, ["PANADERÍA LA ESPIGA"], spanish) == "PANADERÍA LA ESPIGA")
