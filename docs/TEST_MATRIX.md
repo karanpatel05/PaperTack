@@ -1,3 +1,19 @@
+## 2026-12-08 — Key details: Canada's taxes are read; of two taxes, only their printed sum is the Tax (Claude, core engineer 2, PM team)
+
+The PM's queue: the US and Canada are the first markets, and French Canada is the French storefront. `DetailMatching`, `Sources/PaperTackAI`; no API change.
+- **Canada's tax labels are read** in English and French: TPS, TVQ, TVP, TVH, PST and QST, beside GST and HST. "GST/HST 13% 2.47" is read as its two words (a label's words now also part at "/").
+- **How two taxes are shown: neither alone.** When a page charges two separate taxes (TPS and TVQ, GST and PST; on two lines, or a federal and a provincial one on the same line), the Tax is their sum where the page prints it ("Total des taxes 59,90", "Taxes 2.88"), and nothing where it doesn't. One of the two is never shown as the Tax, and no sum is worked out.
+- A line with a registration number and no amount ("GST/HST No. 123456789 RT0001") is no tax line. One HST or TVH line, and US sales tax, are shown as before.
+
+**Not covered:** two tax lines without Canada's labels (two VAT rates, a state and a city sales tax) can still show one of the two as the Tax. Passed to the PM as a follow-up.
+
+| Check | Result |
+|---|---|
+| `DetailMatchingTests.canadasTaxesAndTwoTaxLines` (new, Mac) | **Failed on `a662621`'s engine with 4 issues**: "GST/HST 13% 2.47" and "TVH 13 % 0,86" gave no Tax; "GST 5% 1.20" beside "PST 7% 1.68" gave 1.20; both on one line gave 1.68. **Passes with this commit**, with the sum "Total des taxes 59,90" as the Tax, the sum never as the total, US "Sales tax 8.25% 1.07", and a bilingual receipt ("GST/TPS", "PST/TVP"). |
+| `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests"` (clean copy at `a662621` with this commit, Mac, macOS 26.6.2) | **Passed: 83 tests in 8 suites and 14 in 2, no warnings.** |
+| Apple's model on the Mac, `a662621`'s engine then this commit's, back to back, behind the canary (`y-before.log`, `y-after.log`) | Six fixture sets: the five before, and new `canada and us` (a Québec receipt with TPS and TVQ; a Québec invoice with "Total des taxes"; an Ontario receipt with HST; a British Columbia receipt with GST and PST; a Texas receipt with sales tax; written with this change). **Before, the British Columbia receipt showed "1.20" (the GST alone) as the Tax; after, none.** Tax: right 34 → 34, dropped 1 → 1, wrong 0 → 0, shown where the answer has none 1 → 0. Overall recall 94% (270/288) → 94% (270/288); precision 99% (270/273) → 99% (270/272); wrong totals 0 → 0. No other paper or field changed. In the set after: 24 of 25 right; the one miss is the Québec invoice's "$" (dropped). |
+| Not run | The full `./scripts/test.sh`, the UI tests (no screen changed), the devices, and QA (2)'s Canadian papers. |
+
 ## 2026-12-08 — Key details: safe totals the matcher dropped are recovered (Claude, core engineer 2, PM team)
 
 QA (2) found right totals dropped after `9028ff7`. Four are recovered where nothing else can be meant; a wrong total is still worse than none. `DetailMatching`, `Sources/PaperTackAI`; no API change.

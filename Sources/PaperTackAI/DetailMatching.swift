@@ -155,7 +155,10 @@ enum DetailMatching {
     /// total, since it is on the page).
     static let labels: [DetailField: Set<String>] = [
         .total: ["total", "totale", "ttc", "due", "payer", "pagar", "pay", "importe", "montant", "amount", "suma", "sum"],
-        .tax: ["tax", "taxe", "taxes", "vat", "tva", "iva", "impuesto", "impuestos", "gst", "hst", "mwst"],
+        // Canada's too, in English and French (QA (2), 2026-12-07: a Québec
+        // receipt's TPS and TVQ were never read as tax).
+        .tax: ["tax", "taxe", "taxes", "vat", "tva", "iva", "impuesto", "impuestos", "gst", "hst", "pst", "qst", "tps", "tvq", "tvp", "tvh",
+               "mwst"],
         .dueDate: ["due", "echeance", "vencimiento", "regler", "payable", "avant", "antes", "limite", "payment", "pago"],
     ]
 
@@ -178,6 +181,21 @@ enum DetailMatching {
                 let words = Self.words(line.text)
                 return (words.contains { ["total", "totale", "importe", "montant"].contains($0) } && !words.contains("balance"))
                     || words.contains { ["paid", "paye", "payee", "pagado", "deposit", "acompte", "anticipo", "received"].contains($0) }
+            }
+        }
+
+        /// Whether the page charges two separate taxes: on two lines ("TPS
+        /// 5 % 0,29" and "TVQ 9,975 % 0,57"), or a federal and a provincial
+        /// one on the same line. Lines with a registration number and no
+        /// amount ("GST/HST No. 123456789 RT0001") don't count, and "GST/HST
+        /// 13% 2.47" is one tax.
+        var chargesTwoTaxes: Bool {
+            let charged = lines.map { Self.words($0.text) }.enumerated().filter { index, words in
+                words.contains(where: Self.separateTaxes.contains)
+                    && lines[index].text.range(of: #"\d[.,]\d{2}(?!\d)"#, options: .regularExpression) != nil
+            }.map(\.element)
+            return charged.count >= 2 || charged.contains { words in
+                words.contains(where: Self.federalTaxes.contains) && words.contains(where: Self.provincialTaxes.contains)
             }
         }
 
@@ -273,7 +291,13 @@ enum DetailMatching {
             return words.contains(where: net.contains) && !words.contains(where: payable.contains)
         }
 
-        static let taxWords: Set<String> = ["tax", "taxe", "taxes", "vat", "tva", "iva", "impuesto", "impuestos", "gst", "hst", "mwst"]
+        static let taxWords: Set<String> = ["tax", "taxe", "taxes", "vat", "tva", "iva", "impuesto", "impuestos", "gst", "hst", "pst", "qst",
+                                            "tps", "tvq", "tvp", "tvh", "mwst"]
+        /// Taxes a page can charge side by side: Canada's federal and
+        /// provincial ones.
+        static let separateTaxes: Set<String> = ["gst", "hst", "pst", "qst", "tps", "tvq", "tvp", "tvh"]
+        static let federalTaxes: Set<String> = ["gst", "tps"]
+        static let provincialTaxes: Set<String> = ["pst", "qst", "tvq", "tvp"]
         static let inclusion: Set<String> = ["inc", "incl", "including", "inclusive", "included", "con", "comprise", "compris", "incluido",
                                              "incluida", "ttc", "with"]
 
@@ -374,7 +398,7 @@ enum DetailMatching {
         /// gone ("T.V.A." is "tva"). QA (2), 2026-12-07: "Date d'échéance"
         /// was dropped as the due date, and "T.V.A." as the tax.
         static func words(_ text: String) -> [String] {
-            text.split(whereSeparator: { $0 == " " || $0 == "'" || $0 == "’" })
+            text.split(whereSeparator: { $0 == " " || $0 == "'" || $0 == "’" || $0 == "/" })
                 .map { $0.replacingOccurrences(of: ".", with: "").trimmingCharacters(in: CharacterSet(charactersIn: ":-–—·,()*#°")) }
                 .filter { !$0.isEmpty }
         }
@@ -400,7 +424,11 @@ enum DetailMatching {
                 // incl. VAT"); a tax's own total is ("Total TVA", "Total des
                 // taxes"). QA (2), 2026-12-07.
                 let totalWords: Set<String> = ["total", "totale", "importe", "montant", "amount"]
-                return !words.contains(where: totalWords.contains) || (Self.isTaxAmount(words) && !Self.isBeforeTax(words))
+                guard !words.contains(where: totalWords.contains) || (Self.isTaxAmount(words) && !Self.isBeforeTax(words)) else { return false }
+                // Two taxes side by side (TPS and TVQ, GST and PST): the Tax
+                // shown is their sum where the page prints it ("Total des
+                // taxes", "Taxes"), never one of the two.
+                return !chargesTwoTaxes || !words.contains(where: Self.separateTaxes.contains)
             case .dueDate:
                 return words.contains { DetailMatching.labels[field]?.contains($0) ?? false }
             case .date:

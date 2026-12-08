@@ -305,6 +305,36 @@ enum EvaluationFixtures {
                       .total: "242,00", .tax: "42,00", .currency: "€"], notTheTotal: ["200,00", "42,00"]),
     ]
 
+    /// Canada, the first release's other country, in English and French,
+    /// and US sales tax (PM, 2026-12-07). Two taxes side by side give no Tax
+    /// unless the page prints their sum. Written with that change.
+    static let canadaDetails: [Details] = [
+        Details(language: "fr", kind: .receipt, lines: [
+            "DÉPANNEUR CHEZ LÉO", "1250, rue Ontario Est, Montréal (Québec)", "2026-03-18 14:22", "Café             2,25",
+            "Croissant        3,50", "Sous-total       5,75", "TPS 5 %          0,29", "TVQ 9,975 %      0,57", "Total            6,61 $",
+        ], expected: [.merchant: "DÉPANNEUR CHEZ LÉO", .date: "2026-03-18", .total: "6,61", .currency: "$"],
+                notTheTotal: ["5,75", "0,29", "0,57"]),
+        Details(language: "fr", kind: .invoice, lines: [
+            "FACTURE", "Plomberie Tremblay inc.", "Facture no PT-2026-031", "Date : 12 mars 2026", "Échéance : 11 avril 2026",
+            "Client : Café du Port", "Réparation du chauffe-eau   400,00", "TPS                          20,00",
+            "TVQ                          39,90", "Total des taxes              59,90", "Total                       459,90 $",
+        ], expected: [.supplier: "Plomberie Tremblay inc.", .invoiceNumber: "PT-2026-031", .date: "12 mars 2026",
+                      .dueDate: "11 avril 2026", .total: "459,90", .tax: "59,90", .currency: "$"], notTheTotal: ["400,00", "59,90", "20,00", "39,90"]),
+        Details(language: "en", kind: .receipt, lines: [
+            "NORTHERN BOOKS", "212 Queen St W, Toronto, ON", "03/19/2026", "Paperback        18.99", "Subtotal         18.99",
+            "HST 13%           2.47", "Total           $21.46", "GST/HST No. 123456789 RT0001",
+        ], expected: [.merchant: "NORTHERN BOOKS", .date: "03/19/2026", .total: "21.46", .tax: "2.47", .currency: "$"],
+                notTheTotal: ["18.99", "2.47"]),
+        Details(language: "en", kind: .receipt, lines: [
+            "PACIFIC HARDWARE", "3301 Main St, Vancouver, BC", "2026-03-20 11:05", "Claw hammer      24.00", "Subtotal         24.00",
+            "GST 5%            1.20", "PST 7%            1.68", "Total           $26.88",
+        ], expected: [.merchant: "PACIFIC HARDWARE", .date: "2026-03-20", .total: "26.88", .currency: "$"], notTheTotal: ["24.00", "1.20", "1.68"]),
+        Details(language: "en", kind: .receipt, lines: [
+            "CORNER MARKET", "900 Congress Ave, Austin, TX", "03/21/2026 9:12 AM", "Coffee beans     12.99", "Subtotal         12.99",
+            "Sales tax 8.25%   1.07", "Total           $14.06", "VISA             14.06",
+        ], expected: [.merchant: "CORNER MARKET", .date: "03/21/2026", .total: "14.06", .tax: "1.07", .currency: "$"], notTheTotal: ["12.99", "1.07"]),
+    ]
+
     struct Question {
         let text: String
         /// The page holding the answer, or nil when the letter does not say.

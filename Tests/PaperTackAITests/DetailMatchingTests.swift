@@ -467,6 +467,31 @@ import PaperTackCore
         #expect(found("432.00", .total, ["Subtotal 400.00", "VAT 32.00", "Balance due £432.00"], british) == "432.00")
     }
 
+    /// Canada's taxes, in English and French; two side by side give a Tax
+    /// only where the page prints their sum (QA (2), 2026-12-07).
+    @Test func canadasTaxesAndTwoTaxLines() {
+        let quebec = Locale(identifier: "fr_CA"), canada = Locale(identifier: "en_CA")
+        let depanneur = ["Sous-total 5,75", "TPS 5 % 0,29", "TVQ 9,975 % 0,57", "Total 6,61 $"]
+        #expect(found("0,29", .tax, depanneur, quebec) == nil, "one of two taxes is not the Tax")
+        #expect(found("0,57", .tax, depanneur, quebec) == nil)
+        #expect(found("6,61", .total, depanneur, quebec) == "6,61")
+        let facture = ["Réparation 400,00", "TPS 20,00", "TVQ 39,90", "Total des taxes 59,90", "Total 459,90 $"]
+        #expect(found("59,90", .tax, facture, quebec) == "59,90", "their sum, printed")
+        #expect(found("459,90", .total, facture, quebec) == "459,90")
+        #expect(found("59,90", .total, facture, quebec) == nil, "the taxes' total is no total")
+        #expect(found("2.47", .tax, ["Subtotal 18.99", "HST 13% 2.47", "Total $21.46", "GST/HST No. 123456789 RT0001"], canada) == "2.47")
+        #expect(found("2.47", .tax, ["GST/HST 13% 2.47", "Total $21.46"], canada) == "2.47")
+        #expect(found("1.20", .tax, ["Subtotal 24.00", "GST 5% 1.20", "PST 7% 1.68", "Total $26.88"], canada) == nil)
+        #expect(found("1.07", .tax, ["Subtotal 12.99", "Sales tax 8.25% 1.07", "Total $14.06"], Locale(identifier: "en_US")) == "1.07")
+        #expect(found("0,86", .tax, ["TVH 13 % 0,86", "Total 7,46 $"], quebec) == "0,86")
+        // Both taxes on one line are still two.
+        #expect(found("0,57", .tax, ["TPS 5 % 0,29   TVQ 9,975 % 0,57", "Total 6,61 $"], quebec) == nil)
+        #expect(found("1.68", .tax, ["GST 1.20 PST 1.68", "Total $26.88"], canada) == nil)
+        // In both languages on one line, each tax once: still two taxes.
+        #expect(found("1.20", .tax, ["GST/TPS 5% 1.20", "PST/TVP 7% 1.68", "Total $26.88"], canada) == nil)
+        #expect(found("2.88", .tax, ["GST/TPS 5% 1.20", "PST/TVP 7% 1.68", "Taxes 2.88", "Total $26.88"], canada) == "2.88")
+    }
+
     /// What is shown is the page's: its capitals and accents, not the model's.
     @Test func whatIsShownIsThePagesOwnWords() {
         #expect(found("Panaderia la Espiga", .merchant, ["PANADERÍA LA ESPIGA"], spanish) == "PANADERÍA LA ESPIGA")
