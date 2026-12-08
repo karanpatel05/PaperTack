@@ -33,6 +33,9 @@ enum DetailMatching {
     static func find(_ value: String, field: DetailField, on page: DocumentText.Page, language: Locale) -> Found? {
         let search = page.layout.searchText
         let folded = search.folded
+        let lines = PageLines(layout: page.layout, search: search)
+        // The page's dates, each read on its own line.
+        let dates = field == .date || field == .dueDate ? lines.dates(in: folded) : []
         var candidates: [Range<Int>] = []
         if let query = PageSearchQuery(EngineSupport.tidy(value)) {
             // A currency symbol touches its amount ("£7.25"): not a whole word.
@@ -42,7 +45,7 @@ enum DetailMatching {
         if candidates.isEmpty {
             switch field {
             case .total, .tax: candidates = amountSpans(meaning: value, in: folded, language: language)
-            case .date, .dueDate: candidates = dateMatches(meaning: value, in: folded, language: language)
+            case .date, .dueDate: candidates = dateMatches(meaning: value, among: dates, in: folded, language: language)
             case .currency: candidates = currencySpan(meaning: value, in: search).map { [$0] } ?? []
             default: break
             }
@@ -50,10 +53,9 @@ enum DetailMatching {
         // The first place the page writes it that has the field's shape: a
         // total written on the subtotal's line and again on the total's is
         // the total's.
-        let lines = PageLines(layout: page.layout, search: search)
         var found: Range<Int>?
         for candidate in candidates {
-            if let shaped = shaped(candidate, field: field, in: folded, language: language),
+            if let shaped = shaped(candidate, field: field, in: folded, language: language, value: value, dates: dates),
                lines.labelFits(field, before: shaped),
                // Where the page's lines can't be read: the words just before.
                !(field == .total && lines.lines.isEmpty && isBeforeTax(shaped, in: folded)) {
@@ -72,7 +74,8 @@ enum DetailMatching {
     /// an "@", a phone at least six digits, an address a space and more than
     /// a web address; a business or a person must not be the customer an
     /// invoice is billed to.
-    static func shaped(_ range: Range<Int>, field: DetailField, in folded: String, language: Locale) -> Range<Int>? {
+    static func shaped(_ range: Range<Int>, field: DetailField, in folded: String, language: Locale,
+                       value: String, dates: [DateReading]) -> Range<Int>? {
         let text = substring(folded, range)
         switch field {
         case .total, .tax:
@@ -88,16 +91,24 @@ enum DetailMatching {
                   language.value(of: substring(folded, narrowed)).map({ $0 != 0 }) ?? false else { return nil }
             return narrowed
         case .date, .dueDate:
-            // The date without its time or words around it ("14/03/2026
-            // 09:05"); words alone are no date. A document's date written in
-            // a way not read here is kept if it has a figure, as before. A
-            // due date must be a calendar date read here: a payment term
-            // ("14 days", "15 días") gives none, and no day is worked out
-            // from one.
-            guard let date = dateSpans(in: text).first else {
-                return field == .date && text.contains(where: \.isNumber) ? range : nil
+            // The page's date here, whole and alone: without its time or
+            // the words around it ("14/03/2026 09:05"), and never a part of
+            // it ("8 avr. 26" is not "avr. 26", nor "8 avr."). It is a date
+            // the page writes on one line, which the value touches and
+            // means. Words alone are no date.
+            let given = dateSpans(in: foldedText(value)).first
+            let touching = dates.filter { $0.range.overlaps(range) }
+            guard !touching.isEmpty else {
+                // No date is read here. A document's date written in a way
+                // not known here is kept if it has a figure, as before; one
+                // in a known form that its line does not bear out ("2 may"
+                // in "a late fee of 2 may apply") is not. A due date must be
+                // a calendar date read here: a payment term ("14 days", "15
+                // días") gives none, and no day is worked out from one.
+                return field == .date && given == nil && text.contains(where: \.isNumber) ? range : nil
             }
-            return (range.lowerBound + date.range.lowerBound)..<(range.lowerBound + date.range.upperBound)
+            guard let given else { return nil }
+            return touching.first { agree(given, $0, language: language) }?.range
         case .email:
             return text.contains("@") ? range : nil
         case .phone:
@@ -150,6 +161,8 @@ enum DetailMatching {
     struct PageLines {
         /// Each line's folded text and where it starts in the search text.
         let lines: [(text: String, start: Int)]
+        /// Each line's words as the page writes them, with their capitals.
+        let written: [[String]]
         /// The page says no tax applies ("TVA non applicable, art. 293 B du
         /// CGI", "IVA no aplicable", "VAT exempt"): its HT amount is the
         /// total, and it has no tax value.
@@ -160,16 +173,58 @@ enum DetailMatching {
                 word.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
             }
             var lines: [(text: String, start: Int)] = []
+            var written: [[String]] = []
             var offset = 0
             for line in layout.text.split(separator: "\n") {
-                let words = line.split(whereSeparator: \.isWhitespace).map(fold).filter { !$0.isEmpty }
-                guard !words.isEmpty else { continue }
-                let text = words.joined(separator: " ")
+                let kept = line.split(whereSeparator: \.isWhitespace).filter { !fold($0).isEmpty }
+                guard !kept.isEmpty else { continue }
+                let text = kept.map(fold).joined(separator: " ")
                 lines.append((text, offset))
+                written.append(kept.map(String.init))
                 offset += text.utf16.count + 1
             }
             // Only where the lines put together are the search text.
-            self.lines = lines.map(\.text).joined(separator: " ") == search.folded ? lines : []
+            let readable = lines.map(\.text).joined(separator: " ") == search.folded
+            self.lines = readable ? lines : []
+            self.written = readable ? written : []
+        }
+
+        /// Words that label a date on its line, in English, French and
+        /// Spanish, as find folds them.
+        static let dateLabels: Set<String> = (DetailMatching.labels[.dueDate] ?? [])
+            .union(["date", "dated", "fecha", "issued", "emise", "emis", "emission", "emision", "expedicion"])
+
+        /// The page's dates, each read on its own line: nothing is read
+        /// across two ("Échéance : 8 avril" above "26 rue des Lilas" is not
+        /// 2026). A date with no year whose month is also an ordinary word
+        /// ("2 may", "6 mar", "9 mars") is one only where its line has a
+        /// date's label or the page writes the month with a capital, and
+        /// the sentence does not go on in the next line ("a fee of 2 may"
+        /// above "apply to overdue accounts"). Where the lines can't be
+        /// read: the whole text's dates, without those.
+        func dates(in folded: String) -> [DateReading] {
+            guard !lines.isEmpty else { return DetailMatching.dateSpans(in: folded).filter { $0.ordinaryMonth == nil } }
+            var found: [DateReading] = []
+            for (index, line) in lines.enumerated() {
+                let labelled = Self.words(line.text).contains(where: Self.dateLabels.contains)
+                for reading in DetailMatching.dateSpans(in: line.text) {
+                    if let month = reading.ordinaryMonth {
+                        let goesOn = reading.range.upperBound >= line.text.utf16.count && index + 1 < written.count
+                            && (written[index + 1].first?.first?.isLowercase ?? false)
+                        guard !goesOn, labelled || isWrittenWithACapital(at: month.lowerBound, line: index) else { continue }
+                    }
+                    found.append(reading.moved(by: line.start))
+                }
+            }
+            return found
+        }
+
+        /// Whether the page writes the word at `offset` of a line with a
+        /// capital first letter.
+        func isWrittenWithACapital(at offset: Int, line index: Int) -> Bool {
+            let word = DetailMatching.substring(lines[index].text, 0..<offset).filter { $0 == " " }.count
+            guard written[index].indices.contains(word) else { return false }
+            return written[index][word].first(where: \.isLetter)?.isUppercase ?? false
         }
 
         /// The words labelling the value at `range`: before it on its line,
@@ -450,25 +505,45 @@ enum DetailMatching {
         let range: Range<Int>
         let days: Set<Day>
         let figures: [Int]?
+        /// Its year is two figures after a month's name ("8 avr. 26").
+        var shortYear = false
+        /// Where its month's name is, when the date has no year and the
+        /// name is also an ordinary word ("2 may", "6 mar"): its line says
+        /// whether it is a date (`PageLines.dates`).
+        var ordinaryMonth: Range<Int>?
         var hasNoYear: Bool { days.contains { $0.year == 0 } }
+
+        func moved(by offset: Int) -> DateReading {
+            DateReading(range: (range.lowerBound + offset)..<(range.upperBound + offset), days: days, figures: figures, shortYear: shortYear,
+                        ordinaryMonth: ordinaryMonth.map { ($0.lowerBound + offset)..<($0.upperBound + offset) })
+        }
     }
 
-    /// The one date on the page that means what `value` does. Two dates in
-    /// figures alone match when their numbers are the same in the same order
-    /// ("4/3/2026" for "04.03.2026"). Otherwise a date the page writes in
-    /// figures means what the document's language reads it as; one it cannot
-    /// read either way (an English page with no country) means nothing.
-    static func dateMatches(meaning value: String, in folded: String, language: Locale) -> [Range<Int>] {
-        let foldedValue = value.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
-        guard let given = dateSpans(in: foldedValue).first else { return [] }
-        let matches = dateSpans(in: folded).filter { page in
-            if let a = given.figures, let b = page.figures {
-                return a[0] == b[0] && a[1] == b[1] && fullYear(a[2]) == fullYear(b[2])
-            }
-            let meant = page.figures == nil ? page.days : language.days(ofFigures: page.figures ?? [])
-            return shareADay(meant, given.days)
-        }.map(\.range)
-        return writtenOneWay(matches, in: folded)
+    /// The one date among the page's that means what `value` does.
+    static func dateMatches(meaning value: String, among dates: [DateReading], in folded: String, language: Locale) -> [Range<Int>] {
+        guard let given = dateSpans(in: foldedText(value)).first else { return [] }
+        return writtenOneWay(dates.filter { agree(given, $0, language: language) }.map(\.range), in: folded)
+    }
+
+    /// Whether a date the page writes means what the value's does. Two dates
+    /// in figures alone agree when their numbers are the same in the same
+    /// order ("4/3/2026" for "04.03.2026"). Otherwise a date the page writes
+    /// in figures means what the document's language reads it as; one it
+    /// cannot read either way (an English page with no country) means
+    /// nothing. Two figures after a month's name are its year only for a
+    /// value that gives a year too: for one with none ("8 avr.") they may be
+    /// something else, and the date is not shown without them.
+    static func agree(_ given: DateReading, _ page: DateReading, language: Locale) -> Bool {
+        if let a = given.figures, let b = page.figures {
+            return a[0] == b[0] && a[1] == b[1] && fullYear(a[2]) == fullYear(b[2])
+        }
+        if page.shortYear, given.hasNoYear { return false }
+        let meant = page.figures == nil ? page.days : language.days(ofFigures: page.figures ?? [])
+        return shareADay(meant, given.days)
+    }
+
+    static func foldedText(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
     }
 
     /// Whether the two sets of days have one in common; a day with no year
@@ -503,12 +578,23 @@ enum DetailMatching {
         return table
     }()
 
+    /// Month names that are also ordinary words: "a late fee of 2 may
+    /// apply", "mar" (the sea, and Tuesday shortened), Mars, mayonnaise.
+    static let ordinaryWords: Set<String> = ["may", "mar", "mars", "mayo"]
+
+    /// Shortened month names. After one, two figures alone may be a year:
+    /// "Apr 26" and "avr. 26" are 26 April or April 2026.
+    static let shortMonths: Set<String> = ["jan", "janv", "ene", "feb", "fevr", "fev", "mar", "apr", "avr", "abr", "jun", "jul", "juil",
+                                           "aug", "ago", "sep", "sept", "oct", "nov", "dec", "dic"]
+
     /// The dates written in folded text, in order: in figures ("14/03/2026",
     /// "2026-03-14", "4.3.26") or with a month's name ("5 mars 2026",
     /// "6 de marzo de 2026", "26 de abril del 2026", "March 9, 2026",
-    /// "1er avril 2026", "10th of April 2026", "26-Apr-2026"), or with no
-    /// year where the page gives none ("10 April", "8 avril", "April 10").
-    /// A date inside a longer one is the longer one's.
+    /// "abril 26 del 2026", "1er avril 2026", "10th of April 2026",
+    /// "26-Apr-2026", "26.abr.2026"), with a two-figure year after the
+    /// month's name ("8 avr. 26", "11 Mar 26"), or with no year where the
+    /// text gives none ("10 April", "8 avril", "April 10"). A date inside a
+    /// longer one is the longer one's.
     static func dateSpans(in folded: String) -> [DateReading] {
         let ns = folded as NSString
         var found: [DateReading] = []
@@ -542,14 +628,19 @@ enum DetailMatching {
                   let y = number(result, 3), let day = valid(y, m, d) else { continue }
             found.append(DateReading(range: span(result), days: [day], figures: nil))
         }
-        // March 9, 2026; March 9 2026
-        for result in regex(#"(?<![\p{L}])"# + month + #" (\d{1,2})(?:st|nd|rd|th)?,? (\d{4})(?![\p{N}])"#, in: folded) {
+        /// Where the month's name is, when it is also an ordinary word.
+        func ordinaryMonth(_ result: NSTextCheckingResult, _ group: Int) -> Range<Int>? {
+            let name = result.range(at: group)
+            return ordinaryWords.contains(ns.substring(with: name)) ? name.location..<(name.location + name.length) : nil
+        }
+        // March 9, 2026; March 9 2026; abril 26 del 2026
+        for result in regex(#"(?<![\p{L}])"# + month + #" (\d{1,2})(?:st|nd|rd|th)?,? (?:del? )?(\d{4})(?![\p{N}])"#, in: folded) {
             guard let m = monthNumber(result, 1), let d = number(result, 2),
                   let y = number(result, 3), let day = valid(y, m, d) else { continue }
             found.append(DateReading(range: span(result), days: [day], figures: nil))
         }
-        // 26-Apr-2026, 05-abr-2026, 26-avr.-26, 26/Apr/2026
-        for result in regex(#"(?<![\p{N}\p{L}])(\d{1,2})([-/])"# + month + #"\2(\d{4}|\d{2})(?![\p{N}])"#, in: folded) {
+        // 26-Apr-2026, 05-abr-2026, 26-avr.-26, 26/Apr/2026, 26.abr.2026
+        for result in regex(#"(?<![\p{N}\p{L}])(\d{1,2})([-/.])"# + month + #"\2(\d{4}|\d{2})(?![\p{N}])"#, in: folded) {
             guard let d = number(result, 1), let m = monthNumber(result, 3),
                   let y = number(result, 4), let day = valid(fullYear(y), m, d) else { continue }
             found.append(DateReading(range: span(result), days: [day], figures: nil))
@@ -560,23 +651,51 @@ enum DetailMatching {
                   let y = number(result, 4), let day = valid(y, m, d) else { continue }
             found.append(DateReading(range: span(result), days: [day], figures: nil))
         }
-        // With no year: 10 April, 8 avril, 26 de abril, April 10, April 10th.
-        // Never with a figure after it: a year written in a way not read
-        // here ("8 avr. 26") is no reason to read the date without it. Never
-        // figures alone ("10/04" may be a fraction).
-        let noFigureAfter = #"(?![\p{L}\p{N}])(?![.,]?\s?(?:del? |of )?\p{N})"#
-        for result in regex(#"(?<![\p{N}\p{L}.,])(\d{1,2})"# + ordinal + #" (?:de |of )?"# + month + noFigureAfter, in: folded) {
-            guard let d = number(result, 1), let m = monthNumber(result, 2), let day = valid(2000, m, d) else { continue }
-            found.append(DateReading(range: span(result), days: [Day(year: 0, month: m, day: day.day)], figures: nil))
+        // A month's name and a two-figure year: 8 avr. 26, 9 mars 26, 11 Mar
+        // 26, 5 de abr. del 26, 10 Apr '26 (QA (2), 2026-12-08: the year's
+        // figures were read as the day). The figures are no year where more
+        // of a number, a time or a currency follows ("8 avril 26,50 €", "8
+        // avril 14:30"), or a year in four figures ("12 March 26, 2026").
+        let yearEnds = #"(?![\p{N}\p{L}])(?![.,:/-]\p{N})(?! ?[%€$£])"#
+        for result in regex(#"(?<![\p{N}\p{L}.,])(\d{1,2})"# + ordinal + #" (?:de |of )?"# + month + #",? (?:del? )?['’]?(\d{2})"# + yearEnds
+                            + #"(?!,? \d{4}(?!\p{N}))"#, in: folded) {
+            guard let d = number(result, 1), let m = monthNumber(result, 2),
+                  let y = number(result, 3), let day = valid(fullYear(y), m, d) else { continue }
+            found.append(DateReading(range: span(result), days: [day], figures: nil, shortYear: true))
         }
-        for result in regex(#"(?<![\p{L}])"# + month + #" (\d{1,2})(?:st|nd|rd|th)?"# + noFigureAfter, in: folded) {
+        // With no year: 10 April, 8 avril, 26 de abril, April 10, April 10th.
+        // Never where what follows is written as a year: "8 avr. 26" is read
+        // above, whole, or not at all. Never figures alone ("10/04" may be a
+        // fraction).
+        let noYearAfter = #"(?![\p{L}\p{N}])(?!,? (?:del? )?['’]?(?:\d{4}|\d{2})"# + yearEnds + ")"
+        for result in regex(#"(?<![\p{N}\p{L}.,])(\d{1,2})"# + ordinal + #" (?:de |of )?"# + month + noYearAfter, in: folded) {
+            guard let d = number(result, 1), let m = monthNumber(result, 2), let day = valid(2000, m, d) else { continue }
+            // "A late fee of 2 may apply": a month's name that is also a
+            // word is none where a word follows it.
+            let name = ordinaryMonth(result, 2)
+            if name != nil, ns.substring(from: result.range.location + result.range.length)
+                .range(of: #"^ \p{L}"#, options: .regularExpression) != nil { continue }
+            found.append(DateReading(range: span(result), days: [Day(year: 0, month: m, day: day.day)], figures: nil, ordinaryMonth: name))
+        }
+        // The month first. Never where a day's figure sits just before the
+        // month: in "8 avr. 26" the 26 is the year, not the day. Never a
+        // shortened month with two bare figures ("Apr 26", "avr. 26"): they
+        // may be the year, and what could be read two ways is not read.
+        for result in regex(#"(?<![\p{L}])"# + month + #" (\d{1,2})(st|nd|rd|th)?"# + noYearAfter, in: folded) {
             guard let m = monthNumber(result, 1), let d = number(result, 2), let day = valid(2000, m, d) else { continue }
-            found.append(DateReading(range: span(result), days: [Day(year: 0, month: m, day: day.day)], figures: nil))
+            if shortMonths.contains(ns.substring(with: result.range(at: 1))), result.range(at: 2).length == 2,
+               result.range(at: 3).location == NSNotFound { continue }
+            guard ns.substring(to: result.range.location)
+                .range(of: #"(?<!\p{N})\p{N}{1,2}(?:ero|er|st|nd|rd|th|º|°)?\.?(?: | de | of |[-/.])$"#, options: .regularExpression) == nil
+            else { continue }
+            found.append(DateReading(range: span(result), days: [Day(year: 0, month: m, day: day.day)], figures: nil,
+                                     ordinaryMonth: ordinaryMonth(result, 1)))
         }
         // A date read inside a longer one ("26 de abril" in "26 de abril del
-        // 2026") is the longer one's; one with no year that overlaps a dated
+        // 2026") is the longer one's. One with no year that overlaps a dated
         // one is not a date ("mar 10", Tuesday the 10th, in "mar 10 de marzo
-        // de 2026").
+        // de 2026"), nor is a two-figure year's that overlaps a four-figure
+        // year's.
         let whole = found.filter { reading in
             !found.contains { other in
                 other.range.count > reading.range.count
@@ -584,7 +703,10 @@ enum DetailMatching {
             }
         }
         return whole.filter { reading in
-            !(reading.hasNoYear && whole.contains { !$0.hasNoYear && $0.range.overlaps(reading.range) })
+            !whole.contains { other in
+                other.range != reading.range && other.range.overlaps(reading.range) && !other.hasNoYear
+                    && (reading.hasNoYear || (reading.shortYear && !other.shortYear))
+            }
         }.sorted { $0.range.lowerBound < $1.range.lowerBound }
     }
 

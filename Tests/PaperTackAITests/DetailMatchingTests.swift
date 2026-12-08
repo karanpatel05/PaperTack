@@ -298,10 +298,8 @@ import PaperTackCore
             #expect(found("2026-04-10", field, ["\(due) 10 April 2026"], british) == "10 April 2026")
             #expect(found("2026-03-10", field, ["\(vencimiento) mar 10 de marzo de 2026"], spanish) == "10 de marzo de 2026",
                     "\"mar\" is Tuesday here, not March 10")
-            // Not the same day, and a year written in a way not read here
-            // is no reason to read the date without it.
+            // Not the same day.
             #expect(found("2026-04-09", field, ["\(due) 10 April"], british) == nil)
-            #expect(found("2026-04-08", field, ["\(echeance) 8 avr. 26"], french) == nil)
         }
         // A term is still no due date, in any of these forms.
         #expect(found("Net 30", .dueDate, ["Terms: Net 30"], us) == nil)
@@ -310,6 +308,111 @@ import PaperTackCore
         // The term on one line, the date on another, and the model gave
         // only the term: no Due Date (not inferred from the other line).
         #expect(found("30 days", .dueDate, ["Terms: 30 days", "Due date: 26-Apr-2026"], english) == nil)
+    }
+
+    /// A month's name with a two-figure year is read whole, in both date
+    /// fields: "8 avr. 26" is 8 April 2026, never "avr. 26" (QA (2),
+    /// 2026-12-08: `6bb0060` read the year's figures as the day). What is
+    /// shown is the date as the page writes it, or nothing.
+    @Test func aTwoFigureYearStaysWithItsDate() {
+        let us = Locale(identifier: "en_US"), mexico = Locale(identifier: "es_MX")
+        for field in [DetailField.dueDate, .date] {
+            let due = field == .dueDate ? "Due date:" : "Date:"
+            let echeance = field == .dueDate ? "Échéance :" : "Date :"
+            let vencimiento = field == .dueDate ? "Vencimiento:" : "Fecha:"
+            // As the model copies it, and as it rewrites it.
+            #expect(found("8 avr. 26", field, ["\(echeance) 8 avr. 26"], french) == "8 avr. 26")
+            #expect(found("2026-04-08", field, ["\(echeance) 8 avr. 26"], french) == "8 avr. 26")
+            #expect(found("8 avril 2026", field, ["\(echeance) 8 avr. 26"], french) == "8 avr. 26")
+            #expect(found("9 mars 26", field, ["\(echeance) 9 mars 26"], french) == "9 mars 26")
+            #expect(found("2026-03-09", field, ["\(echeance) 9 mars 26"], french) == "9 mars 26")
+            #expect(found("10 Apr 26", field, ["\(due) 10 Apr 26"], english) == "10 Apr 26")
+            #expect(found("11 Mar 26", field, ["\(due) 11 Mar 26"], english) == "11 Mar 26")
+            #expect(found("2026-03-11", field, ["\(due) 11 Mar 26"], us) == "11 Mar 26")
+            #expect(found("26 Apr 26", field, ["\(due) 26 Apr 26"], english) == "26 Apr 26")
+            #expect(found("2026-04-26", field, ["\(due) 26 Apr 26"], english) == "26 Apr 26")
+            #expect(found("6 mar 26", field, ["\(vencimiento) 6 mar 26"], spanish) == "6 mar 26")
+            #expect(found("5 abr 26", field, ["\(vencimiento) 5 abr 26"], spanish) == "5 abr 26")
+            #expect(found("2026-04-05", field, ["\(vencimiento) 5 abr 26"], spanish) == "5 abr 26")
+            #expect(found("2026-04-05", field, ["\(vencimiento) 5 de abr. del 26"], mexico) == "5 de abr. del 26")
+            #expect(found("2026-04-10", field, ["\(due) Tue 10th Apr 26"], english) == "10th Apr 26")
+            // Never a part of it, whoever cut it: the year's figures are not
+            // the day, and the date is not shown without its year.
+            #expect(found("avr. 26", field, ["\(echeance) 8 avr. 26"], french) == nil)
+            #expect(found("2026-04-26", field, ["\(echeance) 8 avr. 26"], french) == nil)
+            #expect(found("mars 26", field, ["\(echeance) 9 mars 26"], french) == nil)
+            #expect(found("Mar 26", field, ["\(due) 11 Mar 26"], english) == nil)
+            #expect(found("Apr 26", field, ["\(due) 26 Apr 26"], english) == nil)
+            #expect(found("abr 26", field, ["\(vencimiento) 5 abr 26"], spanish) == nil)
+            #expect(found("8 avr.", field, ["\(echeance) 8 avr. 26"], french) == nil)
+            #expect(found("2025-04-08", field, ["\(echeance) 8 avr. 26"], french) == nil, "another year")
+            #expect(found("31 avr. 26", field, ["\(echeance) 31 avr. 26"], french) == (field == .date ? "31 avr. 26" : nil),
+                    "no such day: never \"avr. 26\"; the Date keeps what it can't read")
+            // Figures after a date that are no year: an amount, a time. Never
+            // across two lines.
+            #expect(found("8 avril", field, ["\(echeance) 8 avril   26,50 €"], french) == "8 avril")
+            #expect(found("14 mars", field, ["\(echeance) 14 mars 09:05"], french) == "14 mars")
+            #expect(found("2026-03-14", field, ["\(echeance) 14 mars 09:05"], french) == "14 mars")
+            #expect(found("8 avril", field, ["\(echeance) 8 avril", "26 rue des Lilas"], french) == "8 avril")
+            #expect(found("2026-04-08", field, ["\(echeance) 8 avril", "26 rue des Lilas"], french) == "8 avril")
+            #expect(found("2026-03-09", field, ["Suite 12", "\(due) March 9, 2026"], us) == "March 9, 2026")
+            // A four-figure year beside it wins.
+            #expect(found("2026-03-26", field, ["\(due) 12 March 26, 2026"], us) == "March 26, 2026")
+            // The month first with no year is still read where no day comes
+            // before it and its figures can only be a day.
+            #expect(found("April 26", field, ["\(due) April 26"], us) == "April 26")
+            #expect(found("2026-04-26", field, ["\(due) April 26th"], us) == "April 26th")
+            #expect(found("2026-04-26", field, ["\(due) Apr 26th"], us) == "Apr 26th")
+            #expect(found("Apr 5", field, ["\(due) Apr 5"], us) == "Apr 5")
+            // "Apr 26" and "avr. 26" alone are 26 April or April 2026: no
+            // day is read from them. The Date keeps them as written, as it
+            // does "March 2026"; a Due Date is a day or nothing.
+            #expect(found("2026-04-26", field, ["\(due) Apr 26"], us) == nil)
+            #expect(found("Apr 26", field, ["\(due) Apr 26"], us) == (field == .date ? "Apr 26" : nil))
+            #expect(found("avr. 26", field, ["\(echeance) avr. 26"], french) == (field == .date ? "avr. 26" : nil))
+            #expect(found("abr 26", field, ["\(vencimiento) abr 26"], spanish) == (field == .date ? "abr 26" : nil))
+            // A receipt's date with its time.
+            #expect(found("14 MAR 26", field, ["\(due) 14 MAR 26 09:05"], english) == "14 MAR 26")
+            #expect(found("2026-03-14", field, ["\(due) 14 MAR 26 09:05"], english) == "14 MAR 26")
+            #expect(found("9 mars 26", field, ["\(echeance) le 9 mars 26 à 14h30"], french) == "9 mars 26")
+            // Two more forms: dots, and the month first with "del".
+            #expect(found("26.abr.2026", field, ["\(vencimiento) 26.abr.2026"], spanish) == "26.abr.2026")
+            #expect(found("2026-04-26", field, ["\(vencimiento) 26.abr.2026"], spanish) == "26.abr.2026")
+            #expect(found("abril 26 del 2026", field, ["\(vencimiento) abril 26 del 2026"], mexico) == "abril 26 del 2026")
+            #expect(found("2026-04-26", field, ["\(vencimiento) abril 26 del 2026"], mexico) == "abril 26 del 2026")
+            #expect(found("2026-04-26", field, ["\(vencimiento) abril 26 de 2026"], mexico) == "abril 26 de 2026")
+        }
+    }
+
+    /// A month's name that is also an ordinary word ("may", "mar", "mars",
+    /// "mayo") is a date with no year only where the line bears it out: no
+    /// word follows it, and the line has a date's label or the page writes
+    /// it with a capital (QA (2), 2026-12-08: "A late fee of 2 may apply"
+    /// gave a due date of 2 May).
+    @Test func aMonthsNameThatIsAlsoAWordNeedsItsLine() {
+        let us = Locale(identifier: "en_US")
+        #expect(found("2 may", .dueDate, ["Payment due in 30 days. A late fee of 2 may apply"], english) == nil)
+        #expect(found("2 May", .dueDate, ["Payment due in 30 days. A late fee of 2 may apply"], english) == nil)
+        #expect(found("2026-05-02", .dueDate, ["Payment due in 30 days. A late fee of 2 may apply"], english) == nil)
+        #expect(found("2 may", .dueDate, ["Late payment: a fee of 2 may", "apply to overdue accounts"], english) == nil, "the sentence goes on")
+        #expect(found("2 may", .date, ["A late fee of 2 may apply"], english) == nil)
+        #expect(found("30 may", .dueDate, ["Payment terms: interest of up to 30 may be charged"], english) == nil)
+        // The invoice's own date is not "written two ways" by it.
+        #expect(found("05/02/2026", .date, ["Date: 05/02/2026", "A late fee of 2 may apply"], us) == "05/02/2026")
+        #expect(found("2026-05-02", .date, ["Date: 05/02/2026", "A late fee of 2 may apply"], us) == "05/02/2026")
+        #expect(found("2026-04-26", .dueDate, ["Due date: 26th April 2026", "A late fee of 2 may apply"], british) == "26th April 2026")
+        // A date: with a year, a label on its line, or a capital.
+        #expect(found("2 May 2026", .dueDate, ["Payment due 2 May 2026 by transfer"], british) == "2 May 2026")
+        #expect(found("2 May", .dueDate, ["Due date: 2 May"], british) == "2 May")
+        #expect(found("2026-05-02", .dueDate, ["Due date: 2 May"], british) == "2 May")
+        #expect(found("2 may", .dueDate, ["due date: 2 may"], british) == "2 may")
+        #expect(found("2 May", .date, ["Leeds, 2 May"], british) == "2 May")
+        #expect(found("2 may", .date, ["see you 2 may"], british) == nil)
+        #expect(found("9 mars", .date, ["Date : 9 mars"], french) == "9 mars")
+        #expect(found("2026-03-09", .date, ["Date : 9 mars"], french) == "9 mars")
+        #expect(found("6 mar", .dueDate, ["Vencimiento: 6 mar"], spanish) == "6 mar")
+        #expect(found("1 de mayo", .date, ["Fecha: 1 de mayo"], spanish) == "1 de mayo")
+        #expect(found("May 2", .dueDate, ["Due date: May 2"], us) == "May 2")
     }
 
     /// What is shown is the page's: its capitals and accents, not the model's.

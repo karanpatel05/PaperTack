@@ -1,3 +1,27 @@
+## 2026-12-08 — Key details: a date is shown whole or not at all; two-figure years are read (Claude, core engineer 2, PM team)
+
+QA (2) held `6bb0060`: with a month's name and a two-figure year it showed a wrong date in both date fields, in all three languages. "Échéance : 8 avr. 26" showed "avr. 26", "Date: 11 Mar 26" showed "Mar 26", "Fecha: 6 mar 26" showed "mar 26". The model read each date right; the matcher's month-first reading with no year took the year's figures as the day. **Now a date field's value is one of the page's dates, whole, or nothing** (`DetailMatching`, `Sources/PaperTackAI`; no API change):
+- **The page's dates are read line by line** (`PageLines.dates`), and nothing is read across two lines. A value must touch one of them and mean it; the whole date is shown, never a part ("avr. 26" or "8 avr." for a page's "8 avr. 26" shows nothing).
+- **A month's name with a two-figure year is read as day, month and year**, and shown as the page writes it: "8 avr. 26", "9 mars 26", "11 Mar 26", "6 mar 26", "5 de abr. del 26", "10 Apr '26". The figures are no year before more of a number, a time or a currency ("8 avril 26,50 €", "14 mars 09:05": the date is then "8 avril", "14 mars"), or before a four-figure year ("12 March 26, 2026").
+- **The month-first reading with no year is refused after a day's figure.** It is also refused for a short month with two bare figures: "Apr 26" and "avr. 26" alone are 26 April or April 2026, so no day is read from them. "April 26", "Apr 26th" and "Apr 5" are still read.
+- **"may", "mar", "mars" and "mayo" with no year** are a date only where no word follows, the sentence doesn't go on in the next line, and the line has a date's label or the page writes the month with a capital. "A late fee of 2 may apply" gives no date, and no longer makes the invoice's own "05/02/2026" count as written two ways.
+- **Also read now:** "26.abr.2026" and "abril 26 del 2026".
+
+**Known limits:**
+- A value with no year never matches a page date with a two-figure year: if the model gives "8 avr." for "8 avr. 26", nothing is shown.
+- "Apr 26" alone gives no Due Date, also on a US page where it means 26 April. The Date keeps it as written, as it keeps "March 2026" and anything else with a figure that isn't a date form the reader knows.
+- When the page has the term on one line and the date on another and the model gives only the term, no Due Date is shown (as in `6bb0060`).
+- A date that wraps onto a second line is read without what is on the second line.
+
+| Check | Result |
+|---|---|
+| `DetailMatchingTests.aTwoFigureYearStaysWithItsDate` and `aMonthsNameThatIsAlsoAWordNeedsItsLine` (new, Mac) | **Failed on `6bb0060` with 66 issues** (58 and 8): every two-figure-year case in both fields, the "may" cases, "26.abr.2026" and "abril 26 del 2026". **Pass after the fix.** One expectation from `6bb0060` changed: a model's "2026-04-08" for "8 avr. 26" was nil and is now "8 avr. 26". |
+| `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests"` (clean copy at `5eb1379` with this commit, Mac, macOS 26.6.2) | **Passed: 80 tests in 8 suites and 14 in 2, no warnings.** |
+| A throwaway probe, 48 more cases in both fields (Mac, not committed) | **No part of a date shown.** What QA confirmed at `6bb0060` still shows: "5 de abril del 2026", "10-Apr-2026", "26/abr/2026", "26 de abril, 2026", "1° de mayo de 2026", "26th April 2026", "mar. 14 avril 2026" as "14 avril 2026". "April 2026" still gives none. The probe found "Échéance : avr. 26" shown as a Due Date; that is the short-month rule above. |
+| Apple's model on the Mac, `6bb0060`'s engine then this commit's, same window, behind the canary (`w-before.log`, `w-after.log`) | The five fixture sets, with three invoices added to `dates` that write both dates with a two-figure year (fr, en, es; written for this fix, so tuned). **Wrong dates 6 → 0.** Date: right 35 → 38, dropped 1 → 1, wrong 3 → 0. Due Date: right 17 → 20, dropped 5 → 5, wrong 3 → 0. Overall recall 91% (240/263) → 94% (246/263), precision 97% → 99%, wrong totals 0 → 0. No other field and no other paper changed. |
+| Add to Calendar, not changed here | `NSDataDetector` reads the whole dates right ("8 avr. 26", "9 mars 26", "11 Mar 26", "6 mar 26" all as 2026). It gives no day for "5 abr 26" or "26.abr.2026": the editor opens on today. Passed to the PM. |
+| Not run | The full `./scripts/test.sh`, the UI tests (no screen changed), the devices, and QA (2)'s unseen cases. |
+
 ## 2026-12-07 — Key details: both date fields read "del", "of", hyphens and dates with no year (Claude, core engineer 2, PM team)
 
 The PM accepted `b14ef44`, and QA (2) found a recall cost. A Due Date written in a form the date reader didn't know was now dropped where before it was shown: with Apple's model, "26 de abril del 2026" (Mexico) and "26-Apr-2026"; scripted, "10th of April 2026", "05-abr-2026" and a due date with no year. **Now the reader takes all of them, for both the Date and the Due Date** (`DetailMatching.dateSpans`, `Sources/PaperTackAI`; no API change):

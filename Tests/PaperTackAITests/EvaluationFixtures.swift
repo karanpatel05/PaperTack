@@ -252,7 +252,9 @@ enum EvaluationFixtures {
     /// hyphens (accounting software), "the 10th of", no year, and a term on
     /// one line with the date on the next. Written for that change: tuned.
     /// The Mexican invoice prints "$" and "MXN"; "MXN" is the one that says
-    /// which currency.
+    /// which currency. The last three write a month's name with a two-figure
+    /// year in both dates (QA (2), 2026-12-08: `6bb0060` showed "avr. 26"
+    /// for "8 avr. 26").
     static let dateDetails: [Details] = [
         Details(language: "es_MX", kind: .invoice, lines: [
             "FACTURA", "Ferretería Los Pinos S.A. de C.V.", "Folio: FLP-0421", "Fecha: 27 de marzo del 2026",
@@ -286,6 +288,21 @@ enum EvaluationFixtures {
             "Bill to: Cedar Point HOA", "Spring cleanup            1,200.00", "Sales tax 6.25%              75.00", "Total                    $1,275.00",
         ], expected: [.supplier: "Bluebird Landscaping LLC", .invoiceNumber: "BL-6620", .date: "March 31, 2026", .dueDate: "April 30, 2026",
                       .total: "1,275.00", .tax: "75.00", .currency: "$"], notTheTotal: ["1,200.00", "75.00"]),
+        Details(language: "fr", kind: .invoice, lines: [
+            "FACTURE", "Atelier Giraud", "Facture n° AG-2026-052", "Date : 9 mars 26", "Échéance : 8 avr. 26", "Client : Hôtel du Parc",
+            "Restauration de boiseries     900,00", "TVA 20 %                      180,00", "Total TTC                   1 080,00 €",
+        ], expected: [.supplier: "Atelier Giraud", .invoiceNumber: "AG-2026-052", .date: "9 mars 26", .dueDate: "8 avr. 26",
+                      .total: "1 080,00", .tax: "180,00", .currency: "€"], notTheTotal: ["900,00", "180,00"]),
+        Details(language: "en", kind: .invoice, lines: [
+            "INVOICE", "Fenwick Garden Design", "Invoice No. FG-0318", "Date: 11 Mar 26", "Due date: 10 Apr 26", "Bill to: The Old Rectory",
+            "Planting plan              450.00", "VAT 20%                     90.00", "Total                     £540.00",
+        ], expected: [.supplier: "Fenwick Garden Design", .invoiceNumber: "FG-0318", .date: "11 Mar 26", .dueDate: "10 Apr 26",
+                      .total: "540.00", .tax: "90.00", .currency: "£"], notTheTotal: ["450.00", "90.00"]),
+        Details(language: "es", kind: .invoice, lines: [
+            "FACTURA", "Electricidad Navarro S.L.", "Factura n.º EN-2026-044", "Fecha: 6 mar 26", "Vencimiento: 5 abr 26", "Cliente: Bar El Puerto",
+            "Revisión de la instalación     200,00", "IVA 21 %                        42,00", "Total                          242,00 €",
+        ], expected: [.supplier: "Electricidad Navarro S.L.", .invoiceNumber: "EN-2026-044", .date: "6 mar 26", .dueDate: "5 abr 26",
+                      .total: "242,00", .tax: "42,00", .currency: "€"], notTheTotal: ["200,00", "42,00"]),
     ]
 
     struct Question {
