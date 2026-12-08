@@ -89,9 +89,14 @@ enum DetailMatching {
             return narrowed
         case .date, .dueDate:
             // The date without its time or words around it ("14/03/2026
-            // 09:05"); one written in a way not read here is kept if it has a
-            // figure, as before; words alone are no date.
-            guard let date = dateSpans(in: text).first else { return text.contains(where: \.isNumber) ? range : nil }
+            // 09:05"); words alone are no date. A document's date written in
+            // a way not read here is kept if it has a figure, as before. A
+            // due date must be a calendar date read here: a payment term
+            // ("14 days", "15 días") gives none, and no day is worked out
+            // from one.
+            guard let date = dateSpans(in: text).first else {
+                return field == .date && text.contains(where: \.isNumber) ? range : nil
+            }
             return (range.lowerBound + date.range.lowerBound)..<(range.lowerBound + date.range.upperBound)
         case .email:
             return text.contains("@") ? range : nil

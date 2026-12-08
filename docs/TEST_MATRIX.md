@@ -1,3 +1,14 @@
+## 2026-12-07 — Key details: a Due Date is a calendar date, never a payment term (Claude, core engineer 2, PM team)
+
+QA (2)'s batch check of `9028ff7` left this open. When the model put the payment term under the due date ("14 days", "15 días", "30 days of the invoice date"), it was shown as the Due Date, because a date the matcher couldn't read was kept if it had a figure. **Now a due date must be a calendar date the matcher reads:** figures ("15/04/2026", "2026-04-15") or a month's name in English, French or Spanish ("10 April 2026", "8 avril 2026", "5 de abril de 2026"). A term alone gives no Due Date, and no day is worked out from one. With a term and a date on the page, the date is taken. The document's Date keeps the old rule. `DetailMatching.shaped`, `Sources/PaperTackAI`; no API change.
+
+| Check | Result |
+|---|---|
+| `DetailMatchingTests.aDueDateIsACalendarDateNeverATerm` (new, Mac) | **Failed before the fix** on its four terms ("14 days", "15 días", "30 jours", "30 days of the invoice date": each shown as the Due Date); the three dates passed. **Passes after it.** |
+| `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests"` (clean copy at `219d826` with this commit, Mac, macOS 26.6.2) | **Passed: 77 tests in 8 suites and 14 in 2, no warnings.** |
+| The 18 key-detail fixtures' expected dates | **All in forms the matcher reads** (checked by reading `EvaluationFixtures`), so this changes none of their answers. Apple's model was not re-run for this commit. |
+| Not run | The full `./scripts/test.sh`, the UI tests (no screen changed) and Apple's model on QA (2)'s papers. |
+
 ## 2026-12-07 — Key details: the model's right total is never replaced; every amount is money; no tax where none applies (Claude, core engineer 2, PM team)
 
 QA (2)'s follow-up to `282bb4f`, which was held back from the push. With the scripted model giving the right total each time (19 cases):

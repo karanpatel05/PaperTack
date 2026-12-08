@@ -251,6 +251,19 @@ import PaperTackCore
         #expect(found("50.00", .total, ["Total before discount 50.00", "Discount -5.00", "Total 45.00"], english) == nil)
     }
 
+    /// A due date is a calendar date the page writes; a payment term alone
+    /// ("within 14 days") gives no due date (QA (2), 2026-12-07).
+    @Test func aDueDateIsACalendarDateNeverATerm() {
+        #expect(found("14 days", .dueDate, ["Payment due within 14 days"], english) == nil)
+        #expect(found("15 días", .dueDate, ["Vencimiento: 15 días"], spanish) == nil)
+        #expect(found("30 jours", .dueDate, ["Échéance : 30 jours fin de mois"], french) == nil)
+        #expect(found("30 days of the invoice date", .dueDate, ["Amount due within 30 days of the invoice date"], english) == nil)
+        #expect(found("10 April 2026", .dueDate, ["Due date: 10 April 2026"], english) == "10 April 2026")
+        #expect(found("2026-04-11", .dueDate, ["Échéance : 11/04/2026"], french) == "11/04/2026")
+        #expect(found("15/04/2026", .dueDate, ["Payment due within 30 days", "Due date: 15/04/2026"], british) == "15/04/2026",
+                "the date is taken, not the term")
+    }
+
     /// What is shown is the page's: its capitals and accents, not the model's.
     @Test func whatIsShownIsThePagesOwnWords() {
         #expect(found("Panaderia la Espiga", .merchant, ["PANADERÍA LA ESPIGA"], spanish) == "PANADERÍA LA ESPIGA")
