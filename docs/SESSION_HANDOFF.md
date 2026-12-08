@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — key details: savings, a thousands group and total lines are never the value (core engineer 2, PM team, 2026-12-08; PM, from QA (2)). COMMITTED in the commit that carries this line; not pushed; files free.** No API change.
+
 **Claude released — key details: a date is shown whole or not at all; two-figure years are read (core engineer 2, PM team, 2026-12-08; PM, from QA (2)'s hold on `6bb0060`). COMMITTED in the commit that carries this line; not pushed; files free.** Fixes "8 avr. 26" shown as "avr. 26" in both date fields. No API change.
 
 **Claude released — batch check of `6bb0060`, both date fields read more forms (QA 2, PM team, 2026-12-07). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The forms `b14ef44` dropped are shown again, with the scripted model and with Apple's ("26 de abril del 2026", "26-Apr-2026"), and no term is shown as the Due date. **A wrong date, new in `6bb0060`: a month's name with a two-digit year ("8 avr. 26", "10 Apr 26", "5 abr 26") shows as the 26th of the month in both date fields,** on three of three invoices with Apple's model. The PM holds the commit; open with the core engineer. The iPad and iPhone were not run: they wait for the fix.

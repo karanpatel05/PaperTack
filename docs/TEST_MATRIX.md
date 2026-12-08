@@ -1,3 +1,17 @@
+## 2026-12-08 — Key details: savings, a thousands group and total lines are never the value (Claude, core engineer 2, PM team)
+
+QA (2)'s scripted leftovers after `9028ff7`. The model has to err first for each, so Apple's model shows no change; the scripted cases are the test. `DetailMatching`, `Sources/PaperTackAI`; no API change.
+- **Savings are no total.** "Total ahorrado hoy 12,35 €" and "Total économisé 3,20 €" were kept as the total when the model gave them. "ahorrado", "économisé" and their forms are now savings words.
+- **An amount's thousands group is never matched on its own.** "800,00" was taken from inside "4 800,00 €", word for word or as a piece of the number. Now three figures after a space that follows the one to three figures a number starts with, on the same line, are part of that number. A final line can then step in: a model's "800,00" for "Total TTC 4 800,00 €" shows "4 800,00". The rule is for amounts only and stays within a line: "5,00 800,00" are two amounts, an amount that starts a line is whole, and "Suite 4" above "100 Main Street" is still an address.
+- **A total line is never the tax.** "Total hors taxes 1 020,30" and "Total incl. VAT 1,224.36" were kept as the Tax when the model gave them. A tax's own total still is the tax ("Total TVA 204,06", "Total des taxes").
+
+| Check | Result |
+|---|---|
+| `DetailMatchingTests.savingsAThousandsGroupAndTotalLinesAreNeverTheValue` (new, Mac) | **Failed on `cfd246d`'s engine with 10 issues** (both savings lines; "800,00", "800" and "224,36" from inside a larger total; the tax's own "800,00" from "TVA 20 % 4 800,00 €"; the two total lines as tax). **Passes with this commit.** Its positive cases hold: the right total and tax beside each wrong one, "4800" found as "4 800,00", "Total TVA 204,06" as the tax, two amounts on one line, an amount starting a line, and both addresses. |
+| `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests"` (clean copy at `cfd246d` with this commit, Mac, macOS 26.6.2) | **Passed: 81 tests in 8 suites and 14 in 2, no warnings.** One earlier run failed two timing tests in `OnDeviceAITests` (a 2-second limit) while the Mac's load average was over 100 from another session's simulator; they passed on the two runs after it. |
+| Apple's model on the Mac (`x-tu.log`, against `w-after.log` from `cfd246d` an hour earlier), this commit together with the next one | **No change, as expected:** recall 94% (246/263), precision 99% (246/248), wrong totals 0; every paper and every field the same. Not run for this commit alone. An earlier, wider form of the thousands rule was run alone at `6bb0060` (`v-head.log`, `v-t.log`), also with no change. |
+| Not run | The full `./scripts/test.sh`, the UI tests (no screen changed), the devices. |
+
 ## 2026-12-08 — Key details: a date is shown whole or not at all; two-figure years are read (Claude, core engineer 2, PM team)
 
 QA (2) held `6bb0060`: with a month's name and a two-figure year it showed a wrong date in both date fields, in all three languages. "Échéance : 8 avr. 26" showed "avr. 26", "Date: 11 Mar 26" showed "Mar 26", "Fecha: 6 mar 26" showed "mar 26". The model read each date right; the matcher's month-first reading with no year took the year's figures as the day. **Now a date field's value is one of the page's dates, whole, or nothing** (`DetailMatching`, `Sources/PaperTackAI`; no API change):

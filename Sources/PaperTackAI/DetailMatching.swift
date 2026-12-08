@@ -36,15 +36,19 @@ enum DetailMatching {
         let lines = PageLines(layout: page.layout, search: search)
         // The page's dates, each read on its own line.
         let dates = field == .date || field == .dueDate ? lines.dates(in: folded) : []
+        let isAmount = field == .total || field == .tax
+        let lineStarts = Set(lines.lines.map(\.start))
         var candidates: [Range<Int>] = []
         if let query = PageSearchQuery(EngineSupport.tidy(value)) {
             // A currency symbol touches its amount ("£7.25"): not a whole word.
             let symbol = !value.contains(where: { $0.isLetter || $0.isNumber })
-            candidates = search.ranges(of: query, options: symbol ? [] : [.wholeWords]).filter { !isInsideANumber($0, in: folded) }
+            candidates = search.ranges(of: query, options: symbol ? [] : [.wholeWords]).filter { range in
+                !isInsideANumber(range, in: folded) && !(isAmount && isAThousandsGroup(range, in: folded, lineStarts: lineStarts))
+            }
         }
         if candidates.isEmpty {
             switch field {
-            case .total, .tax: candidates = amountSpans(meaning: value, in: folded, language: language)
+            case .total, .tax: candidates = amountSpans(meaning: value, in: folded, language: language, lineStarts: lineStarts)
             case .date, .dueDate: candidates = dateMatches(meaning: value, among: dates, in: folded, language: language)
             case .currency: candidates = currencySpan(meaning: value, in: search).map { [$0] } ?? []
             default: break
@@ -280,7 +284,8 @@ enum DetailMatching {
         /// Words of amounts that are no total: savings, item counts,
         /// deposits, what was paid, a balance left, change given.
         static let notATotal: Set<String> = [
-            "savings", "saving", "saved", "ahorro", "ahorros", "economie", "economies", "items", "item", "articles", "article",
+            "savings", "saving", "saved", "ahorro", "ahorros", "ahorrado", "ahorrada", "ahorras", "economie", "economies", "economise",
+            "economisee", "economisez", "epargne", "epargnee", "you", "items", "item", "articles", "article",
             "articulos", "number", "nombre", "numero", "count", "deposit", "acompte", "anticipo", "paid", "paye", "payee", "pagado",
             "balance", "reste", "restant", "pendiente", "remaining", "change", "cambio", "monnaie", "rendu", "efectivo", "cash",
         ]
@@ -375,7 +380,12 @@ enum DetailMatching {
                     && !words.contains(where: Self.notATotal.contains)
             case .tax:
                 // "TVA non applicable": no tax value at all.
-                return words.contains { DetailMatching.labels[.tax]?.contains($0) ?? false } && !noTaxApplies
+                guard words.contains(where: { DetailMatching.labels[.tax]?.contains($0) ?? false }), !noTaxApplies else { return false }
+                // A total line is never the tax ("Total hors taxes", "Total
+                // incl. VAT"); a tax's own total is ("Total TVA", "Total des
+                // taxes"). QA (2), 2026-12-07.
+                let totalWords: Set<String> = ["total", "totale", "importe", "montant", "amount"]
+                return !words.contains(where: totalWords.contains) || (Self.isTaxAmount(words) && !Self.isBeforeTax(words))
             case .dueDate:
                 return words.contains { DetailMatching.labels[field]?.contains($0) ?? false }
             case .date:
@@ -425,10 +435,10 @@ enum DetailMatching {
     /// own number may be meant (it may have rewritten it in another
     /// language's way). Nil when none does, or when the page writes it two
     /// different ways.
-    static func amountSpans(meaning value: String, in folded: String, language: Locale) -> [Range<Int>] {
+    static func amountSpans(meaning value: String, in folded: String, language: Locale, lineStarts: Set<Int> = []) -> [Range<Int>] {
         let given = numberSpans(in: value).compactMap { NumberReading.values(of: substring(value, $0)) }
         guard given.count == 1, let meanings = given.first, !meanings.isEmpty else { return [] }
-        let matches = amountCandidates(in: folded).filter { span in
+        let matches = amountCandidates(in: folded, lineStarts: lineStarts).filter { span in
             language.value(of: substring(folded, span)).map(meanings.contains) ?? false
         }
         return writtenOneWay(matches, in: folded)
@@ -436,9 +446,10 @@ enum DetailMatching {
 
     /// Spans of digits joined by marks a number is written with: "7.56",
     /// "1.234,56", "1 500,00", "1'250.00". A run with spaces is also offered
-    /// piece by piece, since a space may only separate two numbers ("2 250,00"
-    /// may be a quantity and a price).
-    static func amountCandidates(in folded: String) -> [Range<Int>] {
+    /// piece by piece, since a space may only separate two numbers ("12 3,50"
+    /// may be a quantity and a price), but never a piece that is a thousands
+    /// group ("800,00" in "4 800,00", QA (2), 2026-12-07).
+    static func amountCandidates(in folded: String, lineStarts: Set<Int> = []) -> [Range<Int>] {
         var spans: [Range<Int>] = []
         for run in numberSpans(in: folded) {
             spans.append(run)
@@ -447,7 +458,8 @@ enum DetailMatching {
             var offset = 0
             for piece in text.split(separator: " ", omittingEmptySubsequences: false) {
                 let length = piece.utf16.count
-                if length > 0 { spans.append((run.lowerBound + offset)..<(run.lowerBound + offset + length)) }
+                let piece = (run.lowerBound + offset)..<(run.lowerBound + offset + length)
+                if length > 0, !isAThousandsGroup(piece, in: folded, lineStarts: lineStarts) { spans.append(piece) }
                 offset += length + 1
             }
         }
@@ -778,6 +790,25 @@ enum DetailMatching {
         let before = range.lowerBound - 1, after = range.upperBound
         return (isJoin(before) && isDigit(before - 1) && isDigit(range.lowerBound))
             || (isJoin(after) && isDigit(after + 1) && isDigit(range.upperBound - 1))
+    }
+
+    /// Whether the amount at `range` is a thousands group of a longer one:
+    /// three figures after a space that follows the one to three figures a
+    /// number starts with, on the same line ("800,00" in "4 800,00"; QA (2),
+    /// 2026-12-07: it was shown as the tax). Not after another amount
+    /// ("5,00 800,00" are two), and not where a line starts (`lineStarts`).
+    /// For amounts only: an address may follow a figure ("Suite 4" above
+    /// "100 Main Street").
+    static func isAThousandsGroup(_ range: Range<Int>, in text: String, lineStarts: Set<Int>) -> Bool {
+        let units = Array(text.utf16)
+        func isDigit(_ index: Int) -> Bool { index >= 0 && index < units.count && (48...57).contains(units[index]) }
+        let space = range.lowerBound - 1
+        guard space >= 1, units[space] == 32, !lineStarts.contains(range.lowerBound),
+              (0..<3).allSatisfy({ isDigit(range.lowerBound + $0) }), !isDigit(range.lowerBound + 3) else { return false }
+        var start = space
+        while start > 0, isDigit(start - 1) { start -= 1 }
+        guard (1...3).contains(space - start) else { return false }
+        return start == 0 || (units[start - 1] != 46 && units[start - 1] != 44)
     }
 }
 

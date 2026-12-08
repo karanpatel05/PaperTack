@@ -415,6 +415,41 @@ import PaperTackCore
         #expect(found("May 2", .dueDate, ["Due date: May 2"], us) == "May 2")
     }
 
+    /// QA (2)'s scripted leftovers after `9028ff7` (2026-12-07): the model
+    /// has to err first for these.
+    @Test func savingsAThousandsGroupAndTotalLinesAreNeverTheValue() {
+        // Savings are no total.
+        #expect(found("12,35", .total, ["TOTAL 54,20 €", "Total ahorrado hoy 12,35 €"], spanish) == nil)
+        #expect(found("3,20", .total, ["TOTAL 21,80 €", "Total économisé 3,20 €"], french) == nil)
+        #expect(found("54,20", .total, ["TOTAL 54,20 €", "Total ahorrado hoy 12,35 €"], spanish) == "54,20")
+        // No number from inside "4 800,00".
+        #expect(found("800,00", .tax, ["TVA 20 %   800,00 €", "Total TTC   4 800,00 €"], french) == "800,00")
+        #expect(found("800,00", .tax, ["Total TTC   4 800,00 €"], french) == nil)
+        #expect(found("800,00", .tax, ["TVA 20 %   4 800,00 €"], french) == nil, "the tax's own thousands")
+        #expect(found("4800.00", .tax, ["TVA 20 %   4 800,00 €"], french) == "4 800,00")
+        #expect(found("4 800,00", .total, ["TVA 20 %   800,00 €", "Total TTC   4 800,00 €"], french) == "4 800,00")
+        #expect(found("800,00", .total, ["Total   4 800,00 €"], french) == nil)
+        #expect(found("800", .total, ["Total   4 800,00 €"], french) == nil)
+        #expect(found("224,36", .total, ["Total 1 224,36 €"], french) == nil)
+        // The model's piece is dropped; a final line then steps in.
+        #expect(found("800,00", .total, ["Total TTC   4 800,00 €"], french) == "4 800,00")
+        #expect(found("224,36", .total, ["Total TTC 1 224,36 €"], french) == "1 224,36")
+        #expect(found("4800", .total, ["Total TTC   4 800,00 €"], french) == "4 800,00")
+        // Two amounts side by side or on two lines are two; an address or a
+        // number after a figure is not an amount's thousands.
+        #expect(found("120,00", .tax, ["Remise 5,00   TVA 120,00"], french) == "120,00")
+        #expect(found("800.00", .total, ["Acompte 5,00", "800,00 € Total"], french) == nil, "no label before it")
+        #expect(found("120,00", .tax, ["TVA 20 %   5", "120,00 €"], french) == "120,00", "a line's start is no thousands group")
+        #expect(found("100 Main Street", .address, ["Suite 4", "100 Main Street"], english) == "100 Main Street")
+        #expect(found("100 Main Street", .address, ["Suite 4 100 Main Street"], english) == "100 Main Street")
+        // A total line is never the tax; a tax's own total is.
+        #expect(found("1 020,30", .tax, ["Total hors taxes   1 020,30", "TVA 20 %   204,06", "Total TTC   1 224,36 €"], french) == nil)
+        #expect(found("1 224,36", .tax, ["Total hors taxes   1 020,30", "TVA 20 %   204,06", "Total TTC   1 224,36 €"], french) == nil)
+        #expect(found("1,224.36", .tax, ["VAT 204.06", "Total incl. VAT 1,224.36"], british) == nil)
+        #expect(found("204,06", .tax, ["Total hors taxes   1 020,30", "TVA 20 %   204,06", "Total TTC   1 224,36 €"], french) == "204,06")
+        #expect(found("204,06", .tax, ["Total HT 1 020,30", "Total TVA 204,06", "Total TTC 1 224,36 €"], french) == "204,06")
+    }
+
     /// What is shown is the page's: its capitals and accents, not the model's.
     @Test func whatIsShownIsThePagesOwnWords() {
         #expect(found("Panaderia la Espiga", .merchant, ["PANADERÍA LA ESPIGA"], spanish) == "PANADERÍA LA ESPIGA")
