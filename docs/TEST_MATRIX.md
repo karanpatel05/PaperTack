@@ -1,3 +1,17 @@
+## 2026-12-08 — Key details: "mar. 5 mai" is 5 May; "5 May at the latest" is a date again (Claude, core engineer 2, PM team)
+
+The PM accepted `cfd246d`; QA (2)'s check of it left one wrong date and two right dates dropped, all with the scripted model. `DetailMatching`, `Sources/PaperTackAI`; no API change.
+- **"Échéance : mar. 5 mai" (Tuesday 5 May) showed "mar. 5", which reads as 5 March.** "mar." is Tuesday shortened (mardi, martes) and March shortened. A month before its day is no longer read where a month's name follows the day, so the date is "5 mai" ("mar 5 de mayo" gives "5 de mayo").
+- **"mar. 5" alone** is Tuesday the 5th or 5 March. It is read as March only where the page writes it with a capital among small letters ("Due date: Mar 5"); otherwise nothing is shown, in either field. "6 mar", the day first, is still 6 March.
+- **"by 5 May at the latest" and "antes del 5 de mayo por favor" are read again.** The rule that keeps "a late fee of 2 may apply" out had dropped every "may", "mar", "mars" and "mayo" before a word. Now a word may follow where "de" or "of" joins the day to the month, or the page writes the month with a capital among small letters. Small letters ("2 may apply") and a line all in capitals ("A LATE FEE OF 2 MAY APPLY") still give no date.
+
+| Check | Result |
+|---|---|
+| `DetailMatchingTests.aWeekdayThatCouldBeAMonthIsNotTheMonth` and `aCapitalOrDeMakesTheMonthBeforeAWord` (new, Mac) | **Failed on `4ff9039`'s engine with 23 issues** (16 and 7): "mar. 5 mai", "mar. 5 avr." and "mar 5 de mayo" in both fields, "mar. 5" alone shown, a model's "2026-03-05" matched to them, and the five right dates before a word dropped. **Pass with this commit.** `aMonthsNameThatIsAlsoAWordNeedsItsLine` and `aTwoFigureYearStaysWithItsDate` (`cfd246d`) still pass. |
+| `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests"` (clean copy at `4ff9039` with this commit, Mac, macOS 26.6.2) | **Passed: 85 tests in 8 suites and 14 in 2, no warnings.** |
+| Apple's model on the Mac with this commit (`z-after.log`), against `4ff9039`'s engine an hour earlier (`y-after.log`), behind the canary | **No change:** recall 94% (270/288), precision 99% (270/272), wrong totals 0; every paper and every field the same (Date 43 right, 1 dropped, 0 wrong; Due Date 21 right, 5 dropped, 0 wrong). None of the fixtures has these forms, so Apple's model was not measured on them. |
+| Not run | The full `./scripts/test.sh`, the UI tests (no screen changed), the devices, and QA (2)'s unseen cases. |
+
 ## 2026-12-08 — Key details: Canada's taxes are read; of two taxes, only their printed sum is the Tax (Claude, core engineer 2, PM team)
 
 The PM's queue: the US and Canada are the first markets, and French Canada is the French storefront. `DetailMatching`, `Sources/PaperTackAI`; no API change.

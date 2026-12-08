@@ -228,11 +228,15 @@ enum DetailMatching {
         /// The page's dates, each read on its own line: nothing is read
         /// across two ("Échéance : 8 avril" above "26 rue des Lilas" is not
         /// 2026). A date with no year whose month is also an ordinary word
-        /// ("2 may", "6 mar", "9 mars") is one only where its line has a
-        /// date's label or the page writes the month with a capital, and
-        /// the sentence does not go on in the next line ("a fee of 2 may"
-        /// above "apply to overdue accounts"). Where the lines can't be
-        /// read: the whole text's dates, without those.
+        /// ("2 may", "6 mar", "9 mars") is one only where its line bears it
+        /// out. Before a word, on its line or starting the next in small
+        /// letters ("a late fee of 2 may apply"): only with "de" or "of"
+        /// before the month ("5 de mayo por favor") or a capital among small
+        /// letters ("by 5 May at the latest"). Otherwise: with a date's
+        /// label on the line, a capital, or "de". "mar" before its day
+        /// ("mar. 5") is Tuesday or March: March only with a capital among
+        /// small letters. Where the lines can't be read: the whole text's
+        /// dates, without those.
         func dates(in folded: String) -> [DateReading] {
             guard !lines.isEmpty else { return DetailMatching.dateSpans(in: folded).filter { $0.ordinaryMonth == nil } }
             var found: [DateReading] = []
@@ -242,7 +246,16 @@ enum DetailMatching {
                     if let month = reading.ordinaryMonth {
                         let goesOn = reading.range.upperBound >= line.text.utf16.count && index + 1 < written.count
                             && (written[index + 1].first?.first?.isLowercase ?? false)
-                        guard !goesOn, labelled || isWrittenWithACapital(at: month.lowerBound, line: index) else { continue }
+                        // A capital says something only among small letters.
+                        let capital = isWrittenWithACapital(at: month.lowerBound, line: index)
+                            && written[index].contains { $0.contains(where: \.isLowercase) }
+                        if reading.weekdayOrMonth {
+                            guard capital else { continue }
+                        } else if reading.wordFollows || goesOn {
+                            guard reading.joined || capital else { continue }
+                        } else {
+                            guard labelled || reading.joined || isWrittenWithACapital(at: month.lowerBound, line: index) else { continue }
+                        }
                     }
                     found.append(reading.moved(by: line.start))
                 }
@@ -557,7 +570,7 @@ enum DetailMatching {
     /// page writes with no year ("10 April") means that month and day in any
     /// year: its day's year is 0.
     struct DateReading {
-        let range: Range<Int>
+        var range: Range<Int>
         let days: Set<Day>
         let figures: [Int]?
         /// Its year is two figures after a month's name ("8 avr. 26").
@@ -566,11 +579,21 @@ enum DetailMatching {
         /// name is also an ordinary word ("2 may", "6 mar"): its line says
         /// whether it is a date (`PageLines.dates`).
         var ordinaryMonth: Range<Int>?
+        /// A word follows that month's name ("2 may apply", "5 May at the
+        /// latest").
+        var wordFollows = false
+        /// "de" or "of" joins the day to that month ("5 de mayo").
+        var joined = false
+        /// The month comes first and is "mar", which is also Tuesday
+        /// shortened ("mar. 5"): March only where the page writes it so.
+        var weekdayOrMonth = false
         var hasNoYear: Bool { days.contains { $0.year == 0 } }
 
         func moved(by offset: Int) -> DateReading {
-            DateReading(range: (range.lowerBound + offset)..<(range.upperBound + offset), days: days, figures: figures, shortYear: shortYear,
-                        ordinaryMonth: ordinaryMonth.map { ($0.lowerBound + offset)..<($0.upperBound + offset) })
+            var moved = self
+            moved.range = (range.lowerBound + offset)..<(range.upperBound + offset)
+            moved.ordinaryMonth = ordinaryMonth.map { ($0.lowerBound + offset)..<($0.upperBound + offset) }
+            return moved
         }
     }
 
@@ -725,12 +748,18 @@ enum DetailMatching {
         let noYearAfter = #"(?![\p{L}\p{N}])(?!,? (?:del? )?['’]?(?:\d{4}|\d{2})"# + yearEnds + ")"
         for result in regex(#"(?<![\p{N}\p{L}.,])(\d{1,2})"# + ordinal + #" (?:de |of )?"# + month + noYearAfter, in: folded) {
             guard let d = number(result, 1), let m = monthNumber(result, 2), let day = valid(2000, m, d) else { continue }
-            // "A late fee of 2 may apply": a month's name that is also a
-            // word is none where a word follows it.
-            let name = ordinaryMonth(result, 2)
-            if name != nil, ns.substring(from: result.range.location + result.range.length)
-                .range(of: #"^ \p{L}"#, options: .regularExpression) != nil { continue }
-            found.append(DateReading(range: span(result), days: [Day(year: 0, month: m, day: day.day)], figures: nil, ordinaryMonth: name))
+            // A month's name that is also a word: whether a word follows it
+            // ("a late fee of 2 may apply", "by 5 May at the latest") and
+            // whether "de" or "of" joins it to its day ("5 de mayo"). Its
+            // line decides (`PageLines.dates`).
+            var reading = DateReading(range: span(result), days: [Day(year: 0, month: m, day: day.day)], figures: nil,
+                                      ordinaryMonth: ordinaryMonth(result, 2))
+            if reading.ordinaryMonth != nil {
+                reading.wordFollows = ns.substring(from: result.range.location + result.range.length)
+                    .range(of: #"^ \p{L}"#, options: .regularExpression) != nil
+                reading.joined = ns.substring(with: result.range).range(of: #" (?:de|of) "#, options: .regularExpression) != nil
+            }
+            found.append(reading)
         }
         // The month first. Never where a day's figure sits just before the
         // month: in "8 avr. 26" the 26 is the year, not the day. Never a
@@ -740,11 +769,16 @@ enum DetailMatching {
             guard let m = monthNumber(result, 1), let d = number(result, 2), let day = valid(2000, m, d) else { continue }
             if shortMonths.contains(ns.substring(with: result.range(at: 1))), result.range(at: 2).length == 2,
                result.range(at: 3).location == NSNotFound { continue }
+            // Never where a month's name follows the day: "mar. 5 mai" is
+            // Tuesday 5 May, not 5 March (QA (2), 2026-12-08).
+            let rest = ns.substring(from: result.range.location + result.range.length)
+            if let next = regex(#"^\.?,? (?:de |of )?(\p{L}+)"#, in: rest).first,
+               months[(rest as NSString).substring(with: next.range(at: 1))] != nil { continue }
             guard ns.substring(to: result.range.location)
                 .range(of: #"(?<!\p{N})\p{N}{1,2}(?:ero|er|st|nd|rd|th|º|°)?\.?(?: | de | of |[-/.])$"#, options: .regularExpression) == nil
             else { continue }
             found.append(DateReading(range: span(result), days: [Day(year: 0, month: m, day: day.day)], figures: nil,
-                                     ordinaryMonth: ordinaryMonth(result, 1)))
+                                     ordinaryMonth: ordinaryMonth(result, 1), weekdayOrMonth: ns.substring(with: result.range(at: 1)) == "mar"))
         }
         // A date read inside a longer one ("26 de abril" in "26 de abril del
         // 2026") is the longer one's. One with no year that overlaps a dated

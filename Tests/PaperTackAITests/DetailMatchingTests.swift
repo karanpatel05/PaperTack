@@ -492,6 +492,55 @@ import PaperTackCore
         #expect(found("2.88", .tax, ["GST/TPS 5% 1.20", "PST/TVP 7% 1.68", "Taxes 2.88", "Total $26.88"], canada) == "2.88")
     }
 
+    /// "mar." is Tuesday shortened (mardi, martes) and March shortened. With
+    /// a day and a month's name after it, it is the weekday: "mar. 5 mai" is
+    /// 5 May, never "mar. 5" (QA (2), 2026-12-08). Alone before a day it is
+    /// March only where the page writes it with a capital among small
+    /// letters; otherwise it could be either, and nothing is shown.
+    @Test func aWeekdayThatCouldBeAMonthIsNotTheMonth() {
+        let us = Locale(identifier: "en_US")
+        for field in [DetailField.dueDate, .date] {
+            let due = field == .dueDate ? "Due date:" : "Date:"
+            let echeance = field == .dueDate ? "Échéance :" : "Date :"
+            let vencimiento = field == .dueDate ? "Vencimiento:" : "Fecha:"
+            #expect(found("mar. 5 mai", field, ["\(echeance) mar. 5 mai"], french) == "5 mai")
+            #expect(found("5 mai", field, ["\(echeance) mar. 5 mai"], french) == "5 mai")
+            #expect(found("2026-05-05", field, ["\(echeance) mar. 5 mai"], french) == "5 mai")
+            #expect(found("mar. 5", field, ["\(echeance) mar. 5 mai"], french) == nil)
+            #expect(found("2026-03-05", field, ["\(echeance) mar. 5 mai"], french) == nil)
+            #expect(found("mar 5 de mayo", field, ["\(vencimiento) mar 5 de mayo"], spanish) == "5 de mayo")
+            #expect(found("2026-03-05", field, ["\(vencimiento) mar 5 de mayo"], spanish) == nil)
+            #expect(found("mar. 5 avr.", field, ["\(echeance) mar. 5 avr."], french) == "5 avr.")
+            #expect(found("Mar. 5 mai 2026", field, ["\(echeance) Mar. 5 mai 2026"], french) == "5 mai 2026")
+            // Alone: Tuesday the 5th or 5 March.
+            #expect(found("mar. 5", field, ["\(echeance) mar. 5"], french) == nil)
+            #expect(found("2026-03-05", field, ["\(echeance) mar. 5"], french) == nil)
+            #expect(found("Mar 5", field, ["\(due) Mar 5"], us) == "Mar 5")
+            #expect(found("2026-03-05", field, ["\(due) Mar 5th"], us) == "Mar 5th")
+            #expect(found("6 mar", field, ["\(vencimiento) 6 mar"], spanish) == "6 mar", "the day first: March")
+        }
+    }
+
+    /// "May" with a capital after a day, and "de mayo", are a date also
+    /// where a word follows ("by 5 May at the latest", "antes del 5 de mayo
+    /// por favor"; QA (2), 2026-12-08: dropped by the rule that keeps "a
+    /// late fee of 2 may apply" out).
+    @Test func aCapitalOrDeMakesTheMonthBeforeAWord() {
+        #expect(found("5 May", .dueDate, ["Payment due by 5 May at the latest"], british) == "5 May")
+        #expect(found("2026-05-05", .dueDate, ["Payment due by 5 May at the latest"], british) == "5 May")
+        #expect(found("5 May", .date, ["Dated 5 May at Leeds"], british) == "5 May")
+        #expect(found("5 de mayo", .dueDate, ["Pago antes del 5 de mayo por favor"], spanish) == "5 de mayo")
+        #expect(found("2026-05-05", .dueDate, ["Pago antes del 5 de mayo por favor"], spanish) == "5 de mayo")
+        #expect(found("2 May", .dueDate, ["Payment due 2 May", "at the latest"], british) == "2 May", "the sentence goes on, with a capital")
+        #expect(found("9 Mars", .date, ["Fait le 9 Mars à Lyon"], french) == "9 Mars")
+        // Still no date: small letters, or a line all in capitals.
+        #expect(found("2 may", .dueDate, ["Payment due in 30 days. A late fee of 2 may apply"], english) == nil)
+        #expect(found("2 MAY", .dueDate, ["PAYMENT DUE IN 30 DAYS. A LATE FEE OF 2 MAY APPLY"], english) == nil)
+        #expect(found("2026-05-02", .dueDate, ["PAYMENT DUE IN 30 DAYS. A LATE FEE OF 2 MAY APPLY"], english) == nil)
+        #expect(found("30 may", .dueDate, ["Payment terms: interest of up to 30 may be charged"], english) == nil)
+        #expect(found("2 MAY", .dueDate, ["DUE DATE: 2 MAY"], english) == "2 MAY")
+    }
+
     /// What is shown is the page's: its capitals and accents, not the model's.
     @Test func whatIsShownIsThePagesOwnWords() {
         #expect(found("Panaderia la Espiga", .merchant, ["PANADERÍA LA ESPIGA"], spanish) == "PANADERÍA LA ESPIGA")
