@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — batch check of `cfd246d`, a date is shown whole or not at all, with the device pass owed for `6bb0060` (QA 2, PM team, 2026-12-08). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The wrong date from `6bb0060` is gone: with Apple's model no wrong date on 20 invoices on the Mac (19 as wanted), nor through the app on the iPad (iOS 27.0) and the iPhone (iOS 26.5), two-figure years included. `KeyDetailsUITests` 7 of 7 on both. **Open, an edge:** "Échéance : mar. 5 mai" shows "mar. 5" when the model copies the weekday (scripted). Right dates dropped by the "may" rule: "by 5 May at the latest", "antes del 5 de mayo por favor".
+
 **Claude released — key details: safe totals the matcher dropped are recovered (core engineer 2, PM team, 2026-12-08; PM, from QA (2)). COMMITTED in the commit that carries this line; not pushed; files free.** No API change.
 
 **Claude released — key details: savings, a thousands group and total lines are never the value (core engineer 2, PM team, 2026-12-08; PM, from QA (2)). COMMITTED in the commit that carries this line; not pushed; files free.** No API change.
