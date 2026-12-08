@@ -180,7 +180,8 @@ struct AIEvaluationTests {
         // and shown where the answer has none.
         var tally: [DetailField: (right: Int, dropped: Int, wrong: Int, extra: Int)] = [:]
         for (set, fixtures) in [("tuned", EvaluationFixtures.details), ("held out", EvaluationFixtures.heldOutDetails),
-                                ("variants", EvaluationFixtures.variantDetails), ("traps", EvaluationFixtures.trapDetails)] {
+                                ("variants", EvaluationFixtures.variantDetails), ("traps", EvaluationFixtures.trapDetails),
+                                ("dates", EvaluationFixtures.dateDetails)] {
             var expected = 0, returned = 0, right = 0, kindsRight = 0
             for fixture in fixtures {
                 let start = ContinuousClock.now

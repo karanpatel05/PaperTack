@@ -443,11 +443,14 @@ enum DetailMatching {
     }
 
     /// A date as written: the days it can mean, and whether it is figures
-    /// alone ("14/03/2026"), kept as its three numbers in order.
+    /// alone ("14/03/2026"), kept as its three numbers in order. A date the
+    /// page writes with no year ("10 April") means that month and day in any
+    /// year: its day's year is 0.
     struct DateReading {
         let range: Range<Int>
         let days: Set<Day>
         let figures: [Int]?
+        var hasNoYear: Bool { days.contains { $0.year == 0 } }
     }
 
     /// The one date on the page that means what `value` does. Two dates in
@@ -463,9 +466,17 @@ enum DetailMatching {
                 return a[0] == b[0] && a[1] == b[1] && fullYear(a[2]) == fullYear(b[2])
             }
             let meant = page.figures == nil ? page.days : language.days(ofFigures: page.figures ?? [])
-            return !meant.isDisjoint(with: given.days)
+            return shareADay(meant, given.days)
         }.map(\.range)
         return writtenOneWay(matches, in: folded)
+    }
+
+    /// Whether the two sets of days have one in common; a day with no year
+    /// is that month and day in any year.
+    static func shareADay(_ a: Set<Day>, _ b: Set<Day>) -> Bool {
+        a.contains { x in
+            b.contains { y in x.month == y.month && x.day == y.day && (x.year == y.year || x.year == 0 || y.year == 0) }
+        }
     }
 
     static func fullYear(_ year: Int) -> Int { year < 100 ? 2000 + year : year }
@@ -494,7 +505,10 @@ enum DetailMatching {
 
     /// The dates written in folded text, in order: in figures ("14/03/2026",
     /// "2026-03-14", "4.3.26") or with a month's name ("5 mars 2026",
-    /// "6 de marzo de 2026", "March 9, 2026", "1er avril 2026").
+    /// "6 de marzo de 2026", "26 de abril del 2026", "March 9, 2026",
+    /// "1er avril 2026", "10th of April 2026", "26-Apr-2026"), or with no
+    /// year where the page gives none ("10 April", "8 avril", "April 10").
+    /// A date inside a longer one is the longer one's.
     static func dateSpans(in folded: String) -> [DateReading] {
         let ns = folded as NSString
         var found: [DateReading] = []
@@ -517,19 +531,61 @@ enum DetailMatching {
             found.append(DateReading(range: span(result), days: days, figures: [a, b, y]))
         }
         let month = #"(\p{L}+)\.?"#
-        // 5 mars 2026, 6 de marzo de 2026, 1er avril 2026, 9th March 2026
-        for result in regex(#"(?<![\p{N}\p{L}])(\d{1,2})(?:er|st|nd|rd|th|º|°)?\.? (?:de )?"# + month + #" (?:de )?(\d{4})(?![\p{N}])"#, in: folded) {
-            guard let d = number(result, 1), let m = months[ns.substring(with: result.range(at: 2))],
+        let ordinal = #"(?:ero|er|st|nd|rd|th|º|°)?\.?"#
+        func monthNumber(_ result: NSTextCheckingResult, _ group: Int) -> Int? {
+            months[ns.substring(with: result.range(at: group))]
+        }
+        // 5 mars 2026, 6 de marzo de 2026, 26 de abril del 2026, 1er avril
+        // 2026, 1ero de abril, 9th March 2026, 10th of April, 2026
+        for result in regex(#"(?<![\p{N}\p{L}])(\d{1,2})"# + ordinal + #" (?:de |of )?"# + month + #",? (?:del? )?(\d{4})(?![\p{N}])"#, in: folded) {
+            guard let d = number(result, 1), let m = monthNumber(result, 2),
                   let y = number(result, 3), let day = valid(y, m, d) else { continue }
             found.append(DateReading(range: span(result), days: [day], figures: nil))
         }
         // March 9, 2026; March 9 2026
         for result in regex(#"(?<![\p{L}])"# + month + #" (\d{1,2})(?:st|nd|rd|th)?,? (\d{4})(?![\p{N}])"#, in: folded) {
-            guard let m = months[ns.substring(with: result.range(at: 1))], let d = number(result, 2),
+            guard let m = monthNumber(result, 1), let d = number(result, 2),
                   let y = number(result, 3), let day = valid(y, m, d) else { continue }
             found.append(DateReading(range: span(result), days: [day], figures: nil))
         }
-        return found.sorted { $0.range.lowerBound < $1.range.lowerBound }
+        // 26-Apr-2026, 05-abr-2026, 26-avr.-26, 26/Apr/2026
+        for result in regex(#"(?<![\p{N}\p{L}])(\d{1,2})([-/])"# + month + #"\2(\d{4}|\d{2})(?![\p{N}])"#, in: folded) {
+            guard let d = number(result, 1), let m = monthNumber(result, 3),
+                  let y = number(result, 4), let day = valid(fullYear(y), m, d) else { continue }
+            found.append(DateReading(range: span(result), days: [day], figures: nil))
+        }
+        // Apr-26-2026
+        for result in regex(#"(?<![\p{N}\p{L}])"# + month + #"([-/])(\d{1,2})\2(\d{4})(?![\p{N}])"#, in: folded) {
+            guard let m = monthNumber(result, 1), let d = number(result, 3),
+                  let y = number(result, 4), let day = valid(y, m, d) else { continue }
+            found.append(DateReading(range: span(result), days: [day], figures: nil))
+        }
+        // With no year: 10 April, 8 avril, 26 de abril, April 10, April 10th.
+        // Never with a figure after it: a year written in a way not read
+        // here ("8 avr. 26") is no reason to read the date without it. Never
+        // figures alone ("10/04" may be a fraction).
+        let noFigureAfter = #"(?![\p{L}\p{N}])(?![.,]?\s?(?:del? |of )?\p{N})"#
+        for result in regex(#"(?<![\p{N}\p{L}.,])(\d{1,2})"# + ordinal + #" (?:de |of )?"# + month + noFigureAfter, in: folded) {
+            guard let d = number(result, 1), let m = monthNumber(result, 2), let day = valid(2000, m, d) else { continue }
+            found.append(DateReading(range: span(result), days: [Day(year: 0, month: m, day: day.day)], figures: nil))
+        }
+        for result in regex(#"(?<![\p{L}])"# + month + #" (\d{1,2})(?:st|nd|rd|th)?"# + noFigureAfter, in: folded) {
+            guard let m = monthNumber(result, 1), let d = number(result, 2), let day = valid(2000, m, d) else { continue }
+            found.append(DateReading(range: span(result), days: [Day(year: 0, month: m, day: day.day)], figures: nil))
+        }
+        // A date read inside a longer one ("26 de abril" in "26 de abril del
+        // 2026") is the longer one's; one with no year that overlaps a dated
+        // one is not a date ("mar 10", Tuesday the 10th, in "mar 10 de marzo
+        // de 2026").
+        let whole = found.filter { reading in
+            !found.contains { other in
+                other.range.count > reading.range.count
+                    && other.range.lowerBound <= reading.range.lowerBound && reading.range.upperBound <= other.range.upperBound
+            }
+        }
+        return whole.filter { reading in
+            !(reading.hasNoYear && whole.contains { !$0.hasNoYear && $0.range.overlaps(reading.range) })
+        }.sorted { $0.range.lowerBound < $1.range.lowerBound }
     }
 
     static func valid(_ year: Int, _ month: Int, _ day: Int) -> Day? {

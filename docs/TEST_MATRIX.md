@@ -1,3 +1,26 @@
+## 2026-12-07 — Key details: both date fields read "del", "of", hyphens and dates with no year (Claude, core engineer 2, PM team)
+
+The PM accepted `b14ef44`, and QA (2) found a recall cost. A Due Date written in a form the date reader didn't know was now dropped where before it was shown: with Apple's model, "26 de abril del 2026" (Mexico) and "26-Apr-2026"; scripted, "10th of April 2026", "05-abr-2026" and a due date with no year. **Now the reader takes all of them, for both the Date and the Due Date** (`DetailMatching.dateSpans`, `Sources/PaperTackAI`; no API change):
+- "del" before the year ("26 de abril del 2026");
+- "of" and ordinals ("the 10th of April, 2026", "1ero de abril del 2026");
+- a month's name or abbreviation between hyphens or slashes, either way round, in en, fr and es ("26-Apr-2026", "05-abr-2026", "26-avr.-26", "Apr-26-2026");
+- a date with no year, only when written with a month's name and only where the page gives no year ("10 April", "8 avril", "April 10th"). It is matched by month and day, whatever year the model added, and the page's words are shown. Never from figures alone ("10/04"), and never when a figure follows ("8 avr. 26").
+- A date read inside a longer one is the longer one's, so a year is never cut off, and a model's "2026-04-26" matches "26 de abril del 2026". A year-less reading that overlaps a dated one is dropped ("mar 10", Tuesday the 10th, before "10 de marzo de 2026").
+
+A term alone is still no Due Date ("14 days", "Net 30", "30 días"). **Known limits:**
+- When the page has the term on one line and the date on another and the model gives only the term, no Due Date is shown. The date is not taken from the other line.
+- The Date still keeps any value with a figure that the reader can't read ("14 Mar 26", "March 2026", "14/03" with no year); the Due Date doesn't.
+
+| Check | Result |
+|---|---|
+| `DetailMatchingTests.bothDateFieldsReadEveryFormOfADate` (new, Mac) | **Failed before the change with 25 issues**: every form above, for both fields when the model rewrote the date, and for the Due Date when it didn't. **Passes after it**, with "Net 30", "30 días", the term-on-another-line case and two near misses (another day; "8 avr. 26") still nil. `aDueDateIsACalendarDateNeverATerm` (`b14ef44`) still passes. |
+| `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests"` (clean copy at `b14ef44` with this commit, Mac, macOS 26.6.2) | **Passed: 78 tests in 8 suites and 14 in 2, no warnings.** |
+| Apple's model on the Mac, `b14ef44`'s engine then this commit's, same window, behind the canary (`s-before.log`, `s-after.log`) | The 5 fixture sets: tuned, held out, variants, traps, and new `dates` (6 invoices written for this change, so tuned: Mexican "del", "26-Apr-2026", "the 10th of", "05-abr-2026", "8 avril", a term with the date on the next line). **Overall recall 90% (219/242) → 93% (224/242); precision 99% → 99%; wrong totals 0 → 0.** The `dates` set: 85% → 98% recall. Per field, the only change is the Due Date: right 12 → 17, dropped 10 → 5, wrong 0 → 0. Date 35 right, 1 dropped, 0 wrong in both runs. The model read all six due dates in both runs; before, the engine dropped the five non-standard forms. |
+| The remaining 5 dropped Due Dates (both runs) | 2 held-out invoices read as receipts (queue item); "Vence el 11 de abril de 2026" and "Please pay by 10 April 2026", whose labels the matcher doesn't know as due labels; the English invoice the system refuses (queue item). |
+| Answer key | Both runs counted the Mexican invoice's currency "MXN" as wrong against a key of "$". The page prints both, and "MXN" says which currency, so the key now reads "MXN" (corrected after the runs). With it, currency is 27 right, 0 wrong in both. |
+| Calendar, not changed here | `NSDataDetector` (Add to Calendar) reads most of these forms, but gives no day for "26-avr.-26" or "1ero de abril del 2026" (the editor opens on today). It gives a date with no year the next such day: on 2026-12-07, "8 avril" becomes 8 April 2027, the wrong year for a March invoice. Passed to the PM. |
+| Not run | The full `./scripts/test.sh`, the UI tests (no screen changed) and QA (2)'s papers through the app. |
+
 ## 2026-12-07 — Key details: a Due Date is a calendar date, never a payment term (Claude, core engineer 2, PM team)
 
 QA (2)'s batch check of `9028ff7` left this open. When the model put the payment term under the due date ("14 days", "15 días", "30 days of the invoice date"), it was shown as the Due Date, because a date the matcher couldn't read was kept if it had a figure. **Now a due date must be a calendar date the matcher reads:** figures ("15/04/2026", "2026-04-15") or a month's name in English, French or Spanish ("10 April 2026", "8 avril 2026", "5 de abril de 2026"). A term alone gives no Due Date, and no day is worked out from one. With a term and a date on the page, the date is taken. The document's Date keeps the old rule. `DetailMatching.shaped`, `Sources/PaperTackAI`; no API change.

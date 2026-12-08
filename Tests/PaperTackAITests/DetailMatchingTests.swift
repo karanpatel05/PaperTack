@@ -264,6 +264,54 @@ import PaperTackCore
                 "the date is taken, not the term")
     }
 
+    /// The Due Date and the Date read the same ways of writing a date:
+    /// "del" before the year (Mexico), a month's name between hyphens, "of"
+    /// and ordinals, and a date with no year where the page gives none. A
+    /// date that also holds a shorter one ("26 de abril" in "26 de abril del
+    /// 2026") is read whole (QA (2), 2026-12-07).
+    @Test func bothDateFieldsReadEveryFormOfADate() {
+        let mexico = Locale(identifier: "es_MX")
+        let us = Locale(identifier: "en_US")
+        for field in [DetailField.dueDate, .date] {
+            let label = field == .dueDate ? "Fecha de vencimiento:" : "Fecha:"
+            let due = field == .dueDate ? "Due date:" : "Date:"
+            let echeance = field == .dueDate ? "Échéance :" : "Date :"
+            let vencimiento = field == .dueDate ? "Vencimiento:" : "Fecha:"
+            #expect(found("26 de abril del 2026", field, ["\(label) 26 de abril del 2026"], mexico) == "26 de abril del 2026")
+            #expect(found("2026-04-26", field, ["\(label) 26 de abril del 2026"], mexico) == "26 de abril del 2026")
+            #expect(found("26-Apr-2026", field, ["\(due) 26-Apr-2026"], english) == "26-Apr-2026")
+            #expect(found("2026-04-26", field, ["\(due) 26-Apr-2026"], english) == "26-Apr-2026")
+            #expect(found("April 26, 2026", field, ["\(due) Apr-26-2026"], us) == "Apr-26-2026")
+            #expect(found("05-abr-2026", field, ["\(vencimiento) 05-abr-2026"], spanish) == "05-abr-2026")
+            #expect(found("2026-04-05", field, ["\(vencimiento) 05-abr-2026"], spanish) == "05-abr-2026")
+            #expect(found("2026-04-26", field, ["\(echeance) 26-avr.-26"], french) == "26-avr.-26")
+            #expect(found("10th of April 2026", field, ["\(due) the 10th of April 2026"], british) == "10th of April 2026")
+            #expect(found("2026-04-10", field, ["\(due) the 10th of April, 2026"], british) == "10th of April, 2026")
+            #expect(found("2026-04-01", field, ["\(label) 1ero de abril del 2026"], mexico) == "1ero de abril del 2026")
+            // No year on the page: the page's words, whatever year the model added.
+            #expect(found("10 April", field, ["\(due) 10 April"], british) == "10 April")
+            #expect(found("8 avril", field, ["\(echeance) 8 avril"], french) == "8 avril")
+            #expect(found("2026-04-08", field, ["\(echeance) 8 avril"], french) == "8 avril")
+            #expect(found("April 10", field, ["\(due) April 10"], us) == "April 10")
+            #expect(found("2026-04-10", field, ["\(due) April 10th"], us) == "April 10th")
+            // A year the page gives is never cut off.
+            #expect(found("2026-04-10", field, ["\(due) 10 April 2026"], british) == "10 April 2026")
+            #expect(found("2026-03-10", field, ["\(vencimiento) mar 10 de marzo de 2026"], spanish) == "10 de marzo de 2026",
+                    "\"mar\" is Tuesday here, not March 10")
+            // Not the same day, and a year written in a way not read here
+            // is no reason to read the date without it.
+            #expect(found("2026-04-09", field, ["\(due) 10 April"], british) == nil)
+            #expect(found("2026-04-08", field, ["\(echeance) 8 avr. 26"], french) == nil)
+        }
+        // A term is still no due date, in any of these forms.
+        #expect(found("Net 30", .dueDate, ["Terms: Net 30"], us) == nil)
+        #expect(found("30", .dueDate, ["Terms: Net 30"], us) == nil)
+        #expect(found("30 días", .dueDate, ["Vencimiento: 30 días naturales"], mexico) == nil)
+        // The term on one line, the date on another, and the model gave
+        // only the term: no Due Date (not inferred from the other line).
+        #expect(found("30 days", .dueDate, ["Terms: 30 days", "Due date: 26-Apr-2026"], english) == nil)
+    }
+
     /// What is shown is the page's: its capitals and accents, not the model's.
     @Test func whatIsShownIsThePagesOwnWords() {
         #expect(found("Panaderia la Espiga", .merchant, ["PANADERÍA LA ESPIGA"], spanish) == "PANADERÍA LA ESPIGA")

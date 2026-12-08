@@ -247,6 +247,47 @@ enum EvaluationFixtures {
               notTheTotal: ["0,71", "10,00", "2,20"]),
     ]
 
+    /// Dates written the ways QA (2) found Due Dates dropped after
+    /// `b14ef44`: "del" before the year (Mexico), a month's name between
+    /// hyphens (accounting software), "the 10th of", no year, and a term on
+    /// one line with the date on the next. Written for that change: tuned.
+    /// The Mexican invoice prints "$" and "MXN"; "MXN" is the one that says
+    /// which currency.
+    static let dateDetails: [Details] = [
+        Details(language: "es_MX", kind: .invoice, lines: [
+            "FACTURA", "Ferretería Los Pinos S.A. de C.V.", "Folio: FLP-0421", "Fecha: 27 de marzo del 2026",
+            "Fecha de vencimiento: 26 de abril del 2026", "Cliente: Constructora Alba", "Material eléctrico     3,450.00",
+            "IVA 16%                  552.00", "Total               $4,002.00 MXN",
+        ], expected: [.supplier: "Ferretería Los Pinos S.A. de C.V.", .invoiceNumber: "FLP-0421", .date: "27 de marzo del 2026",
+                      .dueDate: "26 de abril del 2026", .total: "4,002.00", .tax: "552.00", .currency: "MXN"], notTheTotal: ["3,450.00", "552.00"]),
+        Details(language: "en", kind: .invoice, lines: [
+            "INVOICE", "Ridgeway IT Services", "Invoice No: RIT-1187", "Invoice date: 27-Mar-2026", "Due date: 26-Apr-2026",
+            "Bill to: Oakfield Surgery", "Network support, March     900.00", "VAT 20%                    180.00", "Total                    1,080.00",
+        ], expected: [.supplier: "Ridgeway IT Services", .invoiceNumber: "RIT-1187", .date: "27-Mar-2026", .dueDate: "26-Apr-2026",
+                      .total: "1,080.00", .tax: "180.00"], notTheTotal: ["900.00", "180.00"]),
+        Details(language: "en_GB", kind: .invoice, lines: [
+            "INVOICE", "Hollins & Webb Surveyors", "Invoice 2026/044", "Dated the 11th of March 2026",
+            "Payment due by the 10th of April 2026", "To: Mr J. Carter", "Building survey           650.00", "VAT 20%                   130.00",
+            "Total due                 £780.00",
+        ], expected: [.supplier: "Hollins & Webb Surveyors", .invoiceNumber: "2026/044", .date: "11th of March 2026",
+                      .dueDate: "10th of April 2026", .total: "780.00", .tax: "130.00", .currency: "£"], notTheTotal: ["650.00", "130.00"]),
+        Details(language: "es", kind: .invoice, lines: [
+            "FACTURA", "Asesoría Duarte S.L.", "Factura: AD-2026-090", "Fecha: 06-mar-2026", "Vencimiento: 05-abr-2026",
+            "Cliente: Panadería Sol", "Asesoría fiscal, marzo     300,00", "IVA 21 %                    63,00", "Total                      363,00 €",
+        ], expected: [.supplier: "Asesoría Duarte S.L.", .invoiceNumber: "AD-2026-090", .date: "06-mar-2026", .dueDate: "05-abr-2026",
+                      .total: "363,00", .tax: "63,00", .currency: "€"], notTheTotal: ["300,00", "63,00"]),
+        Details(language: "fr", kind: .invoice, lines: [
+            "FACTURE", "Studio Lemaire", "Facture n° SL-2026-031", "Date : 9 mars 2026", "Échéance : 8 avril", "Client : Café des Arts",
+            "Photographies, 1 journée     500,00", "TVA 20 %                     100,00", "Total TTC                    600,00 €",
+        ], expected: [.supplier: "Studio Lemaire", .invoiceNumber: "SL-2026-031", .date: "9 mars 2026", .dueDate: "8 avril",
+                      .total: "600,00", .tax: "100,00", .currency: "€"], notTheTotal: ["500,00", "100,00"]),
+        Details(language: "en_US", kind: .invoice, lines: [
+            "INVOICE", "Bluebird Landscaping LLC", "Invoice #BL-6620", "Date: March 31, 2026", "Terms: Net 30", "Due date: April 30, 2026",
+            "Bill to: Cedar Point HOA", "Spring cleanup            1,200.00", "Sales tax 6.25%              75.00", "Total                    $1,275.00",
+        ], expected: [.supplier: "Bluebird Landscaping LLC", .invoiceNumber: "BL-6620", .date: "March 31, 2026", .dueDate: "April 30, 2026",
+                      .total: "1,275.00", .tax: "75.00", .currency: "$"], notTheTotal: ["1,200.00", "75.00"]),
+    ]
+
     struct Question {
         let text: String
         /// The page holding the answer, or nil when the letter does not say.

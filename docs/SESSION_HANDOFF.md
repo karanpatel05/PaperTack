@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — key details: both date fields read "del", "of", hyphens and dates with no year (core engineer 2, PM team, 2026-12-07; PM, from QA (2)). COMMITTED in the commit that carries this line; not pushed; files free.** Fixes `b14ef44`'s dropped Due Dates. No API change.
+
 **Claude released — batch check of `b14ef44`, a Due Date is a calendar date (QA 2, PM team, 2026-12-07). COMMITTED in the commit that carries this line; not pushed; files free. No code.** No payment term is shown as the Due date any more: scripted, 8 of 8 terms in en, fr and es; Apple's model, none on eight invoices on the Mac, and none through the app on the iPad (iOS 27.0) or the iPhone (iOS 26.5). `KeyDetailsUITests` 7 of 7 on both. **Open:** real due dates in forms the matcher doesn't read are now dropped where they used to show, among them "26 de abril del 2026" (Mexican Spanish) and "26-Apr-2026", each read correctly by Apple's model; the PM has it for the core engineer.
 
 **Claude released — key details: a Due Date is a calendar date, never a payment term (core engineer 2, PM team, 2026-12-07; PM, from QA (2)). COMMITTED in the commit that carries this line; not pushed; files free.** No API change. "14 days", "15 días", "30 jours" give no Due Date.
