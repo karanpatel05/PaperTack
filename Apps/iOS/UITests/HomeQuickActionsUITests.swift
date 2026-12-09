@@ -9,7 +9,8 @@ import PaperTackStore
 ///
 /// Since `1a6627d` the wide dashboard sets its cards five across, then
 /// three, two, then one to a row, and uses the first way in which every
-/// name is whole; a phone's four are one row below the accessibility sizes.
+/// name is whole; a phone's four go four, two, then one across by the same
+/// rule, and no name is scaled down to fit (PM, 2026-12-09).
 ///
 /// The test checks what it can see: the cards are in rows of one of those
 /// shapes, all one width, none over another, each on screen. **Whether a
@@ -58,7 +59,7 @@ import PaperTackStore
                     }
                 }
                 let shape = rows.map(\.count)
-                let shapes: [[Int]] = isPad ? [[5], [3, 2], [2, 2, 1], [1, 1, 1, 1, 1]] : [[4], [1, 1, 1, 1]]
+                let shapes: [[Int]] = isPad ? [[5], [3, 2], [2, 2, 1], [1, 1, 1, 1, 1]] : [[4], [2, 2], [1, 1, 1, 1]]
                 XCTAssertTrue(shapes.contains(shape), "\(language) \(size): the cards are in rows of \(shape)")
                 // Every card is one width, however many are in a row. As a
                 // plain stack, five across gave a card with a long word more

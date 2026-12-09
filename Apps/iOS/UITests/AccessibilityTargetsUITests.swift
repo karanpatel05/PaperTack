@@ -307,4 +307,111 @@ import PaperTackStore
             app.terminate()
         }
     }
+
+    /// The phone's bottom bar and Home's four cards, read off the screen at
+    /// every text size from the default to the largest ordinary one and at
+    /// one accessibility size, in English, French and Spanish.
+    ///
+    /// QA (2026-12-09): the bar's names broke in the middle in French and
+    /// Spanish from the first larger size ("Navigateu" / "r", "Navegad" /
+    /// "or"), and at the largest three were on two lines with their glyphs
+    /// pushed up and cut. The cards kept their words whole by shrinking a
+    /// long name, so "Templates" was smaller than its neighbours.
+    ///
+    /// Now the bar's names stop growing at the largest size at which all
+    /// five are whole on one line, and the cards go four, two and two, or
+    /// one across. Names in one row are one size (PM): nothing in either
+    /// row scales a name down, which the test cannot see; it sees that each
+    /// name is whole, the tabs are one row of one width and height, and the
+    /// cards are in rows of one width. At an accessibility size the bar is
+    /// the Library menu and the cards are a list.
+    func testOnAPhoneTheBottomBarAndHomesCardsKeepTheirNamesWhole() async throws {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { throw XCTSkip("The bottom bar and the four cards are the phone's.") }
+        let directory = try await library()
+        let cards = ["home-new-note", "home-templates", "home-import", "home-new-folder"]
+        let tabs = ["home-tab", "home-notes", "library-scan", "home-files", "browser-tab"]
+        let folder = URL(fileURLWithPath: "/tmp/pn-phone-names")
+        try? FileManager.default.removeItem(at: folder)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var notes: [String] = []
+        for language in ["en", "fr", "es"] {
+            for size in ["L", "XL", "XXL", "XXXL", "AccessibilityL"] {
+                let at = "\(language) \(size)"
+                let app = launch(directory, size: "UICTContentSizeCategory\(size)", language: language)
+                XCTAssertTrue(element("home-new-folder", in: app).waitForExistence(timeout: 30), "\(at): no Home")
+                sleep(1) // Home settles
+                // The cards: every name whole, in rows of one width.
+                var frames: [CGRect] = []
+                for id in cards {
+                    let card = element(id, in: app)
+                    guard card.exists else { XCTFail("\(at): no \(id)"); continue }
+                    let name = card.label
+                    XCTAssertFalse(name.isEmpty, "\(at): \(id) has no name")
+                    let words = try card.wordsNotWhole(of: [name])
+                    XCTAssertEqual(words.missing, [], "\(at): the card “\(name)” is on screen as \(words.read)")
+                    frames.append(card.frame)
+                }
+                var rows: [[CGRect]] = []
+                for frame in frames {
+                    if let first = rows.last?.first, abs(first.minY - frame.minY) < 2 {
+                        rows[rows.count - 1].append(frame)
+                    } else {
+                        rows.append([frame])
+                    }
+                }
+                let shape = rows.map(\.count)
+                let accessibility = size.hasPrefix("Accessibility")
+                let shapes: [[Int]] = accessibility ? [[1, 1, 1, 1]] : [[4], [2, 2], [1, 1, 1, 1]]
+                XCTAssertTrue(shapes.contains(shape), "\(at): the cards are in rows of \(shape)")
+                let widths = frames.map(\.width)
+                let spread = (widths.max() ?? 0) - (widths.min() ?? 0)
+                XCTAssertLessThan(spread, 1.5, "\(at): the cards differ in width: \(widths)")
+                var note = "\(at): cards \(shape), \(widths.first.map { String(format: "%.1f", $0) } ?? "?") wide"
+
+                if accessibility {
+                    // The bar is one Library menu, with full-size names inside.
+                    let menu = element("home-navigation-menu", in: app)
+                    XCTAssertTrue(menu.exists, "\(at): no Library menu")
+                    let words = try menu.wordsNotWhole(of: [menu.label])
+                    XCTAssertEqual(words.missing, [], "\(at): the menu “\(menu.label)” is on screen as \(words.read)")
+                    note += "; bar: the Library menu"
+                } else {
+                    var bar: [CGRect] = []
+                    for id in tabs {
+                        let tab = element(id, in: app)
+                        guard tab.exists else { XCTFail("\(at): no \(id)"); continue }
+                        let name = tab.label
+                        XCTAssertFalse(name.isEmpty, "\(at): \(id) has no name")
+                        let words = try tab.wordsNotWhole(of: [name])
+                        XCTAssertEqual(words.missing, [], "\(at): the tab “\(name)” is on screen as \(words.read)")
+                        // The whole name on one line. (Lines aren't counted: the
+                        // Scan glyph is read as a letter at the larger sizes.)
+                        let plain = WordsOnScreen.plain(name)
+                        XCTAssertTrue(words.read.map(WordsOnScreen.plain).contains { WordsOnScreen.holds($0, plain) },
+                                      "\(at): the tab “\(name)” is not on one line: \(words.read)")
+                        bar.append(tab.frame)
+                    }
+                    if let first = bar.first {
+                        // One row, every tab one width and one height: a name on
+                        // two lines made its tab taller and pushed its glyph up.
+                        XCTAssertTrue(bar.allSatisfy { abs($0.minY - first.minY) <= 1 && abs($0.height - first.height) <= 1 },
+                                      "\(at): the tabs are not one row of one height: \(bar)")
+                        let tabWidths = bar.map(\.width)
+                        XCTAssertLessThan((tabWidths.max() ?? 0) - (tabWidths.min() ?? 0), 1.5, "\(at): the tabs differ in width: \(tabWidths)")
+                        XCTAssertTrue(zip(bar, bar.dropFirst()).allSatisfy { $0.maxX <= $1.minX + 0.5 }, "\(at): tabs overlap: \(bar)")
+                        let screen = app.windows.firstMatch.frame
+                        XCTAssertTrue(bar.allSatisfy { $0.minX >= 0 && $0.maxX <= screen.maxX && $0.maxY <= screen.maxY },
+                                      "\(at): a tab is off the screen: \(bar)")
+                        note += String(format: "; tabs %.1f wide, %.1f tall", first.width, first.height)
+                    }
+                }
+                notes.append(note)
+                let shot = XCTAttachment(screenshot: app.screenshot())
+                shot.name = "phone-names-\(language)-\(size)"; shot.lifetime = .keepAlways; add(shot)
+                try? app.screenshot().pngRepresentation.write(to: folder.appendingPathComponent("\(language)-\(size)-rows-\(shape.map(String.init).joined(separator: "-")).png"))
+                app.terminate()
+            }
+        }
+        try? notes.joined(separator: "\n").write(to: folder.appendingPathComponent("notes.txt"), atomically: true, encoding: .utf8)
+    }
 }

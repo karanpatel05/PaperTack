@@ -1,3 +1,24 @@
+## 2026-12-09 — The phone's bottom bar and Home cards: names whole and one size (Claude, feature engineer 2, PM team)
+
+QA (3) on the iPhone: in French and Spanish the bottom bar's names broke in the middle from XL up ("Navigateu" / "r", "Navegad" / "or"), and at Spanish XXXL three names were on two lines with their glyphs pushed up and cut. Home's four cards kept their words whole only by shrinking a long name, down to 70 %, so "Templates" was smaller than "New Note" beside it. Both were so before `c7cca63`.
+
+**The PM's rule for both:** names in one row are all the same size, and a name is never shrunk to fit beside its neighbours.
+
+**What changed:**
+- **The bottom bar** (`RootView.navigationButtons`, new `CompactTabLabel`): the five tabs are equal columns, set at the reader's text size or at the largest size under it at which every name is whole on one line. The glyphs follow the size the bar settles on. In English that is the reader's size up to XXL; in French and Spanish it is the default size.
+- **The phone's cards** (`HomeQuickActionsRow`): four across, then two and two, then one, using the first way in which every name is whole in two lines at its full size, as the wide row does. Nothing scales a name. Four across now has 2 points of air beside a name and 6 between cards (4 and 8 before), which "Templates" needs at the default size.
+- **No large content viewer on the tabs.** It appears only at accessibility sizes, and there the phone's bar is already the Library menu, so on the tabs it could never show. Reported to the PM.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter "WholeWordsTests\|HomeQuickActionsRowTests"` (clean copy at `696133b` with this commit, Mac) | **Passed: 11 tests in 2 suites, no warnings.** New: `aPhonesCardsGoTwoAndTwoBeforeANameWouldShrink`, `theBottomBarTriesTheReadersSizeThenSmallerOnes`. |
+| The app and UI tests built for the iPhone simulator (`xcodebuild build-for-testing`) | **Built, no warnings.** |
+| New `AccessibilityTargetsUITests/testOnAPhoneTheBottomBarAndHomesCardsKeepTheirNamesWhole` on the iPhone 17 Pro (iOS 26.5): 15 launches, L, XL, XXL, XXXL and Accessibility L in en, fr, es. It reads each card's and each tab's own picture. | **First run failed, second passed.** The first run's three failures were the test's, in English at XL, XXL and XXXL: it counted the lines it read, and read the Scan glyph as a letter ("J", "Scan"). The check now asks for the whole name on one line. Both runs measured the same rows and sizes. |
+| What that test measured | **Every name whole in all 15.** Cards: four across (78 points each) in en at L, and in fr and es at L, XL and XXL; two and two (159 each) in en at XL, XXL, XXXL and in fr and es at XXXL; a list at the accessibility size. Tabs: one row, 72.3 points each, one height, in all 12 ordinary cases: 48, 50, 53 and 53 points tall in en at L, XL, XXL, XXXL, and 48 at every size in fr and es. At the accessibility size the bar is the Library menu. |
+| `HomeQuickActionsUITests` on the same iPhone, first run (12 launches; it now accepts two and two on a phone) | **Passed.** |
+| Looked at 9 of the 15 pictures (`/tmp/pn-phone-names`): en L, XL, XXXL; fr L, XXL, XXXL; es XL, XXL, XXXL | The names in each row are one size; no glyph in the bar is cut; nothing is broken or clipped. |
+| Not run | The full `./scripts/test.sh`. The iPad and the Mac: the wide row's layout is the same code with the same numbers, but it was not run again. Phones of other widths. By the arithmetic, a 393-point phone keeps four across in English at the default size (a name has 71.75 points, "Templates" needs 70), and a 375-point phone (SE, mini) shows two and two there (67.25 points). Left for QA's batch check. |
+
 ## 2026-12-09 — Summaries: the check for a time or a day on the wrong item is taken out (Claude, core engineer 2, PM team)
 
 The PM's decision after QA (3)'s measurement of `278198d`. **The app summarises again exactly as at `2ef10f5`**, which QA has cleared: `Sources/PaperTackAI/Summarizer.swift` is that commit's file, byte for byte, and `SummaryCheck` is no longer in the app.

@@ -15,7 +15,6 @@ public struct RootView: View {
     #else
     @ScaledMetric(relativeTo: .body) private var sidebarGlyphSize: CGFloat = 24
     #endif
-    @ScaledMetric(relativeTo: .title3) private var tabGlyphSize: CGFloat = 24
     /// The narrow sidebar's width at the default text size. It grows with the
     /// text up to XXXL, so words that fit beside their glyph at the default
     /// size still do: at a fixed 240 points "documents" and "récemment" broke
@@ -577,8 +576,39 @@ public struct RootView: View {
         .overlay(alignment: .top) { Theme.border.frame(height: 0.5) }
     }
 
+    /// The tabs at the reader's text size, or at the largest size under it
+    /// at which every name is whole on its line: a tab is a fifth of the
+    /// phone's width, and in French and Spanish the names broke in the middle
+    /// from the first larger size ("Navigateu" / "r", QA, 2026-12-09). All
+    /// the names stay one size and none is shrunk alone (PM); the system's
+    /// own tab bar does not grow its names either. At accessibility sizes
+    /// the bar is the Library menu, whose names are full size.
     private var navigationButtons: some View {
-        HStack(spacing: 4) {
+        ViewThatFits(in: .horizontal) {
+            ForEach(Self.tabTextSizes(upTo: dynamicTypeSize), id: \.self) { size in
+                compactTabs.dynamicTypeSize(size)
+            }
+        }
+    }
+
+    /// The text sizes to try for the tabs, the reader's own first.
+    static func tabTextSizes(upTo size: DynamicTypeSize) -> [DynamicTypeSize] {
+        DynamicTypeSize.allCases.filter { $0 <= size && !$0.isAccessibilitySize }.reversed()
+    }
+
+    /// Scan is the phone's and the iPad's.
+    private var tabCount: Int {
+        #if os(iOS)
+        5
+        #else
+        4
+        #endif
+    }
+
+    /// Every tab is one width, and the row asks for its widest name in each
+    /// (`EqualColumns`), so a text size is used only if all the names fit.
+    private var compactTabs: some View {
+        EqualColumns(columns: tabCount, spacing: 4) {
             Button(action: showCompactHome) {
                 tabLabel(L10n.homeTitle, glyph: .home, selected: compactHomeSelected)
             }
@@ -675,15 +705,7 @@ public struct RootView: View {
     }
 
     private func tabLabel(_ title: String, glyph: TwoToneGlyph, selected: Bool) -> some View {
-        VStack(spacing: 4) {
-            TwoToneIcon(glyph: glyph, palette: selected ? .accent : .inactive, size: tabGlyphSize)
-            Text(title).font(.app(.caption2).weight(selected ? .semibold : .regular))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .foregroundStyle(selected ? Theme.accent : Theme.secondaryText)
-        .frame(minWidth: 52, maxWidth: .infinity, minHeight: 48)
-        .background(selected ? Theme.lavender : .clear, in: RoundedRectangle(cornerRadius: 14))
-        .contentShape(Rectangle())
+        CompactTabLabel(title: title, glyph: glyph, selected: selected)
     }
 
     private func dashboard(compact: Bool) -> some View {
@@ -875,5 +897,34 @@ private struct BrowserRouting: ViewModifier {
             #if os(macOS)
             .onDisappear { tabs?.closeAll() }
             #endif
+    }
+}
+
+/// One tab of the phone's bottom bar: its glyph over its name, on one line.
+/// A view of its own, so the glyph follows the text size the bar settled on
+/// (`RootView.navigationButtons`) and not the reader's.
+private struct CompactTabLabel: View {
+    let title: String
+    let glyph: TwoToneGlyph
+    let selected: Bool
+    @ScaledMetric(relativeTo: .title3) private var glyphSize: CGFloat = 24
+
+    private static func font(selected: Bool) -> Font {
+        .app(.caption2).weight(selected ? .semibold : .regular)
+    }
+
+    var body: some View {
+        VStack(spacing: 4) {
+            TwoToneIcon(glyph: glyph, palette: selected ? .accent : .inactive, size: glyphSize)
+            // Room for the name in both weights, so choosing a tab never
+            // changes the size the bar is set in.
+            WholeWords(texts: [(title, Self.font(selected: false)), (title, Self.font(selected: true))], lines: 1) {
+                Text(title).font(Self.font(selected: selected)).lineLimit(1)
+            }
+        }
+        .foregroundStyle(selected ? Theme.accent : Theme.secondaryText)
+        .frame(minWidth: 52, maxWidth: .infinity, minHeight: 48)
+        .background(selected ? Theme.lavender : .clear, in: RoundedRectangle(cornerRadius: 14))
+        .contentShape(Rectangle())
     }
 }

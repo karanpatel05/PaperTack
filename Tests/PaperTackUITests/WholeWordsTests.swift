@@ -96,11 +96,11 @@ import Testing
 /// across as keep every name whole in its two lines, then fewer (QA,
 /// 2026-12-09: five across broke "Numérise" / "r" once the row was tight).
 @MainActor @Suite struct HomeQuickActionsRowTests {
-    private func row(_ names: [String]) -> HomeQuickActionsRow {
+    private func row(_ names: [String], phone: Bool = false) -> HomeQuickActionsRow {
         let glyphs: [TwoToneGlyph] = [.scan, .newNote, .templates, .importFile, .newFolder]
         return HomeQuickActionsRow(actions: names.enumerated().map { index, name in
             HomeQuickAction(id: "card-\(index)", title: name, glyph: glyphs[index % glyphs.count]) {}
-        })
+        }, tinted: phone)
     }
 
     private func height(_ names: [String], width: CGFloat) throws -> CGFloat {
@@ -175,5 +175,38 @@ import Testing
         #expect(try chosen(room: 330) == 10)
         // Room for the three side by side (200), not for three of one width.
         #expect(try chosen(room: 250) == 30)
+    }
+
+    /// A phone's four cards (PM, 2026-12-09): one row while every name is
+    /// whole in it at its full size, then two and two, then one to a row.
+    /// Before, the row was always four across and shrank a long name to fit,
+    /// down to 70 %: "Templates" was smaller than "New Note" beside it.
+    @Test func aPhonesCardsGoTwoAndTwoBeforeANameWouldShrink() throws {
+        let names = ["Nouvelle note", "Modèles", "Importer un fichier", "Nouveau dossier"]
+        func tall(_ width: CGFloat) throws -> CGFloat {
+            let renderer = ImageRenderer(content: row(names, phone: true).frame(width: width))
+            renderer.scale = 1
+            return CGFloat(try #require(renderer.cgImage).height)
+        }
+        let oneRow = try tall(900)
+        var heights: [CGFloat] = []
+        for width in stride(from: CGFloat(900), through: 60, by: -20) { heights.append(try tall(width)) }
+        // Never shorter as it narrows.
+        #expect(zip(heights, heights.dropFirst()).allSatisfy { $0 <= $1 + 1 })
+        // One row and two rows are each reached; three never is.
+        let rows = Set(heights.map { Int((($0 + 12) / (oneRow + 12)).rounded(.down)) })
+        #expect(rows.isSuperset(of: [1, 2]), "rows reached: \(rows.sorted())")
+        #expect(!rows.contains(3), "rows reached: \(rows.sorted())")
+        #expect(try tall(60) >= oneRow * 4 - 1)
+    }
+
+    /// The phone's bottom bar tries the reader's text size first and then
+    /// each smaller one, and never an accessibility size: there the bar is
+    /// the Library menu.
+    @Test func theBottomBarTriesTheReadersSizeThenSmallerOnes() {
+        #expect(RootView.tabTextSizes(upTo: .large) == [.large, .medium, .small, .xSmall])
+        #expect(RootView.tabTextSizes(upTo: .xxxLarge).prefix(4) == [.xxxLarge, .xxLarge, .xLarge, .large])
+        #expect(RootView.tabTextSizes(upTo: .xSmall) == [.xSmall])
+        #expect(RootView.tabTextSizes(upTo: .accessibility3).first == .xxxLarge)
     }
 }
