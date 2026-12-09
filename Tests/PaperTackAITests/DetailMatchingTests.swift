@@ -603,6 +603,33 @@ import PaperTackCore
         #expect(found("MAR 5", .dueDate, ["DUE MAR 5"], french) == "MAR 5", "an English date's word before it")
     }
 
+    /// The scripted leftovers QA (2) and QA (3) listed (2026-12-08): values
+    /// shown only when the model errs first, and two right totals dropped.
+    @Test func discountsTipsBasesAndApostrophesAreNeverTheValue() {
+        let us = Locale(identifier: "en_US"), swiss = Locale(identifier: "de_CH")
+        // The discounts added up are no total, and don't unseat the total.
+        #expect(found("4,20", .total, ["TOTAL 54,20 €", "Total descuentos 4,20 €"], spanish) == nil)
+        #expect(found("3,20", .total, ["TOTAL 21,80 €", "Total remises 3,20 €"], french) == nil)
+        #expect(found("54,20", .total, ["Total 54,20 €", "Total descuentos 60,00 €"], spanish) == "54,20")
+        #expect(found("21,80", .total, ["Total 21,80 €", "Total avantages fidélité 30,00 €"], french) == "21,80")
+        #expect(found("45,00", .total, ["Total après remise 45,00 €"], french) == "45,00", "after its discount it is the total")
+        // A suggested tip's total is no total.
+        #expect(found("73.87", .total, ["Total $62.60", "Total with gratuity 73.87"], us) == nil)
+        #expect(found("62.60", .total, ["Total $62.60", "Total with gratuity 73.87"], us) == "62.60")
+        // A tax's base is not the tax.
+        let factura = ["Base IVA 21 % 500,00", "IVA 21 % 105,00", "Total 605,00 €"]
+        #expect(found("500,00", .tax, factura, spanish) == nil)
+        #expect(found("105,00", .tax, factura, spanish) == "105,00")
+        // A Swiss apostrophe joins a number.
+        #expect(found("250.00", .total, ["Total CHF 1'250.00"], swiss) == nil)
+        #expect(found("1250.00", .total, ["Total CHF 1'250.00"], swiss) == "1'250.00")
+        // "May Day" is no date.
+        #expect(found("2 May", .date, ["2 May Day posters   12.00"], british) == nil)
+        // "Saldo pendiente" alone is the total, like "Balance due".
+        #expect(found("420,00", .total, ["Servicio de jardinería 420,00", "Saldo pendiente 420,00 €"], spanish) == "420,00")
+        #expect(found("420,00", .total, ["Total 500,00 €", "Pagado 80,00", "Saldo pendiente 420,00 €"], spanish) == nil)
+    }
+
     /// What is shown is the page's: its capitals and accents, not the model's.
     @Test func whatIsShownIsThePagesOwnWords() {
         #expect(found("Panaderia la Espiga", .merchant, ["PANADERÍA LA ESPIGA"], spanish) == "PANADERÍA LA ESPIGA")

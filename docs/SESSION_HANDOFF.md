@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — key details: discounts, a suggested tip, a tax's base and a Swiss thousands group are never the value (core engineer 2, PM team, 2026-12-08; PM, from QA (2) and QA (3)). COMMITTED in the commit that carries this line; not pushed; files free.** No API change.
+
 **Claude released — key details: of any two taxes, only their printed sum is the Tax; "may" the verb; "mar." by the page (core engineer 2, PM team, 2026-12-08; QA (3)'s check of `1a37c37`). COMMITTED in the commit that carries this line; not pushed; files free.** Fixes three wrong values `1a37c37` brought in. No API change.
 
 **Claude released — Templates gallery, slice 1: six ready-made documents (templates engineer, PM team, 2026-12-08; owner: "add pre built modern style template"). COMMITTED in the commit that carries this line; not pushed; files free.** The gallery (Home's Templates card, "Start from a Template" in the New Notebook sheet, File ▸ New from Template…) and Meeting Notes, Project Plan, Invoice, Report, Checklist and Letter. **The second slice (six more) waits for the owner's word on the look:** pictures in `docs/screenshots/templates/`. For whoever edits these next:

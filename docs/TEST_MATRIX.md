@@ -1,3 +1,20 @@
+## 2026-12-08 — Key details: discounts, a suggested tip, a tax's base and a Swiss thousands group are never the value (Claude, core engineer 2, PM team)
+
+The scripted leftovers from QA (2)'s 44-paper run and QA (3)'s check of `5d3ef5a`: values shown only when the model errs first, and three right totals dropped. `DetailMatching`, `Sources/PaperTackAI`; no API change.
+- **The discounts added up are no total:** "Total descuentos 4,20 €", "Total remises 3,20 €", "Total avantages fidélité". They also no longer unseat the total above them when they are the larger amount. A total after its discount is still the total ("Total après remise", "Total con descuento").
+- **A suggested tip's total is no total** ("Total with gratuity 73.87", "Total with 18% tip"). Where the page shows the tip as paid, on a line of its own ("Tip 4.00"), "Total with tip 28.00" is the total, as before.
+- **A tax's base is not the tax:** "Base IVA 21 % 500,00" is refused; "IVA 21 % 105,00" beside it is shown. It goes by the words right before the amount, so "Base 10 % 2,00   IVA 10 % 0,20" still has a tax of 0,20.
+- **A Swiss apostrophe joins a number:** "250.00" is not taken from "Total CHF 1'250.00"; "1250.00" finds "1'250.00".
+- **"2 May Day posters"** is no date.
+- **"Saldo pendiente" alone is the total,** like "Balance due": not after a payment or beside a total line.
+
+| Check | Result |
+|---|---|
+| `DetailMatchingTests.discountsTipsBasesAndApostrophesAreNeverTheValue` (new, Mac) | **Failed on `5d3ef5a`'s engine with 9 issues** (both discount totals shown; both totals dropped under a larger discounts line; "Total with gratuity" shown; the base shown as the tax; "250.00" from "1'250.00"; "2 May" from "May Day"; "Saldo pendiente" dropped). **Passes with this commit.** |
+| `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests"` (clean copy at `5d3ef5a` with this commit, Mac, macOS 26.6.2) | **Passed: 88 tests in 8 suites and 14 in 2, no warnings.** A first form failed one earlier test ("Tip 4.00" above "Total with tip 28.00" must stay the total); the paid-tip rule above is the fix. |
+| Apple's model on the Mac, key details, `5d3ef5a` (`a2-after.log`) then this commit (`b2-after.log`), behind the canary | **No change:** recall 96% (280/292), precision 99% (280/283), wrong totals 0; every paper and every field the same (total 44 right, 1 dropped, 0 wrong; tax 35 right, 0 dropped, 0 wrong). None of the fixtures has these forms. |
+| Not run | The full `./scripts/test.sh`, the UI tests, the devices, and QA's own papers. |
+
 ## 2026-12-08 — Key details: of any two taxes, only their printed sum is the Tax; "may" the verb; "mar." by the page (Claude, core engineer 2, PM team)
 
 QA (3)'s check of `1a37c37`, scripted and with Apple's model on its unseen papers. `DetailMatching`, `Sources/PaperTackAI`; no API change.

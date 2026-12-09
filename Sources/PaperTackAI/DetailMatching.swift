@@ -179,7 +179,7 @@ enum DetailMatching {
         var balanceIsAfterAPayment: Bool {
             lines.contains { line in
                 let words = Self.words(line.text)
-                return (words.contains { ["total", "totale", "importe", "montant"].contains($0) } && !words.contains("balance"))
+                return (words.contains { ["total", "totale", "importe", "montant"].contains($0) } && !words.contains("balance") && !words.contains("saldo"))
                     || words.contains { ["paid", "paye", "payee", "pagado", "deposit", "acompte", "anticipo", "received"].contains($0) }
             }
         }
@@ -365,6 +365,35 @@ enum DetailMatching {
 
         /// Words of amounts that are no total: savings, item counts,
         /// deposits, what was paid, a balance left, change given.
+        /// A suggested tip ("Total with 18% tip", "Total with gratuity").
+        static let tips: Set<String> = ["tip", "tips", "gratuity", "pourboire", "propina"]
+        static let discounts: Set<String> = ["discount", "discounts", "descuento", "descuentos", "remise", "remises", "rabais", "reduction",
+                                             "reductions", "avantage", "avantages", "fidelite", "fidelidad", "loyalty"]
+
+        /// Whether a label's words say its amount is no total: one of
+        /// `notATotal`, a suggested tip, or the discounts added up ("Total
+        /// descuentos 4,20 €", "Total remises", "Total avantages fidélité";
+        /// QA (2) and QA (3), 2026-12-08). A total after its discount is one
+        /// ("Total après remise", "Total con descuento"), and so is a total
+        /// with a tip the page shows as paid ("Tip 4.00" above "Total with
+        /// tip 28.00").
+        func isNotATotal(_ words: [String]) -> Bool {
+            if words.contains(where: Self.notATotal.contains) { return true }
+            if words.contains(where: Self.tips.contains), !tipIsPaid { return true }
+            let after: Set<String> = ["after", "apres", "despues", "tras", "con", "with", "avec", "net", "neto", "nette"]
+            return words.contains(where: Self.discounts.contains) && !words.contains(where: after.contains)
+        }
+
+        /// The page has a tip's own line with its amount ("Tip 4.00",
+        /// "Pourboire 5,00"): a tip paid, not one suggested.
+        var tipIsPaid: Bool {
+            lines.contains { line in
+                let words = Self.words(line.text)
+                return words.contains(where: Self.tips.contains) && !words.contains { ["total", "totale", "importe", "montant"].contains($0) }
+                    && DetailMatching.regex(Self.money, in: line.text).last != nil
+            }
+        }
+
         static let notATotal: Set<String> = [
             "savings", "saving", "saved", "ahorro", "ahorros", "ahorrado", "ahorrada", "ahorras", "economie", "economies", "economise",
             "economisee", "economisez", "epargne", "epargnee", "you", "items", "item", "articles", "article",
@@ -376,7 +405,7 @@ enum DetailMatching {
         /// amount, a pre-tax amount or `notATotal`.
         func isPlainTotal(_ words: [String]) -> Bool {
             words.contains { ["total", "totale", "importe", "montant"].contains($0) } && !Self.isBeforeTax(words, noTax: noTaxApplies)
-                && !Self.isTaxAmount(words) && !words.contains(where: Self.notATotal.contains)
+                && !Self.isTaxAmount(words) && !isNotATotal(words)
         }
 
         /// Whether a label's words say its amount is the final one to pay:
@@ -388,7 +417,7 @@ enum DetailMatching {
         func isFinalTotal(_ words: [String]) -> Bool {
             let set = Set(words)
             guard !set.isDisjoint(with: ["total", "totale", "importe", "montant", "amount"]), !Self.isBeforeTax(words, noTax: noTaxApplies),
-                  !words.contains(where: Self.notATotal.contains) else { return false }
+                  !isNotATotal(words) else { return false }
             return !set.isDisjoint(with: ["ttc", "inc", "incl", "including", "inclusive", "payer", "pagar", "payable"])
                 || (set.contains("con") && set.contains("iva"))
                 || (set.contains("due") && !set.isDisjoint(with: ["amount", "total"]))
@@ -434,9 +463,8 @@ enum DetailMatching {
             guard let value = language.value(of: DetailMatching.substring(folded, found)) else { return found }
             // A total with a suggested tip after it ("Total with 18% tip")
             // leaves the total as it was; a service charge does not.
-            let tips: Set<String> = ["tip", "tips", "gratuity", "pourboire", "propina"]
             let larger = amounts.contains { amount in
-                amount.range.lowerBound > found.upperBound && isPlainTotal(amount.words) && amount.words.allSatisfy { !tips.contains($0) }
+                amount.range.lowerBound > found.upperBound && isPlainTotal(amount.words)
                     && (language.value(of: DetailMatching.substring(folded, amount.range)).map { $0 > value } ?? false)
             }
             return larger ? nil : found
@@ -471,13 +499,22 @@ enum DetailMatching {
             case .total:
                 // "Balance due" is the total on an invoice that has no other
                 // total line and records no payment ("Balance due $259.20").
-                if words.contains("balance"), words.contains("due"), !balanceIsAfterAPayment { return !Self.isBeforeTax(words) }
+                if (words.contains("balance") && words.contains("due")) || (words.contains("saldo") && words.contains("pendiente")),
+                   !balanceIsAfterAPayment { return !Self.isBeforeTax(words) }
                 return words.contains { DetailMatching.labels[.total]?.contains($0) ?? false }
                     && !Self.isBeforeTax(words, noTax: noTaxApplies) && !Self.isTaxAmount(words)
-                    && !words.contains(where: Self.notATotal.contains)
+                    && !isNotATotal(words)
             case .tax:
                 // "TVA non applicable": no tax value at all.
                 guard words.contains(where: { DetailMatching.labels[.tax]?.contains($0) ?? false }), !noTaxApplies else { return false }
+                // The tax's base is not the tax ("Base IVA 21 % 500,00"; QA
+                // (3), 2026-12-08), going by the words right before the
+                // amount ("Base 10 % 2,00   IVA 10 % 0,20" has a tax of 0,20).
+                if let label = labelText(before: range) {
+                    let earlier = DetailMatching.regex(Self.money, in: label).last
+                    let own = Self.words(earlier.map { (label as NSString).substring(from: $0.range.location + $0.range.length) } ?? label)
+                    if own.contains(where: { ["base", "imponible", "assiette"].contains($0) }) { return false }
+                }
                 // A total line is never the tax ("Total hors taxes", "Total
                 // incl. VAT"); a tax's own total is ("Total TVA", "Total des
                 // taxes"). QA (2), 2026-12-07.
@@ -714,7 +751,7 @@ enum DetailMatching {
     static let introducer = #"(?:^|[ :(])(?:le|au|du|el|al|del|dia|due|date|dated|by|before|until|avant|antes|hasta|fecha|vence|echeance|vencimiento)[:.]? $"#
 
     /// Words that follow "may" the verb.
-    static let mayIsAVerb = #"^ (?:be|apply|not|also|have|incur|result|vary|change|occur|include|differ|accrue|become|need|require|take|cause|lead|only|still|attract)(?![\p{L}])"#
+    static let mayIsAVerb = #"^ (?:day|be|apply|not|also|have|incur|result|vary|change|occur|include|differ|accrue|become|need|require|take|cause|lead|only|still|attract)(?![\p{L}])"#
 
     /// An English date's word right before a month that comes first: "DUE
     /// MAR 5" is March, where "Échéance : mar. 5" may be Tuesday.
@@ -931,7 +968,10 @@ enum DetailMatching {
         let units = Array(text.utf16)
         func isDigit(_ index: Int) -> Bool { index >= 0 && index < units.count && (48...57).contains(units[index]) }
         func isJoin(_ index: Int) -> Bool { index >= 0 && index < units.count && (units[index] == 46 || units[index] == 44) }
+        // "250.00" in "1'250.00" (QA (3), 2026-12-08).
+        func isApostrophe(_ index: Int) -> Bool { index >= 0 && index < units.count && (units[index] == 39 || units[index] == 0x2019) }
         let before = range.lowerBound - 1, after = range.upperBound
+        if isApostrophe(before), isDigit(before - 1), isDigit(range.lowerBound) { return true }
         return (isJoin(before) && isDigit(before - 1) && isDigit(range.lowerBound))
             || (isJoin(after) && isDigit(after + 1) && isDigit(range.upperBound - 1))
     }
