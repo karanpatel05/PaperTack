@@ -1,3 +1,21 @@
+## 2026-12-08 — Key details: of any two taxes, only their printed sum is the Tax; "may" the verb; "mar." by the page (Claude, core engineer 2, PM team)
+
+QA (3)'s check of `1a37c37`, scripted and with Apple's model on its unseen papers. `DetailMatching`, `Sources/PaperTackAI`; no API change.
+- **Two taxes of any family.** On `75c3dfb`'s engine Apple's model gave the first of two taxes on 4 of QA's 9 two-tax receipts ("State tax 2.50" beside "County tax" and "City tax"; "VAT @ 5% 1.00" beside "VAT @ 20% 2.00"; two "Base … IVA …" rows; GST beside RST). Canada's rule is now the rule for every tax: when two lines are each one tax's own amount, none of them is the Tax. The Tax is their sum where the page prints it ("Total IVA 6,20", "Taxes 2.88", "Total des taxes"), else nothing. A charge is an amount whose label, after any earlier amount on its line, names a tax and not a total, a pre-tax amount or the taxes together. The same line printed twice is one charge; a rate ("6.25%") is no amount.
+- **Three wrong values `1a37c37` brought in, each when the model errs first, fixed:**
+  - "GST 1.00" and "GST on shipping 1.00" counted as one tax because the amounts are equal, and 1.00 was shown for a tax of 2.00. Charges are now counted by line.
+  - "Of the three instalments due 2 may be deferred" showed a Due Date of "2 may": "due" comes right before the figure. "may" before its verb ("be", "apply", "not" and the like) is never the month, whatever comes before, also in capitals.
+  - "Échéance : mar. 5" showed "mar. 5" for an English-language reader: the screens pass the reader's language, not the page's. "mar" before a day is March only by the page's own words: a capital among small letters, or an English date's word right before it ("DUE MAR 5").
+
+**Still open, scripted:** "Total descuentos" and "Total with gratuity" kept as the total; "250.00" from "1'250.00"; "Base IVA 21 % 500,00" kept as the tax; "2 May" from "2 May Day posters".
+
+| Check | Result |
+|---|---|
+| `DetailMatchingTests.twoChargesOfAnyTaxAndTheVerbMay` (new, Mac) | **Failed on `1a37c37`'s engine with 11 issues** (the same-amount GST; state, county and city tax; the "Base … IVA" rows; two VAT rates; "Tax 1" and "Tax 2"; one of two IVA lines; "due 2 may be deferred" twice; "mar. 5" for an English reader twice; "DUE MAR 5" on a French-language reader's page). **Passes with this commit.** One tax is still shown: alone, beside "Subtotal before tax", and printed twice on the same line text. The printed sum "Total IVA 6,20" is shown. |
+| `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests"` (clean copy at `1a37c37` with this commit, Mac, macOS 26.6.2) | **Passed: 87 tests in 8 suites and 14 in 2, no warnings.** A first form of the check failed 10 of its own cases (English amounts lost their dots in the label's words) and was reworked before this run. |
+| Apple's model on the Mac, key details, `1a37c37` (`p3-after.log`) then this commit (`a2-after.log`), behind the canary | **No change:** recall 96% (280/292), precision 99% (280/283), wrong totals 0; every paper and every field the same. My fixtures have no two-tax receipt outside Canada's, so this shows only that nothing regressed. QA (3)'s nine two-tax receipts are the measure. |
+| Not run | The full `./scripts/test.sh`, the UI tests, the devices. |
+
 ## 2026-12-08 — Templates gallery: six ready-made documents (Claude, templates engineer, PM team)
 
 Owner, 2026-12-08: "add pre built modern style template use magic ui, or aceternity UI for design reference", then "Just pick and start". The first slice: the gallery and six templates. **The look is the owner's to judge before the other six are built:** the pictures are in `docs/screenshots/templates/` (its README says what each is). The design note is `docs/superpowers/specs/2026-12-08-template-gallery-design.md`.

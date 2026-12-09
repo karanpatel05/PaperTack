@@ -573,6 +573,36 @@ import PaperTackCore
         #expect(found("mar. 5", .dueDate, ["Échéance : mar. 5"], french) == nil)
     }
 
+    /// QA (3)'s unseen cases on `1a37c37` (2026-12-08): three wrong values
+    /// it brought in, and one of two taxes of a family shown as the Tax.
+    @Test func twoChargesOfAnyTaxAndTheVerbMay() {
+        let canada = Locale(identifier: "en_CA"), us = Locale(identifier: "en_US")
+        // The same amount of one tax on two lines is two charges.
+        #expect(found("1.00", .tax, ["Goods 20.00", "GST 1.00", "Shipping 20.00", "GST on shipping 1.00", "Total 42.00"], canada) == nil)
+        // Two taxes of one family: never one of them, only their printed sum.
+        let states = ["State tax 6.25% 2.50", "County tax 1.75% 0.70", "City tax 1.25% 0.50", "Total $43.70"]
+        #expect(found("2.50", .tax, states, us) == nil)
+        #expect(found("43.70", .total, states, us) == "43.70")
+        #expect(found("0,20", .tax, ["Base 10 % 2,00   IVA 10 % 0,20", "Base 21 % 10,00   IVA 21 % 2,10", "Total 14,30 €"], spanish) == nil)
+        #expect(found("1.00", .tax, ["VAT @ 5% 1.00", "VAT @ 20% 2.00", "Total £26.00"], british) == nil)
+        #expect(found("1.00", .tax, ["Tax 1 1.00", "Tax 2 2.00", "Total $26.00"], us) == nil)
+        let iva = ["IVA 10 % 2,00", "IVA 21 % 4,20", "Total IVA 6,20", "Total 56,20 €"]
+        #expect(found("4,20", .tax, iva, spanish) == nil)
+        #expect(found("6,20", .tax, iva, spanish) == "6,20")
+        // One tax is still the Tax, also beside a pre-tax line or printed twice.
+        #expect(found("178,50", .tax, ["IVA 21 % 178,50", "Total 1.028,50 €"], spanish) == "178,50")
+        #expect(found("1.07", .tax, ["Subtotal before tax 12.99", "Sales tax 8.25% 1.07", "Total $14.06"], us) == "1.07")
+        #expect(found("1.26", .tax, ["VAT 20% 1.26", "Total £7.56", "VAT 20% 1.26"], british) == "1.26")
+        // "may" before its verb is never the month, whatever comes before.
+        #expect(found("2 May", .dueDate, ["Of the three instalments due 2 may be deferred on request."], british) == nil)
+        #expect(found("2 MAY", .dueDate, ["INSTALMENTS DUE 2 MAY BE DEFERRED"], british) == nil)
+        #expect(found("5 MAY", .dueDate, ["PAYMENT DUE 5 MAY AT THE LATEST"], british) == "5 MAY")
+        // "mar. 5" on a French page is not March because the reader's language is English.
+        #expect(found("mar. 5", .dueDate, ["Échéance : mar. 5"], canada) == nil)
+        #expect(found("mar. 5", .date, ["Date : mar. 5"], us) == nil)
+        #expect(found("MAR 5", .dueDate, ["DUE MAR 5"], french) == "MAR 5", "an English date's word before it")
+    }
+
     /// What is shown is the page's: its capitals and accents, not the model's.
     @Test func whatIsShownIsThePagesOwnWords() {
         #expect(found("Panaderia la Espiga", .merchant, ["PANADERÍA LA ESPIGA"], spanish) == "PANADERÍA LA ESPIGA")

@@ -35,7 +35,7 @@ enum DetailMatching {
         let folded = search.folded
         let lines = PageLines(layout: page.layout, search: search)
         // The page's dates, each read on its own line.
-        let dates = field == .date || field == .dueDate ? lines.dates(in: folded, language: language) : []
+        let dates = field == .date || field == .dueDate ? lines.dates(in: folded) : []
         let isAmount = field == .total || field == .tax
         let lineStarts = Set(lines.lines.map(\.start))
         var candidates: [Range<Int>] = []
@@ -184,34 +184,52 @@ enum DetailMatching {
             }
         }
 
-        /// Whether the page charges two separate taxes: a federal and a
-        /// provincial one ("TPS 5 % 0,29" and "TVQ 9,975 % 0,57", "GST" and
-        /// "RST"; on two lines or one), or one tax with two amounts of its
-        /// own ("GST 1.20" and "GST on shipping 0.25"). The same tax named
-        /// again is one ("Total (incl. GST) 21.00" above "GST 1.00"; "HST
-        /// included in total 2.47" under "HST 13% 2.47"), "GST/HST 13% 2.47"
-        /// is one, and a line with a registration number and no amount
-        /// ("GST/HST No. 123456789 RT0001") doesn't count.
+        /// Whether the page charges two taxes: two lines that are each one
+        /// tax's own amount ("TPS 5 % 0,29" and "TVQ 9,975 % 0,57"; "State
+        /// tax 2.50" and "City tax 0.50"; "VAT @ 5% 1.00" and "VAT @ 20%
+        /// 2.00"; "GST 1.00" and "GST on shipping 1.00"), or a federal and a
+        /// provincial tax on one line. Then no one of them is the Tax: only
+        /// their sum where the page prints it. The same line printed twice
+        /// is one charge, and so is a tax named again in a total ("Total
+        /// (incl. GST) 21.00", "HST included in total 2.47"). QA (3),
+        /// 2026-12-08: Apple's model gave the first of two taxes on 4 of 9
+        /// such receipts.
         var chargesTwoTaxes: Bool {
             var federal = false, provincial = false
-            var own: [String: Set<String>] = [:]
+            var charges: Set<String> = []
             for line in lines {
                 let words = Self.words(line.text)
-                guard words.contains(where: Self.separateTaxes.contains),
-                      line.text.range(of: #"\d[.,]\d{2}(?!\d)"#, options: .regularExpression) != nil else { continue }
-                let isFederal = words.contains(where: Self.federalTaxes.contains)
-                let isProvincial = words.contains(where: Self.provincialTaxes.contains)
-                federal = federal || isFederal
-                provincial = provincial || isProvincial
-                // A tax's own amount, not a total with the tax in it.
-                let totalWords: Set<String> = ["total", "totale", "montant", "importe", "amount"]
-                if Self.isTaxAmount(words), !words.contains(where: totalWords.contains),
-                   let amount = DetailMatching.numberSpans(in: line.text).last {
-                    let kind = isProvincial ? "provincial" : words.contains(where: { $0 == "hst" || $0 == "tvh" }) ? "harmonized" : "federal"
-                    own[kind, default: []].insert(DetailMatching.substring(line.text, amount))
-                }
+                guard words.contains(where: Self.taxWords.contains),
+                      let amount = DetailMatching.regex(Self.money, in: line.text).last else { continue }
+                federal = federal || words.contains(where: Self.federalTaxes.contains)
+                provincial = provincial || words.contains(where: Self.provincialTaxes.contains)
+                if Self.isACharge((line.text as NSString).substring(to: amount.range.location)) { charges.insert(line.text) }
             }
-            return (federal && provincial) || own.values.contains { $0.count >= 2 }
+            return (federal && provincial) || charges.count >= 2
+        }
+
+        /// An amount with its two decimals, not a rate ("6.25%", "9,975 %").
+        static let money = #"\d[.,]\d{2}(?!\d)(?! ?%)"#
+
+        /// The text labelling the value at `range`: before it on its line,
+        /// or the whole line before when nothing comes before it.
+        func labelText(before range: Range<Int>) -> String? {
+            guard let index = lines.lastIndex(where: { $0.start <= range.lowerBound }) else { return nil }
+            let before = DetailMatching.substring(lines[index].text, 0..<(range.lowerBound - lines[index].start))
+            if Self.words(before).isEmpty, index > 0 { return lines[index - 1].text }
+            return before
+        }
+
+        /// Whether an amount's label makes it one tax's own charge: the
+        /// words right before it, after any earlier amount on its line, name
+        /// a tax, and not a total, a pre-tax amount or the taxes together
+        /// ("Taxes 2.88", "Total des taxes", "Total IVA").
+        static func isACharge(_ label: String) -> Bool {
+            let earlier = DetailMatching.regex(money, in: label).last
+            let own = words(earlier.map { (label as NSString).substring(from: $0.range.location + $0.range.length) } ?? label)
+            let totalWords: Set<String> = ["total", "totale", "montant", "importe", "amount"]
+            return isTaxAmount(own) && !isBeforeTax(own) && !own.contains(where: totalWords.contains)
+                && own.contains { taxWords.contains($0) && $0 != "taxes" && $0 != "impuestos" }
         }
 
         init(layout: PageTextLayout, search: PageSearchText) {
@@ -252,9 +270,7 @@ enum DetailMatching {
         /// ("mar. 5") is Tuesday or March: March only with a capital among
         /// small letters. Where the lines can't be read: the whole text's
         /// dates, without those.
-        func dates(in folded: String, language: Locale) -> [DateReading] {
-            // "mar" is Tuesday shortened in French and Spanish, not in English.
-            let marIsAWeekdayToo = language.language.languageCode?.identifier != "en"
+        func dates(in folded: String) -> [DateReading] {
             guard !lines.isEmpty else { return DetailMatching.dateSpans(in: folded).filter { $0.ordinaryMonth == nil } }
             var found: [DateReading] = []
             for (index, line) in lines.enumerated() {
@@ -266,7 +282,10 @@ enum DetailMatching {
                         // A capital says something only among small letters.
                         let capital = isWrittenWithACapital(at: month.lowerBound, line: index)
                             && written[index].contains { $0.contains(where: \.isLowercase) }
-                        if reading.weekdayOrMonth, marIsAWeekdayToo, !capital { continue }
+                        // "mar. 5": March by a capital among small letters or an
+                        // English date's word before it ("DUE MAR 5"), never by the
+                        // reader's language, which is not the page's (QA (3)).
+                        if reading.weekdayOrMonth, !capital, !reading.introduced { continue }
                         if reading.wordFollows || goesOn {
                             guard reading.joined || reading.introduced || capital else { continue }
                         } else {
@@ -467,7 +486,7 @@ enum DetailMatching {
                 // Two taxes side by side (TPS and TVQ, GST and PST): the Tax
                 // shown is their sum where the page prints it ("Total des
                 // taxes", "Taxes"), never one of the two.
-                return !chargesTwoTaxes || !words.contains(where: Self.separateTaxes.contains)
+                return !chargesTwoTaxes || !Self.isACharge(labelText(before: range) ?? "")
             case .dueDate:
                 return words.contains { DetailMatching.labels[field]?.contains($0) ?? false }
             case .date:
@@ -694,6 +713,13 @@ enum DetailMatching {
     /// "of": "a late fee of 2 may apply".
     static let introducer = #"(?:^|[ :(])(?:le|au|du|el|al|del|dia|due|date|dated|by|before|until|avant|antes|hasta|fecha|vence|echeance|vencimiento)[:.]? $"#
 
+    /// Words that follow "may" the verb.
+    static let mayIsAVerb = #"^ (?:be|apply|not|also|have|incur|result|vary|change|occur|include|differ|accrue|become|need|require|take|cause|lead|only|still|attract)(?![\p{L}])"#
+
+    /// An English date's word right before a month that comes first: "DUE
+    /// MAR 5" is March, where "Échéance : mar. 5" may be Tuesday.
+    static let englishIntroducer = #"(?:^|[ :(])(?:due|date|dated|by|before|until)[:.]? $"#
+
     /// Shortened month names. After one, two figures alone may be a year:
     /// "Apr 26" and "avr. 26" are 26 April or April 2026.
     static let shortMonths: Set<String> = ["jan", "janv", "ene", "feb", "fevr", "fev", "mar", "apr", "avr", "abr", "jun", "jul", "juil",
@@ -793,6 +819,10 @@ enum DetailMatching {
                     .range(of: #"^ \p{L}"#, options: .regularExpression) != nil
                 reading.joined = ns.substring(with: result.range).range(of: #" (?:de|of) "#, options: .regularExpression) != nil
                 reading.introduced = ns.substring(to: result.range.location).range(of: introducer, options: .regularExpression) != nil
+                // "instalments due 2 may be deferred", "a fee of 2 may apply":
+                // the verb, whatever comes before it (QA (3), 2026-12-08).
+                if ns.substring(with: result.range(at: 2)) == "may", ns.substring(from: result.range.location + result.range.length)
+                    .range(of: mayIsAVerb, options: .regularExpression) != nil { continue }
             }
             found.append(reading)
         }
@@ -812,8 +842,10 @@ enum DetailMatching {
             guard ns.substring(to: result.range.location)
                 .range(of: #"(?<!\p{N})\p{N}{1,2}(?:ero|er|st|nd|rd|th|º|°)?\.?(?: | de | of |[-/.])$"#, options: .regularExpression) == nil
             else { continue }
-            found.append(DateReading(range: span(result), days: [Day(year: 0, month: m, day: day.day)], figures: nil,
-                                     ordinaryMonth: ordinaryMonth(result, 1), weekdayOrMonth: ns.substring(with: result.range(at: 1)) == "mar"))
+            var reading = DateReading(range: span(result), days: [Day(year: 0, month: m, day: day.day)], figures: nil,
+                                      ordinaryMonth: ordinaryMonth(result, 1), weekdayOrMonth: ns.substring(with: result.range(at: 1)) == "mar")
+            reading.introduced = ns.substring(to: result.range.location).range(of: englishIntroducer, options: .regularExpression) != nil
+            found.append(reading)
         }
         // A date read inside a longer one ("26 de abril" in "26 de abril del
         // 2026") is the longer one's. One with no year that overlaps a dated

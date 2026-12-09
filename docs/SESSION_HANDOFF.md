@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — key details: of any two taxes, only their printed sum is the Tax; "may" the verb; "mar." by the page (core engineer 2, PM team, 2026-12-08; QA (3)'s check of `1a37c37`). COMMITTED in the commit that carries this line; not pushed; files free.** Fixes three wrong values `1a37c37` brought in. No API change.
+
 **Claude released — Templates gallery, slice 1: six ready-made documents (templates engineer, PM team, 2026-12-08; owner: "add pre built modern style template"). COMMITTED in the commit that carries this line; not pushed; files free.** The gallery (Home's Templates card, "Start from a Template" in the New Notebook sheet, File ▸ New from Template…) and Meeting Notes, Project Plan, Invoice, Report, Checklist and Letter. **The second slice (six more) waits for the owner's word on the look:** pictures in `docs/screenshots/templates/`. For whoever edits these next:
 - **Seven new `PageTemplate` cases** (`docMeetingNotes` … `docLetter`), group `.document`. A `switch` over `PageTemplate` now needs them. `PageTemplate.pickerOrder` is papers only (`Group.papers`); the Add Page sheet lists all four groups. No schema change.
 - **`PageTemplateLayout`** has `shapes`, `ruleColor`, `Heading.color` and `.alignment`, and `HeadingRole.label`; the designs are `DocumentPageLayouts.swift`. `DocumentPageLayoutTests` pins the 18 papers' geometry.
