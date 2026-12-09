@@ -1,3 +1,20 @@
+## 2026-12-09 — Home's wide card row: every card is one width (Claude, feature engineer 2, PM team)
+
+The templates engineer's finding on `1a6627d`: on the iPad in English the five cards were one row at XL and XXL with "Templates" 22 and 43 points wider than its neighbours. The row was a plain stack, which gives a card with a long word what it needs and shares the rest.
+
+**What changed** (`HomeQuickActions.swift`, the wide row only; the phone's row is laid out as before):
+- **Each row is `EqualColumns`**, a layout of equal columns. Its ideal width is its widest card in every column, so `ViewThatFits` uses five across only where all five can be that width, then three and two, two, one.
+- **A wide card keeps at least 10 points of air beside its glyph and name, not 12.** The card centres them, so it shows only where the row is tight. With 12, five equal cards missed the 13-inch iPad's row by four points in English at the default size and went to two rows (my first run, not kept).
+- **`HomeQuickActionsUITests` checks one width for every shape again** (under 1.5 points), as its author asked; it had excused a single row.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter "WholeWordsTests\|HomeQuickActionsRowTests"` (clean copy at `278198d` with this commit, Mac) | **Passed: 9 tests in 2 suites, no warnings.** New `aRowNeedsItsWidestCardInEveryColumn`: three cards needing 40, 40 and 100 points ask for 320, and `ViewThatFits` passes the row over at 250. |
+| `HomeQuickActionsUITests` on the iPad Pro 13-inch (iOS 27.0), portrait; its 12 launches are L, XL, XXL, XXXL in en, fr_CA, es_US | **Passed.** Widths differ by 0 to 0.5 points in all 12 (on `1a6627d`: 1, 22 and 43 in English at L, XL, XXL). Rows: five across at L in all three languages; three and two at XL, XXL and XXXL in all three. Only English XL and XXL changed shape (they were five across). |
+| `AccessibilityTargetsUITests/testOnAnIPadHomesQuickActionsKeepTheirNamesWholeAtLargeTextSizes`, same run (reads the names from the picture, 8 cases) | **Passed**: every name whole. |
+| Looked at the cut-out rows: English L, English XL, French L | Five equal cards with whole names at L; English XL is three over two in the same columns. |
+| Not run | The full `./scripts/test.sh`; the iPhone (its row's layout is untouched); a Mac app build and a look at the Mac's Home (the package built for the Mac's unit tests without warnings); landscape; the iPad at 1024 points wide. Left for QA's batch check. |
+
 ## 2026-12-09 — Summaries: a point is left out only when the page clearly contradicts it (Claude, core engineer 2, PM team)
 
 QA (3) answered no on `688c989`: with Apple's model its check for a time or a day on the wrong item left out right points and removed nothing wrong. A one-page Spanish agenda went from four right points to none ("No se pudo hacer un resumen"), QA (2)'s 20-page Spanish diary from 7 points to 4, an English plan from 6 to 5. **Cause:** the check asked every point with a time or a day for a supporting line, and real page text wraps sentences over lines, writes "1:00 p. m.", and is summarised in other words. `SummaryCheck`, `Summarizer`, `Sources/PaperTackAI`; no API or prompt change.

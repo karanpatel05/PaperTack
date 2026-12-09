@@ -142,4 +142,38 @@ import Testing
         // Short names still go five across there.
         #expect(try height(["A", "B", "C", "D", "E"], width: 520) <= oneRow * 1.2)
     }
+
+    /// Three cards that need 40, 40 and 100 points, 10 apart: side by side
+    /// they would fit 200, but one width for all three needs 320.
+    private func threeCards() -> some View {
+        EqualColumns(columns: 3, spacing: 10) {
+            ForEach(Array([CGFloat(40), 40, 100].enumerated()), id: \.offset) { card in
+                Color.red.frame(minWidth: 0, idealWidth: card.element, maxWidth: .infinity).frame(height: 10)
+            }
+        }
+    }
+
+    private func size(_ view: some View) throws -> CGSize {
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 1
+        let image = try #require(renderer.cgImage)
+        return CGSize(width: image.width, height: image.height)
+    }
+
+    /// Every card of a row is one width, so a row needs its columns times
+    /// its widest card: "Templates" took 43 points from "Scan" in English at
+    /// XXL when the row only added the cards' needs up (2026-12-09).
+    @Test func aRowNeedsItsWidestCardInEveryColumn() throws {
+        #expect(abs(try size(threeCards().fixedSize()).width - 320) <= 1)
+        func chosen(room: CGFloat) throws -> CGFloat {
+            try size(ViewThatFits(in: .horizontal) {
+                threeCards()
+                Color.blue.frame(width: 1, height: 30)
+            }
+            .frame(width: room)).height
+        }
+        #expect(try chosen(room: 330) == 10)
+        // Room for the three side by side (200), not for three of one width.
+        #expect(try chosen(room: 250) == 30)
+    }
 }

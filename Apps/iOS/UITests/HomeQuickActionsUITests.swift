@@ -60,18 +60,14 @@ import PaperTackStore
                 let shape = rows.map(\.count)
                 let shapes: [[Int]] = isPad ? [[5], [3, 2], [2, 2, 1], [1, 1, 1, 1, 1]] : [[4], [1, 1, 1, 1]]
                 XCTAssertTrue(shapes.contains(shape), "\(language) \(size): the cards are in rows of \(shape)")
-                // Rows of fewer cards are columns of one width. All the cards in
-                // one row share it by what their names need, so there a card
-                // with a long word can be wider than its neighbours (22 and 43
-                // points at English XL and XXL on the iPad, 2026-12-09): the
-                // difference is written beside the picture, not failed.
+                // Every card is one width, however many are in a row. As a
+                // plain stack, five across gave a card with a long word more
+                // than its neighbours (22 and 43 points at English XL and XXL
+                // on the iPad, 2026-12-09); the row is equal columns now
+                // (`EqualColumns`) and goes to fewer across instead.
                 let widths = frames.map(\.width)
                 let spread = (widths.max() ?? 0) - (widths.min() ?? 0)
-                if rows.count > 1 {
-                    XCTAssertLessThan(spread, 1.5, "\(language) \(size): the cards differ in width")
-                } else {
-                    XCTAssertGreaterThanOrEqual(widths.min() ?? 0, 44, "\(language) \(size): a card is narrower than a finger")
-                }
+                XCTAssertLessThan(spread, 1.5, "\(language) \(size): the cards differ in width")
                 for row in rows {
                     XCTAssertTrue(zip(row, row.dropFirst()).allSatisfy { $0.maxX <= $1.minX }, "\(language) \(size): cards of a row overlap")
                 }

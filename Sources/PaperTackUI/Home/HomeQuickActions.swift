@@ -73,20 +73,13 @@ struct HomeQuickActionsRow: View {
         return counts
     }
 
-    /// The cards in rows of `count`, every card as wide as the others: a
-    /// last row that is short keeps the columns of the rows above it.
+    /// The cards in rows of `count`, every card one width: a row that is
+    /// short keeps the columns of the rows above it (`EqualColumns`).
     private func rows(of count: Int, wholeNames: Bool) -> some View {
         let rows = stride(from: 0, to: actions.count, by: count).map { Array(actions[$0..<min($0 + count, actions.count)]) }
         return VStack(spacing: 12) {
             ForEach(rows.indices, id: \.self) { index in
-                // Every card is as tall as the tallest of its row.
-                HStack(alignment: .top, spacing: 12) {
-                    cards(rows[index], wholeNames: wholeNames)
-                    ForEach(rows[index].count..<count, id: \.self) { _ in
-                        Color.clear.frame(maxWidth: .infinity).frame(height: 1).accessibilityHidden(true)
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
+                EqualColumns(columns: count, spacing: 12) { cards(rows[index], wholeNames: wholeNames) }
             }
         }
     }
@@ -135,7 +128,7 @@ struct HomeQuickActionsRow: View {
                 VStack(spacing: 8) { icon(item); title(item) }
             }
         }
-        .padding(.horizontal, crowded && !large ? 4 : 12).padding(.vertical, 8)
+        .padding(.horizontal, large ? 12 : sidePadding).padding(.vertical, 8)
         .frame(maxWidth: .infinity, minHeight: large || !tinted ? 48 : 80, maxHeight: large ? nil : .infinity)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
         .overlay { RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(Theme.border, lineWidth: 1) }
@@ -156,6 +149,13 @@ struct HomeQuickActionsRow: View {
 
     private static var titleFont: Font { .app(.subheadline).weight(.medium) }
 
+    /// The least air beside a card's glyph and name. A wide card centres
+    /// them, so this shows only where the row is tight. At 12 points five
+    /// cards of one width missed a 13-inch iPad's row by four points in
+    /// English at the default size ("Templates"), and went to two rows.
+    private var sidePadding: CGFloat { tinted ? (crowded ? 4 : 12) : Self.wideSidePadding }
+    static let wideSidePadding: CGFloat = 10
+
     @ViewBuilder private func title(_ item: HomeQuickAction) -> some View {
         let large = dynamicTypeSize.isAccessibilitySize
         let words = Text(item.title)
@@ -172,6 +172,42 @@ struct HomeQuickActionsRow: View {
             words.lineLimit(large ? nil : 2)
                 .minimumScaleFactor(0.8)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// One row of cards in `columns` equal columns, every card as tall as the
+/// tallest. Its ideal width is `columns` times what its widest card needs,
+/// so `ViewThatFits` uses a row only where every card can be that one width:
+/// laid out as a plain stack, a card whose name needed more took it from the
+/// others ("Templates" 43 points wider than "Scan" in English at XXL,
+/// templates engineer, 2026-12-09). Fewer cards than columns leave the
+/// rest of the row empty.
+struct EqualColumns: Layout {
+    var columns: Int
+    var spacing: CGFloat = 12
+
+    private func column(in width: CGFloat) -> CGFloat {
+        max((width - spacing * CGFloat(columns - 1)) / CGFloat(max(columns, 1)), 0)
+    }
+
+    private func widestCard(_ subviews: Subviews) -> CGFloat {
+        subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let ideal = widestCard(subviews) * CGFloat(columns) + spacing * CGFloat(columns - 1)
+        let width = proposal.width.map { $0.isFinite ? $0 : ideal } ?? ideal
+        let each = column(in: width)
+        let height = subviews.map { $0.sizeThatFits(ProposedViewSize(width: each, height: nil)).height }.max() ?? 0
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let each = column(in: bounds.width)
+        for (index, card) in subviews.enumerated() {
+            card.place(at: CGPoint(x: bounds.minX + CGFloat(index) * (each + spacing), y: bounds.minY),
+                       proposal: ProposedViewSize(width: each, height: bounds.height))
         }
     }
 }
