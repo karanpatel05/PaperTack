@@ -71,6 +71,31 @@ extension LibraryStore {
         }
     }
 
+    /// One page of a notebook made from a ready-made document: its paper and
+    /// the headings written on it.
+    public struct DesignedPage: Sendable {
+        public var template: PageTemplate
+        public var headings: [TextBox]
+
+        public init(template: PageTemplate, headings: [TextBox]) {
+            self.template = template
+            self.headings = headings
+        }
+    }
+
+    /// A new notebook of several pages, each with its headings, in one
+    /// transaction: the notebook a ready-made document (`DocumentTemplate`)
+    /// makes. It exists whole or not at all, and it is an ordinary notebook.
+    public func createNotebook(named name: String, folderID: FolderID?, pages designed: [DesignedPage]) throws -> LibraryItem {
+        try db.transaction {
+            let item = try createItem(kind: .notebook, name: name, folderID: folderID,
+                                      pages: designed.map { .init(sourceSize: Self.notebookPageSize, content: .template($0.template)) },
+                                      assets: [])
+            for (page, design) in zip(try pages(of: item.id), designed) { try writeHeadings(design.headings, on: page) }
+            return item
+        }
+    }
+
     /// Typed text like any other: editable, exported as real text, and
     /// findable. The caller owns the transaction.
     private func writeHeadings(_ headings: [TextBox], on page: Page) throws {
@@ -84,7 +109,11 @@ extension LibraryStore {
 
     /// Append a fresh sheet, not a duplicate of its writing. Checking the tail
     /// inside the transaction prevents two windows from appending from stale state.
-    public func appendNotebookPage(matching expected: Page) throws -> NotebookPageChange {
+    ///
+    /// `headings` are written on the new sheet in the same transaction. A
+    /// paper appends bare, as it always has; a document page is not a page
+    /// without its labels, so its caller passes them.
+    public func appendNotebookPage(matching expected: Page, headings: [TextBox] = []) throws -> NotebookPageChange {
         try db.transaction {
             try requireActiveNotebook(expected.itemID)
             guard try pages(of: expected.itemID).last == expected else { throw StoreError.notebookPageChanged }
@@ -94,6 +123,7 @@ extension LibraryStore {
             let inserted = try insertPages([
                 .init(sourceSize: expected.sourceSize, content: .template(template), transform: expected.transform)
             ], into: expected.itemID, after: expected.id, assets: [])
+            try writeHeadings(headings, on: inserted[0])
             return try notebookPageChange(inserted[0], deleted: false)
         }
     }

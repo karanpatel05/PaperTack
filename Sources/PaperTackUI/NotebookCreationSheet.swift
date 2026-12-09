@@ -18,8 +18,21 @@ struct NotebookCreationSheet: View {
                     TextField(L10n.documentName, text: $name)
                         .accessibilityIdentifier("notebook-name")
                 }
+                // A ready-made document instead of a paper: the gallery, in
+                // this sheet. Using one makes the notebook and closes it.
+                Section {
+                    NavigationLink {
+                        TemplateGalleryView(model: model) { id in
+                            created(id)
+                            dismiss()
+                        }
+                    } label: {
+                        Label(L10n.galleryStart, systemImage: "rectangle.3.group")
+                    }
+                    .accessibilityIdentifier("notebook-from-template")
+                }
                 // The papers in three groups, as the Insert panel orders them.
-                ForEach(PageTemplate.Group.allCases, id: \.self) { group in
+                ForEach(PageTemplate.Group.papers, id: \.self) { group in
                 Section {
                     ForEach(PageTemplate.papers(in: group), id: \.self) { paper in
                         Button {
@@ -40,7 +53,7 @@ struct NotebookCreationSheet: View {
                 } header: {
                     Text(group.title)
                 } footer: {
-                    if group == PageTemplate.Group.allCases.last { Text(L10n.notebookFooter) }
+                    if group == PageTemplate.Group.papers.last { Text(L10n.notebookFooter) }
                 }
                 }
             }
@@ -101,6 +114,13 @@ extension PageTemplate {
         case .monthly: L10n.notebookMonthly
         case .projectPlan: L10n.notebookProjectPlan
         case .storyboard: L10n.notebookStoryboard
+        case .docMeetingNotes: DocumentTemplate.meetingNotes.title
+        case .docProjectPlan: DocumentTemplate.projectPlan.title
+        case .docInvoice: DocumentTemplate.invoice.title
+        case .docReportCover: L10n.notebookDocReportCover
+        case .docReportBody: L10n.notebookDocReportBody
+        case .docChecklist: DocumentTemplate.checklist.title
+        case .docLetter: DocumentTemplate.letter.title
         }
     }
 }

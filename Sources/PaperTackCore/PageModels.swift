@@ -102,6 +102,9 @@ public enum PageTemplate: String, Codable, Sendable, CaseIterable {
     // Since 2026-12-01. The raw values are stored and synced: never rename.
     case margin, dashedGrid, engineering, isometric, music
     case daily, monthly, projectPlan, storyboard
+    // Since 2026-12-08: the designed pages of the ready-made documents
+    // (`DocumentTemplate`). Stored and synced like the papers: never rename.
+    case docMeetingNotes, docProjectPlan, docInvoice, docReportCover, docReportBody, docChecklist, docLetter
 
     /// How the paper pickers group papers.
     public enum Group: String, CaseIterable, Sendable {
@@ -111,6 +114,13 @@ public enum PageTemplate: String, Codable, Sendable, CaseIterable {
         case planning
         /// Pages for music and pictures.
         case creative
+        /// The designed pages of the ready-made documents: an invoice, a
+        /// report's cover. The Templates gallery makes notebooks of them; the
+        /// Add Page sheet lists them so another can be added.
+        case document
+
+        /// The groups of plain papers, which every paper picker shows.
+        public static let papers: [Group] = [.paper, .planning, .creative]
     }
 
     public var group: Group {
@@ -118,17 +128,27 @@ public enum PageTemplate: String, Codable, Sendable, CaseIterable {
         case .blank, .lined, .margin, .grid, .dashedGrid, .engineering, .dotted, .isometric: .paper
         case .cornell, .checklist, .meeting, .form, .daily, .planner, .monthly, .projectPlan: .planning
         case .music, .storyboard: .creative
+        case .docMeetingNotes, .docProjectPlan, .docInvoice, .docReportCover, .docReportBody, .docChecklist,
+             .docLetter: .document
         }
     }
 
-    /// Every paper, group by group, as the pickers and the Insert panel show them.
-    public static var pickerOrder: [PageTemplate] { Group.allCases.flatMap(papers(in:)) }
+    /// Whether this is a designed page of a ready-made document rather than
+    /// a paper: its headings are part of what it is, so a page of it is
+    /// never made without them.
+    public var isDocumentPage: Bool { group == .document }
+
+    /// Every plain paper, group by group, as the New Notebook sheet and the
+    /// Insert panel show them. The document pages are not among them.
+    public static var pickerOrder: [PageTemplate] { Group.papers.flatMap(papers(in:)) }
 
     /// The papers of `group`, in the order the pickers show them.
     public static func papers(in group: Group) -> [PageTemplate] {
         let order: [PageTemplate] = [.blank, .lined, .margin, .grid, .dashedGrid, .engineering, .dotted, .isometric,
                                      .cornell, .checklist, .meeting, .form, .daily, .planner, .monthly, .projectPlan,
-                                     .music, .storyboard]
+                                     .music, .storyboard,
+                                     .docMeetingNotes, .docProjectPlan, .docInvoice, .docReportCover, .docReportBody,
+                                     .docChecklist, .docLetter]
         return order.filter { $0.group == group }
     }
 }

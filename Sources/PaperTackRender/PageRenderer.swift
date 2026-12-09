@@ -343,7 +343,14 @@ public struct PageRenderer: Sendable {
             return try Self.bitmap(width: width, height: height) { ctx in
                 ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
                 ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
-                ctx.scaleBy(x: CGFloat(width) / whole.width, y: CGFloat(height) / whole.height)
+                // Source space (y down) into the bitmap (y up), as every other
+                // drawing of a page does. Without the flip the paper came out
+                // upside down: a redacted meeting page had its action items at
+                // its head, and lined paper's rules moved by two points
+                // (found 2026-12-08 with the document pages, whose header
+                // would have gone to the foot).
+                ctx.concatenate(CGAffineTransform(a: CGFloat(width) / whole.width, b: 0, c: 0,
+                                                  d: -CGFloat(height) / whole.height, tx: 0, ty: CGFloat(height)))
                 Self.drawTemplate(template, size: whole.size, in: ctx)
             }
         }
@@ -796,11 +803,16 @@ public struct PageRenderer: Sendable {
     /// the rules' colour and drawn first; a dash for its rules (its boxes
     /// stay solid); rounded boxes; and accent lines, drawn last. The first
     /// papers have none of these and draw exactly as they did.
+    ///
+    /// Since 2026-12-08 a document page (`PageTemplate.isDocumentPage`) has
+    /// shapes too, its cards and bands, drawn before everything else, and
+    /// rules in a colour of its own. No paper has either.
     static func drawTemplate(_ template: PageTemplate, size: CGSize, in ctx: CGContext) {
         let layout = PageTemplateLayout.layout(for: template, size: size)
         guard !layout.isEmpty else { return }
-        let color = CGColor(red: 0.62, green: 0.72, blue: 0.85, alpha: 1)
+        let color = layout.ruleColor.map(cgColor) ?? CGColor(red: 0.62, green: 0.72, blue: 0.85, alpha: 1)
         ctx.saveGState()
+        drawShapes(layout.shapes, in: ctx)
         func addBox(_ rect: CGRect) {
             let radius = min(layout.cornerRadius, min(rect.width, rect.height) / 4)
             if radius > 0 {
@@ -851,6 +863,46 @@ public struct PageRenderer: Sendable {
             ctx.fillPath()
         }
         ctx.restoreGState()
+    }
+
+    private static func cgColor(_ color: RGBAColor) -> CGColor {
+        CGColor(srgbRed: color.red, green: color.green, blue: color.blue, alpha: color.alpha)
+    }
+
+    /// A document page's cards and bands, in order: each filled, then
+    /// outlined. A gradient runs from the shape's top leading corner to its
+    /// bottom trailing one, in sRGB, and into a PDF it is a shading, not a
+    /// picture.
+    private static func drawShapes(_ shapes: [PageTemplateLayout.Shape], in ctx: CGContext) {
+        for shape in shapes {
+            let radius = max(0, min(shape.cornerRadius, min(shape.rect.width, shape.rect.height) / 2))
+            let path = CGPath(roundedRect: shape.rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
+            switch shape.fill {
+            case .solid(let fill):
+                ctx.addPath(path)
+                ctx.setFillColor(cgColor(fill))
+                ctx.fillPath()
+            case .gradient(let from, let to):
+                if let space = CGColorSpace(name: CGColorSpace.sRGB),
+                   let gradient = CGGradient(colorsSpace: space, colors: [cgColor(from), cgColor(to)] as CFArray,
+                                             locations: [0, 1]) {
+                    ctx.saveGState()
+                    ctx.addPath(path)
+                    ctx.clip()
+                    ctx.drawLinearGradient(gradient, start: CGPoint(x: shape.rect.minX, y: shape.rect.minY),
+                                           end: CGPoint(x: shape.rect.maxX, y: shape.rect.maxY), options: [])
+                    ctx.restoreGState()
+                }
+            case nil:
+                break
+            }
+            if let stroke = shape.stroke, shape.lineWidth > 0 {
+                ctx.addPath(path)
+                ctx.setStrokeColor(cgColor(stroke))
+                ctx.setLineWidth(shape.lineWidth)
+                ctx.strokePath()
+            }
+        }
     }
 }
 

@@ -31,8 +31,14 @@ enum TemplateHeadings {
         case .owner: "template.owner"
         case .due: "template.due"
         case .done: "template.done"
+        case .label(let label): labelKey(label)
         }
     }
+
+    /// The localization key of a document page's label. The keys are the
+    /// "Templates gallery" block of the `Localizable.strings`, and
+    /// `L10n.templateLabel` names each one for `LocalizationTests`.
+    static func labelKey(_ label: PageTemplateLayout.Label) -> String { "template.label.\(label.rawValue)" }
 
     /// An hour of the day as the calendar's locale writes a time to the hour
     /// ("7 AM", "07 h", "7").
@@ -89,8 +95,10 @@ enum TemplateHeadings {
             default: say(heading.role)
             }
             guard let words, !words.isEmpty else { return nil }
+            // A paper's headings are grey; a document page's have their own colours.
             return TextBox(frame: heading.frame, text: words, fontSize: heading.fontSize,
-                           color: RGBAColor(red: gray, green: gray, blue: gray), isBold: heading.isBold)
+                           color: heading.color ?? RGBAColor(red: gray, green: gray, blue: gray),
+                           alignment: heading.alignment, isBold: heading.isBold)
         }
     }
 }

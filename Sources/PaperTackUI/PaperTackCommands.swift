@@ -37,6 +37,10 @@ public struct PaperTackCommands: Commands {
 
     public var body: some Commands {
         CommandGroup(after: .newItem) {
+            // No key of its own: the gallery is a place to browse.
+            Button(L10n.galleryMenu) { library?.isShowingTemplates = true }
+                .disabled(library == nil)
+
             Button(L10n.importFiles) {
                 Task { @MainActor in
                     guard await document?.beforeAction?() ?? true else { return }

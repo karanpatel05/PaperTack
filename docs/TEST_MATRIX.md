@@ -1,3 +1,39 @@
+## 2026-12-08 — Templates gallery: six ready-made documents (Claude, templates engineer, PM team)
+
+Owner, 2026-12-08: "add pre built modern style template use magic ui, or aceternity UI for design reference", then "Just pick and start". The first slice: the gallery and six templates. **The look is the owner's to judge before the other six are built:** the pictures are in `docs/screenshots/templates/` (its README says what each is). The design note is `docs/superpowers/specs/2026-12-08-template-gallery-design.md`.
+
+**What it is:**
+- **Six templates:** Meeting Notes, Project Plan, Invoice, Report (a cover and a page), Checklist, Letter. Business has the first four, Personal the last two. Academic and Legal have no template yet, so their chips are not shown.
+- **A template makes an ordinary notebook** named after it, in one transaction, and opens it. It counts toward the free plan's three notebooks. Nothing is calculated: an invoice's Subtotal, Tax and Total are boxes to write in, and the gallery says so.
+- **Each designed page is a new paper** (`PageTemplate.docMeetingNotes`, `docProjectPlan`, `docInvoice`, `docReportCover`, `docReportBody`, `docChecklist`, `docLetter`), stored in the column every paper uses. **No schema change.** Its cards, bands and rules are drawn by the renderer; every word on it is an ordinary text box written in the reader's language when the page is made.
+- **The look:** rounded cards, tinted bands, one gradient a page, dots for notes. Light and opaque.
+- **Where:** a Templates card in Home's quick actions (iPhone, iPad, Mac); "Start from a Template" at the head of the New Notebook sheet; File ▸ New from Template… The Add Page sheet lists the seven pages as a fourth group, "Document Pages". A page appended by scrolling past the end of a document page gets its labels; a paper still appends bare.
+- **Free.** Over the free plan's three notebooks, Use Template shows the paywall and makes nothing.
+
+**Found on the way, and fixed:**
+- **A redacted notebook page's paper came out upside down**, for every paper, since redaction of notebook pages existed: `PageRenderer.uprightSourceRaster` drew a paper into a bitmap with no flip. On blank paper nothing shows and on lined paper the rules move two points, so nobody saw it; a Meeting page had its action items at its head, and a document page's header would have gone to its foot. Two lines, and `DocumentPageRedactionTests` (an invoice, a checklist, the Meeting paper, lined paper). **This changes how a redacted lined page draws:** its rules are now where the page had them.
+- **The phone's Home has four quick-action cards in its row now** (New Note, Templates, Import File, New Folder). With the row's usual spacing "Templates" broke as "Templat / es". Four cards get 8 points between them and 4 inside (three keep 12 and 12), and every name keeps room for two lines so the icons line up. iPad and Mac cards are unchanged.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter "DocumentPageLayoutTests\|TemplateGalleryTests\|DocumentPageExportTests\|DocumentPageRedactionTests\|TemplateHeadingsTests\|PageTemplateLayoutTests\|LocalizationTests\|TwoToneIconTests\|DesignTokenTests\|NotebookCreationTests\|NotebookPageTests"` (clean copy at `75c3dfb` plus this change) | **Passed: 85 tests in 11 suites.** Among them: every heading fits its box on one line in en, fr and es, on A4 and on US Letter; everything on a page stays inside a half-inch margin on both sizes; no label touches another; a template makes its pages and headings and is found by search; the exported invoice PDF has its gradient, its tinted Total box, its table and its words as text; the 18 papers' geometry is pinned and unchanged. |
+| `./scripts/test.sh`, the whole suite (clean copy at `9740d94` plus this change) | **Passed: 2,691 tests** (805 + 74 + 427 + 362 + 397 + 540 + 86). No warnings. At `75c3dfb` plus this change it had passed 2,690. |
+| `./scripts/build-mac-app.sh` and `./scripts/build-ios-sim-app.sh` (the same copy at `9740d94`) | **Both built, no warnings.** |
+| `scripts/ui-test-one.sh TemplateGalleryUITests` on the iPhone 17 Pro, iOS 26.5 (`63992C10`), English (the copy at `75c3dfb` plus this change; the three commits since touch only `PaperTackAI` and docs) | **First run: 3 of 4.** `testTheGalleryOpensFiltersAndMakesANotebookThatSurvivesRelaunch` failed: the log shows Use Template tapped, and 30 s later the preview was still up with the button enabled, no alert, no paywall and no notebook. The simulator had just been booted and the load had been over 100. **That test alone, then all four again without rebuilding: passed, 4 of 4.** One failure in three runs of that test, **cause not found.** The test now reports what the screen shows if it happens again. |
+| The same on the iPad Pro 13, iOS 27.0 (`6528AE8B`), English | **Passed: 4 of 4**, one run. |
+| What the four UI tests cover | The gallery opens from Home; All is selected; six cards, each with a VoiceOver name and value ("Letter", "Personal, 1 page"); Personal shows two and Business four; the invoice's preview says nothing is calculated; Use Template opens the notebook, and the library on disk has "Invoice" with one `docInvoice` page and its words, before and after a relaunch. From the New Notebook sheet a Report is two pages. On the free plan with three notebooks, the paywall and no fourth. At the largest text size the chips are one a row and at least 44 points tall, no word of the gallery or the preview is reported clipped, and Use Template can be reached. |
+| By hand, iPhone 17 Pro simulator | Home's card, the gallery, the invoice's preview, Use Template, and the notebook open in the editor with its page: seen. |
+| The Mac app | Home shows the Templates card (captured). The gallery's sheet opened (a 720 × 741 window) but could not be captured, so **I have not seen the Mac gallery.** While the window I had opened was up, a Meeting Notes notebook was made from it and two pages appended by scrolling (the throwaway library held three `docMeetingNotes` pages): someone at the Mac used it. I did not drive it. |
+| The renderer's redaction fix | In the unit tests and both builds above. **The UI test runs were before it**; they do not redact. |
+| French and Spanish in the running app, on either device | **Left for QA's batch check.** The words exist in fr and es and fit their boxes (unit tests); the pictures include a French invoice and a Spanish Meeting Notes on Letter. |
+| **Not checked** | The Add Page sheet's fourth group on screen (its model path is unit-tested). Dark appearance. VoiceOver by ear. Printing. A PDF/A export of a template page through veraPDF. Sync of a template's notebook between devices. The gallery inside the New Notebook sheet on the Mac. |
+
+**For the owner, with the pictures:**
+- **Paper size.** Notebook pages are A4; nothing in the app chooses a size. The pages are laid out from the page's size and tested on US Letter, so they are ready if notebooks gain Letter. Adding the size is not in this slice.
+- **Type.** The words are ordinary text boxes, which draw in Helvetica (owner, 2026-11-22: page content keeps its own fonts). Plus Jakarta Sans on the page would be a new text-box font, embedded in every exported PDF. Not done.
+- **iPad.** The gallery is the system's standard sheet, three cards across. It can be made page-sized.
+- **A card's picture is soft at the largest text sizes**, where one card fills the row. For the second slice.
+
 ## 2026-12-08 — Key details: "c/IVA" is con IVA; the same tax twice is one; a date's word brings it in (Claude, core engineer 2, PM team)
 
 QA (2)'s scripted findings on `4ff9039` and `75c3dfb`; Apple's model showed no wrong value on its papers. `DetailMatching`, `Sources/PaperTackAI`; no API change.

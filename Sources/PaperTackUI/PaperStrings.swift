@@ -33,6 +33,7 @@ extension PageTemplate.Group {
         case .paper: L10n.notebookPaper
         case .planning: L10n.paperGroupPlanning
         case .creative: L10n.paperGroupCreative
+        case .document: L10n.paperGroupDocument
         }
     }
 }

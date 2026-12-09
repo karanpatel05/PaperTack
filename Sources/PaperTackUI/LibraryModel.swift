@@ -115,6 +115,8 @@ public final class LibraryModel {
     var isShowingScanner = false
     var isShowingSettings = false
     var isShowingTools = false
+    /// The Templates gallery is open (`TemplateGalleryPresentation`).
+    var isShowingTemplates = false
     /// The library is in selection mode. The phone's bottom bar steps aside
     /// for it: the selection bar sits at the same edge and was drawn
     /// underneath, where its Select All and actions menu could not be reached.
@@ -691,6 +693,23 @@ public final class LibraryModel {
         let folderID = currentFolderID
         let item = try await SubscriptionStore.shared.withNotebookAllowance(in: env.store, additional: 1) {
             try await env.store.createNotebook(named: name, folderID: folderID, template: template, headings: headings)
+        }
+        session.didChange()
+        await reload()
+        return item.id
+    }
+
+    /// A new notebook made from a ready-made document: every page with its
+    /// headings in the reader's language, named after the template, all in
+    /// one transaction. An ordinary notebook, so it counts toward the free
+    /// plan's notebooks like any other.
+    func createNotebook(from template: DocumentTemplate) async throws -> ItemID {
+        guard let env = environment else { throw CocoaError(.fileReadUnknown) }
+        let pages = template.pages.map { LibraryStore.DesignedPage(template: $0, headings: TemplateHeadings.textBoxes(for: $0)) }
+        let folderID = currentFolderID
+        let name = template.title
+        let item = try await SubscriptionStore.shared.withNotebookAllowance(in: env.store, additional: 1) {
+            try await env.store.createNotebook(named: name, folderID: folderID, pages: pages)
         }
         session.didChange()
         await reload()

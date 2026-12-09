@@ -219,6 +219,9 @@ struct DashboardView: View {
         actions.append(HomeQuickAction(id: "home-new-note", title: L10n.homeNewNote, glyph: .newNote) {
             creatingNotebook = true
         })
+        actions.append(HomeQuickAction(id: "home-templates", title: L10n.galleryTitle, glyph: .templates) {
+            model.isShowingTemplates = true
+        })
         // Files or Photos (owner, 2026-11-24): one card, a menu. The phone's
         // Home has the web page and Wi-Fi transfer in a section of their own,
         // so its card does not repeat them.

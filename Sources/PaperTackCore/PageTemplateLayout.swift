@@ -40,6 +40,8 @@ public struct PageTemplateLayout: Equatable, Sendable {
         case month
         /// A project plan's title and its table's columns.
         case project, task, owner, due, done
+        /// A title, label or placeholder of a document page (`Label`).
+        case label(Label)
     }
 
     public struct Heading: Equatable, Sendable {
@@ -47,6 +49,38 @@ public struct PageTemplateLayout: Equatable, Sendable {
         public var frame: CGRect
         public var fontSize: Double
         public var isBold: Bool
+        /// Nil is the grey of a printed label (`headingGray`), as every
+        /// paper's headings are; a document page's titles are in ink and its
+        /// labels in slate.
+        public var color: RGBAColor? = nil
+        public var alignment: TextBox.Alignment = .leading
+    }
+
+    /// A rounded rectangle of a document page: a card, a tinted band, the
+    /// header's gradient, a pill. Filled, outlined or both.
+    public struct Shape: Equatable, Sendable {
+        public var rect: CGRect
+        public var cornerRadius: CGFloat
+        public var fill: Fill?
+        /// The hairline round it; nil is none.
+        public var stroke: RGBAColor?
+        public var lineWidth: CGFloat
+
+        public init(_ rect: CGRect, cornerRadius: CGFloat = 0, fill: Fill? = nil, stroke: RGBAColor? = nil,
+                    lineWidth: CGFloat = 0.75) {
+            self.rect = rect
+            self.cornerRadius = cornerRadius
+            self.fill = fill
+            self.stroke = stroke
+            self.lineWidth = lineWidth
+        }
+    }
+
+    /// Opaque and light: a page prints, and is read in greyscale.
+    public enum Fill: Equatable, Sendable {
+        case solid(RGBAColor)
+        /// From the top leading corner to the bottom trailing one.
+        case gradient(RGBAColor, RGBAColor)
     }
 
     public var segments: [Segment] = []
@@ -67,6 +101,12 @@ public struct PageTemplateLayout: Equatable, Sendable {
     public var fills: [CGRect] = []
     /// What `accentSegments` are, which says how they are drawn.
     public var accent: Accent = .strongerRule
+    /// A document page's cards and bands, drawn first and in order, under
+    /// its rules. Empty for every paper.
+    public var shapes: [Shape] = []
+    /// The colour of `segments`, `dots` and `boxes` when it is not the
+    /// papers' blue; nil for every paper.
+    public var ruleColor: RGBAColor?
 
     public enum Accent: Sendable {
         /// The rules' colour, deeper and a little heavier.
@@ -80,7 +120,9 @@ public struct PageTemplateLayout: Equatable, Sendable {
     /// Grey, like printed labels: a heading is a guide, not the page's text.
     public static let headingGray = 0.45
 
-    public var isEmpty: Bool { segments.isEmpty && dots.isEmpty && boxes.isEmpty && accentSegments.isEmpty && fills.isEmpty }
+    public var isEmpty: Bool {
+        segments.isEmpty && dots.isEmpty && boxes.isEmpty && accentSegments.isEmpty && fills.isEmpty && shapes.isEmpty
+    }
 
     /// The rule spacing of engineering paper: five squares to the inch, a
     /// stronger line every inch.
@@ -270,6 +312,8 @@ public struct PageTemplateLayout: Equatable, Sendable {
                 rule(y + frameHeight + 30, x, x + frameWidth)
                 rule(y + frameHeight + 54, x, x + frameWidth)
             }
+        case .docMeetingNotes, .docProjectPlan, .docInvoice, .docReportCover, .docReportBody, .docChecklist, .docLetter:
+            return documentPage(template, size: size)
         }
         return layout
     }

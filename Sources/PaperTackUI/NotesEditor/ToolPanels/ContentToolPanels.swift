@@ -394,6 +394,8 @@ struct PageTemplateGlyph: View {
             var dashed = Path(), accent = Path(), tint = Path()
             switch template {
             case .blank: break
+            case .docMeetingNotes, .docProjectPlan, .docInvoice, .docReportCover, .docReportBody, .docChecklist, .docLetter:
+                documentPage(page, tint: &tint, ruling: &ruling)
             case .margin:
                 for row in 1...5 { line(&ruling, page.minX + 3, page.maxX - 3, page.minY + page.height * Double(row) / 6) }
                 accent.move(to: CGPoint(x: page.minX + page.width * 0.24, y: page.minY))
@@ -525,6 +527,31 @@ struct PageTemplateGlyph: View {
 
     private func line(_ path: inout Path, _ x0: Double, _ x1: Double, _ y: Double) {
         path.move(to: CGPoint(x: x0, y: y)); path.addLine(to: CGPoint(x: x1, y: y))
+    }
+
+    /// A document page in miniature, from its own layout: its gradient as a
+    /// tint and its cards as outlines. A page with hardly a card (a letter)
+    /// shows a few of its rules instead.
+    private func documentPage(_ page: CGRect, tint: inout Path, ruling: inout Path) {
+        let size = CGSize(width: 595.28, height: 841.89)
+        let layout = PageTemplateLayout.layout(for: template, size: size)
+        let sx = page.width / size.width, sy = page.height / size.height
+        var cards = 0
+        for shape in layout.shapes where shape.rect.width > 60 && shape.rect.height > 20 {
+            let rect = CGRect(x: page.minX + shape.rect.minX * sx, y: page.minY + shape.rect.minY * sy,
+                              width: shape.rect.width * sx, height: shape.rect.height * sy)
+            if case .gradient = shape.fill {
+                tint.addRoundedRect(in: rect, cornerSize: CGSize(width: 1, height: 1))
+            } else if shape.stroke != nil {
+                ruling.addRoundedRect(in: rect, cornerSize: CGSize(width: 1, height: 1))
+                cards += 1
+            }
+        }
+        guard cards < 3 else { return }
+        let rules = layout.segments.filter { $0.from.y == $0.to.y && $0.to.x - $0.from.x > size.width * 0.4 }
+        for rule in stride(from: 0, to: rules.count, by: max(1, rules.count / 5)).map({ rules[$0] }) {
+            line(&ruling, page.minX + rule.from.x * sx, page.minX + rule.to.x * sx, page.minY + rule.from.y * sy)
+        }
     }
 
     private func checkRow(_ path: inout Path, _ page: CGRect, _ y: Double) {

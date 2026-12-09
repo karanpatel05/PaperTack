@@ -1871,7 +1871,12 @@ final class DocumentModel {
               selectedPageID == expectedID, let last = pages.last, last.id == expectedID else { return }
         isChangingNotebookPage = true
         defer { isChangingNotebookPage = pendingHistory > 0 }
-        let change = try await store.appendNotebookPage(matching: last)
+        // A paper appends bare. A document page is not one without its labels.
+        var headings: [TextBox] = []
+        if case .template(let paper) = last.content, paper.isDocumentPage {
+            headings = TemplateHeadings.textBoxes(for: paper, size: last.sourceSize)
+        }
+        let change = try await store.appendNotebookPage(matching: last, headings: headings)
         registerNotebookPageUndo(NotebookUndoStep(change), undoManager: undoManager)
         selectedPageID = change.page.id
         await load()

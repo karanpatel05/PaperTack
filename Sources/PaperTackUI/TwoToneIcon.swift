@@ -10,6 +10,8 @@ enum TwoToneGlyph: CaseIterable {
     /// Wi-Fi Transfer and the web browser (owner, 2026-11-29): the sidebar's
     /// rows and the phone's Home.
     case wifi, browser
+    /// The Templates gallery (2026-12-08): Home's card.
+    case templates
 
     enum Tone { case soft, mid, strong }
 
@@ -113,6 +115,17 @@ enum TwoToneGlyph: CaseIterable {
             equator.addLine(to: CGPoint(x: 20.6, y: 12))
             lines.addPath(equator.strokedPath(line))
             return [Layer(path: Path(ellipseIn: disc), tone: .mid), Layer(path: lines, tone: .strong)]
+        case .templates:
+            // A page set out in cards: a band across the top, a tall card
+            // and two small ones. The cards are the strong tone with the
+            // band, because slate's two lighter tones are one grey.
+            let corner = CGSize(width: 0.8, height: 0.8)
+            var cards = Path(roundedRect: CGRect(x: 7, y: 5.2, width: 10, height: 3.4), cornerRadius: 0.8)
+            cards.addRoundedRect(in: CGRect(x: 7, y: 10.6, width: 4.4, height: 8.2), cornerSize: corner)
+            cards.addRoundedRect(in: CGRect(x: 13, y: 10.6, width: 4, height: 3.4), cornerSize: corner)
+            cards.addRoundedRect(in: CGRect(x: 13, y: 15.4, width: 4, height: 3.4), cornerSize: corner)
+            return [Layer(path: Path(roundedRect: CGRect(x: 4, y: 2, width: 16, height: 20), cornerRadius: 2), tone: .mid),
+                    Layer(path: cards, tone: .strong)]
         }
     }
 

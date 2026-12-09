@@ -32,6 +32,11 @@ struct HomeQuickActionsRow: View {
     @ScaledMetric(relativeTo: .title2) private var glyphSize: CGFloat = 24
     @ScaledMetric(relativeTo: .title2) private var tileSize: CGFloat = 36
 
+    /// Four of the phone's cards in one row (since Templates, 2026-12-08):
+    /// less air between and inside them, so a one-word name stays whole.
+    /// With the usual air "Templates" broke as "Templat" / "es".
+    private var crowded: Bool { tinted && actions.count > 3 }
+
     var body: some View {
         Group {
             if dynamicTypeSize.isAccessibilitySize {
@@ -39,7 +44,7 @@ struct HomeQuickActionsRow: View {
             } else {
                 // Every card is as tall as the tallest, so a label that wraps
                 // in French or Spanish does not leave its neighbours short.
-                HStack(alignment: .top, spacing: 12) { cards }
+                HStack(alignment: .top, spacing: crowded ? 8 : 12) { cards }
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -82,7 +87,7 @@ struct HomeQuickActionsRow: View {
                 VStack(spacing: 8) { icon(item); title(item) }
             }
         }
-        .padding(.horizontal, 12).padding(.vertical, 8)
+        .padding(.horizontal, crowded && !large ? 4 : 12).padding(.vertical, 8)
         .frame(maxWidth: .infinity, minHeight: large || !tinted ? 48 : 80, maxHeight: large ? nil : .infinity)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
         .overlay { RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(Theme.border, lineWidth: 1) }
@@ -101,13 +106,22 @@ struct HomeQuickActionsRow: View {
         }
     }
 
-    private func title(_ item: HomeQuickAction) -> some View {
-        Text(item.title)
+    @ViewBuilder private func title(_ item: HomeQuickAction) -> some View {
+        let large = dynamicTypeSize.isAccessibilitySize
+        let words = Text(item.title)
             .font(.app(.subheadline).weight(.medium))
             .foregroundStyle(Theme.navy)
-            .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .center)
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-            .minimumScaleFactor(0.8)
-            .fixedSize(horizontal: false, vertical: true)
+            .multilineTextAlignment(large ? .leading : .center)
+        if crowded && !large {
+            // Room for two lines under every glyph, so the glyphs line up
+            // whether a name takes one line ("Templates") or two ("Import File").
+            words.lineLimit(2, reservesSpace: true)
+                .minimumScaleFactor(0.7)
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            words.lineLimit(large ? nil : 2)
+                .minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }

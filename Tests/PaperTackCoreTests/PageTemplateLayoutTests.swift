@@ -103,9 +103,12 @@ import Testing
         #expect(layout.fills.isEmpty && layout.accentSegments.isEmpty && layout.dash == nil && layout.cornerRadius == 0)
     }
 
+    /// The document pages of 2026-12-08 are not papers: the pickers leave
+    /// them out (`DocumentPageLayoutTests`).
     @Test func everyPaperIsInOneGroupAndThePickersShowThemAll() {
-        #expect(Set(PageTemplate.pickerOrder) == Set(PageTemplate.allCases))
-        #expect(PageTemplate.pickerOrder.count == PageTemplate.allCases.count, "none twice")
+        let papers = PageTemplate.allCases.filter { !$0.isDocumentPage }
+        #expect(Set(PageTemplate.pickerOrder) == Set(papers))
+        #expect(PageTemplate.pickerOrder.count == papers.count, "none twice")
         #expect(PageTemplate.papers(in: .paper).first == .blank)
         #expect(PageTemplate.papers(in: .creative) == [.music, .storyboard])
     }

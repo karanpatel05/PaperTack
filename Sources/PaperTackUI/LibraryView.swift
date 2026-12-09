@@ -922,6 +922,7 @@ struct LibraryPresentations: ViewModifier {
                 }
             }
             .modifier(PhotoImportPresentation(model: model))
+            .modifier(TemplateGalleryPresentation(model: model))
             .proPaywall(Binding(get: { model.proPaywall }, set: { model.proPaywall = $0 }))
             .alert(model.presentedError?.title ?? "", isPresented: errorBinding, presenting: model.presentedError) { _ in
                 Button(L10n.ok, role: .cancel) {}
