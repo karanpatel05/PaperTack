@@ -1,18 +1,23 @@
 import Foundation
 
-/// Whether a summary point keeps each time and day with its own item.
+/// Whether a summary point puts a time or a day with the wrong item.
 ///
 /// Every value in a point can be on the page and the point still be wrong:
-/// "lunch at 12:00, and a wrap-up at 14:00" where the plan has lunch and the
-/// wrap-up at 12:00 and the coach back at 14:00, or the autumn planning on
-/// Friday where the plan has it on Thursday (PM, from the App Store
-/// screenshots, 2026-12-07). So each part of a point that gives a time or a
-/// day must find a line of the text with that time or under that day which
-/// shares a word with that part. A day heading in a schedule ("Friday 19
-/// March") covers the lines below it. A part with no word to compare is not
-/// judged; neither is a point with no time or day.
+/// the autumn planning on Friday where the plan has it on Thursday (PM, from
+/// the App Store screenshots, 2026-12-07). A point is judged wrong only on
+/// clear evidence: the text has that item on a line of its own, that line
+/// carries a time or a day, and it is not the point's. A day heading in a
+/// schedule ("Friday 19 March") covers the lines below it.
+///
+/// A right point is never dropped for want of proof (QA (3), 2026-12-09: the
+/// first form asked for a supporting line and left out right points). So a
+/// point is not judged where its item can't be found by at least two of its
+/// words (other words than the page's), where the item's line has no time
+/// or day (a title line's day is no heading), or where the time or day sits
+/// on the line a sentence wraps onto. "4:30 p. m." and "16:30" are the same
+/// time.
 enum SummaryCheck {
-    /// Whether every time and day in `point` sits with its item in `passages`.
+    /// Whether no time or day in `point` is contradicted by `passages`.
     static func holds(_ point: String, in passages: [Passage]) -> Bool {
         let lines = passages.flatMap { Self.lines(of: $0.text) }
         for part in parts(of: point) {
@@ -20,39 +25,65 @@ enum SummaryCheck {
             guard !times.isEmpty || !days.isEmpty else { continue }
             let words = Self.words(in: part)
             guard !words.isEmpty else { continue }
-            for time in times where !lines.contains(where: { $0.times.contains(time) && !$0.words.isDisjoint(with: words) }) {
-                return false
+            // Where the text has this item: the lines that share the most
+            // of its words, and at least two of them (or its only one).
+            let shared = lines.map { $0.words.intersection(words).count }
+            guard let most = shared.max(), most >= min(2, words.count) else { continue }
+            let found = lines.indices.filter { shared[$0] == most }.map { lines[$0] }
+            // Only a time or a day of the item's own line is evidence
+            // against the point; one borrowed from a wrapped line can bear
+            // the point out, never contradict it.
+            if found.contains(where: { !$0.times.isEmpty }) {
+                for time in times where !found.contains(where: { $0.nearbyTimes.contains { ($0 - time) % 720 == 0 } }) { return false }
             }
-            for day in days where !lines.contains(where: { $0.days.contains(day) && !$0.words.isDisjoint(with: words) }) {
-                return false
+            if found.contains(where: { !$0.days.isEmpty }) {
+                for day in days where !found.contains(where: { $0.nearbyDays.contains(day) }) { return false }
             }
         }
         return true
     }
 
+    /// A line of the text with its words, its own times and days (a day
+    /// heading's too), and those nearby: its own and those on the lines its
+    /// sentence wraps from or onto.
     struct Line {
         let times: Set<Int>
         let days: Set<Int>
+        let nearbyTimes: Set<Int>
+        let nearbyDays: Set<Int>
         let words: Set<String>
     }
 
-    /// The text's lines (and sentences), each with its times, its days (its
-    /// own, or the heading's above it) and its words.
     static func lines(of text: String) -> [Line] {
-        var result: [Line] = []
+        struct Raw { let times: Set<Int>, days: Set<Int>, words: Set<String>, startsWithATime: Bool, endsASentence: Bool }
+        var raw: [Raw] = []
         var heading: Set<Int> = []
-        for raw in text.split(whereSeparator: \.isNewline) {
-            let line = String(raw)
+        for piece in text.split(whereSeparator: \.isNewline) {
+            let line = String(piece)
             let days = Self.days(in: line)
             let words = Self.words(in: line)
             // A line that is a day and little else heads the lines below it.
             if !days.isEmpty, words.isEmpty || line.split(separator: " ").count <= 4 { heading = days }
-            for sentence in line.split(whereSeparator: { ".;".contains($0) }) {
-                let text = String(sentence)
-                result.append(Line(times: times(in: text), days: Self.days(in: text).union(heading), words: Self.words(in: text)))
-            }
+            raw.append(Raw(times: times(in: line), days: days.union(heading), words: words,
+                           startsWithATime: line.range(of: #"^\s*\d{1,2}\s?(?::\d{2}|h)"#, options: .regularExpression) != nil,
+                           endsASentence: line.range(of: #"[.!?]\s*$"#, options: .regularExpression) != nil))
         }
-        return result
+        // A schedule's row starts with its time and stands alone. Any other
+        // line may be a sentence wrapped from the line before or onto the
+        // next ("…leaves the office car park on" / "Thursday at 8:15 and…"),
+        // unless the line before it, or the line itself, ends its sentence.
+        return raw.indices.map { index in
+            var times = raw[index].times, days = raw[index].days
+            if index + 1 < raw.count, !raw[index + 1].startsWithATime, !raw[index].endsASentence {
+                times.formUnion(raw[index + 1].times)
+                days.formUnion(raw[index + 1].days)
+            }
+            if index > 0, !raw[index].startsWithATime, !raw[index - 1].endsASentence {
+                times.formUnion(raw[index - 1].times)
+                days.formUnion(raw[index - 1].days)
+            }
+            return Line(times: raw[index].times, days: raw[index].days, nearbyTimes: times, nearbyDays: days, words: raw[index].words)
+        }
     }
 
     /// A point cut where its items are joined: commas, semicolons and "and",

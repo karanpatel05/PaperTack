@@ -155,11 +155,13 @@ public struct Summarizer: Sendable {
                     // A point that puts a time or a day with the wrong item is
                     // left out: every value in it can be on the page and the
                     // point still be wrong (`SummaryCheck`).
-                    return Self.checked(try await model.summarize(request), given: Set(part.map(\.label))).filter { point in
-                        let holds = SummaryCheck.holds(point.text, in: part)
-                        if !holds { EngineSupport.log.notice("A summary point put a time or a day with the wrong item; left out") }
-                        return holds
+                    let points = Self.checked(try await model.summarize(request), given: Set(part.map(\.label)))
+                    let kept = points.filter { SummaryCheck.holds($0.text, in: part) }
+                    if kept.count < points.count {
+                        EngineSupport.log.notice("\(points.count - kept.count, privacy: .public) summary points put a time or a day with the wrong item")
                     }
+                    // Never a summary emptied by this check.
+                    return kept.isEmpty ? points : kept
                 })
             } catch is CancellationError {
                 throw CancellationError()

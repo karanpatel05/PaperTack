@@ -1,3 +1,23 @@
+## 2026-12-09 — Summaries: a point is left out only when the page clearly contradicts it (Claude, core engineer 2, PM team)
+
+QA (3) answered no on `688c989`: with Apple's model its check for a time or a day on the wrong item left out right points and removed nothing wrong. A one-page Spanish agenda went from four right points to none ("No se pudo hacer un resumen"), QA (2)'s 20-page Spanish diary from 7 points to 4, an English plan from 6 to 5. **Cause:** the check asked every point with a time or a day for a supporting line, and real page text wraps sentences over lines, writes "1:00 p. m.", and is summarised in other words. `SummaryCheck`, `Summarizer`, `Sources/PaperTackAI`; no API or prompt change.
+- **A point is left out only on clear evidence:** the text has that item on a line of its own (it shares at least two of the item's words, or its only one), that line itself carries a time or a day (a day heading's counts), and it is not the point's.
+- **Not judged, so kept:** an item the text names in other words; an item whose line has no time or day; a day in a long title line, which is no heading.
+- **A time or day on the line a sentence wraps from or onto** can bear a point out but never contradict it. A schedule's row, which starts with its time, borrows nothing.
+- **"4:30 p. m." and "16:30" are the same time.** Lines are no longer cut at full stops ("1:00 p. m. Comida").
+- **A summary is never emptied by the check:** if it would leave out every point of a section, they are all kept.
+
+**Known limits:** a wrong time is kept where one line holds two items with their times ("Monday 13:00 Valve lab | Monday 13:30 Forklift practice"), and where the item's own line has no time.
+
+| Check | Result |
+|---|---|
+| `SummaryCheckTests.aRightPointIsKeptWhateverThePagesLayout` (new, Mac), from the cases in QA (3)'s report | **Pass**: the agenda's "p. m." times, "16:30" for "4:30 p. m.", the day in the title line, the diary's wrapped sentence, the plan's coach sentence over three lines, two paraphrases, the wrapped minutes. Still caught: the concert at the visit's time, the delivery on the crew's day, the coach's departure on the wrong day, and `688c989`'s cases (the screenshot's French sentence among them). |
+| QA (3)'s 29 scripted cases (its file, copied in for the run and not committed) | **Right points kept 20, left out 0; wrong points left out 7, kept 2.** At `688c989`: 12 and 8; 8 and 1. The two wrong ones kept: "The coach returns at 11:45", and the two-track line above. |
+| `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests\|DocumentAssistantTests"` (clean copy at `688c989` with this commit, Mac, macOS 26.6.2) | **Passed: 98 tests in 10 suites and 18 in 3, no warnings.** |
+| QA (3)'s `schedules` documents with Apple's model on the Mac (its probe, copied in, `n-sched.log`), against its baseline at `2ef10f5` | **The same number of points as before the check existed, in all five:** English plan with wrapped sentences 6, French programme table 2, Spanish agenda with 12-hour times 4, two tracks side by side 2, wrapped minutes 3. At `688c989` QA had the plan at 5 and the agenda at 0. |
+| My fixtures with Apple's model (`n-after.log`), against `2ef10f5` (`long-after.log`, `m2-b.log`) | **The same number of points everywhere:** 20-page diaries 7, 7, 7 with 4 of 4 sections; 3-page letters 4, 5, 4; offsite plans 5, 7, 6. The plans took 11, 11 and 9 s in this run (57, 88 and 40 s in the loaded run before), the diaries 164, 248 and 160 s. |
+| Not run | QA (2)'s 20-page Spanish diary itself (its wrapped sentence is a test case), the full `./scripts/test.sh`, the UI tests, an iOS build, the simulators, the app. |
+
 ## 2026-12-09 — UI tests: the gallery's and the Add Page sheet's scrolling no longer taps a card (Claude, templates engineer, PM team)
 
 QA (3): `TemplateGalleryUITests/testInFrenchAndSpanishAtTheLargestTextSizeTheNewNamesAreOnTheirCards` failed once on the iPhone in a class run: after one of the test's own scrolling drags the gallery was gone. **A fault in my test, not in the app. No app code changed:** `Apps/iOS/UITests/TemplateGalleryUITests.swift` and `TemplateAddPageUITests.swift`.
