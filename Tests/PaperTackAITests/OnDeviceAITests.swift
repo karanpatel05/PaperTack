@@ -104,10 +104,10 @@ import FoundationModels
     /// "Unsupported language" for a language the system lists is a model not
     /// ready (its assets missing on the iOS 26.5 simulator, 2026-12-07);
     /// for one it does not list, it stays what it says.
-    @Test func anUnsupportedLanguageTheSystemListsIsAModelNotReady() {
+    @Test func anUnsupportedLanguageTheSystemListsIsADeclinedDocument() {
         #if canImport(FoundationModels)
         guard #available(macOS 26, iOS 26, *) else { return }
-        #expect(FoundationLanguageModel.refined(AIError.unsupportedLanguage, languageListed: true) as? AIError == .unavailable(.modelNotReady))
+        #expect(FoundationLanguageModel.refined(AIError.unsupportedLanguage, languageListed: true) as? AIError == .refused)
         #expect(FoundationLanguageModel.refined(AIError.unsupportedLanguage, languageListed: false) as? AIError == .unsupportedLanguage)
         #expect(FoundationLanguageModel.refined(AIError.refused, languageListed: true) as? AIError == .refused)
         #endif

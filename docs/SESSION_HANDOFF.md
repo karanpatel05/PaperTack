@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — on-device AI: English text is named as English; a declined page says so (core engineer 2, PM team, 2026-12-08; PM, from QA (2)). COMMITTED in the commit that carries this line; not pushed; files free.** `Prompts.passages`, `FoundationLanguageModel.refined`. No API or screen change.
+
 **Claude released — key details: "mar. 5 mai" is 5 May; "5 May at the latest" is a date again (core engineer 2, PM team, 2026-12-08; PM, from QA (2)'s check of `cfd246d`). COMMITTED in the commit that carries this line; not pushed; files free.** No API change.
 
 **Claude released — key details: Canada's taxes are read; of two taxes, only their printed sum is the Tax (core engineer 2, PM team, 2026-12-08; PM). COMMITTED in the commit that carries this line; not pushed; files free.** No API change.

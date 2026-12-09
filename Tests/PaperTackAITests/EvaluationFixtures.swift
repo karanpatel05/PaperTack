@@ -193,6 +193,17 @@ enum EvaluationFixtures {
     /// payment term's 30 days, deposits, savings, item counts, prices "con
     /// IVA", a no-VAT invoice. Apple's model gave the right total on each;
     /// `282bb4f` showed a wrong one on six. Not tuned on.
+    /// QA (2)'s second US invoice the system refused as "unsupported
+    /// language" (2026-12-08), like the Maple Street Hardware one among the
+    /// variants: "Invoice #…", a US date and "Bill to:". It names no
+    /// supplier.
+    static let refusedDetails: [Details] = [
+        Details(language: "en", kind: .invoice, lines: [
+            "Invoice #CR-3105", "Invoice date: 03/26/2026", "Bill to: M. Hollis", "Previous balance      300.00",
+            "Spring clean-up       120.00", "BALANCE DUE          $420.00",
+        ], expected: [.invoiceNumber: "CR-3105", .date: "03/26/2026", .total: "420.00", .currency: "$"], notTheTotal: ["300.00", "120.00"]),
+    ]
+
     static let trapDetails: [Details] = [
         Details(language: "en", kind: .receipt, lines: [
             "GREEN LANE DELI", "22 Green Lane, Leeds", "18/03/2026 12:41", "Soup of the day       4.50", "Sandwich              5.75",

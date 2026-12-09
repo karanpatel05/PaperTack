@@ -12,9 +12,19 @@ import PaperTackCore
     let pages = [Passage(label: 2, text: "Invoice NJ-2026-118"), Passage(label: 5, text: "Total due 1,500.00")]
 
     @Test func passagesAreUnderTheirBracketedNumbers() {
-        #expect(Prompts.passages(pages, marker: .page)
-                == "The document's text, page by page:\n\n[Page 2]\nInvoice NJ-2026-118\n\n[Page 5]\nTotal due 1,500.00")
-        #expect(Prompts.passages([Passage(label: 1, text: "Hello")], marker: .part) == "The recording's transcript, part by part:\n\n[Part 1]\nHello")
+        #expect(Prompts.passages(pages, marker: .page).hasPrefix("The document's text, page by page"))
+        #expect(Prompts.passages(pages, marker: .page).hasSuffix("\n\n[Page 2]\nInvoice NJ-2026-118\n\n[Page 5]\nTotal due 1,500.00"))
+        #expect(Prompts.passages([Passage(label: 1, text: "Hello")], marker: .part).hasSuffix("\n\n[Part 1]\nHello"))
+        // English text is named as English (a US invoice was refused
+        // without it, 2026-12-07); French and Spanish are not named (named,
+        // their invoices were read as receipts, 2026-12-08).
+        let french = [Passage(label: 1, text: "Le contrat avec l’Atelier Vernier a été signé à Nantes lundi, et la facture suivra la semaine prochaine.")]
+        #expect(Prompts.passages(french, marker: .page).hasPrefix("The document's text, page by page:\n\n[Page 1]"))
+        let spanish = [Passage(label: 1, text: "El contrato con Carpintería Robles se firmó en Sevilla el lunes y la factura llegará la semana próxima.")]
+        #expect(Prompts.passages(spanish, marker: .page).hasPrefix("The document's text, page by page:\n\n[Page 1]"))
+        let english = [Passage(label: 1, text: "Please send your slides to the secretary before the meeting on Thursday afternoon.")]
+        #expect(Prompts.passages(english, marker: .page).hasPrefix("The document's text, page by page. It is written in English."))
+        #expect(Prompts.passages(english, marker: .part).hasPrefix("The recording's transcript, part by part. It is spoken in English."))
     }
 
     @Test func languagesAreNamedForTheInstructions() {

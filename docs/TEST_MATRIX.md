@@ -1,3 +1,19 @@
+## 2026-12-08 — On-device AI: English text is named as English; a declined page says so (Claude, core engineer 2, PM team)
+
+QA (2): an ordinary US invoice (Maple Street Hardware: "Invoice #…", a US date, "Bill to:") got no Key Details, every time, and the screen said the model wasn't ready. **Cause:** the system's language check refuses the request as "unsupported language" after the lead sentence "The document's text, page by page:" (`4a970df`), and the engine turned that into "model not ready". `Prompts.passages`, `FoundationLanguageModel.refined`, `Sources/PaperTackAI`; no API or screen change.
+- **For English text the lead is now "The document's text, page by page. It is written in English."** (a transcript: "It is spoken in English."). The language is the device's own reading (`NLLanguageRecognizer`, at least half sure). With it the invoice is read.
+- **Any other text keeps the old sentence, to the colon.** Two wider forms were measured and dropped (below): naming French and Spanish too, and ending the old sentence with a full stop.
+- **When the system still refuses a page in a language it lists**, the error is now "declined" (`AIError.refused`), not "model not ready". The screens already say "The on-device model declined to read this document." for it, in en, fr and es: true, and it doesn't suggest waiting.
+
+| Check | Result |
+|---|---|
+| `PromptTests.passagesAreUnderTheirBracketedNumbers`, `OnDeviceAITests.anUnsupportedLanguageTheSystemListsIsADeclinedDocument` (changed, Mac) | **Failed on `75c3dfb`'s engine with 4 issues; pass with this commit.** English text gets "It is written in English."; French and Spanish text gets the old sentence with its colon. |
+| `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests"` (clean copy at `75c3dfb` with this commit and the next, Mac, macOS 26.6.2) | **Passed: 86 tests in 8 suites and 14 in 2, no warnings.** |
+| Apple's model on the Mac, all four features, `75c3dfb`'s engine (`p-before.log`) then this commit with the next one (`p3-after.log`), behind the canary | **Maple Street Hardware: refused (0 of 7) → read, 6 of 7 right; its total is dropped, not wrong. No other paper changed.** Key details recall 94% (274/292) → 96% (280/292); precision 99% (274/277) → 99% (280/283); wrong totals 0 → 0. Per field, right: currency 35 → 36, date 44 → 45, due date 21 → 22, invoice number 27 → 28, supplier 25 → 26, tax 34 → 35; wrong 0 in every field, both runs. Smart names 20 of 21 titled both runs. Ask 8 of 9 answerable right and 0 of 3 unanswerable answered, both runs. Summaries: the English one has the same points in another order; French and Spanish are unchanged. |
+| The two forms not kept (`p-after.log`, `p2-after.log`) | **Every language named:** Maple Street read, but five French and Spanish invoices were read as receipts; key details 91% recall (266/292), 97% precision; names 19 of 21. **Only English named, a full stop for the rest:** one French invoice read as a receipt and one Spanish supplier dropped; 95% (276/292). |
+| QA's second refused invoice ("Invoice #CR-3105 … BALANCE DUE $420.00"), as a fixture (`refusedDetails`) | **Not reproduced here:** as I wrote it out, the Mac's model read it before and after (4 of 4 right). In both runs it also shows a supplier "CR", taken from the invoice number: a wrong extra value, not fixed in this commit. |
+| Not run | The full `./scripts/test.sh`, the UI tests, the devices, and QA's own two papers through the app. |
+
 ## 2026-12-08 — Key details: "mar. 5 mai" is 5 May; "5 May at the latest" is a date again (Claude, core engineer 2, PM team)
 
 The PM accepted `cfd246d`; QA (2)'s check of it left one wrong date and two right dates dropped, all with the scripted model. `DetailMatching`, `Sources/PaperTackAI`; no API change.

@@ -1,4 +1,5 @@
 import Foundation
+import NaturalLanguage
 import PaperTackCore
 
 /// The words Apple's model is given, task by task: the instructions and the
@@ -22,9 +23,32 @@ enum Prompts {
     /// receipt's short capitalised lines as "Unsupported language" on
     /// macOS 26.6 and iOS 26.5, every time, until a sentence of plain English
     /// came first (2026-12-07).
+    ///
+    /// For English text the sentence also says so: "The document's text,
+    /// page by page:" alone made the system refuse an ordinary US invoice as
+    /// "Unsupported language", every time, while the same request answered
+    /// with "It is written in English." (QA (2), macOS 26.6, 2026-12-07).
+    /// Only English is named. French and Spanish pages were never refused,
+    /// and with their language named Apple's model read five French and
+    /// Spanish invoices as receipts (2026-12-08).
     static func passages(_ passages: [Passage], marker: Marker) -> String {
-        let lead = marker == .page ? "The document's text, page by page:" : "The recording's transcript, part by part:"
+        // Any other text keeps the sentence it was measured with, to the
+        // colon: a full stop there changed two French and Spanish answers.
+        var lead = marker == .page ? "The document's text, page by page:" : "The recording's transcript, part by part:"
+        if writtenLanguage(passages.map(\.text).joined(separator: "\n")) == "English" {
+            lead = marker == .page ? "The document's text, page by page. It is written in English."
+                : "The recording's transcript, part by part. It is spoken in English."
+        }
         return lead + "\n\n" + passages.map { "[\(marker.rawValue) \($0.label)]\n\($0.text)" }.joined(separator: "\n\n")
+    }
+
+    /// The language a text is in, named in English ("French"), when the
+    /// device can tell; nil when it can't.
+    static func writtenLanguage(_ text: String) -> String? {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(text)
+        guard let (language, chance) = recognizer.languageHypotheses(withMaximum: 1).first, chance >= 0.5 else { return nil }
+        return Locale(identifier: "en").localizedString(forLanguageCode: language.rawValue)
     }
 
     /// The language's name in English ("French"), for instructions.

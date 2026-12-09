@@ -205,14 +205,14 @@ struct FoundationLanguageModel: DocumentLanguageModel {
     }
 
     /// "Unsupported language" for a language the system lists as supported
-    /// means its model is not ready, not that the language is wrong: the
-    /// iOS 26.5 simulator said so for English with its model's assets
-    /// missing ("no underlying assets … for asset set
-    /// com.apple.modelcatalog"), while its other requests failed outright
-    /// (2026-12-07). Telling someone their language isn't supported would be
-    /// wrong.
+    /// is the system declining this text, not the person's language: its
+    /// language check refused short, name-heavy pages (an English receipt,
+    /// an English invoice; 2026-12-07) and the iOS 26.5 simulator with its
+    /// model's assets missing. "The on-device model declined to read this
+    /// document" is what the screens then say: trying again won't help, and
+    /// "this language isn't supported" or "not ready" would be untrue.
     static func refined(_ error: any Error, languageListed: Bool) -> any Error {
-        if languageListed, error as? AIError == .unsupportedLanguage { return AIError.unavailable(.modelNotReady) }
+        if languageListed, error as? AIError == .unsupportedLanguage { return AIError.refused }
         return error
     }
 
