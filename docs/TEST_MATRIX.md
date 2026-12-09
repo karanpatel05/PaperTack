@@ -1,3 +1,16 @@
+## 2026-12-08 — Key details: a suggested tip is not a tip paid (Claude, core engineer 2, PM team)
+
+QA (3)'s check of `789b791` found a regression in its tip rule. "Suggested tip 18% 11.08" counted as a tip paid, so "Total with 18% tip 72.64" became a total: the bill's own "Total 61.56" was dropped when the model gave it (it was shown at `5d3ef5a`), and 72.64 was shown when the model gave that. A US bill with a suggested tip is common. `DetailMatching.PageLines.tipIsPaid`, `Sources/PaperTackAI`; no API change.
+- **A tip is paid only where the page has one tip line of its own that isn't a suggestion** ("Tip 4.00", "Pourboire 3,00"). Then "Total with tip 28.00" is the total, as before.
+- **A suggested tip** ("Suggested tip 18% 11.08", "Propina sugerida 10 % 2,60", "Suggested gratuity"), **or several tips to choose from** ("Tip 15% 9.23", "Tip 18% 11.08", "Tip 20% 12.31"), is not a tip paid. The total with the tip is then never the total, and the bill's own total stands.
+
+| Check | Result |
+|---|---|
+| `DetailMatchingTests.aSuggestedTipIsNotATipPaid` (new, Mac) | **Failed on `1b64dfa`'s engine with 7 issues** (the bill's total dropped under a suggested tip, in English and Spanish, and under three tips to choose from; the tip's total shown in four cases). **Passes with this commit.** A tip paid on its one line keeps its total, in English and French. |
+| `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests"` (clean copy at `1b64dfa` with this commit, Mac, macOS 26.6.2) | **Passed: 89 tests in 8 suites and 14 in 2, no warnings.** |
+| Apple's model on the Mac, key details, `1b64dfa` (`c2-after.log`) then this commit (`d2-after.log`), behind the canary | **No change:** recall 96% (286/298), precision 99% (286/289), wrong totals 0; every paper and every field the same (total 45 right, 1 dropped, 0 wrong). No request failed. None of the fixtures has a tip line, so this shows only that nothing regressed; QA (2)'s "Copper Kettle" bill is the measure. The run took 42 minutes on a Mac loaded by other sessions. |
+| Not run | The full `./scripts/test.sh`, the UI tests, the devices. |
+
 ## 2026-12-08 — Templates gallery: French and Spanish names from QA's read (Claude, templates engineer, PM team)
 
 The PM's call, from QA (3)'s read of the gallery in French and Spanish (French Canada is the French storefront):

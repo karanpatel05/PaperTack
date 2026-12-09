@@ -384,14 +384,20 @@ enum DetailMatching {
             return words.contains(where: Self.discounts.contains) && !words.contains(where: after.contains)
         }
 
-        /// The page has a tip's own line with its amount ("Tip 4.00",
-        /// "Pourboire 5,00"): a tip paid, not one suggested.
+        /// The page has one tip's own line with its amount ("Tip 4.00",
+        /// "Pourboire 5,00"): a tip paid. Not a tip suggested ("Suggested tip
+        /// 18% 11.08", "Propina sugerida 10 % 2,60"), and not several to
+        /// choose from ("Tip 15% 9.23", "Tip 18% 11.08"). QA (3),
+        /// 2026-12-08: a suggested tip counted as paid, and the bill's total
+        /// was dropped under "Total with 18% tip".
         var tipIsPaid: Bool {
-            lines.contains { line in
-                let words = Self.words(line.text)
-                return words.contains(where: Self.tips.contains) && !words.contains { ["total", "totale", "importe", "montant"].contains($0) }
-                    && DetailMatching.regex(Self.money, in: line.text).last != nil
+            let suggested: Set<String> = ["suggested", "suggestion", "suggestions", "sugerida", "sugerido", "sugerencia", "suggere", "suggeree",
+                                          "recommended", "recomendada", "recomendado", "conseille", "guide", "optional", "opcional", "facultatif"]
+            let own = lines.map { Self.words($0.text) }.enumerated().filter { index, words in
+                words.contains(where: Self.tips.contains) && !words.contains { ["total", "totale", "importe", "montant"].contains($0) }
+                    && DetailMatching.regex(Self.money, in: lines[index].text).last != nil
             }
+            return own.count == 1 && !own[0].element.contains(where: suggested.contains)
         }
 
         static let notATotal: Set<String> = [

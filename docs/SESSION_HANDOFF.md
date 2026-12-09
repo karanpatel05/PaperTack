@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — key details: a suggested tip is not a tip paid (core engineer 2, PM team, 2026-12-08; QA (3)'s check of `789b791`). COMMITTED in the commit that carries this line; not pushed; files free.** Fixes `789b791`'s dropped total on a bill with a suggested tip. No API change.
+
 **Claude released — Templates gallery: French and Spanish names from QA (3)'s read (templates engineer, PM team, 2026-12-08; PM). COMMITTED in the commit that carries this line; not pushed; files free.** Study Planner is "Planificateur d’études" / "Planificador de estudio"; Agreement in French is "Entente"; Assignment Tracker in Spanish is "Seguimiento de trabajos" (its column "Trabajo"). Ten strings lines, one line of `TemplateGallery.swift` (a two-line Use Template label is centred), the UI tests and three pictures. Results: TEST_MATRIX "Templates gallery: French and Spanish names from QA's read".
 
 **Claude released — on-device AI: a page the system refuses is asked once more with its language named (core engineer 2, PM team, 2026-12-08; the owner, from QA (3)). COMMITTED in the commit that carries this line; not pushed; files free.** `Prompts.passages(namingLanguage:)`, `FoundationLanguageModel.generate`. No API or screen change.

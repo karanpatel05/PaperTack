@@ -630,6 +630,26 @@ import PaperTackCore
         #expect(found("420,00", .total, ["Total 500,00 €", "Pagado 80,00", "Saldo pendiente 420,00 €"], spanish) == nil)
     }
 
+    /// A suggested tip is not a tip paid: the bill's total stands, and the
+    /// total with the tip is never shown (QA (3), 2026-12-08: `789b791`
+    /// dropped the bill's total under "Suggested tip 18% 11.08").
+    @Test func aSuggestedTipIsNotATipPaid() {
+        let us = Locale(identifier: "en_US")
+        let bill = ["Subtotal 57.00", "Tax 4.56", "Total 61.56", "Suggested tip 18% 11.08", "Total with 18% tip 72.64"]
+        #expect(found("61.56", .total, bill, us) == "61.56")
+        #expect(found("72.64", .total, bill, us) == nil)
+        let cuenta = ["TOTAL 26,00 €", "Propina sugerida 10 % 2,60", "Total con propina 28,60"]
+        #expect(found("26,00", .total, cuenta, spanish) == "26,00")
+        #expect(found("28,60", .total, cuenta, spanish) == nil)
+        #expect(found("73.87", .total, ["Total 61.56", "Suggested gratuity 20% 12.31", "Total with gratuity 73.87"], us) == nil)
+        let choices = ["Total 61.56", "Tip 15% 9.23", "Tip 18% 11.08", "Tip 20% 12.31", "Total with 18% tip 72.64"]
+        #expect(found("61.56", .total, choices, us) == "61.56")
+        #expect(found("72.64", .total, choices, us) == nil)
+        // A tip paid, on its one line, is in the total.
+        #expect(found("28.00", .total, ["Total 24.00", "Tip 4.00", "Total with tip 28.00"], us) == "28.00")
+        #expect(found("33,00", .total, ["Total 30,00 €", "Pourboire 3,00", "Total avec pourboire 33,00 €"], french) == "33,00")
+    }
+
     /// What is shown is the page's: its capitals and accents, not the model's.
     @Test func whatIsShownIsThePagesOwnWords() {
         #expect(found("Panaderia la Espiga", .merchant, ["PANADERÍA LA ESPIGA"], spanish) == "PANADERÍA LA ESPIGA")
