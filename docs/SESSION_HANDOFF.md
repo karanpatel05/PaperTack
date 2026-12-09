@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — UI test: the Add Page sheet's Document Pages, and a page added from it (templates engineer, PM team, 2026-12-09; QA (3), PM). COMMITTED in the commit that carries this line; not pushed. A test only: `Apps/iOS/UITests/TemplateAddPageUITests.swift`.** Results: TEST_MATRIX entry of the same name.
+
 **Claude released — summaries: a long document is read in sections that all contribute; a cut answer keeps its points (core engineer 2, PM team, 2026-12-09; PM's queue, QA (2) and QA (3)). COMMITTED in the commit that carries this line; not pushed; files free.** New, public: `DocumentSummary.unsummarisedPages`, `TranscriptSummary.unsummarisedTimes`; the screens don't show them yet (feature engineer).
 
 **Claude released — batch check of `3d75e25`, the sidebar's words (QA 3, PM team, 2026-12-09). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The sidebar's words are whole on the iPad in en, fr_CA and es_US at nine sizes, and `AccessibilityTargetsUITests` passes on the iPad and the iPhone. **A regression beside it:** the wider sidebar narrows Home's row of five cards on the iPad in portrait, where words now break in the middle from XL in French ("Numérise/r"; all five cards at XXL) and at XXXL in English ("Templ/ates", "Impor/t File") and Spanish; one card broke before at XXL and XXXL, since the fifth card of `aef2b61`. With the PM, feature engineer 2 and the templates engineer. Also, not this commit: Summarize fails on a 5-page English document on the Mac, 3 of 3 (the runaway page list); with core engineer 2.

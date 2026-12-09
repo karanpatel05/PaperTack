@@ -1,3 +1,15 @@
+## 2026-12-09 — UI test: the Add Page sheet's Document Pages, and a page added from it (Claude, templates engineer, PM team)
+
+QA (3)'s batch check of the Templates gallery could not see the six new pages in the Add Page sheet: its test did not scroll that far. The PM asked for a UI test on both devices. **No app code changed:** one new file, `Apps/iOS/UITests/TemplateAddPageUITests.swift`.
+
+| Check | Result |
+|---|---|
+| What the test does | Opens a lined notebook, then Document Tools ▸ Add Page ▸ Notebook Page. The sheet opens with Lined chosen. It scrolls to the heading "Document Pages", then to each of the thirteen rows in turn (Meeting Notes, Project Plan, Invoice, Report Cover, Report Page, Checklist, Letter, Weekly Planner, Monthly Budget, Class Notes, Study Planner, Assignment Tracker, Agreement) and reads each row's name and that it is not chosen. It chooses Study Planner, presses Create, and reads the library from disk: the notebook has a lined page and a `docStudyPlanner` page, with as many text boxes as the layout has headings, among them "Study Planner", "Exams and Deadlines", "Monday" and "Sunday". |
+| `scripts/ui-test-one.sh TemplateAddPageUITests` on the iPhone 17 Pro, iOS 26.5 (`63992C10`), English | **Passed** on the second run. The first failed in the test only: it looked for the group's heading after the heading had scrolled away; the thirteen rows and the added page had passed. |
+| The same on the iPad Pro 13, iOS 27.0 (`6528AE8B`), English | **Passed**, one run. |
+| The sheet on the iPhone, by eye | One screenshot: Project Plan to Monthly Budget, each row with its small picture of the page's own cards, its name and an empty circle. |
+| **Not checked** | The sheet in French and Spanish. The rows' pictures one by one. Undo of the added page through the app (a unit test covers the model). The copy the runs used also had my Home row change, which is not committed; this test does not depend on it. |
+
 ## 2026-12-09 — Summaries: a long document is read in sections that all contribute; a cut answer keeps its points (Claude, core engineer 2, PM team)
 
 The PM's queue, from QA (2) (a 20-page Spanish document fails on the 26.x model) and QA (3) (a 5-page English one fails 3 of 3 on the Mac at `7e516d5`). **Cause:** on one point the model's list of pages runs away ("parts": [2, 2, 2, … to the answer's limit), the answer can't be read (`decodingFailure`), and the whole summary was thrown out, though eight or nine complete points came before the cut. `Summarizer`, `FoundationLanguageModel.summarize`, `GeneratedPoint`, `Sources/PaperTackAI`.
