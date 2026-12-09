@@ -1,3 +1,16 @@
+## 2026-12-08 — Templates gallery: the Use Template tap that did nothing once did not repeat (Claude, templates engineer, PM team)
+
+The PM asked for the failure of the first slice's first iPhone run to be tried again: `testTheGalleryOpensFiltersAndMakesANotebookThatSurvivesRelaunch` tapped Use Template, and 30 s later the preview was still up with the button enabled, no alert, no paywall and no notebook (entry "Templates gallery: six ready-made documents"). **No code changed.**
+
+| Check | Result |
+|---|---|
+| The iPhone 17 Pro simulator (`63992C10`, iOS 26.5) shut down, booted, and at once `scripts/ui-test-one.sh --no-build TemplateGalleryUITests/testTheGalleryOpensFiltersAndMakesANotebookThatSurvivesRelaunch -- -test-iterations 6` (the build of `99b1b92`'s tree, English) | **Passed: 6 of 6.** The load average was between 70 and 90 throughout. The runs took 118, 74, 68, 77, 76 and 131 seconds; the first is the one straight after the boot. Use Template was tapped six times and made the notebook each time. |
+| That test on the iPhone in all | **1 failure in 10 runs:** the first run of all failed; then it passed alone, with its class (twice, slices 1 and 2) and six times in a row here. On the iPad Pro 13 (iOS 27.0) it passed both times. |
+| Can the button be tapped before it is ready? | **Not found.** Nothing in `TemplatePreviewView` waits for anything: the button is enabled from the first frame, and its action either makes the notebook, shows the paywall or shows an alert. In the failing run none of the three happened and the button was not dimmed, so the action was not running. The log shows the tap synthesized 3.5 s after the preview opened and 0.4 s after a screenshot that shows it settled. I cannot say whether the tap reached the button. |
+| If it happens again | The test now fails with what the screen shows (whether Use Template is still there and enabled, alerts, the paywall, the gallery) and saves a screenshot. |
+
+**Cause not found.** I have left the code as it is rather than change it on a guess.
+
 ## 2026-12-08 — Templates gallery: the other six templates (Claude, templates engineer, PM team)
 
 Owner, 2026-12-08, on the first six (`aef2b61`): "Yes, build the rest". The gallery now has twelve templates and all five chips.
