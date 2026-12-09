@@ -268,4 +268,43 @@ import PaperTackStore
             app.terminate()
         }
     }
+
+    /// Home's quick-action cards on the iPad, read off the screen (QA,
+    /// 2026-12-09). Five across whatever the room, their names broke in the
+    /// middle once the row was tight: "Numérise" / "r" in French at XXL, and
+    /// more of them once the sidebar grew with the text ("Templ" / "ates").
+    /// The row now puts as many cards across as keep every name whole in its
+    /// two lines. Each card's own picture is read (`WordsOnScreen`); at the
+    /// default size the five are still one row.
+    func testOnAnIPadHomesQuickActionsKeepTheirNamesWholeAtLargeTextSizes() async throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("The wide dashboard is the iPad's.") }
+        let directory = try await library()
+        let cards = ["home-scan", "home-new-note", "home-templates", "home-import", "home-new-folder"]
+        let cases = [("en", "L"), ("fr", "L"), ("fr", "XL"), ("fr", "XXL"), ("fr", "XXXL"), ("en", "XXXL"),
+                     ("es", "XXXL"), ("fr", "AccessibilityXXXL")]
+        for (language, size) in cases {
+            let app = launch(directory, size: "UICTContentSizeCategory\(size)", language: language)
+            XCTAssertTrue(element("home-new-folder", in: app).waitForExistence(timeout: 30), "\(language) \(size): no Home")
+            sleep(1) // the cards settle
+            var tops: [CGFloat] = []
+            for id in cards {
+                let card = element(id, in: app)
+                guard card.exists else { XCTFail("\(language) \(size): no \(id)"); continue }
+                let name = card.label
+                XCTAssertFalse(name.isEmpty, "\(language) \(size): \(id) has no name")
+                let words = try card.wordsNotWhole(of: [name])
+                XCTAssertEqual(words.missing, [], "\(language) \(size): “\(name)” is on screen as \(words.read)")
+                tops.append(card.frame.minY)
+            }
+            if size == "L", let first = tops.first {
+                XCTAssertTrue(tops.allSatisfy { abs($0 - first) <= 1 }, "\(language) L: the five cards are not one row: \(tops)")
+            }
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "home-cards-\(language)-\(size)"; shot.lifetime = .keepAlways; add(shot)
+            let folder = URL(fileURLWithPath: "/tmp/pn-home-cards")
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try? app.screenshot().pngRepresentation.write(to: folder.appendingPathComponent("\(language)-\(size).png"))
+            app.terminate()
+        }
+    }
 }

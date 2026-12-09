@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Home's quick-action cards keep their names whole on the iPad and Mac (feature engineer 2, PM team, 2026-12-09). COMMITTED in the commit that carries this line, not pushed; files free.** QA (3)'s finding on `3d75e25`: the wide row was always five across, and its names broke once it was tight. It now puts as many cards across as keep every name whole in two lines (`ViewThatFits`, `WholeWords(lines: 2)`); the phone's row is untouched. New `testOnAnIPadHomesQuickActionsKeepTheirNamesWholeAtLargeTextSizes` failed before and passes 8 of 8 cases on the iPad (iOS 27.0). Results: TEST_MATRIX "Home's quick-action cards keep their names whole on the iPad and Mac".
+
 **Claude released — UI test: a redacted template page keeps its paper the right way up (templates engineer, PM team, 2026-12-09; QA (3), PM). COMMITTED in the commit that carries this line; not pushed. A test only: `Apps/iOS/UITests/TemplateRedactionUITests.swift`.** Results: TEST_MATRIX entry of the same name.
 
 **Claude released — UI test: the Add Page sheet's Document Pages, and a page added from it (templates engineer, PM team, 2026-12-09; QA (3), PM). COMMITTED in the commit that carries this line; not pushed. A test only: `Apps/iOS/UITests/TemplateAddPageUITests.swift`.** Results: TEST_MATRIX entry of the same name.

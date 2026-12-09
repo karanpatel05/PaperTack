@@ -40,20 +40,60 @@ struct HomeQuickActionsRow: View {
     var body: some View {
         Group {
             if dynamicTypeSize.isAccessibilitySize {
-                VStack(spacing: 10) { cards }
-            } else {
+                VStack(spacing: 10) { cards(actions) }
+            } else if tinted {
                 // Every card is as tall as the tallest, so a label that wraps
                 // in French or Spanish does not leave its neighbours short.
-                HStack(alignment: .top, spacing: crowded ? 8 : 12) { cards }
+                HStack(alignment: .top, spacing: crowded ? 8 : 12) { cards(actions) }
                     .fixedSize(horizontal: false, vertical: true)
+            } else {
+                // The wide dashboard: as many cards across as keep every name
+                // whole in its two lines, then fewer. Always five across, the
+                // names broke in the middle once the row was tight: at large
+                // text beside the sidebar ("Numérise" / "r", "Templ" / "ates",
+                // QA, 2026-12-09). The last way is one card to a row, its
+                // name set as it will go.
+                ViewThatFits(in: .horizontal) {
+                    ForEach(Self.columnCounts(for: actions.count), id: \.self) { count in
+                        rows(of: count, wholeNames: count > 1)
+                    }
+                }
             }
         }
         .buttonStyle(PremiumButtonStyle())
     }
 
-    private var cards: some View {
-        ForEach(actions) { item in
-            card(item)
+    /// How many cards across to try, most first: all in one row, about half,
+    /// two, one.
+    static func columnCounts(for cards: Int) -> [Int] {
+        var counts: [Int] = []
+        for count in [cards, (cards + 1) / 2, 2, 1] where count >= 1 && count <= max(cards, 1) && !counts.contains(count) {
+            counts.append(count)
+        }
+        return counts
+    }
+
+    /// The cards in rows of `count`, every card as wide as the others: a
+    /// last row that is short keeps the columns of the rows above it.
+    private func rows(of count: Int, wholeNames: Bool) -> some View {
+        let rows = stride(from: 0, to: actions.count, by: count).map { Array(actions[$0..<min($0 + count, actions.count)]) }
+        return VStack(spacing: 12) {
+            ForEach(rows.indices, id: \.self) { index in
+                // Every card is as tall as the tallest of its row.
+                HStack(alignment: .top, spacing: 12) {
+                    cards(rows[index], wholeNames: wholeNames)
+                    ForEach(rows[index].count..<count, id: \.self) { _ in
+                        Color.clear.frame(maxWidth: .infinity).frame(height: 1).accessibilityHidden(true)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func cards(_ items: [HomeQuickAction], wholeNames: Bool = false) -> some View {
+        ForEach(items) { item in
+            card(item, wholeName: wholeNames)
                 .disabled(!item.isEnabled)
                 .accessibilityLabel(item.title)
                 .accessibilityHint(item.hint)
@@ -61,28 +101,36 @@ struct HomeQuickActionsRow: View {
         }
     }
 
-    @ViewBuilder private func card(_ item: HomeQuickAction) -> some View {
+    @ViewBuilder private func card(_ item: HomeQuickAction, wholeName: Bool) -> some View {
         if item.choices.isEmpty {
-            Button(action: item.action) { label(item) }
+            Button(action: item.action) { label(item, wholeName: wholeName) }
         } else {
             Menu {
                 ForEach(item.choices) { choice in
                     Button(choice.title, systemImage: choice.systemImage, action: choice.action)
                         .accessibilityIdentifier(choice.id)
                 }
-            } label: { label(item) }
+            } label: { label(item, wholeName: wholeName) }
             // The card stays a card: the menu takes the row's button style.
             .menuStyle(.button)
         }
     }
 
-    @ViewBuilder private func label(_ item: HomeQuickAction) -> some View {
+    @ViewBuilder private func label(_ item: HomeQuickAction, wholeName: Bool) -> some View {
         let large = dynamicTypeSize.isAccessibilitySize
         Group {
             if large {
                 HStack(spacing: 12) { icon(item); title(item); Spacer(minLength: 0) }
             } else if !tinted {
-                HStack(spacing: 10) { icon(item); title(item) }
+                HStack(spacing: 10) {
+                    icon(item)
+                    if wholeName {
+                        // Never narrower than its name needs for two whole lines.
+                        WholeWords(texts: [(item.title, Self.titleFont)], lines: 2) { title(item) }
+                    } else {
+                        title(item)
+                    }
+                }
             } else {
                 VStack(spacing: 8) { icon(item); title(item) }
             }
@@ -106,10 +154,12 @@ struct HomeQuickActionsRow: View {
         }
     }
 
+    private static var titleFont: Font { .app(.subheadline).weight(.medium) }
+
     @ViewBuilder private func title(_ item: HomeQuickAction) -> some View {
         let large = dynamicTypeSize.isAccessibilitySize
         let words = Text(item.title)
-            .font(.app(.subheadline).weight(.medium))
+            .font(Self.titleFont)
             .foregroundStyle(Theme.navy)
             .multilineTextAlignment(large ? .leading : .center)
         if crowded && !large {

@@ -1,3 +1,42 @@
+## 2026-12-09 — Home's quick-action cards keep their names whole on the iPad and Mac (Claude, feature engineer 2, PM team)
+
+QA (3)'s batch check of `3d75e25` found that the sidebar's growth with the text (230, 251 and 284 points at XL, XXL and XXXL, against 208) left Home's row of five cards 22 to 76 points less on the iPad in portrait, and more of their names broke in the middle:
+- French XL: "Numérise" / "r";
+- French XXL: all five cards;
+- English XXXL: "Templ" / "ates", "Impor" / "t File";
+- Spanish XXXL: "Escan" / "ear", "Plantil" / "las".
+
+The row broke before that commit too (French XXL "Numérise" / "r", English XXXL "Templat" / "es"), since the Templates card made it five (`aef2b61`): it was always one row, whatever the room.
+
+**Why the sidebar's growth stays.** At a fixed 240 points, Spanish "recientemente" can't fit the sidebar at XXL and XXXL even without its glyph, so its words would break again.
+
+**What changed:**
+- **The wide row** (`HomeQuickActionsRow`, iPad and Mac; the phone's row is untouched) puts as many cards across as keep every name whole in its two lines: all in one row, else about half (three and two), else two, else one. A short last row keeps the columns of the rows above it. `ViewThatFits` chooses, from the names themselves.
+- **`WholeWords` counts lines** (`lines:`). A name limited to two lines needs the narrowest width at which it splits into two whole lines ("Importer" over "un fichier"), which is more than its widest word. Any number of lines is still the widest word.
+- **Accessibility sizes** are as before: one card to a row.
+- No strings changed.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| New `AccessibilityTargetsUITests.testOnAnIPadHomesQuickActionsKeepTheirNamesWholeAtLargeTextSizes` on the app **before** the fix (iPad Pro 13-inch, iOS 27.0, portrait): each card's own picture read with `WordsOnScreen` | **Failed, as it should:** French XL ("Numérise"), French XXL and XXXL (all five cards), English XXXL ("Templ", "ates"; "Impor", "t File"; "Fold..."), Spanish XXXL ("Escan", "ear"; "Plantil", "las"). English and French at L, and French at Accessibility XXXL, were whole. |
+| The same test **after**: English at L and XXXL; French at L, XL, XXL, XXXL and Accessibility XXXL; Spanish at XXXL | **Passed, 8 of 8 cases.** All eight pictures looked at. At L the five cards are one row (the test checks it); at XL to XXXL three and two, every name whole; at the accessibility size one to a row. |
+| `AccessibilityTargetsUITests`, the whole class, iPad (iOS 27.0) | **7 passed, 1 skipped** (the phone's Files test). The sidebar test from `3d75e25` still passes. |
+| Seven existing Home tests on the iPad (`AppUITests`: `testHomeHasOneSetOfQuickActionsAndFourPhoneTabs`, `testHomeNewNoteCreatesAndOpensANotebook`, `testPremiumFolderActionCreatesARealFolder`, `testPremiumDashboardActionsAndLocalizedLayout`, `testStudioHomeLocalizedAndAccessible`, `testPremiumHomeAtLargestTextSize`, `testPremiumLandscapeDashboard`) | **7 passed.** |
+| `AccessibilityTargetsUITests`, the whole class, iPhone 17 Pro (iOS 26.5) | **6 passed, 2 skipped** (the two iPad tests). |
+| `WholeWordsTests` (5) and new `HomeQuickActionsRowTests` (3), Mac | **Passed, 8 of 8.** The two-line case: "Importer un fichier" needs the narrower of its two splits. The row: the ways to try are 5, 3, 2, 1; as it narrows it goes to two, three and five rows and is never shorter; at 520 points five French names are no longer one row, and five short ones still are. |
+| Full `./scripts/test.sh` (clean copy at `4c56437` plus this change) | **Passed: 2,706 tests, no warnings.** |
+| After `2ef10f5`, `8f6446e` and `e052721` landed (summaries, template UI tests): `WholeWordsTests`, `HomeQuickActionsRowTests`, `EngineTests`, `LocalizationTests` at `e052721` plus this change | **Passed: 34 tests.** |
+| `build-mac-app.sh`, and the iOS builds inside the UI test runs | **Built, no warnings.** |
+| The Mac's Home at 1440 points, en and fr (captured; compared with the capture made at `3d75e25`) | **The cards row and the sidebar are pixel for pixel the same.** A debug build on a throwaway library was opened on the Mac for about 25 seconds, behind the other windows, and quit. |
+
+**Not run:**
+- The iPad in landscape and on iOS 26.5; Spanish below XXXL; the sizes not listed.
+- The Mac's window at its narrowest (760 points). The same code chooses there; its unit tests ran on the Mac.
+- The phone's row, which this doesn't change. It was not read for broken names at the large sizes.
+- QA's batch check.
+
 ## 2026-12-09 — UI test: a redacted template page keeps its paper the right way up (Claude, templates engineer, PM team)
 
 `aef2b61` fixed `PageRenderer.uprightSourceRaster`, which drew a notebook page's paper upside down when redaction flattened it, with a unit test. QA (3) could not see the fix through the app. The PM asked for a UI test on both devices. **No app code changed:** one new file, `Apps/iOS/UITests/TemplateRedactionUITests.swift`.
