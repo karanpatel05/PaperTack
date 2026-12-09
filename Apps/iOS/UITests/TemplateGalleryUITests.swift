@@ -112,7 +112,8 @@ import PaperTackStore
         let personal = app.buttons["template-category-personal"]
         XCTAssertEqual(all.value as? String, "Selected")
         XCTAssertEqual(business.value as? String, "Not selected")
-        XCTAssertFalse(app.buttons["template-category-academic"].exists, "a category with no template is offered")
+        let academic = app.buttons["template-category-academic"], legal = app.buttons["template-category-legal"]
+        XCTAssertTrue(academic.exists && legal.exists, "a category has no chip")
         for template in DocumentTemplate.allCases {
             reveal(template, in: app)
             XCTAssertFalse(card(template, in: app).label.isEmpty, "\(template) has no VoiceOver label")
@@ -121,16 +122,25 @@ import PaperTackStore
         XCTAssertEqual(card(.letter, in: app).value as? String, "Personal, 1 page")
         snap(app, "gallery-all-end")
 
-        // Personal: the two personal templates and no business one.
+        // Personal: the four personal templates and none of another category.
         personal.tap()
         XCTAssertEqual(personal.value as? String, "Selected")
         XCTAssertEqual(all.value as? String, "Not selected")
         XCTAssertTrue(card(.checklist, in: app).waitForExistence(timeout: 5))
-        XCTAssertTrue(card(.letter, in: app).exists)
-        for template in [DocumentTemplate.meetingNotes, .projectPlan, .invoice, .report] {
+        for template in DocumentTemplate.templates(in: .personal) { reveal(template, in: app) }
+        for template in DocumentTemplate.allCases where template.category != .personal {
             XCTAssertFalse(card(template, in: app).exists, "\(template) is shown under Personal")
         }
         snap(app, "gallery-personal")
+
+        // Academic: its three.
+        academic.tap()
+        XCTAssertTrue(card(.classNotes, in: app).waitForExistence(timeout: 5))
+        for template in DocumentTemplate.templates(in: .academic) { reveal(template, in: app) }
+        XCTAssertEqual(card(.studyPlanner, in: app).value as? String, "Academic, 1 page")
+        XCTAssertFalse(card(.checklist, in: app).exists, "Checklist is shown under Academic")
+        XCTAssertFalse(card(.agreement, in: app).exists, "Agreement is shown under Academic")
+        snap(app, "gallery-academic")
 
         // Business: the four business templates and no personal one.
         business.tap()
@@ -214,6 +224,38 @@ import PaperTackStore
             let count = try await store.objects(on: page.id).count
             XCTAssertGreaterThan(count, 0, "a page has no words")
         }
+    }
+
+    /// The one legal template: its preview says it has no legal wording,
+    /// and the notebook it makes has the agreement's headings and no more.
+    func testTheAgreementSaysItHasNoLegalWordingAndMakesItsNotebook() async throws {
+        let directory = try await library()
+        let app = launch(directory)
+        defer { app.terminate() }
+        openGallery(app)
+        app.buttons["template-category-legal"].tap()
+        XCTAssertTrue(card(.agreement, in: app).waitForExistence(timeout: 5), "Legal has no Agreement")
+        XCTAssertEqual(card(.agreement, in: app).value as? String, "Legal, 1 page")
+        XCTAssertFalse(card(.invoice, in: app).exists, "Invoice is shown under Legal")
+        snap(app, "gallery-legal")
+        card(.agreement, in: app).tap()
+        let use = app.buttons["template-use"]
+        XCTAssertTrue(use.waitForExistence(timeout: 10), "the preview did not open")
+        XCTAssertTrue(element("template-detail", in: app).label.contains("no legal wording"))
+        snap(app, "preview-agreement")
+        use.tap()
+        expectTheEditor(app, after: use)
+        let made = try await eventually("no notebook was made", { try await notebooks(in: directory) }) { $0.count == 1 }
+        let agreement = try XCTUnwrap(made.first)
+        XCTAssertEqual(agreement.item.name, "Agreement")
+        let store = try LibraryStore(directory: directory)
+        let pages = try await store.pages(of: agreement.id)
+        XCTAssertEqual(pages.map(\.content), [.template(.docAgreement)])
+        let words = try await store.objects(on: pages[0].id).compactMap { object -> String? in
+            if case .text(let box) = object.payload { box.text } else { nil }
+        }
+        XCTAssertEqual(Set(words), ["Agreement", "Date", "Parties", "First Party", "Second Party", "Terms", "Signatures",
+                                    "Signature", "Name"], "the page has words that are not its headings")
     }
 
     /// A template's notebook counts toward the free plan's three: with three

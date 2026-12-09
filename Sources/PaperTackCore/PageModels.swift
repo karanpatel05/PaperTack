@@ -105,6 +105,7 @@ public enum PageTemplate: String, Codable, Sendable, CaseIterable {
     // Since 2026-12-08: the designed pages of the ready-made documents
     // (`DocumentTemplate`). Stored and synced like the papers: never rename.
     case docMeetingNotes, docProjectPlan, docInvoice, docReportCover, docReportBody, docChecklist, docLetter
+    case docWeeklyPlanner, docMonthlyBudget, docClassNotes, docStudyPlanner, docAssignmentTracker, docAgreement
 
     /// How the paper pickers group papers.
     public enum Group: String, CaseIterable, Sendable {
@@ -129,7 +130,8 @@ public enum PageTemplate: String, Codable, Sendable, CaseIterable {
         case .cornell, .checklist, .meeting, .form, .daily, .planner, .monthly, .projectPlan: .planning
         case .music, .storyboard: .creative
         case .docMeetingNotes, .docProjectPlan, .docInvoice, .docReportCover, .docReportBody, .docChecklist,
-             .docLetter: .document
+             .docLetter, .docWeeklyPlanner, .docMonthlyBudget, .docClassNotes, .docStudyPlanner,
+             .docAssignmentTracker, .docAgreement: .document
         }
     }
 
@@ -148,7 +150,8 @@ public enum PageTemplate: String, Codable, Sendable, CaseIterable {
                                      .cornell, .checklist, .meeting, .form, .daily, .planner, .monthly, .projectPlan,
                                      .music, .storyboard,
                                      .docMeetingNotes, .docProjectPlan, .docInvoice, .docReportCover, .docReportBody,
-                                     .docChecklist, .docLetter]
+                                     .docChecklist, .docLetter, .docWeeklyPlanner, .docMonthlyBudget,
+                                     .docClassNotes, .docStudyPlanner, .docAssignmentTracker, .docAgreement]
         return order.filter { $0.group == group }
     }
 }

@@ -173,8 +173,54 @@ import Testing
             #expect(!DocumentTemplate.templates(in: category).isEmpty)
         }
         #expect(DocumentTemplate.templates(in: .business) == [.meetingNotes, .projectPlan, .invoice, .report])
-        #expect(DocumentTemplate.templates(in: .personal) == [.checklist, .letter])
+        #expect(DocumentTemplate.templates(in: .personal) == [.checklist, .letter, .weeklyPlanner, .monthlyBudget])
+        #expect(DocumentTemplate.templates(in: .academic) == [.classNotes, .studyPlanner, .assignmentTracker])
+        #expect(DocumentTemplate.templates(in: .legal) == [.agreement])
+        #expect(DocumentTemplate.categories == DocumentTemplate.Category.allCases, "every category has a template now")
+        #expect(DocumentTemplate.allCases.count == 12)
         #expect(DocumentTemplate.report.pages == [.docReportCover, .docReportBody])
+    }
+
+    /// The days of a week are written from the reader's calendar, in order.
+    @Test func aWeeklyPlannerAndAStudyPlannerHaveTheSevenDaysInOrder() {
+        for page in [PageTemplate.docWeeklyPlanner, .docStudyPlanner] {
+            let layout = PageTemplateLayout.layout(for: page, size: Self.a4)
+            let days = layout.headings.compactMap { heading -> Int? in
+                if case .day(let position) = heading.role { position } else { nil }
+            }
+            #expect(days == Array(0..<7), "\(page): \(days)")
+            let frames = layout.headings.filter { if case .day = $0.role { true } else { false } }.map(\.frame)
+            #expect(zip(frames, frames.dropFirst()).allSatisfy { $0.maxY < $1.minY }, "\(page): the days run down the page")
+        }
+        // A study day has a box to tick on its row.
+        let study = PageTemplateLayout.layout(for: .docStudyPlanner, size: Self.a4)
+        #expect(study.boxes.count == 7)
+    }
+
+    /// The sums of a budget are boxes to write in, like an invoice's: the
+    /// page has two tables and three boxes, and nothing on it is a number.
+    @Test func aBudgetsSumsAreBoxesToFillIn() throws {
+        let layout = PageTemplateLayout.layout(for: .docMonthlyBudget, size: Self.a4)
+        let palette = try #require(PageTemplateLayout.palette(for: .docMonthlyBudget))
+        for label in [PageTemplateLayout.Label.totalIncome, .totalExpenses, .balance] {
+            let heading = try #require(layout.headings.first { $0.role == .label(label) })
+            let box = try #require(layout.shapes.first { $0.rect.contains(heading.frame) && $0.rect.height < 70 },
+                                   "\(label) has no box")
+            #expect(box.rect.maxY - heading.frame.maxY > 24, "\(label): no room to write the sum")
+            if label == .balance { #expect(box.fill == .solid(palette.band), "the balance's box is the tinted one") }
+        }
+        let headers = layout.headings.map(\.role)
+        #expect(headers.filter { $0 == .label(.planned) }.count == 2 && headers.filter { $0 == .label(.actual) }.count == 2)
+    }
+
+    /// An agreement is a frame: headings for the parties, the terms and the
+    /// signatures, and nothing else. No label of it is wording.
+    @Test func anAgreementHasItsHeadingsAndNothingElse() {
+        let roles = PageTemplateLayout.layout(for: .docAgreement, size: Self.a4).headings.map(\.role)
+        #expect(roles == [.label(.agreement), .date, .label(.parties), .label(.firstParty), .label(.secondParty),
+                          .label(.terms), .label(.signatures),
+                          .label(.signature), .label(.printedName), .date,
+                          .label(.signature), .label(.printedName), .date])
     }
 
     /// The paper pickers show papers. The document pages are a group of

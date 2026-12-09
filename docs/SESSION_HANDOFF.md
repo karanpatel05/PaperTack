@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Templates gallery, slice 2: the other six templates (templates engineer, PM team, 2026-12-08; owner: "Yes, build the rest"). COMMITTED in the commit that carries this line; not pushed; files free.** Weekly Planner and Monthly Budget (Personal), Class Notes, Study Planner and Assignment Tracker (Academic), Agreement (Legal, headings only). Twelve templates and all five chips. **Six more `PageTemplate` cases** (`docWeeklyPlanner`, `docMonthlyBudget`, `docClassNotes`, `docStudyPlanner`, `docAssignmentTracker`, `docAgreement`): a `switch` over `PageTemplate` needs them. No schema change. `Sheet.table` in `DocumentPageLayouts.swift` now returns its rows. Results and what is left for QA (French and Spanish in the app): TEST_MATRIX "Templates gallery: the other six templates".
+
 **Claude released — key details: discounts, a suggested tip, a tax's base and a Swiss thousands group are never the value (core engineer 2, PM team, 2026-12-08; PM, from QA (2) and QA (3)). COMMITTED in the commit that carries this line; not pushed; files free.** No API change.
 
 **Claude released — key details: of any two taxes, only their printed sum is the Tax; "may" the verb; "mar." by the page (core engineer 2, PM team, 2026-12-08; QA (3)'s check of `1a37c37`). COMMITTED in the commit that carries this line; not pushed; files free.** Fixes three wrong values `1a37c37` brought in. No API change.

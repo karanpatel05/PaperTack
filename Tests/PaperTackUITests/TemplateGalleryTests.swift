@@ -106,12 +106,26 @@ import PaperTackStore
         #expect(PageTemplate.Group.document.title == L10n.paperGroupDocument)
     }
 
-    /// The gallery says what the invoice does not do.
+    /// The gallery says what the invoice and the budget do not do.
     @Test(arguments: LocalizationTests.languages)
-    func theInvoiceSaysNothingIsCalculated(_ language: String) throws {
-        let detail = try #require(try LocalizationTests.table(language)["gallery.template.invoice.detail"])
+    func theInvoiceAndTheBudgetSayNothingIsCalculated(_ language: String) throws {
         let said = ["en": "nothing is calculated", "fr": "Rien n’est calculé", "es": "no se calcula nada"]
+        for template in ["invoice", "monthlyBudget"] {
+            let detail = try #require(try LocalizationTests.table(language)["gallery.template.\(template).detail"])
+            #expect(detail.contains(try #require(said[language])), "\(detail)")
+        }
+    }
+
+    /// The agreement says it has no legal wording, and it has none: every
+    /// word on its page is a heading of three words at most.
+    @Test(arguments: LocalizationTests.languages)
+    func theAgreementHasNoLegalWordingAndSaysSo(_ language: String) throws {
+        let detail = try #require(try LocalizationTests.table(language)["gallery.template.agreement.detail"])
+        let said = ["en": "no legal wording", "fr": "aucun texte juridique", "es": "no contiene texto legal"]
         #expect(detail.contains(try #require(said[language])), "\(detail)")
+        for box in try boxes(.docAgreement, language) {
+            #expect(box.text.split(separator: " ").count <= 3, "\(language): “\(box.text)” reads as wording")
+        }
     }
 
     // MARK: - Making the notebook

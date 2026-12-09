@@ -312,7 +312,8 @@ public struct PageTemplateLayout: Equatable, Sendable {
                 rule(y + frameHeight + 30, x, x + frameWidth)
                 rule(y + frameHeight + 54, x, x + frameWidth)
             }
-        case .docMeetingNotes, .docProjectPlan, .docInvoice, .docReportCover, .docReportBody, .docChecklist, .docLetter:
+        case .docMeetingNotes, .docProjectPlan, .docInvoice, .docReportCover, .docReportBody, .docChecklist, .docLetter,
+             .docWeeklyPlanner, .docMonthlyBudget, .docClassNotes, .docStudyPlanner, .docAssignmentTracker, .docAgreement:
             return documentPage(template, size: size)
         }
         return layout

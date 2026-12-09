@@ -11,6 +11,7 @@ import Foundation
 /// each page's `PageTemplate`.
 public enum DocumentTemplate: String, CaseIterable, Identifiable, Sendable {
     case meetingNotes, projectPlan, invoice, report, checklist, letter
+    case weeklyPlanner, monthlyBudget, classNotes, studyPlanner, assignmentTracker, agreement
 
     public var id: String { rawValue }
 
@@ -22,7 +23,9 @@ public enum DocumentTemplate: String, CaseIterable, Identifiable, Sendable {
     public var category: Category {
         switch self {
         case .meetingNotes, .projectPlan, .invoice, .report: .business
-        case .checklist, .letter: .personal
+        case .checklist, .letter, .weeklyPlanner, .monthlyBudget: .personal
+        case .classNotes, .studyPlanner, .assignmentTracker: .academic
+        case .agreement: .legal
         }
     }
 
@@ -35,6 +38,12 @@ public enum DocumentTemplate: String, CaseIterable, Identifiable, Sendable {
         case .report: [.docReportCover, .docReportBody]
         case .checklist: [.docChecklist]
         case .letter: [.docLetter]
+        case .weeklyPlanner: [.docWeeklyPlanner]
+        case .monthlyBudget: [.docMonthlyBudget]
+        case .classNotes: [.docClassNotes]
+        case .studyPlanner: [.docStudyPlanner]
+        case .assignmentTracker: [.docAssignmentTracker]
+        case .agreement: [.docAgreement]
         }
     }
 

@@ -1,3 +1,31 @@
+## 2026-12-08 — Templates gallery: the other six templates (Claude, templates engineer, PM team)
+
+Owner, 2026-12-08, on the first six (`aef2b61`): "Yes, build the rest". The gallery now has twelve templates and all five chips.
+
+**What was added:**
+- **Personal:** Weekly Planner (the seven days in the order of the reader's week, three priorities, a to-do list, notes) and Monthly Budget (income and expenses, planned and actual, and boxes for Total Income, Total Expenses and Balance).
+- **Academic:** Class Notes (course, topic, key terms, questions, ruled notes, a summary), Study Planner (goals for the week, a row for each day, exams and deadlines) and Assignment Tracker (a table: assignment, course, due, grade, a box to tick).
+- **Legal:** Agreement. **Headings only:** Agreement, Date, Parties, First Party, Second Party, Terms, Signatures, Signature, Name. The page has no legal wording, and the gallery says so in en, fr and es.
+- **Nothing is calculated.** The budget's sums are boxes to write in, like the invoice's, and its gallery line says so.
+- Six more papers (`PageTemplate.docWeeklyPlanner`, `docMonthlyBudget`, `docClassNotes`, `docStudyPlanner`, `docAssignmentTracker`, `docAgreement`), each one page, in the same column as every paper. **No schema change.** They are in the Add Page sheet's "Document Pages" group with the first seven.
+- Academic and Legal have templates now, so their chips appear. On an iPhone the five chips are one row that scrolls sideways.
+- 43 more strings in each of en, fr and es.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter "DocumentPageLayoutTests\|TemplateGalleryTests\|DocumentPageExportTests\|DocumentPageRedactionTests\|TemplateHeadingsTests\|PageTemplateLayoutTests\|LocalizationTests\|TwoToneIconTests\|DesignTokenTests\|NotebookCreationTests\|NotebookPageTests"` (clean copy at `5d3ef5a` plus this change) | **Passed: 89 tests in 11 suites.** The tests that run over every document page now run over thirteen: every heading fits its box on one line in en, fr and es, on A4 and on US Letter; everything stays inside a half-inch margin; no label touches another; one gradient a page; every page exports to PDF mostly as paper. New: the two planners have the seven days in order; the budget's three sums are boxes with room to write; the agreement's headings are exactly the nine above and none is longer than three words in any language. |
+| `./scripts/test.sh`, the whole suite (the same copy) | **Passed: 2,696 tests** (806 + 74 + 427 + 362 + 397 + 543 + 87). No warnings. |
+| `./scripts/build-mac-app.sh` and `./scripts/build-ios-sim-app.sh` (the same copy) | **Both built, no warnings.** |
+| After `789b791` landed (the AI matcher and its tests only): `./scripts/test.sh --filter "PaperTackAITests\\.\|DocumentPageLayoutTests\|TemplateGalleryTests\|DocumentPageExportTests\|DocumentPageRedactionTests\|TemplateHeadingsTests\|PageTemplateLayoutTests\|LocalizationTests"` from the copy at `789b791` plus this change | **Passed: 159 tests in 15 suites** (88 of them `PaperTackAITests`). The whole suite and the two app builds were not run again on that base. |
+| `scripts/ui-test-one.sh TemplateGalleryUITests` on the iPhone 17 Pro, iOS 26.5 (`63992C10`), English (the copy at `5d3ef5a` plus this change) | **Passed: 5 of 5**, one run. |
+| The same on the iPad Pro 13, iOS 27.0 (`6528AE8B`), English | **Passed: 5 of 5**, one run. |
+| What the UI tests now cover | Twelve cards, each reached and named; chips for all four categories; Personal shows its four and no other; Academic its three; Business its four. New test: under Legal there is the Agreement and no Invoice, its preview says it has no legal wording, and Use Template makes a notebook of one `docAgreement` page whose words are exactly its nine headings. The Use Template tap that did nothing once in the first slice's first run did not happen again: it was tapped four times on each device. |
+| The pictures | In `docs/screenshots/templates/`: the six new pages in English, the budget in French, the Study Planner in Spanish on US Letter, and the gallery with twelve on the iPhone and the iPad. I looked at the six English pages, the Spanish one, and the Academic filter and the iPad gallery in the screenshots. |
+| French and Spanish in the running app, on either device | **Left for QA's batch check.** |
+| **Not checked** | The Mac gallery with twelve (not opened this time). Dark appearance. VoiceOver by ear. Printing. The six new pages in the Add Page sheet on screen. A native speaker's read of the French and Spanish labels: "Accord" / "Acuerdo" for Agreement, "Session" / "Periodo" for Term, "Curso" for Course and "Plan d’étude" for Study Planner are my choices. |
+
+**Still open from the first slice, for the owner:** notebook pages are A4 only (the pages are ready for US Letter); the words draw in Helvetica, not Plus Jakarta Sans; on an iPad the gallery is the system's small sheet, which now holds four rows of cards and could be made page-sized; a card's picture is soft at the largest text sizes.
+
 ## 2026-12-08 — Key details: discounts, a suggested tip, a tax's base and a Swiss thousands group are never the value (Claude, core engineer 2, PM team)
 
 The scripted leftovers from QA (2)'s 44-paper run and QA (3)'s check of `5d3ef5a`: values shown only when the model errs first, and three right totals dropped. `DetailMatching`, `Sources/PaperTackAI`; no API change.

@@ -121,6 +121,12 @@ extension PageTemplate {
         case .docReportBody: L10n.notebookDocReportBody
         case .docChecklist: DocumentTemplate.checklist.title
         case .docLetter: DocumentTemplate.letter.title
+        case .docWeeklyPlanner: DocumentTemplate.weeklyPlanner.title
+        case .docMonthlyBudget: DocumentTemplate.monthlyBudget.title
+        case .docClassNotes: DocumentTemplate.classNotes.title
+        case .docStudyPlanner: DocumentTemplate.studyPlanner.title
+        case .docAssignmentTracker: DocumentTemplate.assignmentTracker.title
+        case .docAgreement: DocumentTemplate.agreement.title
         }
     }
 }

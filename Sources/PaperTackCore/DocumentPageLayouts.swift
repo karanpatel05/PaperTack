@@ -34,6 +34,18 @@ extension PageTemplateLayout {
         case checklist, toDo
         // Letter.
         case yourName, address, contact, recipientName, recipientAddress, subject, greeting, closing
+        // Weekly planner.
+        case weeklyPlanner
+        // Monthly budget.
+        case monthlyBudget, totalIncome, totalExpenses, balance, income, expenses, planned, actual, savingsGoal
+        // Class notes.
+        case classNotes, course, keyTerms, questions
+        // Study planner.
+        case studyPlanner, weeklyGoals, dayHeading, studySubject, exams
+        // Assignment tracker.
+        case assignmentTracker, term, assignment, grade
+        // Agreement: its headings only. The page carries no legal wording.
+        case agreement, parties, firstParty, secondParty, terms, signatures, signature, printedName
     }
 
     /// A document page's colours. One hue a page; the ink, the labels and
@@ -86,6 +98,19 @@ extension PageTemplateLayout {
         static let amber = Palette(accent: hex(0xB45309), tint: hex(0xFFF8EE), band: hex(0xFDEBCF),
                                    gradientStart: hex(0xFDE6C4), gradientEnd: hex(0xFBDDE0),
                                    barStart: hex(0xF2A94B), barEnd: hex(0xEE8694))
+        static let rose = Palette(accent: hex(0xBE185D), tint: hex(0xFFF5F8), band: hex(0xFCE1EA),
+                                  gradientStart: hex(0xFDDCE8), gradientEnd: hex(0xEDE1FF),
+                                  barStart: hex(0xF07AA5), barEnd: hex(0xB493F2))
+        static let sky = Palette(accent: hex(0x0369A1), tint: hex(0xF1F9FE), band: hex(0xDCEFFB),
+                                 gradientStart: hex(0xD5ECFB), gradientEnd: hex(0xDDE3FF),
+                                 barStart: hex(0x5BB4E8), barEnd: hex(0x8C9CF0))
+        static let coral = Palette(accent: hex(0xC2410C), tint: hex(0xFFF6F1), band: hex(0xFDE3D6),
+                                   gradientStart: hex(0xFDDCCB), gradientEnd: hex(0xFBDDE6),
+                                   barStart: hex(0xF28B5B), barEnd: hex(0xEE86A6))
+        /// An agreement is sober: slate, with hardly a tint.
+        static let slate = Palette(accent: hex(0x334155), tint: hex(0xF6F7F9), band: hex(0xE6E9EF),
+                                   gradientStart: hex(0xE3E7EE), gradientEnd: hex(0xECE8F5),
+                                   barStart: hex(0x64748B), barEnd: hex(0x9AA5B8))
     }
 
     /// The colours of a document page; nil for a paper, which has none.
@@ -97,6 +122,12 @@ extension PageTemplateLayout {
         case .docReportCover, .docReportBody: .violet
         case .docChecklist: .green
         case .docLetter: .amber
+        case .docWeeklyPlanner: .rose
+        case .docMonthlyBudget: .amber
+        case .docClassNotes: .sky
+        case .docStudyPlanner: .coral
+        case .docAssignmentTracker: .indigo
+        case .docAgreement: .slate
         default: nil
         }
     }
@@ -119,6 +150,12 @@ extension PageTemplateLayout {
         case .docReportBody: sheet.reportBody()
         case .docChecklist: sheet.checklist()
         case .docLetter: sheet.letter()
+        case .docWeeklyPlanner: sheet.weeklyPlanner()
+        case .docMonthlyBudget: sheet.monthlyBudget()
+        case .docClassNotes: sheet.classNotes()
+        case .docStudyPlanner: sheet.studyPlanner()
+        case .docAssignmentTracker: sheet.assignmentTracker()
+        case .docAgreement: sheet.agreement()
         default: break
         }
         return sheet.layout
@@ -283,7 +320,10 @@ private struct Sheet {
     }
 
     /// A table in a card: a tinted strip of headings, then rules to its foot.
-    mutating func table(_ rect: CGRect, _ columns: [Column], rowHeight: CGFloat) {
+    /// Returns where each row's rule is, top to bottom, and where the first
+    /// column's words start.
+    @discardableResult
+    mutating func table(_ rect: CGRect, _ columns: [Column], rowHeight: CGFloat) -> (rows: [CGFloat], leading: CGFloat) {
         card(rect)
         let strip = CGRect(x: rect.minX + 6, y: rect.minY + 6, width: rect.width - 12, height: 24)
         shape(strip, radius: 7, fill: .solid(colors.band))
@@ -300,9 +340,11 @@ private struct Sheet {
             x += width
         }
         var y = strip.maxY + rowHeight, last = strip.maxY
+        var rows: [CGFloat] = []
         while y <= rect.maxY - 8 {
             rule(y, inner.minX, inner.maxX)
             for tick in ticks { layout.boxes.append(CGRect(x: tick, y: y - rowHeight / 2 - 5.5, width: 11, height: 11)) }
+            rows.append(y)
             last = y
             y += rowHeight
         }
@@ -310,6 +352,7 @@ private struct Sheet {
         for divider in dividers where last > strip.maxY {
             layout.segments.append(.init(CGPoint(x: divider, y: strip.maxY + 6), CGPoint(x: divider, y: last)))
         }
+        return (rows, inner.minX)
     }
 
     // MARK: Pages
@@ -486,5 +529,143 @@ private struct Sheet {
         text(.label(.closing), x: left, y: closing, width: block, size: 12, bold: false, color: Palette.ink)
         rule(closing + 66, left, left + 190)
         text(.label(.yourName), x: left, y: closing + 72, width: 190, size: 10, bold: false)
+    }
+
+    /// A week on a page: the seven days down one side, in the order of the
+    /// reader's week; three priorities, a list and notes down the other.
+    mutating func weeklyPlanner() {
+        let band = header(.weeklyPlanner, pills: [.weekOf])
+        let top = band.maxY + gap
+        let sides = columns(CGRect(x: left, y: top, width: width, height: bottom - top), [8, 5])
+        let dayGap: CGFloat = 8
+        let dayHeight = ((sides[0].height - 6 * dayGap) / 7).rounded(.down)
+        for day in 0..<7 {
+            // The last day ends on the page's foot, whatever the rounding left.
+            let y = top + CGFloat(day) * (dayHeight + dayGap)
+            let rect = CGRect(x: sides[0].minX, y: y, width: sides[0].width, height: day == 6 ? bottom - y : dayHeight)
+            rules(in: labelled(.day(day), rect), every: 24)
+        }
+        let side = sides[1]
+        let priorities = CGRect(x: side.minX, y: top, width: side.width, height: 124)
+        checkRows(in: labelled(.priorities, priorities, tinted: true), every: 28, box: 13)
+        let notes = CGRect(x: side.minX, y: bottom - 170, width: side.width, height: 170)
+        checkRows(in: labelled(.label(.toDo), CGRect(x: side.minX, y: priorities.maxY + gap, width: side.width,
+                                                     height: notes.minY - gap - priorities.maxY - gap)), every: 26)
+        dots(in: labelled(.notes, notes))
+    }
+
+    /// A month's money: what comes in and what goes out, planned and
+    /// actual, and three boxes for the sums, which the reader works out.
+    mutating func monthlyBudget() {
+        let band = header(.monthlyBudget, pills: [.month])
+        var y = band.maxY + gap
+        let sums = columns(CGRect(x: left, y: y, width: width, height: 62), [1, 1, 1])
+        labelled(.label(.totalIncome), sums[0])
+        labelled(.label(.totalExpenses), sums[1])
+        shape(sums[2], radius: 12, fill: .solid(colors.band), stroke: Palette.hairline)
+        text(.label(.balance), x: sums[2].minX + 12, y: sums[2].minY + 10, width: sums[2].width - 24, color: Palette.ink)
+        y += 62 + gap
+        let money: [Column] = [Column(role: .label(.planned), width: 104), Column(role: .label(.actual), width: 104)]
+        let incomeHeight: CGFloat = 30 + 4 * 26 + 12
+        table(CGRect(x: left, y: y, width: width, height: incomeHeight), [Column(role: .label(.income))] + money, rowHeight: 26)
+        y += incomeHeight + gap
+        let foot = columns(CGRect(x: left, y: bottom - 88, width: width, height: 88), [2, 3])
+        table(CGRect(x: left, y: y, width: width, height: foot[0].minY - gap - y), [Column(role: .label(.expenses))] + money,
+              rowHeight: 26)
+        labelled(.label(.savingsGoal), foot[0], tinted: true)
+        dots(in: labelled(.notes, foot[1]))
+    }
+
+    /// Notes from a class: the course and the topic, a narrow column for
+    /// the terms to remember and the questions to ask, ruled room for the
+    /// notes, and a summary at the foot.
+    mutating func classNotes() {
+        let band = header(.classNotes, pills: [.date])
+        var y = band.maxY + gap
+        let facts = columns(CGRect(x: left, y: y, width: width, height: 56), [1, 1])
+        labelled(.label(.course), facts[0])
+        labelled(.label(.topic), facts[1])
+        y += 56 + gap
+        let summary = CGRect(x: left, y: bottom - 112, width: width, height: 112)
+        let parts = columns(CGRect(x: left, y: y, width: width, height: summary.minY - gap - y), [3, 7])
+        let terms = CGRect(x: parts[0].minX, y: y, width: parts[0].width, height: (parts[0].height * 0.58).rounded())
+        ringRows(in: labelled(.label(.keyTerms), terms, tinted: true), every: 26, filled: true)
+        rules(in: labelled(.label(.questions), CGRect(x: terms.minX, y: terms.maxY + gap, width: terms.width,
+                                                      height: parts[0].maxY - terms.maxY - gap)), every: 26)
+        rules(in: labelled(.notes, parts[1]), every: 24)
+        rules(in: labelled(.label(.summary), summary, tinted: true), every: 24)
+    }
+
+    /// A week of study: what the week is for, a row for each day in the
+    /// order of the reader's week, and the exams and deadlines ahead.
+    mutating func studyPlanner() {
+        let band = header(.studyPlanner, pills: [.weekOf])
+        var y = band.maxY + gap
+        ringRows(in: labelled(.label(.weeklyGoals), CGRect(x: left, y: y, width: width, height: 90), tinted: true), every: 24)
+        y += 90 + gap
+        let rowHeight: CGFloat = 44
+        let week = CGRect(x: left, y: y, width: width, height: 30 + 7 * rowHeight + 10)
+        let drawn = table(week, [
+            Column(role: .label(.dayHeading), width: 92), Column(role: .label(.studySubject)), Column(role: .task),
+            Column(role: .label(.time), width: 64), Column(role: .done, width: 48, ticks: true),
+        ], rowHeight: rowHeight)
+        for (day, row) in drawn.rows.prefix(7).enumerated() {
+            text(.day(day), x: drawn.leading, y: row - rowHeight + 15, width: 80, color: Palette.ink)
+        }
+        y = week.maxY + gap
+        let foot = columns(CGRect(x: left, y: y, width: width, height: bottom - y), [1, 1])
+        rules(in: labelled(.label(.exams), foot[0]), every: 24)
+        dots(in: labelled(.notes, foot[1]))
+    }
+
+    /// Every assignment of a term in one table: what it is, for which
+    /// course, when it is due, what it got, and a box to tick.
+    mutating func assignmentTracker() {
+        let band = header(.assignmentTracker, pills: [.label(.term)])
+        let top = band.maxY + gap
+        let notes = CGRect(x: left, y: bottom - 96, width: width, height: 96)
+        table(CGRect(x: left, y: top, width: width, height: notes.minY - gap - top), [
+            Column(role: .label(.assignment)), Column(role: .label(.course), width: 112), Column(role: .due, width: 76),
+            Column(role: .label(.grade), width: 60), Column(role: .done, width: 48, ticks: true),
+        ], rowHeight: 28)
+        dots(in: labelled(.notes, notes, tinted: true))
+    }
+
+    /// An agreement's frame and nothing more: who the parties are, room for
+    /// the terms, and where each party signs. No word of it is legal
+    /// wording: the terms are the reader's to write.
+    mutating func agreement() {
+        gradient(CGRect(x: left, y: edge + 12, width: 56, height: 6), radius: 3, bar: true)
+        text(.label(.agreement), x: left, y: edge + 28, width: width - 180, size: 24, color: Palette.ink)
+        text(.date, x: right - 160, y: edge + 40, width: 160, size: 10, bold: false, alignment: .trailing)
+        rule(edge + 76, left, right)
+        var y = edge + 92
+        text(.label(.parties), x: left + 2, y: y, width: width - 4, size: 10, color: Palette.ink)
+        y += 22
+        let parties = columns(CGRect(x: left, y: y, width: width, height: 100), [1, 1])
+        rules(in: labelled(.label(.firstParty), parties[0]), every: 22)
+        rules(in: labelled(.label(.secondParty), parties[1]), every: 22)
+        y += 100 + gap + 6
+
+        let signing = columns(CGRect(x: left, y: bottom - 128, width: width, height: 128), [1, 1])
+        let signaturesTitle = signing[0].minY - 22
+        text(.label(.terms), x: left + 2, y: y, width: width - 4, size: 10, color: Palette.ink)
+        y += 22
+        let clauses = CGRect(x: left, y: y, width: width, height: signaturesTitle - gap - 6 - y)
+        card(clauses)
+        ringRows(in: clauses.insetBy(dx: 12, dy: 10), every: 26)
+
+        text(.label(.signatures), x: left + 2, y: signaturesTitle, width: width - 4, size: 10, color: Palette.ink)
+        for box in signing {
+            card(box, tinted: true)
+            // A line to sign on, then the name and the date under it.
+            rule(box.minY + 50, box.minX + 12, box.maxX - 12)
+            text(.label(.signature), x: box.minX + 12, y: box.minY + 55, width: box.width - 24, size: 8)
+            let half = (box.width - 36) / 2
+            rule(box.maxY - 26, box.minX + 12, box.minX + 12 + half)
+            text(.label(.printedName), x: box.minX + 12, y: box.maxY - 21, width: half, size: 8)
+            rule(box.maxY - 26, box.maxX - 12 - half, box.maxX - 12)
+            text(.date, x: box.maxX - 12 - half, y: box.maxY - 21, width: half, size: 8)
+        }
     }
 }

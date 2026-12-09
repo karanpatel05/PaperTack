@@ -62,6 +62,37 @@ extension L10n {
         case .subject: tr("template.label.subject")
         case .greeting: tr("template.label.greeting")
         case .closing: tr("template.label.closing")
+        case .weeklyPlanner: tr("template.label.weeklyPlanner")
+        case .monthlyBudget: tr("template.label.monthlyBudget")
+        case .totalIncome: tr("template.label.totalIncome")
+        case .totalExpenses: tr("template.label.totalExpenses")
+        case .balance: tr("template.label.balance")
+        case .income: tr("template.label.income")
+        case .expenses: tr("template.label.expenses")
+        case .planned: tr("template.label.planned")
+        case .actual: tr("template.label.actual")
+        case .savingsGoal: tr("template.label.savingsGoal")
+        case .classNotes: tr("template.label.classNotes")
+        case .course: tr("template.label.course")
+        case .keyTerms: tr("template.label.keyTerms")
+        case .questions: tr("template.label.questions")
+        case .studyPlanner: tr("template.label.studyPlanner")
+        case .weeklyGoals: tr("template.label.weeklyGoals")
+        case .dayHeading: tr("template.label.dayHeading")
+        case .studySubject: tr("template.label.studySubject")
+        case .exams: tr("template.label.exams")
+        case .assignmentTracker: tr("template.label.assignmentTracker")
+        case .term: tr("template.label.term")
+        case .assignment: tr("template.label.assignment")
+        case .grade: tr("template.label.grade")
+        case .agreement: tr("template.label.agreement")
+        case .parties: tr("template.label.parties")
+        case .firstParty: tr("template.label.firstParty")
+        case .secondParty: tr("template.label.secondParty")
+        case .terms: tr("template.label.terms")
+        case .signatures: tr("template.label.signatures")
+        case .signature: tr("template.label.signature")
+        case .printedName: tr("template.label.printedName")
         }
     }
 }
@@ -76,11 +107,18 @@ extension DocumentTemplate {
         case .report: L10n.tr("gallery.template.report")
         case .checklist: L10n.tr("gallery.template.checklist")
         case .letter: L10n.tr("gallery.template.letter")
+        case .weeklyPlanner: L10n.tr("gallery.template.weeklyPlanner")
+        case .monthlyBudget: L10n.tr("gallery.template.monthlyBudget")
+        case .classNotes: L10n.tr("gallery.template.classNotes")
+        case .studyPlanner: L10n.tr("gallery.template.studyPlanner")
+        case .assignmentTracker: L10n.tr("gallery.template.assignmentTracker")
+        case .agreement: L10n.tr("gallery.template.agreement")
         }
     }
 
     /// One line on what is on its pages. It promises nothing the pages do
-    /// not do: an invoice says its sums are the reader's to write.
+    /// not do: an invoice and a budget say their sums are the reader's to
+    /// write, and an agreement says it has no legal wording.
     var detail: String {
         switch self {
         case .meetingNotes: L10n.tr("gallery.template.meetingNotes.detail")
@@ -89,6 +127,12 @@ extension DocumentTemplate {
         case .report: L10n.tr("gallery.template.report.detail")
         case .checklist: L10n.tr("gallery.template.checklist.detail")
         case .letter: L10n.tr("gallery.template.letter.detail")
+        case .weeklyPlanner: L10n.tr("gallery.template.weeklyPlanner.detail")
+        case .monthlyBudget: L10n.tr("gallery.template.monthlyBudget.detail")
+        case .classNotes: L10n.tr("gallery.template.classNotes.detail")
+        case .studyPlanner: L10n.tr("gallery.template.studyPlanner.detail")
+        case .assignmentTracker: L10n.tr("gallery.template.assignmentTracker.detail")
+        case .agreement: L10n.tr("gallery.template.agreement.detail")
         }
     }
 }

@@ -394,7 +394,8 @@ struct PageTemplateGlyph: View {
             var dashed = Path(), accent = Path(), tint = Path()
             switch template {
             case .blank: break
-            case .docMeetingNotes, .docProjectPlan, .docInvoice, .docReportCover, .docReportBody, .docChecklist, .docLetter:
+            case .docMeetingNotes, .docProjectPlan, .docInvoice, .docReportCover, .docReportBody, .docChecklist, .docLetter,
+                 .docWeeklyPlanner, .docMonthlyBudget, .docClassNotes, .docStudyPlanner, .docAssignmentTracker, .docAgreement:
                 documentPage(page, tint: &tint, ruling: &ruling)
             case .margin:
                 for row in 1...5 { line(&ruling, page.minX + 3, page.maxX - 3, page.minY + page.height * Double(row) / 6) }
