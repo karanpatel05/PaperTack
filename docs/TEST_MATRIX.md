@@ -1,3 +1,18 @@
+## 2026-12-08 — On-device AI: a page the system refuses is asked once more with its language named (Claude, core engineer 2, PM team)
+
+The owner: "fix the refused Spanish invoice next". QA (3)'s Spanish invoice ("FACTURA / Vivero Los Almendros / Factura n.º VA-118 / Fecha: 5 feb. 26 …") got no Key Details, 3 times of 3. The system's language check refuses it as "unsupported language", as it did the US invoice in `5302011`; since that commit the screen says "declined", but the paper still wasn't read. `Prompts`, `FoundationLanguageModel.generate`, `Sources/PaperTackAI`; no API or screen change.
+- **A request keeps the prompt it was measured with.** Only when the system refuses it as "unsupported language", for a language it lists, is it asked once more, with the text's language named in the lead sentence by the device's best guess ("The document's text, page by page. It is written in Spanish."). This holds for key details, smart names, Ask and summaries.
+- **Why not name every language from the start:** measured in `5302011`, that made five French and Spanish invoices read as receipts. English is still named from the start, as measured there.
+- **If the second try is refused too**, the screens say "The on-device model declined to read this document."
+
+| Check | Result |
+|---|---|
+| `PromptTests.passagesAreUnderTheirBracketedNumbers`, `OnDeviceAITests.anUnsupportedLanguageTheSystemListsIsADeclinedDocument` (extended, Mac) | **Pass.** A Spanish or French page is named only with `namingLanguage`; English is named either way; the second try happens only for "unsupported language", a listed language and a prompt that naming changes. The new cases use new arguments, so they don't build against the engine before; no red run. |
+| `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests"` (clean copy at `789b791` with this commit, Mac, macOS 26.6.2) | **Passed: 88 tests in 8 suites and 14 in 2, no warnings.** |
+| Apple's model on the Mac, key details, `789b791`'s engine (`c2-before.log`) then this commit (`c2-after.log`), behind the canary, with QA (3)'s invoice added to the `refused` set | **The Spanish invoice: refused (0 of 6) → read as an invoice, 6 of 6 right. No other paper changed.** Recall 94% (280/298) → 96% (286/298); precision 99% (280/283) → 99% (286/289); wrong totals 0 → 0. Per field, right: currency 36 → 37, date 45 → 46, due date 22 → 23, invoice number 28 → 29, supplier 26 → 27, total 44 → 45; wrong 0 in every field, both runs. No request failed in the run after. The run after took 27 minutes on a Mac at a load average over 100. |
+| Smart names, Ask, summaries | **Not re-run.** Their prompts are unchanged unless the system refuses a request, and none of their fixtures was refused in the last full run (`p3-after.log`). |
+| Not run | The full `./scripts/test.sh`, the UI tests, the devices, and QA (3)'s paper through the app. |
+
 ## 2026-12-08 — Templates gallery: the Use Template tap that did nothing once did not repeat (Claude, templates engineer, PM team)
 
 The PM asked for the failure of the first slice's first iPhone run to be tried again: `testTheGalleryOpensFiltersAndMakesANotebookThatSurvivesRelaunch` tapped Use Template, and 30 s later the preview was still up with the button enabled, no alert, no paywall and no notebook (entry "Templates gallery: six ready-made documents"). **No code changed.**

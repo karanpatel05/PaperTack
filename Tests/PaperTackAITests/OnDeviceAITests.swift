@@ -108,6 +108,12 @@ import FoundationModels
         #if canImport(FoundationModels)
         guard #available(macOS 26, iOS 26, *) else { return }
         #expect(FoundationLanguageModel.refined(AIError.unsupportedLanguage, languageListed: true) as? AIError == .refused)
+        // Refused as "unsupported language": asked once more with the
+        // language named, when that changes the prompt.
+        #expect(FoundationLanguageModel.triesAgainNamingTheLanguage(after: AIError.unsupportedLanguage, prompt: "a:", retry: "a. In Spanish.", languageListed: true))
+        #expect(!FoundationLanguageModel.triesAgainNamingTheLanguage(after: AIError.unsupportedLanguage, prompt: "a", retry: "a", languageListed: true))
+        #expect(!FoundationLanguageModel.triesAgainNamingTheLanguage(after: AIError.unsupportedLanguage, prompt: "a:", retry: "b", languageListed: false))
+        #expect(!FoundationLanguageModel.triesAgainNamingTheLanguage(after: AIError.refused, prompt: "a:", retry: "b", languageListed: true))
         #expect(FoundationLanguageModel.refined(AIError.unsupportedLanguage, languageListed: false) as? AIError == .unsupportedLanguage)
         #expect(FoundationLanguageModel.refined(AIError.refused, languageListed: true) as? AIError == .refused)
         #endif

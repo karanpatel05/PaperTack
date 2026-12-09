@@ -202,6 +202,12 @@ enum EvaluationFixtures {
             "Invoice #CR-3105", "Invoice date: 03/26/2026", "Bill to: M. Hollis", "Previous balance      300.00",
             "Spring clean-up       120.00", "BALANCE DUE          $420.00",
         ], expected: [.invoiceNumber: "CR-3105", .date: "03/26/2026", .total: "420.00", .currency: "$"], notTheTotal: ["300.00", "120.00"]),
+        // QA (3)'s Spanish invoice, refused 3 of 3 (2026-12-08).
+        Details(language: "es", kind: .invoice, lines: [
+            "FACTURA", "Vivero Los Almendros", "Factura n.º VA-118", "Fecha: 5 feb. 26", "Fecha límite de pago: sáb. 7 mar. 26",
+            "Cliente: Jardines del Tormes", "Olivos jóvenes x3        210,00", "Total                    210,00 €",
+        ], expected: [.supplier: "Vivero Los Almendros", .invoiceNumber: "VA-118", .date: "5 feb. 26", .dueDate: "7 mar. 26",
+                      .total: "210,00", .currency: "€"]),
     ]
 
     static let trapDetails: [Details] = [

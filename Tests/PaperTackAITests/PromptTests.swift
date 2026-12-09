@@ -22,9 +22,17 @@ import PaperTackCore
         #expect(Prompts.passages(french, marker: .page).hasPrefix("The document's text, page by page:\n\n[Page 1]"))
         let spanish = [Passage(label: 1, text: "El contrato con Carpintería Robles se firmó en Sevilla el lunes y la factura llegará la semana próxima.")]
         #expect(Prompts.passages(spanish, marker: .page).hasPrefix("The document's text, page by page:\n\n[Page 1]"))
+        // For a second try after a refusal, any language is named.
+        #expect(Prompts.passages(spanish, marker: .page, namingLanguage: true).hasPrefix("The document's text, page by page. It is written in Spanish.\n\n[Page 1]"))
+        #expect(Prompts.passages(french, marker: .page, namingLanguage: true).hasPrefix("The document's text, page by page. It is written in French."))
+        #expect(Prompts.detailPrompt(DetailRequest(passages: spanish, language: Locale(identifier: "en")), namingLanguage: true)
+            .hasPrefix("The document's text, page by page. It is written in Spanish."))
+        #expect(Prompts.detailPrompt(DetailRequest(passages: spanish, language: Locale(identifier: "en")))
+            .hasPrefix("The document's text, page by page:"))
         let english = [Passage(label: 1, text: "Please send your slides to the secretary before the meeting on Thursday afternoon.")]
         #expect(Prompts.passages(english, marker: .page).hasPrefix("The document's text, page by page. It is written in English."))
         #expect(Prompts.passages(english, marker: .part).hasPrefix("The recording's transcript, part by part. It is spoken in English."))
+        #expect(Prompts.passages(english, marker: .page, namingLanguage: true) == Prompts.passages(english, marker: .page), "English is named either way")
     }
 
     @Test func languagesAreNamedForTheInstructions() {

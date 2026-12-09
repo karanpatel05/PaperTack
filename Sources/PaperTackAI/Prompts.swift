@@ -28,26 +28,31 @@ enum Prompts {
     /// page by page:" alone made the system refuse an ordinary US invoice as
     /// "Unsupported language", every time, while the same request answered
     /// with "It is written in English." (QA (2), macOS 26.6, 2026-12-07).
-    /// Only English is named. French and Spanish pages were never refused,
-    /// and with their language named Apple's model read five French and
-    /// Spanish invoices as receipts (2026-12-08).
-    static func passages(_ passages: [Passage], marker: Marker) -> String {
+    /// Only English is named at first. With French and Spanish named too,
+    /// Apple's model read five of their invoices as receipts (2026-12-08).
+    ///
+    /// `namingLanguage` names whatever the language is, by the device's
+    /// best guess: for the second try after the system has refused the
+    /// first (QA (3), 2026-12-08: a Spanish invoice refused every time).
+    static func passages(_ passages: [Passage], marker: Marker, namingLanguage: Bool = false) -> String {
         // Any other text keeps the sentence it was measured with, to the
         // colon: a full stop there changed two French and Spanish answers.
         var lead = marker == .page ? "The document's text, page by page:" : "The recording's transcript, part by part:"
-        if writtenLanguage(passages.map(\.text).joined(separator: "\n")) == "English" {
-            lead = marker == .page ? "The document's text, page by page. It is written in English."
-                : "The recording's transcript, part by part. It is spoken in English."
+        let text = passages.map(\.text).joined(separator: "\n")
+        let language = namingLanguage ? writtenLanguage(text, atLeast: 0) : writtenLanguage(text).flatMap { $0 == "English" ? $0 : nil }
+        if let language {
+            lead = marker == .page ? "The document's text, page by page. It is written in \(language)."
+                : "The recording's transcript, part by part. It is spoken in \(language)."
         }
         return lead + "\n\n" + passages.map { "[\(marker.rawValue) \($0.label)]\n\($0.text)" }.joined(separator: "\n\n")
     }
 
     /// The language a text is in, named in English ("French"), when the
     /// device can tell; nil when it can't.
-    static func writtenLanguage(_ text: String) -> String? {
+    static func writtenLanguage(_ text: String, atLeast sure: Double = 0.5) -> String? {
         let recognizer = NLLanguageRecognizer()
         recognizer.processString(text)
-        guard let (language, chance) = recognizer.languageHypotheses(withMaximum: 1).first, chance >= 0.5 else { return nil }
+        guard let (language, chance) = recognizer.languageHypotheses(withMaximum: 1).first, chance >= sure else { return nil }
         return Locale(identifier: "en").localizedString(forLanguageCode: language.rawValue)
     }
 
@@ -71,8 +76,9 @@ enum Prompts {
         """
     }
 
-    static func summaryPrompt(_ request: SummaryRequest) -> String {
-        passages(request.passages, marker: request.source == .document ? .page : .part) + "\n\nSummarise the text above."
+    static func summaryPrompt(_ request: SummaryRequest, namingLanguage: Bool = false) -> String {
+        passages(request.passages, marker: request.source == .document ? .page : .part, namingLanguage: namingLanguage)
+            + "\n\nSummarise the text above."
     }
 
     // MARK: - Ask
@@ -87,8 +93,8 @@ enum Prompts {
         """
     }
 
-    static func answerPrompt(_ request: AnswerRequest) -> String {
-        passages(request.passages, marker: .page) + "\n\nQuestion: \(request.question)"
+    static func answerPrompt(_ request: AnswerRequest, namingLanguage: Bool = false) -> String {
+        passages(request.passages, marker: .page, namingLanguage: namingLanguage) + "\n\nQuestion: \(request.question)"
     }
 
     // MARK: - Names
@@ -109,8 +115,8 @@ enum Prompts {
         """
     }
 
-    static func namePrompt(_ request: NameRequest) -> String {
-        passages(request.passages, marker: .page) + "\n\nName this document."
+    static func namePrompt(_ request: NameRequest, namingLanguage: Bool = false) -> String {
+        passages(request.passages, marker: .page, namingLanguage: namingLanguage) + "\n\nName this document."
     }
 
     // MARK: - Key details
@@ -124,8 +130,8 @@ enum Prompts {
         """
     }
 
-    static func detailPrompt(_ request: DetailRequest) -> String {
-        passages(request.passages, marker: .page) + "\n\nRead the details of this document."
+    static func detailPrompt(_ request: DetailRequest, namingLanguage: Bool = false) -> String {
+        passages(request.passages, marker: .page, namingLanguage: namingLanguage) + "\n\nRead the details of this document."
     }
 
     // MARK: - From the model's answers

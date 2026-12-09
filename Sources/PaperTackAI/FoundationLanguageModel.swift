@@ -124,7 +124,7 @@ struct FoundationLanguageModel: DocumentLanguageModel {
     func summarize(_ request: SummaryRequest) async throws -> [ModelSummaryPoint] {
         try await EngineSupport.withWatchdog(idle: Self.requestIdleLimit, total: Self.requestDeadline) { alive in
             let summary = try await generate(GeneratedSummary.self, instructions: Prompts.summaryInstructions(request),
-                                             prompt: Prompts.summaryPrompt(request), task: .summary, language: request.language, alive: alive)
+                                             prompt: Prompts.summaryPrompt(request), retry: Prompts.summaryPrompt(request, namingLanguage: true), task: .summary, language: request.language, alive: alive)
             return Prompts.points(texts: summary.points.map(\.text), sources: summary.points.map(\.parts), maximum: request.maximumPoints)
         }
     }
@@ -132,7 +132,7 @@ struct FoundationLanguageModel: DocumentLanguageModel {
     func answer(_ request: AnswerRequest) async throws -> ModelAnswer {
         try await EngineSupport.withWatchdog(idle: Self.requestIdleLimit, total: Self.requestDeadline) { alive in
             let answer = try await generate(GeneratedAnswer.self, instructions: Prompts.answerInstructions(request),
-                                            prompt: Prompts.answerPrompt(request), task: .answer, language: request.language, alive: alive)
+                                            prompt: Prompts.answerPrompt(request), retry: Prompts.answerPrompt(request, namingLanguage: true), task: .answer, language: request.language, alive: alive)
             return ModelAnswer(found: answer.answered, text: answer.answer, labels: answer.pages)
         }
     }
@@ -140,7 +140,7 @@ struct FoundationLanguageModel: DocumentLanguageModel {
     func suggestName(_ request: NameRequest) async throws -> ModelNameSuggestion {
         try await EngineSupport.withWatchdog(idle: Self.requestIdleLimit, total: Self.requestDeadline) { alive in
             let name = try await generate(GeneratedName.self, instructions: Prompts.nameInstructions(request),
-                                          prompt: Prompts.namePrompt(request), task: .naming, language: request.language, alive: alive)
+                                          prompt: Prompts.namePrompt(request), retry: Prompts.namePrompt(request, namingLanguage: true), task: .naming, language: request.language, alive: alive)
             return ModelNameSuggestion(title: name.title)
         }
     }
@@ -148,7 +148,7 @@ struct FoundationLanguageModel: DocumentLanguageModel {
     func readDetails(_ request: DetailRequest) async throws -> ModelDetails {
         try await EngineSupport.withWatchdog(idle: Self.requestIdleLimit, total: Self.requestDeadline) { alive in
             let details = try await generate(GeneratedDetails.self, instructions: Prompts.detailInstructions(request),
-                                             prompt: Prompts.detailPrompt(request), task: .details, language: request.language, alive: alive)
+                                             prompt: Prompts.detailPrompt(request), retry: Prompts.detailPrompt(request, namingLanguage: true), task: .details, language: request.language, alive: alive)
             guard let kind = Prompts.kind(details.kind) else { return ModelDetails(kind: nil) }
             return ModelDetails(kind: kind, values: Prompts.values(details.fields))
         }
@@ -169,7 +169,12 @@ struct FoundationLanguageModel: DocumentLanguageModel {
     /// (greedy), so the same text gives the same answer.
     /// The answer is streamed so the watchdog sees it being written: each
     /// part of it that arrives counts as progress, and the last is the whole.
-    private func generate<T: Generable>(_ type: T.Type, instructions: String, prompt: String, task: AITask,
+    ///
+    /// When the system refuses the request as "unsupported language" though
+    /// it lists the language, it is asked once more with `retry`, the same
+    /// prompt with the text's language named. Requests that are answered
+    /// keep the prompt they were measured with.
+    private func generate<T: Generable>(_ type: T.Type, instructions: String, prompt: String, retry: String? = nil, task: AITask,
                                         language: Locale, alive: @escaping @Sendable () -> Void) async throws -> T {
         let session = LanguageModelSession(model: model, instructions: instructions)
         let options = GenerationOptions(samplingMode: .greedy, maximumResponseTokens: Self.responseTokens(for: task))
@@ -185,7 +190,13 @@ struct FoundationLanguageModel: DocumentLanguageModel {
             throw error
         } catch {
             EngineSupport.log.error("A \(String(describing: task), privacy: .public) request failed: \(Self.chain(error), privacy: .public): \(String(describing: error), privacy: .private)")
-            throw Self.refined(Self.aiError(error), languageListed: model.supportsLocale(language))
+            let failure = Self.aiError(error)
+            if let retry, Self.triesAgainNamingTheLanguage(after: failure, prompt: prompt, retry: retry,
+                                                           languageListed: model.supportsLocale(language)) {
+                EngineSupport.log.notice("Asking again with the text's language named.")
+                return try await generate(type, instructions: instructions, prompt: retry, task: task, language: language, alive: alive)
+            }
+            throw Self.refined(failure, languageListed: model.supportsLocale(language))
         }
     }
 
@@ -214,6 +225,14 @@ struct FoundationLanguageModel: DocumentLanguageModel {
     static func refined(_ error: any Error, languageListed: Bool) -> any Error {
         if languageListed, error as? AIError == .unsupportedLanguage { return AIError.refused }
         return error
+    }
+
+    /// Whether a request the system refused as "unsupported language" is
+    /// asked once more with its text's language named: only for a language
+    /// the system lists, and only when naming it changes the prompt (an
+    /// English page names it from the start).
+    static func triesAgainNamingTheLanguage(after error: any Error, prompt: String, retry: String, languageListed: Bool) -> Bool {
+        languageListed && retry != prompt && error as? AIError == .unsupportedLanguage
     }
 
     /// Apple's errors as `AIError`; cancelling stays cancelling.
