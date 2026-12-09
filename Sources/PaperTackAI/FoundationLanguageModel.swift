@@ -123,10 +123,33 @@ struct FoundationLanguageModel: DocumentLanguageModel {
 
     func summarize(_ request: SummaryRequest) async throws -> [ModelSummaryPoint] {
         try await EngineSupport.withWatchdog(idle: Self.requestIdleLimit, total: Self.requestDeadline) { alive in
-            let summary = try await generate(GeneratedSummary.self, instructions: Prompts.summaryInstructions(request),
-                                             prompt: Prompts.summaryPrompt(request), retry: Prompts.summaryPrompt(request, namingLanguage: true), task: .summary, language: request.language, alive: alive)
-            return Prompts.points(texts: summary.points.map(\.text), sources: summary.points.map(\.parts), maximum: request.maximumPoints)
+            let partial = Latest<GeneratedSummary.PartiallyGenerated>()
+            do {
+                let summary = try await generate(GeneratedSummary.self, instructions: Prompts.summaryInstructions(request),
+                                                 prompt: Prompts.summaryPrompt(request), retry: Prompts.summaryPrompt(request, namingLanguage: true),
+                                                 task: .summary, language: request.language,
+                                                 alive: alive, partial: { partial.set($0) })
+                return Prompts.points(texts: summary.points.map(\.text), sources: summary.points.map(\.parts), maximum: request.maximumPoints)
+            } catch AIError.failed(let reason) {
+                // An answer cut or unreadable at its end still has its first
+                // points whole (the 26.x model on a 20-page Spanish diary,
+                // 2026-12-07): those are kept, never thrown away with it.
+                let kept = Self.wholePoints(partial.get(), maximum: request.maximumPoints)
+                guard !kept.isEmpty else { throw AIError.failed(reason) }
+                EngineSupport.log.notice("A summary's answer was cut; \(kept.count, privacy: .public) whole points kept")
+                return kept
+            }
         }
+    }
+
+    /// The points of a partly written summary that have their text and at
+    /// least one part number.
+    static func wholePoints(_ partial: GeneratedSummary.PartiallyGenerated?, maximum: Int) -> [ModelSummaryPoint] {
+        let points = (partial?.points ?? []).compactMap { point -> (String, [Int])? in
+            guard let text = point.text, let parts = point.parts, !parts.isEmpty else { return nil }
+            return (text, parts)
+        }
+        return Prompts.points(texts: points.map(\.0), sources: points.map(\.1), maximum: maximum)
     }
 
     func answer(_ request: AnswerRequest) async throws -> ModelAnswer {
@@ -175,13 +198,15 @@ struct FoundationLanguageModel: DocumentLanguageModel {
     /// prompt with the text's language named. Requests that are answered
     /// keep the prompt they were measured with.
     private func generate<T: Generable>(_ type: T.Type, instructions: String, prompt: String, retry: String? = nil, task: AITask,
-                                        language: Locale, alive: @escaping @Sendable () -> Void) async throws -> T {
+                                        language: Locale, alive: @escaping @Sendable () -> Void,
+                                        partial: ((T.PartiallyGenerated) -> Void)? = nil) async throws -> T {
         let session = LanguageModelSession(model: model, instructions: instructions)
         let options = GenerationOptions(samplingMode: .greedy, maximumResponseTokens: Self.responseTokens(for: task))
         do {
             var last: GeneratedContent?
             for try await snapshot in session.streamResponse(to: prompt, generating: T.self, options: options) {
                 last = snapshot.rawContent
+                partial?(snapshot.content)
                 alive()
             }
             guard let last else { throw AIError.failed("the model gave nothing") }
@@ -194,7 +219,8 @@ struct FoundationLanguageModel: DocumentLanguageModel {
             if let retry, Self.triesAgainNamingTheLanguage(after: failure, prompt: prompt, retry: retry,
                                                            languageListed: model.supportsLocale(language)) {
                 EngineSupport.log.notice("Asking again with the text's language named.")
-                return try await generate(type, instructions: instructions, prompt: retry, task: task, language: language, alive: alive)
+                return try await generate(type, instructions: instructions, prompt: retry, task: task, language: language, alive: alive,
+                                          partial: partial)
             }
             throw Self.refined(failure, languageListed: model.supportsLocale(language))
         }
@@ -264,5 +290,12 @@ struct FoundationLanguageModel: DocumentLanguageModel {
         }
         return AIError.failed(String(describing: error))
     }
+}
+/// The latest value handed in, kept across the stream for when it fails.
+final class Latest<Value>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: Value?
+    func set(_ new: Value) { lock.withLock { value = new } }
+    func get() -> Value? { lock.withLock { value } }
 }
 #endif

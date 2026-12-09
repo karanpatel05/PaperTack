@@ -1,3 +1,23 @@
+## 2026-12-09 — Summaries: a long document is read in sections that all contribute; a cut answer keeps its points (Claude, core engineer 2, PM team)
+
+The PM's queue, from QA (2) (a 20-page Spanish document fails on the 26.x model) and QA (3) (a 5-page English one fails 3 of 3 on the Mac at `7e516d5`). **Cause:** on one point the model's list of pages runs away ("parts": [2, 2, 2, … to the answer's limit), the answer can't be read (`decodingFailure`), and the whole summary was thrown out, though eight or nine complete points came before the cut. `Summarizer`, `FoundationLanguageModel.summarize`, `GeneratedPoint`, `Sources/PaperTackAI`.
+- **A point cites at most four pages** (`.maximumCount(4)`), so the list can't run away.
+- **A cut answer keeps the points that came through whole**; it fails only when none did.
+- **A document is read in sections of at most five pages** (a transcript: fifteen stretches). A section that fails is left out and the others are kept; its pages are in `DocumentSummary.unsummarisedPages` (`TranscriptSummary.unsummarisedTimes`), new and public. The summary fails only when every section does.
+- **Every section contributes.** When the sections give more than seven points between them (and there are at most seven sections), the summary takes the first point of each section, then the second of each, and so on, in the document's order. Summarising the points a second time, as before, left whole sections out and cost another request.
+
+**Not done here:** the screens don't show `unsummarisedPages` yet ("part of this document couldn't be summarised"); that is the feature engineer's. Times on iOS 26.5 were not measured. A document of more than 35 pages has more than seven sections and still summarises its points again.
+
+| Check | Result |
+|---|---|
+| `EngineTests` (`aLongDocumentIsReadInSectionsThatEachGivePoints`, `aFailedSectionIsLeftOutAndTheOthersKept`, and the earlier long-document cases), `SummarySpreadTests` (new, Mac) | **Pass.** The new cases use new fields, so they don't build against the engine before; no red run. |
+| `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests\|DocumentAssistantTests"` (clean copy at `7e516d5` with this commit, Mac, macOS 26.6.2) | **Passed: 93 tests in 9 suites and 18 in 3, no warnings.** |
+| QA (3)'s own documents with Apple's model on the Mac (its probe, copied in for the run and not committed; `l-qa5b.log`) | **English, 5 pages: failed 3 of 3 at `7e516d5` (QA's baseline) → 7 points, pages 1 to 5 all cited, 22 s.** English, 6 pages: 7 points, pages 1, 2, 3, 4 and 6, 161 s (QA's baseline: pages 1 and 2 only). Spanish, 11 pages: 7 points, pages 1, 2, 3, 6, 7 and 11, 158 s (baseline: pages 1 and 2 only). No name or figure that isn't in the text, none off its cited page, no pages left out. Before the "every section contributes" rule the 11-page one cited pages 1, 2 and 11 only (`l-qa5.log`). |
+| Apple's model on the Mac, my fixtures, `7e516d5`'s engine then this commit (`long-before.log`, `long-after.log`), behind the canary | **20-page diaries, sections with a point: 2 of 4 → 4 of 4, in English, French and Spanish.** Points: 7, 7, 6 → 7, 7, 7. No pages left out. Times: English 27 s → 113 s, French 80 s → 76 s, Spanish 42 s → 42 s. None failed in either run (the Spanish one that failed for QA (2) finished both times here). |
+| The 3-page letters (same runs) | **Shorter in English and Spanish:** 7, 5, 6 points → 4, 5, 4, with no name or number that isn't in the text in either run. The English one keeps the date and place, the attendance, the fee and the slides deadline, and no longer lists the refreshments, the parking or the sign-off. Times 17, 20, 12 s → 16, 11, 4 s. |
+| Ask (same runs) | **Unchanged:** 8 of 9 answerable right, 0 of 3 unanswerable answered. |
+| Not run | The full `./scripts/test.sh`, the UI tests, a build for the iOS Simulator, the simulators (iOS 26.5 and 27.0), and summaries through the app. |
+
 ## 2026-12-08 — The sidebar's words stay whole at every text size, in French and Spanish (Claude, feature engineer 2, PM team)
 
 Asked by the PM: the templates engineer and QA (3) saw the iPad's sidebar, in French at the largest text size, break "Synchronisation iCloud" in the middle of the word and cut "Tous les documents" and "Supprimés récemment" at its edge.

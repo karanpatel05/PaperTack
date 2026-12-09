@@ -352,6 +352,47 @@ enum EvaluationFixtures {
         ], expected: [.merchant: "CORNER MARKET", .date: "03/21/2026", .total: "14.06", .tax: "1.07", .currency: "$"], notTheTotal: ["12.99", "1.07"]),
     ]
 
+    /// A 20-page site diary in each language, one day a page, each page its
+    /// own work, crew and delivery, for summaries of long documents (QA
+    /// (2), 2026-12-07: 20 Spanish pages failed on the 26.x model, and 20
+    /// English pages gave six points all from page 1).
+    static let longDiaries: [(language: String, pages: [[String]])] = {
+        let work = [
+            ("en", ["poured the concrete for the east footing", "set the steel columns on grid line B", "laid the first course of blocks",
+                    "fixed the roof trusses over the hall", "installed the drainage to the car park"]),
+            ("fr", ["a coulé le béton de la semelle est", "a posé les poteaux d’acier sur l’axe B", "a monté le premier rang de parpaings",
+                    "a fixé les fermes du toit de la salle", "a installé le drainage du parking"]),
+            ("es", ["vertió el hormigón de la zapata este", "colocó los pilares de acero en el eje B", "levantó la primera hilada de bloques",
+                    "fijó las cerchas del tejado de la sala", "instaló el drenaje del aparcamiento"]),
+        ]
+        let deliveries = [("en", ["cement bags", "steel beams", "concrete blocks", "roof tiles", "drain pipes"]),
+                          ("fr", ["sacs de ciment", "poutres d’acier", "parpaings", "tuiles", "tuyaux de drainage"]),
+                          ("es", ["sacos de cemento", "vigas de acero", "bloques de hormigón", "tejas", "tubos de drenaje"])]
+        let weather = [("en", ["dry", "light rain in the morning", "windy", "sunny", "cold and dry"]),
+                       ("fr", ["sec", "pluie légère le matin", "venteux", "ensoleillé", "froid et sec"]),
+                       ("es", ["seco", "lluvia ligera por la mañana", "ventoso", "soleado", "frío y seco"])]
+        let names = ["Ana Ruiz", "Tom Ellis", "Maya Okafor", "Hugo Martin", "Lucía Fernández"]
+        return ["en", "fr", "es"].map { code in
+            let w = work.first { $0.0 == code }!.1, d = deliveries.first { $0.0 == code }!.1, x = weather.first { $0.0 == code }!.1
+            let pages: [[String]] = (1...20).map { day in
+                let i = (day - 1) % 5, j = ((day - 1) / 5) % 5
+                let crew = 6 + (day * 3) % 9, count = 10 + day * 4
+                switch code {
+                case "fr": return ["Journal de chantier, jour \(day)", "Date : \(day) avril 2026",
+                                   "Travaux : l’équipe \(w[i]) (zone \(j + 1)).", "\(crew) ouvriers sur le chantier. Livraison : \(count) \(d[(i + j) % 5]).",
+                                   "Météo : \(x[(i + 2 * j) % 5]). Chef d’équipe : \(names[(i + j) % 5])."]
+                case "es": return ["Diario de obra, día \(day)", "Fecha: \(day) de abril de 2026",
+                                   "Trabajos: el equipo \(w[i]) (zona \(j + 1)).", "\(crew) obreros en la obra. Entrega: \(count) \(d[(i + j) % 5]).",
+                                   "Tiempo: \(x[(i + 2 * j) % 5]). Jefe de equipo: \(names[(i + j) % 5])."]
+                default: return ["Site diary, day \(day)", "Date: \(day) April 2026",
+                                 "Work: the crew \(w[i]) (zone \(j + 1)).", "\(crew) workers on site. Delivered: \(count) \(d[(i + j) % 5]).",
+                                 "Weather: \(x[(i + 2 * j) % 5]). Foreman: \(names[(i + j) % 5])."]
+                }
+            }
+            return (code, pages)
+        }
+    }()
+
     struct Question {
         let text: String
         /// The page holding the answer, or nil when the letter does not say.

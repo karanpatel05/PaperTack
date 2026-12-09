@@ -109,6 +109,40 @@ import PaperTackCore
         #expect(summary.points[1].times == [TimeCitation(start: 60, end: 118), TimeCitation(start: 180, end: 198)])
     }
 
+    /// A long document is read in sections of at most five pages, each
+    /// giving points, even when it would fit one request (QA (2),
+    /// 2026-12-07: 20 pages in one request gave six points from page 1).
+    @Test func aLongDocumentIsReadInSectionsThatEachGivePoints() async throws {
+        let model = FakeLanguageModel()
+        model.context = 100_000
+        model.onSummarize = { request in [ModelSummaryPoint(text: "About pages \(request.passages.map(\.label))", labels: request.passages.map(\.label))] }
+        let document = EvaluationFixtures.document((1...20).map { ["Day \($0) on site."] })
+        let summary = try await Summarizer(model: model).summarize(document, language: english)
+        #expect(model.summaries.count == 4, "four sections of five pages")
+        #expect(model.summaries.allSatisfy { Set($0.passages.map(\.label)).count <= 5 })
+        #expect(model.summaries.allSatisfy { $0.maximumPoints == 2 }, "each section gives its share of seven")
+        #expect(Set(summary.points.flatMap { $0.citations.map(\.number) }) == Set(1...20), "every section cited")
+        #expect(summary.unsummarisedPages.isEmpty)
+    }
+
+    /// A section whose answer fails is left out, its pages said, and the
+    /// others' points kept; only when every section fails is it an error.
+    @Test func aFailedSectionIsLeftOutAndTheOthersKept() async throws {
+        let model = FakeLanguageModel()
+        model.context = 100_000
+        model.onSummarize = { request in
+            if request.passages.contains(where: { $0.label == 12 }) { throw AIError.failed("decodingFailure") }
+            return [ModelSummaryPoint(text: "About page \(request.passages[0].label)", labels: [request.passages[0].label])]
+        }
+        let document = EvaluationFixtures.document((1...20).map { ["Day \($0) on site."] })
+        let summary = try await Summarizer(model: model).summarize(document, language: english)
+        #expect(summary.points.map { $0.citations.map(\.number) } == [[1], [6], [16]])
+        #expect(summary.unsummarisedPages.map(\.number) == Array(11...15))
+
+        model.onSummarize = { _ in throw AIError.failed("decodingFailure") }
+        await #expect(throws: AIError.failed("decodingFailure")) { try await Summarizer(model: model).summarize(document, language: english) }
+    }
+
     // MARK: - Ask
 
     @Test func anAnswerCitingAPageShownIsAnAnswer() async throws {
@@ -289,5 +323,26 @@ import PaperTackCore
         #expect(details?.values[.total]?.text == "7.56")
         let name = try await NameSuggester(model: model).suggest(for: receipt, currentName: "Scan", folders: [], language: english)
         #expect(name?.title == "HARBOUR LIGHT CAFE")
+    }
+}
+
+/// When a long document's sections give more points than wanted, every
+/// section keeps its say (QA (3), 2026-12-09: summarising the points again
+/// left an 11-page document's pages 6 to 10 with no point).
+@Suite struct SummarySpreadTests {
+    func points(_ section: Int, _ count: Int) -> [ModelSummaryPoint] {
+        (1...max(count, 1)).prefix(count).map { ModelSummaryPoint(text: "s\(section) p\($0)", labels: [section]) }
+    }
+
+    @Test func everySectionContributesInTheDocumentsOrder() {
+        let three = Summarizer.spread([points(1, 3), points(2, 3), points(3, 3)], maximum: 7).map(\.text)
+        #expect(three == ["s1 p1", "s1 p2", "s1 p3", "s2 p1", "s2 p2", "s3 p1", "s3 p2"])
+        let uneven = Summarizer.spread([points(1, 1), points(2, 5)], maximum: 4).map(\.text)
+        #expect(uneven == ["s1 p1", "s2 p1", "s2 p2", "s2 p3"])
+        let withAnEmptyOne = Summarizer.spread([points(1, 2), [], points(3, 2)], maximum: 3).map(\.text)
+        #expect(withAnEmptyOne == ["s1 p1", "s1 p2", "s3 p1"])
+        let four = Summarizer.spread([points(1, 2), points(2, 2), points(3, 2), points(4, 2)], maximum: 7).map(\.text)
+        #expect(Set(four.map { $0.prefix(2) }) == ["s1", "s2", "s3", "s4"] && four.count == 7)
+        #expect(Summarizer.spread([points(1, 2)], maximum: 7).count == 2)
     }
 }

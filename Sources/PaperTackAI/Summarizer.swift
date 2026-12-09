@@ -20,6 +20,15 @@ public struct DocumentSummary: Hashable, Sendable {
     }
 
     public let points: [Point]
+    /// Pages that could not be summarised: a section whose answer failed,
+    /// left out while the others' points are kept. Empty when every page
+    /// was read; the screen says when it is not.
+    public let unsummarisedPages: [PageCitation]
+
+    init(points: [Point], unsummarisedPages: [PageCitation] = []) {
+        self.points = points
+        self.unsummarisedPages = unsummarisedPages
+    }
 }
 
 public struct TranscriptSummary: Hashable, Sendable {
@@ -31,6 +40,13 @@ public struct TranscriptSummary: Hashable, Sendable {
     }
 
     public let points: [Point]
+    /// Stretches of the recording that could not be summarised.
+    public let unsummarisedTimes: [TimeCitation]
+
+    init(points: [Point], unsummarisedTimes: [TimeCitation] = []) {
+        self.points = points
+        self.unsummarisedTimes = unsummarisedTimes
+    }
 }
 
 /// Summarise a document, or a recording's transcript, into a few points,
@@ -55,11 +71,11 @@ public struct Summarizer: Sendable {
         let passages = PassagePlanner.passages(document)
         guard !passages.isEmpty else { throw AIError.noText }
         let pages = Dictionary(uniqueKeysWithValues: document.pages.map { ($0.number, $0.citation) })
-        let points = try await summarize(passages, source: .document, language: language, progress: progress)
-        return DocumentSummary(points: points.compactMap { point in
+        let outcome = try await summarize(passages, source: .document, language: language, progress: progress)
+        return DocumentSummary(points: outcome.points.compactMap { point in
             let cited = point.labels.compactMap { pages[$0] }
             return cited.isEmpty ? nil : DocumentSummary.Point(text: point.text, citations: cited)
-        })
+        }, unsummarisedPages: outcome.unsummarised.compactMap { pages[$0] })
     }
 
     /// The transcript in stretches of at most a minute (or eight lines), each
@@ -70,11 +86,12 @@ public struct Summarizer: Sendable {
         let stretches = Self.stretches(of: transcript)
         guard !stretches.isEmpty else { throw AIError.noText }
         let passages = stretches.enumerated().map { Passage(label: $0.offset + 1, text: $0.element.text) }
-        let points = try await summarize(passages, source: .transcript, language: language, progress: progress)
-        return TranscriptSummary(points: points.compactMap { point in
-            let times = point.labels.map { TimeCitation(start: stretches[$0 - 1].start, end: stretches[$0 - 1].end) }
+        let outcome = try await summarize(passages, source: .transcript, language: language, progress: progress)
+        func time(_ label: Int) -> TimeCitation { TimeCitation(start: stretches[label - 1].start, end: stretches[label - 1].end) }
+        return TranscriptSummary(points: outcome.points.compactMap { point in
+            let times = point.labels.map(time)
             return times.isEmpty ? nil : TranscriptSummary.Point(text: point.text, times: times)
-        })
+        }, unsummarisedTimes: outcome.unsummarised.map(time))
     }
 
     struct Stretch {
@@ -105,28 +122,100 @@ public struct Summarizer: Sendable {
         return stretches
     }
 
+    /// At most this many pages (or a transcript's stretches) in one request,
+    /// so a long document is read in sections that each give points: 20
+    /// English pages fitted one request, and all six points came from page 1
+    /// (QA (2), 2026-12-07).
+    static func passagesPerSection(_ source: SummaryRequest.Source) -> Int { source == .document ? 5 : 15 }
+
+    /// The points, and the labels of the sections whose answer failed.
+    struct Outcome {
+        var points: [ModelSummaryPoint]
+        var unsummarised: [Int]
+    }
+
     /// Points from `passages`, each citing only labels among them, in order
-    /// of the passages they cite.
+    /// of the passages they cite. A section whose answer fails is left out
+    /// and its labels reported; only when every section fails is the error
+    /// thrown.
     func summarize(_ passages: [Passage], source: SummaryRequest.Source, language: Locale,
-                   progress: (@Sendable (Double) -> Void)?) async throws -> [ModelSummaryPoint] {
+                   progress: (@Sendable (Double) -> Void)?) async throws -> Outcome {
         let planner = PassagePlanner(model: model)
         let budget = try await planner.budget(for: .summary)
-        let groups = await planner.groups(passages, budget: budget)
-        let perGroup = groups.count == 1 ? maximumPoints : max(2, min(maximumPoints, 4))
-        var points: [ModelSummaryPoint] = []
+        let groups = Self.sections(await planner.groups(passages, budget: budget), size: Self.passagesPerSection(source))
+        let perGroup = groups.count == 1 ? maximumPoints : max(2, Int((Double(maximumPoints) / Double(groups.count)).rounded(.up)))
+        var bySection: [[ModelSummaryPoint]] = []
+        var unsummarised: [Int] = []
+        var failure: (any Error)?
         for (index, group) in groups.enumerated() {
             try Task.checkCancellation()
-            points += try await EngineSupport.splitting(group, planner: planner) { part in
-                let request = SummaryRequest(source: source, passages: part, language: language, maximumPoints: perGroup)
-                return Self.checked(try await model.summarize(request), given: Set(part.map(\.label)))
+            do {
+                bySection.append(try await EngineSupport.splitting(group, planner: planner) { part in
+                    let request = SummaryRequest(source: source, passages: part, language: language, maximumPoints: perGroup)
+                    return Self.checked(try await model.summarize(request), given: Set(part.map(\.label)))
+                })
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                EngineSupport.log.error("A summary's section \(index + 1, privacy: .public) of \(groups.count, privacy: .public) failed; the others are kept")
+                failure = error
+                unsummarised += group.map(\.label)
             }
             progress?(Double(index + 1) / Double(groups.count + (groups.count > 1 ? 1 : 0)))
         }
-        if points.count > maximumPoints {
-            points = try await condense(points, source: source, language: language, planner: planner, budget: budget)
+        if let failure, unsummarised.count == groups.flatMap({ $0 }).count { throw failure }
+        var points = bySection.flatMap { $0 }
+        if points.count > maximumPoints, bySection.count <= maximumPoints {
+            // Every section keeps its say. Summarising the points again
+            // left whole sections out (QA (3), 2026-12-09: an 11-page
+            // document's pages 6 to 10 had no point).
+            points = Self.spread(bySection, maximum: maximumPoints)
+        } else if points.count > maximumPoints {
+            do {
+                points = try await condense(points, source: source, language: language, planner: planner, budget: budget)
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                // Summarising the points again failed: the first ones stand.
+                points = Array(points.prefix(maximumPoints))
+            }
         }
         progress?(1)
-        return points
+        return Outcome(points: points, unsummarised: Array(Set(unsummarised)).sorted())
+    }
+
+    /// Groups cut so that none holds more than `size` labels.
+    static func sections(_ groups: [[Passage]], size: Int) -> [[Passage]] {
+        groups.flatMap { group -> [[Passage]] in
+            var sections: [[Passage]] = [], current: [Passage] = [], labels: Set<Int> = []
+            for passage in group {
+                if !labels.contains(passage.label), labels.count == size {
+                    sections.append(current)
+                    current = []
+                    labels = []
+                }
+                current.append(passage)
+                labels.insert(passage.label)
+            }
+            if !current.isEmpty { sections.append(current) }
+            return sections
+        }
+    }
+
+    /// At most `maximum` points with every section contributing: the first
+    /// point of each section, then the second of each, and so on, kept in
+    /// the document's order.
+    static func spread(_ sections: [[ModelSummaryPoint]], maximum: Int) -> [ModelSummaryPoint] {
+        var taken = Array(repeating: 0, count: sections.count)
+        var left = maximum, round = 0
+        while left > 0, sections.contains(where: { $0.count > round }) {
+            for index in sections.indices where sections[index].count > round && left > 0 {
+                taken[index] += 1
+                left -= 1
+            }
+            round += 1
+        }
+        return sections.indices.flatMap { sections[$0].prefix(taken[$0]) }
     }
 
     /// More points than wanted, summarised again: each point is a passage,

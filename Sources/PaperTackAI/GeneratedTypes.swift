@@ -19,7 +19,9 @@ struct GeneratedSummary {
 struct GeneratedPoint {
     @Guide(description: "One short, plain sentence stating a point from the text")
     var text: String
-    @Guide(description: "The numbers in brackets of the parts this point comes from")
+    // At most four: the 26.x model once listed one page over and over until
+    // its answer was cut (QA (2), 2026-12-07: "parts": [18, 18, 18, …]).
+    @Guide(description: "The numbers in brackets of the parts this point comes from", .maximumCount(4))
     var parts: [Int]
 }
 

@@ -351,6 +351,28 @@ struct AIEvaluationTests {
         for note in otherLanguage { print("EVAL | smart names |   in another language: \(note)") }
     }
 
+    /// Summaries of a 20-page diary in each language: whether it finishes,
+    /// how long it takes, and its coverage, the share of its four five-page
+    /// sections that a point cites.
+    @Test func longSummaries() async throws {
+        guard let model = await realModel(for: "long summaries") else { return }
+        for diary in EvaluationFixtures.longDiaries {
+            let start = ContinuousClock.now
+            do {
+                let summary = try await Summarizer(model: model).summarize(EvaluationFixtures.document(diary.pages),
+                                                                       language: Locale(identifier: diary.language))
+                let sections = Set(summary.points.flatMap { $0.citations.map { ($0.number - 1) / 5 } })
+                print("EVAL | long summaries | \(diary.language) | \(summary.points.count) points | coverage \(sections.count) of 4 sections"
+                      + " | pages not summarised \(summary.unsummarisedPages.map(\.number)) | \(seconds(since: start))")
+                for point in summary.points {
+                    print("EVAL | long summaries | \(diary.language) |   pages \(point.citations.map(\.number)): \(point.text)")
+                }
+            } catch {
+                print("EVAL | long summaries | \(diary.language) | failed: \(String(describing: error).prefix(160)) | \(seconds(since: start))")
+            }
+        }
+    }
+
     /// Ask: answerable questions answered from the right page with the right
     /// words; unanswerable ones said to be not in the document. An
     /// unanswerable question answered is the number that matters most.
