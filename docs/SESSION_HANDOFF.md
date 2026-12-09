@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — UI test: a redacted template page keeps its paper the right way up (templates engineer, PM team, 2026-12-09; QA (3), PM). COMMITTED in the commit that carries this line; not pushed. A test only: `Apps/iOS/UITests/TemplateRedactionUITests.swift`.** Results: TEST_MATRIX entry of the same name.
+
 **Claude released — UI test: the Add Page sheet's Document Pages, and a page added from it (templates engineer, PM team, 2026-12-09; QA (3), PM). COMMITTED in the commit that carries this line; not pushed. A test only: `Apps/iOS/UITests/TemplateAddPageUITests.swift`.** Results: TEST_MATRIX entry of the same name.
 
 **Claude released — summaries: a long document is read in sections that all contribute; a cut answer keeps its points (core engineer 2, PM team, 2026-12-09; PM's queue, QA (2) and QA (3)). COMMITTED in the commit that carries this line; not pushed; files free.** New, public: `DocumentSummary.unsummarisedPages`, `TranscriptSummary.unsummarisedTimes`; the screens don't show them yet (feature engineer).

@@ -1,3 +1,15 @@
+## 2026-12-09 — UI test: a redacted template page keeps its paper the right way up (Claude, templates engineer, PM team)
+
+`aef2b61` fixed `PageRenderer.uprightSourceRaster`, which drew a notebook page's paper upside down when redaction flattened it, with a unit test. QA (3) could not see the fix through the app. The PM asked for a UI test on both devices. **No app code changed:** one new file, `Apps/iOS/UITests/TemplateRedactionUITests.swift`.
+
+| Check | Result |
+|---|---|
+| What the test does | Opens a notebook of one Invoice page (the paper alone, no labels), then Document Tools ▸ Redact. It drags a small area in the Notes card at the page's foot, presses Review and Redact Page, and reads the library from disk: the page is now a picture. In that picture the header band is tinted where the layout puts it, near the head, and the same spot mirrored to the foot is white; the marked area is black at the foot and not at the head. |
+| `scripts/ui-test-one.sh TemplateRedactionUITests` on the iPhone 17 Pro, iOS 26.5 (`63992C10`), English | **Passed**, one run. |
+| The same on the iPad Pro 13, iOS 27.0 (`6528AE8B`), English | **Passed**, one run. |
+| The redacted page from the iPhone's library, by eye | The invoice's paper the right way up: the gradient band and the white box of facts at the head, the two party cards, the table with its lines down, and a black rectangle in the Notes card at the foot. 1,654 × 2,339 pixels (200 dpi). |
+| **Not checked** | The same on a page with its labels (they are text boxes and are not part of the flattened paper). The older papers through the app (the unit test covers the Meeting paper and lined paper). The copy the runs used also had my Home row change, which is not committed; this test does not depend on it. |
+
 ## 2026-12-09 — UI test: the Add Page sheet's Document Pages, and a page added from it (Claude, templates engineer, PM team)
 
 QA (3)'s batch check of the Templates gallery could not see the six new pages in the Add Page sheet: its test did not scroll that far. The PM asked for a UI test on both devices. **No app code changed:** one new file, `Apps/iOS/UITests/TemplateAddPageUITests.swift`.
