@@ -466,8 +466,10 @@ import PaperTackStore
     }
 
     private func shootAI(_ library: URL, language: String, words: Words, screens: Set<String>, into folder: URL) throws {
-        // Apple's model can take a while, the first time above all.
-        let modelTime: TimeInterval = 240
+        // Apple's model can take a while, the first time above all, and a
+        // summary is read in sections since `2ef10f5`: the engine gives a
+        // request up to 300 seconds.
+        let modelTime: TimeInterval = 330
 
         if screens.contains("07-summary") {
             let app = openAI("summary", item: words.plan, library: library, language: language)

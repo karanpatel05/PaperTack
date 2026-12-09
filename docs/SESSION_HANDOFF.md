@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — App Store screenshots: the test waits 330 s for the model (feature engineer 2, PM team, 2026-12-09). COMMITTED in the commit that carries this line, not pushed; `AppStoreScreenshotsUITests.swift` is free. No screenshot changed.** The engine gives a request up to 300 seconds since summaries are read in sections (`2ef10f5`); the test gave up at 240. My Mac English summary taken at `e052721` is not committed (the engine changed twice since); the summary screenshots (07) still wait for retakes against `278198d` or later.
+
 **Claude released — Home's wide card row: every card is one width (feature engineer 2, PM team, 2026-12-09). COMMITTED in the commit that carries this line, not pushed; files free.** The templates engineer's finding on `1a6627d`: five across was a plain stack, so in English on the iPad "Templates" was 22 points wider than its neighbours at XL and 43 at XXL. Each row is now `EqualColumns`, whose ideal width is its widest card in every column, so the row goes to three and two across where the cards can't all be one width. A wide card keeps at least 10 points of side air, not 12, which keeps English at the default size in one row on the 13-inch iPad. `HomeQuickActionsUITests` checks one width for every shape again. Results: TEST_MATRIX "Home's wide card row: every card is one width".
 
 **Claude released — summaries: a point is left out only when the page clearly contradicts it (core engineer 2, PM team, 2026-12-09; QA (3)'s "no" on `688c989`). COMMITTED in the commit that carries this line; not pushed; files free.** Fixes `688c989`'s right points left out. No API or prompt change.

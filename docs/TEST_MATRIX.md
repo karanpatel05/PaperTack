@@ -1,3 +1,12 @@
+## 2026-12-09 — App Store screenshots: the test waits 330 s for the model (Claude, feature engineer 2, PM team)
+
+`AppStoreScreenshotsUITests.shootAI` waited 240 seconds for Apple's model. Since `2ef10f5` a summary is read in sections and the engine gives a request up to 300 seconds, so the test could give up on a summary the app would still have shown. It now waits 330. One number; no app code and no screenshot changed.
+
+| Check | Result |
+|---|---|
+| The UI test target builds with the change (clean copy at `278198d`, for the iPad run of `HomeQuickActionsUITests`, iOS 27.0) | **Built**, no warnings from the file. |
+| Not run | `AppStoreScreenshotsUITests` itself: no screenshot was retaken with the new wait. The summary screenshots (07) still wait for retakes against `278198d` or later. |
+
 ## 2026-12-09 — Home's wide card row: every card is one width (Claude, feature engineer 2, PM team)
 
 The templates engineer's finding on `1a6627d`: on the iPad in English the five cards were one row at XL and XXL with "Templates" 22 and 43 points wider than its neighbours. The row was a plain stack, which gives a card with a long word what it needs and shares the rest.
