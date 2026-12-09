@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — batch checks of `71a22f2`, `24cf26f`, `4ff9039` and `75c3dfb`, key details (QA 2, PM team, 2026-12-08). COMMITTED in the commit that carries this line; not pushed; files free. No code. QA (2) stops here; QA (3) takes what follows.** With Apple's model no wrong value in any field: on the Mac (six unseen Canadian papers, 26 older papers, 20 date papers) and through the app on the iPad (iOS 27.0) and the iPhone (iOS 26.5), the same on both. `KeyDetailsUITests` 7 of 7 on both at `75c3dfb`; the iPhone's two failures at `a662621` were a busy Mac, not the app. **Open, scripted only:** "Total c/IVA" given as the total is dropped since `4ff9039` (a regression; nothing wrong shown); one tax named on two lines is dropped; GST beside Manitoba's RST, one of two US taxes or one of two VAT rates is kept as the Tax when the model gives it; "5 mars au plus tard" and all-capital lines drop a right date.
+
 **Claude released — key details: "c/IVA" is con IVA; the same tax twice is one; a date's word brings it in (core engineer 2, PM team, 2026-12-08; QA (2)'s check of `4ff9039` and `75c3dfb`). COMMITTED in the commit that carries this line; not pushed; files free.** Fixes `4ff9039`'s dropped "Total c/IVA". No API change.
 
 **Claude released — on-device AI: English text is named as English; a declined page says so (core engineer 2, PM team, 2026-12-08; PM, from QA (2)). COMMITTED in the commit that carries this line; not pushed; files free.** `Prompts.passages`, `FoundationLanguageModel.refined`. No API or screen change.
