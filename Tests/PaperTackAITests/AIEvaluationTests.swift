@@ -373,6 +373,25 @@ struct AIEvaluationTests {
         }
     }
 
+    /// Summaries of the offsite plan: each point printed with its pages, to
+    /// see whether a time or a day stays with its own item.
+    @Test func planSummaries() async throws {
+        guard let model = await realModel(for: "plan summaries") else { return }
+        for plan in EvaluationFixtures.plans {
+            let start = ContinuousClock.now
+            let document = EvaluationFixtures.document(plan.pages)
+            do {
+                let summary = try await Summarizer(model: model).summarize(document, language: Locale(identifier: plan.language))
+                print("EVAL | plan summaries | \(plan.language) | \(summary.points.count) points | \(seconds(since: start))")
+                for point in summary.points {
+                    print("EVAL | plan summaries | \(plan.language) |   pages \(point.citations.map(\.number)): \(point.text)")
+                }
+            } catch {
+                print("EVAL | plan summaries | \(plan.language) | failed: \(error) | \(seconds(since: start))")
+            }
+        }
+    }
+
     /// Ask: answerable questions answered from the right page with the right
     /// words; unanswerable ones said to be not in the document. An
     /// unanswerable question answered is the number that matters most.

@@ -1,3 +1,19 @@
+## 2026-12-09 — Summaries: a point that puts a time or a day with the wrong item is left out (Claude, core engineer 2, PM team)
+
+The PM's queue, and feature engineer 2's recheck of the App Store shots at `e052721`: the French summary of the 3-page offsite plan said "la planification de l'automne le vendredi matin"; the plan has it on Thursday at 10 h. Every value in the point is on the page, so the check that values come from the text passes it. `SummaryCheck` (new), `Summarizer`, `Sources/PaperTackAI`; no API change and no prompt change.
+- **Each part of a point that gives a time or a day of the week must sit with its item:** some line of the text with that time, or under that day, must share a word with that part. A day's heading in a schedule ("Vendredi 19 mars") covers the lines below it. Times are read as "10:00", "10 h", "9 h 30", "14h"; days in English, French and Spanish.
+- **A point that fails is left out** of the summary. A point with no time or day, or a part with no word to compare, is not judged.
+
+**Feature engineer 2's second finding, the time** (French and Spanish still summarising 150 s after launch, where all three finished inside 75 s before `2ef10f5`): **not found as an engine slowdown.** See the table. Its slow runs coincided with this session's 20-page measurement runs on the same Mac's model.
+
+| Check | Result |
+|---|---|
+| `SummaryCheckTests` (new, Mac) | **Pass.** Caught: the screenshot's French sentence; "lunch at 12:00, and a wrap-up at 14:00" where the plan has the coach at 14:00; a Spanish dinner at 14:00. Not caught, rightly: each day's items with their own times in en, fr and es; a point with no time or day. New file and new API, so no red run. |
+| `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests\|DocumentAssistantTests"` (clean copy at `2ef10f5` with this commit, Mac, macOS 26.6.2) | **Passed: 97 tests in 10 suites and 18 in 3, no warnings.** |
+| Apple's model on the Mac, the offsite plan (new harness test `planSummaries`), three engines back to back at a load average over 100 (`m2-a.log`, `m2-b.log`, `m2-c.log`) | `7e516d5` (before the long-summary commit): **English failed** (`decodingFailure`), French 4 points in 68 s, Spanish 6 points in 70 s. `2ef10f5`: English 5 points in 57 s, French 7 points in 88 s, Spanish 6 points in 40 s. This commit: the same points as `2ef10f5`; English 12 s, French 96 s, Spanish 74 s. **The same engine gave English in 57 s and in 12 s, so these times show load, not the engine.** In this rendering the model's French point reads "…la planification de la version d'automne et le retour au bureau le vendredi 19 mars", which the check does not judge wrong; the screenshot's wording was not reproduced by the model here, only by the test. |
+| The check on the other summaries (`m3-after.log` against `long-after.log`) | **No point dropped:** the 20-page diaries keep 7 points each with 4 of 4 sections; the 3-page letters keep 4, 5 and 4 points. |
+| Not run | The full `./scripts/test.sh`, the UI tests, an iOS build, the simulators, and the plan through the app (feature engineer 2 retakes the shots). Times on a quiet Mac. |
+
 ## 2026-12-09 — UI test: Home's quick-action cards at the larger text sizes, in three languages, on both devices (Claude, templates engineer, PM team)
 
 `1a6627d` (feature engineer 2) made the wide dashboard set its cards five across, then three, two, then one to a row, so that every name is whole. The PM asked me for the device proof it lacked, the phone's row included: my screenshot test, changed to accept those rows. **No app code changed:** one new file, `Apps/iOS/UITests/HomeQuickActionsUITests.swift`, and two contact sheets in `docs/screenshots/home-row/`. (My own version of the row, one row with the icon over the name, was not committed; the PM kept `1a6627d`.)

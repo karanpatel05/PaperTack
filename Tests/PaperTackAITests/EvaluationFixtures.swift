@@ -393,6 +393,49 @@ enum EvaluationFixtures {
         }
     }()
 
+    /// The team offsite plan the App Store screenshots summarise, three
+    /// pages in each language: a schedule whose times and days belong to
+    /// their own items, which a summary must not swap (PM, 2026-12-07: "lunch
+    /// at 12:00, and a wrap-up at 14:00"; the autumn planning moved to Friday).
+    static let plans: [(language: String, pages: [[String]])] = [
+        ("en", [
+            ["Team Offsite Plan", "Spring 2027 · Design team",
+             "The design team’s spring offsite is on 18 and 19 March 2027 at Lakeside Lodge, two hours north of the city. Twelve people are going.",
+             "Goals", "• Plan the autumn release and agree on its three main features.",
+             "• Review what customers told us in the winter survey.", "• Agree on next year’s hiring plan."],
+            ["Schedule", "Thursday 18 March", "9:30  Arrive and settle in", "10:00  Autumn release planning", "14:00  Customer survey review",
+             "19:00  Team dinner at the lodge", "Friday 19 March", "9:00  Hiring plan for next year", "12:00  Lunch and wrap-up",
+             "14:00  Coach back to the office"],
+            ["Travel and budget", "The coach leaves the office at 7:30 on Thursday 18 March. Rooms are shared, two people to a room.",
+             "Budget: $4,800 for twelve people: lodging $2,900, meals $1,200 and the coach $700.",
+             "Please send dietary needs and questions to Ana Ruiz by 1 March."],
+        ]),
+        ("fr", [
+            ["Plan de la retraite d’équipe", "Printemps 2027 · Équipe design",
+             "La retraite de printemps de l’équipe design a lieu les 18 et 19 mars 2027 au Chalet du Lac, à deux heures au nord de la ville. Douze personnes y participent.",
+             "Objectifs", "• Planifier la version d’automne et choisir ses trois fonctions principales.",
+             "• Passer en revue ce que les clients ont dit dans le sondage d’hiver.", "• S’entendre sur le plan d’embauche de l’an prochain."],
+            ["Programme", "Jeudi 18 mars", "9 h 30  Arrivée et installation", "10 h  Planification de la version d’automne",
+             "14 h  Revue du sondage clients", "19 h  Souper d’équipe au chalet", "Vendredi 19 mars", "9 h  Plan d’embauche de l’an prochain",
+             "12 h  Dîner et bilan", "14 h  Retour en autocar au bureau"],
+            ["Transport et budget", "L’autocar part du bureau à 7 h 30 le jeudi 18 mars. Les chambres sont partagées, deux personnes par chambre.",
+             "Budget : 4 800 $ pour douze personnes : hébergement 2 900 $, repas 1 200 $ et autocar 700 $.",
+             "Envoyez vos besoins alimentaires et vos questions à Ana Ruiz avant le 1er mars."],
+        ]),
+        ("es", [
+            ["Plan del retiro del equipo", "Primavera 2027 · Equipo de diseño",
+             "El retiro de primavera del equipo de diseño es el 18 y 19 de marzo de 2027 en el Refugio del Lago, a dos horas al norte de la ciudad. Van doce personas.",
+             "Objetivos", "• Planear la versión de otoño y acordar sus tres funciones principales.",
+             "• Revisar lo que dijeron los clientes en la encuesta de invierno.", "• Acordar el plan de contratación del próximo año."],
+            ["Programa", "Jueves 18 de marzo", "9:30  Llegada e instalación", "10:00  Planeación de la versión de otoño",
+             "14:00  Revisión de la encuesta a clientes", "19:00  Cena del equipo en el refugio", "Viernes 19 de marzo",
+             "9:00  Plan de contratación del próximo año", "12:00  Comida y cierre", "14:00  Regreso en autobús a la oficina"],
+            ["Transporte y presupuesto", "El autobús sale de la oficina a las 7:30 el jueves 18 de marzo. Las habitaciones son compartidas, dos personas por habitación.",
+             "Presupuesto: $96,000 para doce personas: hospedaje $58,000, comidas $24,000 y autobús $14,000.",
+             "Envía tus necesidades alimentarias y preguntas a Ana Ruiz antes del 1 de marzo."],
+        ]),
+    ]
+
     struct Question {
         let text: String
         /// The page holding the answer, or nil when the letter does not say.
