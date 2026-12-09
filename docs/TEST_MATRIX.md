@@ -1,3 +1,27 @@
+## 2026-12-08 — Templates gallery: French and Spanish names from QA's read (Claude, templates engineer, PM team)
+
+The PM's call, from QA (3)'s read of the gallery in French and Spanish (French Canada is the French storefront):
+- **Study Planner:** "Planificateur d’études" and "Planificador de estudio", to match the Weekly Planner. "Plan d’étude" / "Plan de estudio" read as a curriculum.
+- **Agreement in French:** "Entente". "Acuerdo" stays.
+- **Assignment Tracker in Spanish:** "Seguimiento de trabajos", so its card no longer reads like the Checklist's ("Lista de tareas", unchanged). With it, its table's first column is "Trabajo" and its gallery line says "Una tabla de trabajos…".
+- "Session", "Periodo" and "Curso" stay.
+
+Ten strings lines: four French, six Spanish, the gallery name and the page's title each time. **One line of code,** found while looking: at the largest text sizes "Utiliser ce modèle" takes two lines, and they were set from the left inside the button; the label is now centred (`TemplateGallery.swift`).
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter "TemplateGalleryTests\|TemplateHeadingsTests\|DocumentPageLayoutTests\|PageTemplateLayoutTests\|LocalizationTests\|DocumentPageExportTests\|DocumentPageRedactionTests\|DesignTokenTests"` (clean copy at `16b7508` plus this change) | **Passed: 80 tests in 8 suites.** Each new name fits its page heading on one line, on A4 and on US Letter: "Planificateur d’études", "Planificador de estudio", "Entente", "Seguimiento de trabajos", and "Trabajo" in its column. The three languages still have the same keys, and the agreement's headings are still three words at most. |
+| `./scripts/build-mac-app.sh` and `./scripts/build-ios-sim-app.sh` (the same copy) | **Both built, no warnings.** |
+| After `1b64dfa` landed (on-device AI only): `./scripts/test.sh --filter "PaperTackAITests\\.\|TemplateGalleryTests\|LocalizationTests\|DocumentPageLayoutTests"` from the copy at `1b64dfa` plus this change | **Passed: 125 tests in 11 suites.** The whole suite and the app builds were not run again on that base; the whole suite last ran for the six templates before this (2,696). |
+| `scripts/ui-test-one.sh TemplateGalleryUITests` on the iPhone 17 Pro, iOS 26.5 (`63992C10`), with the new test in French and Spanish | **Passed: 6 of 6**, the final code. Before it, 6 of 6 once and the new test alone once, on earlier versions of the test. |
+| The same on the iPad Pro 13, iOS 27.0 (`6528AE8B`) | **Passed: 6 of 6**, the final code. **Two runs before it failed, in my test and not in the app:** at the largest text size a card is taller than the iPad's sheet, and the helper that scrolls to a card swiped past it (5 of 6); my first repair of the helper then broke two tests (4 of 6). The helper the other tests use is as it was; the new test has its own, which moves half a screen at a time. |
+| The new test, `testInFrenchAndSpanishAtTheLargestTextSizeTheNewNamesAreOnTheirCards` | At the largest accessibility size, in French (fr_CA) and Spanish (es_US): the cards say "Entente", "Planificateur d’études", "Lista de tareas", "Planificador de estudio" and "Seguimiento de trabajos"; the last one's preview opens and Use Template can be reached. **The test cannot see whether a name is cut**, so I looked at its screenshots. |
+| The screenshots, by eye | iPhone: "Planificateur / d’études" and "Seguimiento / de trabajos" are whole on their cards, on two lines broken between words; both are whole as the preview's title; the page's own heading is whole in the preview; "Utiliser / ce modèle" is centred. iPad: "Planificateur d’études" is whole on its card, on one line. I did not open the iPad's other four screenshots. |
+| Pictures | `docs/screenshots/templates/`: `page-study-planner-es-us-letter.png` retaken; `page-agreement-fr.png` and `page-assignment-tracker-es.png` added. No English picture changes. |
+| **Not checked** | The Mac. The new names at the default text size on a device (they are shorter than "Planificateur hebdomadaire", which QA has seen). A native speaker's read of "trabajos" for coursework: the PM offered it or a better word, and I kept it. |
+
+**Seen in passing, not mine and not touched:** in French at the largest text size the iPad's sidebar breaks "Synchronisation iCloud" in the middle of the word and cuts "Tous les documents" and "Supprimés récemment" at the sidebar's edge (behind the gallery in `ipad-axxxl-fr-card-studyPlanner.png`, which is not committed).
+
 ## 2026-12-08 — On-device AI: a page the system refuses is asked once more with its language named (Claude, core engineer 2, PM team)
 
 The owner: "fix the refused Spanish invoice next". QA (3)'s Spanish invoice ("FACTURA / Vivero Los Almendros / Factura n.º VA-118 / Fecha: 5 feb. 26 …") got no Key Details, 3 times of 3. The system's language check refuses it as "unsupported language", as it did the US invoice in `5302011`; since that commit the screen says "declined", but the paper still wasn't read. `Prompts`, `FoundationLanguageModel.generate`, `Sources/PaperTackAI`; no API or screen change.

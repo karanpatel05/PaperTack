@@ -29,10 +29,11 @@ import PaperTackStore
         return directory
     }
 
-    private func launch(_ directory: URL, size: String? = nil, extra: [String] = []) -> XCUIApplication {
+    private func launch(_ directory: URL, size: String? = nil, language: String = "en", extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
+        let locale = ["en": "en_US", "fr": "fr_CA", "es": "es_US"][language] ?? "en_US"
         var arguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
-                         "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + extra
+                         "-AppleLanguages", "(\(language))", "-AppleLocale", locale] + extra
         if let size { arguments += ["-UIPreferredContentSizeCategoryName", size] }
         app.launchArguments = arguments
         app.launch()
@@ -82,6 +83,30 @@ import PaperTackStore
             gallery.swipeUp(velocity: .slow)
         }
         XCTAssertTrue(target.exists && target.isHittable, "\(template) cannot be reached in the gallery", file: file, line: line)
+    }
+
+    /// At the largest text sizes a card can be taller than the gallery (an
+    /// iPad's sheet), and a swipe goes past it. This brings the card's foot,
+    /// where its name is, on screen, half a screen at a time, and returns
+    /// the point to tap: the middle of the card is off screen.
+    private func revealFoot(of template: DocumentTemplate, in app: XCUIApplication, file: StaticString = #filePath,
+                            line: UInt = #line) -> XCUICoordinate {
+        let target = card(template, in: app)
+        let gallery = app.scrollViews["template-gallery"]
+        func footIsInView() -> Bool {
+            guard target.exists else { return false }
+            let view = gallery.frame, frame = target.frame
+            return frame.maxY <= view.maxY + 1 && frame.maxY - min(frame.height, 160) >= view.minY
+        }
+        for _ in 0..<30 where !footIsInView() {
+            guard !gallery.frame.isEmpty else { break }
+            let from = gallery.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+            let to = gallery.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.15)
+        }
+        XCTAssertTrue(footIsInView(), "\(template)'s name cannot be brought on screen", file: file, line: line)
+        // In from the card's foot, on its name.
+        return target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1)).withOffset(CGVector(dx: 0, dy: -40))
     }
 
     private func eventually<T>(_ what: String, _ read: () async throws -> T, until done: (T) -> Bool) async throws -> T {
@@ -256,6 +281,41 @@ import PaperTackStore
         }
         XCTAssertEqual(Set(words), ["Agreement", "Date", "Parties", "First Party", "Second Party", "Terms", "Signatures",
                                     "Signature", "Name"], "the page has words that are not its headings")
+    }
+
+    /// The French and Spanish names that changed after QA's read (PM,
+    /// 2026-12-08), at the largest text size, where a card has the row to
+    /// itself: each card says its new name, and the screenshots show whether
+    /// the name is whole on the card and in the preview's title. The pictures
+    /// are what is judged; the audit does not see inside a card.
+    func testInFrenchAndSpanishAtTheLargestTextSizeTheNewNamesAreOnTheirCards() async throws {
+        let names: [(language: String, category: DocumentTemplate.Category, template: DocumentTemplate, name: String)] = [
+            ("fr", .legal, .agreement, "Entente"),
+            ("fr", .academic, .studyPlanner, "Planificateur d’études"),
+            ("es", .personal, .checklist, "Lista de tareas"),
+            ("es", .academic, .studyPlanner, "Planificador de estudio"),
+            ("es", .academic, .assignmentTracker, "Seguimiento de trabajos"),
+        ]
+        for language in ["fr", "es"] {
+            let directory = try await library()
+            let app = launch(directory, size: "UICTContentSizeCategoryAccessibilityXXXL", language: language)
+            openGallery(app)
+            var foot: XCUICoordinate?
+            for entry in names where entry.language == language {
+                app.buttons["template-category-\(entry.category.rawValue)"].tap()
+                foot = revealFoot(of: entry.template, in: app)
+                XCTAssertEqual(card(entry.template, in: app).label, entry.name)
+                snap(app, "axxxl-\(language)-card-\(entry.template.rawValue)")
+            }
+            // The last one's preview, the longest name: it is the screen's title.
+            let last = try XCTUnwrap(names.last { $0.language == language })
+            try XCTUnwrap(foot).tap()
+            let use = app.buttons["template-use"]
+            XCTAssertTrue(use.waitForExistence(timeout: 10), "\(language): the preview did not open")
+            XCTAssertTrue(use.isHittable, "\(language): Use Template is out of reach at this size")
+            snap(app, "axxxl-\(language)-preview-\(last.template.rawValue)")
+            app.terminate()
+        }
     }
 
     /// A template's notebook counts toward the free plan's three: with three

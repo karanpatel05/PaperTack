@@ -198,6 +198,8 @@ struct TemplatePreviewView: View {
             Text(L10n.galleryUse)
                 .font(.app(.headline))
                 .foregroundStyle(.white)
+                // "Utiliser ce modèle" takes two lines at the largest text sizes.
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, minHeight: 28)
                 .padding(.vertical, Theme.Space.xs)
                 .background(Theme.filledAction, in: RoundedRectangle(cornerRadius: Theme.Radius.control))

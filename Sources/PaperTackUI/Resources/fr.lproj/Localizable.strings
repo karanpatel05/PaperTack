@@ -2190,11 +2190,11 @@
 "gallery.template.monthlyBudget.detail" = "Les revenus et les dépenses, prévus et réels, avec des cases pour les totaux. Vous inscrivez vous-même les sommes. Rien n’est calculé.";
 "gallery.template.classNotes" = "Notes de cours";
 "gallery.template.classNotes.detail" = "Le cours et le sujet, une colonne pour les mots clés et les questions, des notes lignées et un résumé.";
-"gallery.template.studyPlanner" = "Plan d’étude";
+"gallery.template.studyPlanner" = "Planificateur d’études";
 "gallery.template.studyPlanner.detail" = "Les objectifs de la semaine, une ligne pour planifier chaque jour, et les examens et échéances à venir.";
 "gallery.template.assignmentTracker" = "Suivi des devoirs";
 "gallery.template.assignmentTracker.detail" = "Un tableau des devoirs avec le cours, l’échéance, la note et une case à cocher.";
-"gallery.template.agreement" = "Accord";
+"gallery.template.agreement" = "Entente";
 "gallery.template.agreement.detail" = "Des rubriques pour les parties, les conditions et les signatures. La page ne contient aucun texte juridique. C’est à vous de le rédiger.";
 "template.label.weeklyPlanner" = "Planificateur hebdomadaire";
 "template.label.monthlyBudget" = "Budget mensuel";
@@ -2210,7 +2210,7 @@
 "template.label.course" = "Cours";
 "template.label.keyTerms" = "Mots clés";
 "template.label.questions" = "Questions";
-"template.label.studyPlanner" = "Plan d’étude";
+"template.label.studyPlanner" = "Planificateur d’études";
 "template.label.weeklyGoals" = "Objectifs de la semaine";
 "template.label.dayHeading" = "Jour";
 "template.label.studySubject" = "Matière";
@@ -2219,7 +2219,7 @@
 "template.label.term" = "Session";
 "template.label.assignment" = "Devoir";
 "template.label.grade" = "Note";
-"template.label.agreement" = "Accord";
+"template.label.agreement" = "Entente";
 "template.label.parties" = "Parties";
 "template.label.firstParty" = "Première partie";
 "template.label.secondParty" = "Seconde partie";

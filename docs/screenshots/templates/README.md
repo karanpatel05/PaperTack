@@ -19,7 +19,9 @@ The twelve ready-made documents and the gallery that offers them. The first six 
 | `page-study-planner-en.png` | Study Planner, English, A4 |
 | `page-assignment-tracker-en.png` | Assignment Tracker, English, A4 |
 | `page-agreement-en.png` | Agreement, English, A4: headings only, no legal wording |
-| `page-study-planner-es-us-letter.png` | Study Planner, Spanish, on US Letter |
+| `page-study-planner-es-us-letter.png` | Study Planner, Spanish ("Planificador de estudio"), on US Letter |
+| `page-agreement-fr.png` | Agreement, French ("Entente"), A4 |
+| `page-assignment-tracker-es.png` | Assignment Tracker, Spanish ("Seguimiento de trabajos"), A4 |
 | `page-meeting-notes-es-us-letter.png` | Meeting Notes, Spanish, on US Letter (notebooks are A4 today; this shows the layout is ready for Letter) |
 
 Regenerate all of them, in en, fr and es, on A4 and Letter: `PAPERTACK_TEMPLATE_SHOTS=<folder> ./scripts/test.sh --filter writesThePagesAsPictures`.
