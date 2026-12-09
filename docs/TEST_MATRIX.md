@@ -7,7 +7,7 @@ QA (3) on the iPhone: in French and Spanish the bottom bar's names broke in the 
 **What changed:**
 - **The bottom bar** (`RootView.navigationButtons`, new `CompactTabLabel`): the five tabs are equal columns, set at the reader's text size or at the largest size under it at which every name is whole on one line. The glyphs follow the size the bar settles on. In English that is the reader's size up to XXL; in French and Spanish it is the default size.
 - **The phone's cards** (`HomeQuickActionsRow`): four across, then two and two, then one, using the first way in which every name is whole in two lines at its full size, as the wide row does. Nothing scales a name. Four across now has 2 points of air beside a name and 6 between cards (4 and 8 before), which "Templates" needs at the default size.
-- **No large content viewer on the tabs.** It appears only at accessibility sizes, and there the phone's bar is already the Library menu, so on the tabs it could never show. Reported to the PM.
+- **No large content viewer on the tabs.** It appears only at accessibility sizes, and there the phone's bar is already the Library menu, so on the tabs it could never show. **Decided by the PM (2026-12-09): accessibility sizes keep the Library menu.** It is a tested design, and with it the capped tabs never show at those sizes, so the viewer is not needed.
 
 | Check | Result |
 |---|---|
