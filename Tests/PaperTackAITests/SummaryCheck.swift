@@ -1,21 +1,24 @@
 import Foundation
+@testable import PaperTackAI
 
-/// Whether a summary point puts a time or a day with the wrong item.
+/// A measure for the evaluation harness, never used by the app: whether a
+/// summary point puts a time or a day with the wrong item.
 ///
 /// Every value in a point can be on the page and the point still be wrong:
 /// the autumn planning on Friday where the plan has it on Thursday (PM, from
-/// the App Store screenshots, 2026-12-07). A point is judged wrong only on
-/// clear evidence: the text has that item on a line of its own, that line
-/// carries a time or a day, and it is not the point's. A day heading in a
-/// schedule ("Friday 19 March") covers the lines below it.
+/// the App Store screenshots, 2026-12-07). This was tried as a check in the
+/// engine (`688c989`, `278198d`) and taken out again (PM, 2026-12-09): with
+/// Apple's model on 48 documents QA (3) found 134 of 135 points with a time
+/// or a day right, the check removed none and kept the one wrong one, and on
+/// unseen scripted cases it still left out right points. The harness counts
+/// what it flags so the rate can be seen if the model changes.
 ///
-/// A right point is never dropped for want of proof (QA (3), 2026-12-09: the
-/// first form asked for a supporting line and left out right points). So a
-/// point is not judged where its item can't be found by at least two of its
-/// words (other words than the page's), where the item's line has no time
-/// or day (a title line's day is no heading), or where the time or day sits
-/// on the line a sentence wraps onto. "4:30 p. m." and "16:30" are the same
-/// time.
+/// A point is flagged only on clear evidence: the text has that item on a
+/// line of its own (at least two shared words), that line carries a time or
+/// a day, and it is not the point's. A day heading in a schedule ("Friday 19
+/// March") covers the rows below it, up to the next heading. A time or day
+/// on the line a sentence wraps from or onto can bear a point out, never
+/// contradict it. "4:30 p. m." and "16:30" are the same time.
 enum SummaryCheck {
     /// Whether no time or day in `point` is contradicted by `passages`.
     static func holds(_ point: String, in passages: [Passage]) -> Bool {
@@ -55,7 +58,7 @@ enum SummaryCheck {
     }
 
     static func lines(of text: String) -> [Line] {
-        struct Raw { let times: Set<Int>, days: Set<Int>, words: Set<String>, startsWithATime: Bool, endsASentence: Bool }
+        struct Raw { let times: Set<Int>, days: Set<Int>, words: Set<String>, startsWithATime: Bool, endsASentence: Bool, isHeading: Bool }
         var raw: [Raw] = []
         var heading: Set<Int> = []
         for piece in text.split(whereSeparator: \.isNewline) {
@@ -63,22 +66,26 @@ enum SummaryCheck {
             let days = Self.days(in: line)
             let words = Self.words(in: line)
             // A line that is a day and little else heads the lines below it.
-            if !days.isEmpty, words.isEmpty || line.split(separator: " ").count <= 4 { heading = days }
+            let isHeading = !days.isEmpty && (words.isEmpty || line.split(separator: " ").count <= 4)
+            if isHeading { heading = days }
             raw.append(Raw(times: times(in: line), days: days.union(heading), words: words,
                            startsWithATime: line.range(of: #"^\s*\d{1,2}\s?(?::\d{2}|h)"#, options: .regularExpression) != nil,
-                           endsASentence: line.range(of: #"[.!?]\s*$"#, options: .regularExpression) != nil))
+                           endsASentence: line.range(of: #"[.!?]\s*$"#, options: .regularExpression) != nil, isHeading: isHeading))
         }
         // A schedule's row starts with its time and stands alone. Any other
         // line may be a sentence wrapped from the line before or onto the
         // next ("…leaves the office car park on" / "Thursday at 8:15 and…"),
         // unless the line before it, or the line itself, ends its sentence.
+        // A day's heading is no part of a sentence: the row above it does
+        // not take the next day from it (QA (3), 2026-12-09: Thursday's
+        // supper counted as Friday's too).
         return raw.indices.map { index in
             var times = raw[index].times, days = raw[index].days
-            if index + 1 < raw.count, !raw[index + 1].startsWithATime, !raw[index].endsASentence {
+            if index + 1 < raw.count, !raw[index + 1].startsWithATime, !raw[index + 1].isHeading, !raw[index].endsASentence {
                 times.formUnion(raw[index + 1].times)
                 days.formUnion(raw[index + 1].days)
             }
-            if index > 0, !raw[index].startsWithATime, !raw[index - 1].endsASentence {
+            if index > 0, !raw[index].startsWithATime, !raw[index].isHeading, !raw[index - 1].endsASentence {
                 times.formUnion(raw[index - 1].times)
                 days.formUnion(raw[index - 1].days)
             }

@@ -1,3 +1,28 @@
+## 2026-12-09 — Summaries: the check for a time or a day on the wrong item is taken out (Claude, core engineer 2, PM team)
+
+The PM's decision after QA (3)'s measurement of `278198d`. **The app summarises again exactly as at `2ef10f5`**, which QA has cleared: `Sources/PaperTackAI/Summarizer.swift` is that commit's file, byte for byte, and `SummaryCheck` is no longer in the app.
+
+**Why it was taken out** (QA (3), Apple's model on the Mac, the check off and on from the same answers):
+- 48 documents, 235 summary points, 135 with a time or a day. 134 of the 135 were right.
+- The check at `278198d` removed none of them, and it kept the one wrong point: a French plan's team supper given as Friday evening, where the page has it on Thursday at 19 h.
+- On QA's unseen scripted cases it still left out right points: 5 of 18 in one set (13 of 13 kept in the other), while keeping 8 of 12 and 6 of 8 wrong ones.
+- The first form, `688c989`, had left out right points with the real model (a Spanish agenda lost its whole summary).
+- So with the real model it showed no benefit and could only cost a reader a correct point. The citations and the "can make mistakes" note cover the slip, which happened once in 135.
+
+**What stays, as measurement only:**
+- `SummaryCheck` moved to the test target (`Tests/PaperTackAITests/SummaryCheck.swift`). The evaluation harness prints, for each summary in `summaries`, `longSummaries` and `planSummaries`, "time or day not as the page has it: n". Nothing acts on it. In the measure, a day's heading now ends a row's borrowing (the cause QA found for the supper), so that sentence is flagged.
+- The offsite-plan fixtures (`EvaluationFixtures.plans`) and `SummaryCheckTests`.
+
+The two entries below for `688c989` and `278198d` now say the check was tried, measured and removed.
+
+| Check | Result |
+|---|---|
+| `Summarizer.swift` against `2ef10f5` | **Identical** (`cmp`). No run with Apple's model was made for this commit: the engine's summarising code is that commit's. |
+| `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests\|DocumentAssistantTests"` (clean copy at `bf4d833` with this commit and the next, Mac, macOS 26.6.2) | **Passed: 99 tests in 10 suites and 18 in 3, no warnings.** `SummaryCheckTests` passes in the test target, with QA (3)'s supper sentence flagged. |
+| `./scripts/test.sh`, the whole suite once (same copy) | **2,717 tests in 7 bundles; 1 failed.** `BrowserHistoryTests.tabsRecordTheirPagesAndNotFailures` missed a 15-second wait for a local page, while the Mac's load average was over 150 from another session's simulator pass. That suite alone passed straight after (7 tests, 4 s). It is not touched by this commit. The other six bundles passed. |
+| The harness's new count with Apple's model | **Not run yet.** A simulator was booted for QA's pass, and no model run is started on the Mac meanwhile (the PM's load rule). The line compiles and will print with the next model run. |
+| Not run | The UI tests, an iOS build, the simulators, the app. |
+
 ## 2026-12-09 — App Store screenshots: the test waits 330 s for the model (Claude, feature engineer 2, PM team)
 
 `AppStoreScreenshotsUITests.shootAI` waited 240 seconds for Apple's model. Since `2ef10f5` a summary is read in sections and the engine gives a request up to 300 seconds, so the test could give up on a summary the app would still have shown. It now waits 330. One number; no app code and no screenshot changed.
@@ -25,6 +50,8 @@ The templates engineer's finding on `1a6627d`: on the iPad in English the five c
 | Not run | The full `./scripts/test.sh`; the iPhone (its row's layout is untouched); a Mac app build and a look at the Mac's Home (the package built for the Mac's unit tests without warnings); landscape; the iPad at 1024 points wide. Left for QA's batch check. |
 
 ## 2026-12-09 — Summaries: a point is left out only when the page clearly contradicts it (Claude, core engineer 2, PM team)
+
+**Tried, measured and removed: this check is no longer in the app.** See "Summaries: the check for a time or a day on the wrong item is taken out" (2026-12-09). QA (3), with Apple's model on the Mac, 48 documents, 235 points, 135 with a time or a day: this form removed none; 134 were right, and the one wrong point was kept. On QA's unseen scripted cases it still left out 5 of 18 right points. The PM took the check out.
 
 QA (3) answered no on `688c989`: with Apple's model its check for a time or a day on the wrong item left out right points and removed nothing wrong. A one-page Spanish agenda went from four right points to none ("No se pudo hacer un resumen"), QA (2)'s 20-page Spanish diary from 7 points to 4, an English plan from 6 to 5. **Cause:** the check asked every point with a time or a day for a supporting line, and real page text wraps sentences over lines, writes "1:00 p. m.", and is summarised in other words. `SummaryCheck`, `Summarizer`, `Sources/PaperTackAI`; no API or prompt change.
 - **A point is left out only on clear evidence:** the text has that item on a line of its own (it shares at least two of the item's words, or its only one), that line itself carries a time or a day (a day heading's counts), and it is not the point's.
@@ -64,6 +91,8 @@ QA (3): `TemplateGalleryUITests/testInFrenchAndSpanishAtTheLargestTextSizeTheNew
 | Both devices (QA 3's batch check: UI tests built at `d8045f0`, whose code holds this commit; iPad Pro 13, iOS 27.0, and iPhone 17 Pro, iOS 26.5) | **`TemplateGalleryUITests` passed 6 of 6 and `TemplateAddPageUITests` passed on the iPad and on the iPhone,** one run each. The test that had failed once on the iPhone at `1a6627d` in its own drag passed. |
 
 ## 2026-12-09 — Summaries: a point that puts a time or a day with the wrong item is left out (Claude, core engineer 2, PM team)
+
+**Tried, measured and removed: this check is no longer in the app.** See "Summaries: the check for a time or a day on the wrong item is taken out" (2026-12-09). QA (3) answered no on this form: with Apple's model it left out right points (a one-page Spanish agenda lost its whole summary; a 20-page diary went from 7 points to 4; an English plan from 6 to 5) and removed nothing wrong.
 
 The PM's queue, and feature engineer 2's recheck of the App Store shots at `e052721`: the French summary of the 3-page offsite plan said "la planification de l'automne le vendredi matin"; the plan has it on Thursday at 10 h. Every value in the point is on the page, so the check that values come from the text passes it. `SummaryCheck` (new), `Summarizer`, `Sources/PaperTackAI`; no API change and no prompt change.
 - **Each part of a point that gives a time or a day of the week must sit with its item:** some line of the text with that time, or under that day, must share a word with that part. A day's heading in a schedule ("Vendredi 19 mars") covers the lines below it. Times are read as "10:00", "10 h", "9 h 30", "14h"; days in English, French and Spanish.

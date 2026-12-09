@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — summaries: the check for a time or a day on the wrong item is taken out (core engineer 2, PM team, 2026-12-09; PM's decision after QA (3)'s measurement). COMMITTED in the commit that carries this line; not pushed; files free.** The app summarises as at `2ef10f5`. `SummaryCheck` is now a test-only measure in `Tests/PaperTackAITests`.
+
 **Claude released — batch check of `278198d`, the rework of the summary check (QA 3, PM team, 2026-12-09). COMMITTED in the commit that carries this line; not pushed; files free. No code.** With Apple's model on the Mac, check off and on from one answer: 48 documents, 235 points, 135 with a time or a day; **the check removed none**, 134 were right and the one wrong point (a team supper put on Friday, the page has Thursday) was kept. Scripted, unseen cases: right kept 26 of 31, wrong left out 6 of 20. So `688c989`'s harm is gone and the check catches nothing in these runs. **PM's decision: the check is to be taken out** (core engineer 2, a new commit). Causes of the drops and misses are with core engineer 2. Summaries through the app were not run to the end at this commit.
 
 **Claude released — App Store screenshots: the test waits 330 s for the model (feature engineer 2, PM team, 2026-12-09). COMMITTED in the commit that carries this line, not pushed; `AppStoreScreenshotsUITests.swift` is free. No screenshot changed.** The engine gives a request up to 300 seconds since summaries are read in sections (`2ef10f5`); the test gave up at 240. My Mac English summary taken at `e052721` is not committed (the engine changed twice since); the summary screenshots (07) still wait for retakes against `278198d` or later.

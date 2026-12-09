@@ -351,6 +351,14 @@ struct AIEvaluationTests {
         for note in otherLanguage { print("EVAL | smart names |   in another language: \(note)") }
     }
 
+    /// For measurement only (PM, 2026-12-09): how many of a summary's points
+    /// give a time or a day that the page puts with another item
+    /// (`SummaryCheck`). The app does not act on this.
+    static func misplaced(_ points: [String], in document: DocumentText) -> Int {
+        let passages = PassagePlanner.passages(document)
+        return points.filter { !SummaryCheck.holds($0, in: passages) }.count
+    }
+
     /// Summaries of a 20-page diary in each language: whether it finishes,
     /// how long it takes, and its coverage, the share of its four five-page
     /// sections that a point cites.
@@ -362,7 +370,9 @@ struct AIEvaluationTests {
                 let summary = try await Summarizer(model: model).summarize(EvaluationFixtures.document(diary.pages),
                                                                        language: Locale(identifier: diary.language))
                 let sections = Set(summary.points.flatMap { $0.citations.map { ($0.number - 1) / 5 } })
-                print("EVAL | long summaries | \(diary.language) | \(summary.points.count) points | coverage \(sections.count) of 4 sections"
+                let misplaced = Self.misplaced(summary.points.map(\.text), in: EvaluationFixtures.document(diary.pages))
+                print("EVAL | long summaries | \(diary.language) | \(summary.points.count) points | time or day not as the page has it: \(misplaced)"
+                      + " | coverage \(sections.count) of 4 sections"
                       + " | pages not summarised \(summary.unsummarisedPages.map(\.number)) | \(seconds(since: start))")
                 for point in summary.points {
                     print("EVAL | long summaries | \(diary.language) |   pages \(point.citations.map(\.number)): \(point.text)")
@@ -382,7 +392,8 @@ struct AIEvaluationTests {
             let document = EvaluationFixtures.document(plan.pages)
             do {
                 let summary = try await Summarizer(model: model).summarize(document, language: Locale(identifier: plan.language))
-                print("EVAL | plan summaries | \(plan.language) | \(summary.points.count) points | \(seconds(since: start))")
+                print("EVAL | plan summaries | \(plan.language) | \(summary.points.count) points | time or day not as the page has it: "
+                      + "\(Self.misplaced(summary.points.map(\.text), in: document)) | \(seconds(since: start))")
                 for point in summary.points {
                     print("EVAL | plan summaries | \(plan.language) |   pages \(point.citations.map(\.number)): \(point.text)")
                 }
@@ -452,7 +463,8 @@ struct AIEvaluationTests {
             }
             let unsupported = claims.filter { !source.contains($0) }
             let written = NLLanguageRecognizer.dominantLanguage(for: summary.points.map(\.text).joined(separator: " "))?.rawValue ?? "?"
-            print("EVAL | summaries | \(letter.language) | \(summary.points.count) points | written in \(written) | "
+            print("EVAL | summaries | \(letter.language) | \(summary.points.count) points | time or day not as the page has it: "
+                  + "\(Self.misplaced(summary.points.map(\.text), in: document)) | written in \(written) | "
                   + "names and numbers not in the text: \(unsupported) | \(seconds(since: start))")
             for point in summary.points {
                 print("EVAL | summaries | \(letter.language) |   pages \(point.citations.map(\.number)): \(point.text)")

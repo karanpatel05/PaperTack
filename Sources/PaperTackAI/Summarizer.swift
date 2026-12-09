@@ -152,16 +152,7 @@ public struct Summarizer: Sendable {
             do {
                 bySection.append(try await EngineSupport.splitting(group, planner: planner) { part in
                     let request = SummaryRequest(source: source, passages: part, language: language, maximumPoints: perGroup)
-                    // A point that puts a time or a day with the wrong item is
-                    // left out: every value in it can be on the page and the
-                    // point still be wrong (`SummaryCheck`).
-                    let points = Self.checked(try await model.summarize(request), given: Set(part.map(\.label)))
-                    let kept = points.filter { SummaryCheck.holds($0.text, in: part) }
-                    if kept.count < points.count {
-                        EngineSupport.log.notice("\(points.count - kept.count, privacy: .public) summary points put a time or a day with the wrong item")
-                    }
-                    // Never a summary emptied by this check.
-                    return kept.isEmpty ? points : kept
+                    return Self.checked(try await model.summarize(request), given: Set(part.map(\.label)))
                 })
             } catch is CancellationError {
                 throw CancellationError()

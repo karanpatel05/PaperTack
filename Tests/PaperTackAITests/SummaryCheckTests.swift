@@ -2,8 +2,9 @@ import Foundation
 import Testing
 @testable import PaperTackAI
 
-/// A summary point that gives a time or a day to the wrong item is caught;
-/// one that keeps each with its own is not (the offsite plan, PM 2026-12-07).
+/// The harness's measure (`SummaryCheck`, not in the app): a summary point
+/// that gives a time or a day to the wrong item is flagged; one that keeps
+/// each with its own is not (the offsite plan, PM 2026-12-07).
 @Suite struct SummaryCheckTests {
     var plan: [Passage] {
         EvaluationFixtures.plans.flatMap { plan in plan.pages.enumerated().map { Passage(label: $0.offset + 1, text: $0.element.joined(separator: "\n")) } }
@@ -13,6 +14,9 @@ import Testing
         #expect(!SummaryCheck.holds("Friday has the hiring plan at 9:00, lunch at 12:00, and a wrap-up at 14:00.", in: plan))
         #expect(!SummaryCheck.holds("La planification de la version d’automne a lieu vendredi matin.", in: plan))
         #expect(!SummaryCheck.holds("La cena del equipo es a las 14:00.", in: plan))
+        // The one wrong point Apple's model gave in QA (3)'s 48 documents:
+        // the supper is on Thursday at 19 h, the row above Friday's heading.
+        #expect(!SummaryCheck.holds("Le programme comprend une arrivée et installation jeudi, une session de planification vendredi matin, et un souper d'équipe vendredi soir.", in: plan))
         // The point the App Store screenshots showed (feature engineer 2,
         // 2026-12-09): the autumn planning is on Thursday at 10 h.
         #expect(!SummaryCheck.holds("Le programme comprend l'arrivée et l'installation le jeudi, la planification de l'automne le vendredi matin, et le retour au bureau le vendredi après-midi.", in: plan))
