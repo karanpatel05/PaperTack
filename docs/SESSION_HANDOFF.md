@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the sidebar's words stay whole at every text size, in French and Spanish (feature engineer 2, PM team, 2026-12-08). COMMITTED in the commit that carries this line, not pushed; files free.** The sync card and the sidebar's rows keep their symbol only while every word fits beside it whole (new `WholeWords`), and the narrow sidebar grows with the text up to XXXL. New `testOnAnIPadTheSidebarsWordsAreWholeAtLargeTextSizes` reads each row's picture (`WordsOnScreen`): it failed before, and passes 7 of 7 cases on the iPad (iOS 27.0). For the PM: in Spanish at the default size, Recently Deleted with a count shows without its glyph. Results: TEST_MATRIX "The sidebar's words stay whole at every text size".
+
 **Claude released — key details: a suggested tip is not a tip paid (core engineer 2, PM team, 2026-12-08; QA (3)'s check of `789b791`). COMMITTED in the commit that carries this line; not pushed; files free.** Fixes `789b791`'s dropped total on a bill with a suggested tip. No API change.
 
 **Claude released — Templates gallery: French and Spanish names from QA (3)'s read (templates engineer, PM team, 2026-12-08; PM). COMMITTED in the commit that carries this line; not pushed; files free.** Study Planner is "Planificateur d’études" / "Planificador de estudio"; Agreement in French is "Entente"; Assignment Tracker in Spanish is "Seguimiento de trabajos" (its column "Trabajo"). Ten strings lines, one line of `TemplateGallery.swift` (a two-line Use Template label is centred), the UI tests and three pictures. Results: TEST_MATRIX "Templates gallery: French and Spanish names from QA's read".

@@ -221,4 +221,51 @@ import PaperTackStore
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "home-headings-axxl"; shot.lifetime = .keepAlways; add(shot)
     }
+
+    /// The iPad's sidebar at large text, read off the screen (PM, 2026-12-08).
+    /// In French the card at its foot broke "Synchronisation iCloud" in the
+    /// middle of the word, beside its symbol: at XXL and XXXL in the narrow
+    /// sidebar ("Synchronisatio" / "n iCloud") and at the largest
+    /// accessibility size in the wide one. The audit passes that, and a
+    /// height says nothing here (whole or broken, the title is two lines), so
+    /// each row's own picture is read: every word of its name must be whole
+    /// on one line (`WordsOnScreen`).
+    func testOnAnIPadTheSidebarsWordsAreWholeAtLargeTextSizes() async throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("The sidebar is the iPad's.") }
+        let directory = try await library()
+        // Something in Recently Deleted, so its row has a count beside its
+        // long name, as Folders has.
+        let store = try LibraryStore(directory: directory)
+        let page: [LibraryStore.NewPage] = [.init(sourceSize: CGSize(width: 612, height: 792), content: .template(.lined))]
+        let old = try await store.createItem(kind: .notebook, name: "Old Notes", pages: page, assets: [])
+        try await store.moveToRecentlyDeleted([old.id])
+        let rows = ["sidebar-home", "sidebar-notes", "sidebar-documents", "sidebar-folders", "sidebar-favorites",
+                    "sidebar-recently-deleted", "sidebar-web", "sidebar-wifi"]
+        let cases = [("fr", "L"), ("es", "L"), ("fr", "XXL"), ("fr", "XXXL"), ("es", "XXXL"),
+                     ("fr", "AccessibilityXXXL"), ("es", "AccessibilityXXXL")]
+        for (language, size) in cases {
+            let app = launch(directory, size: "UICTContentSizeCategory\(size)", language: language)
+            let card = element("sidebar-sync", in: app)
+            XCTAssertTrue(card.waitForExistence(timeout: 30), "\(language) \(size): no sidebar")
+            sleep(1) // the sidebar's rows settle
+            for id in rows {
+                let row = element(id, in: app)
+                guard row.exists else { XCTFail("\(language) \(size): no \(id)"); continue }
+                let name = row.label
+                XCTAssertFalse(name.isEmpty, "\(language) \(size): \(id) has no name")
+                let words = try row.wordsNotWhole(of: [name])
+                XCTAssertEqual(words.missing, [], "\(language) \(size): “\(name)” is on screen as \(words.read)")
+            }
+            let title = card.label, status = card.value as? String ?? ""
+            XCTAssertFalse(title.isEmpty || status.isEmpty, "\(language) \(size): the sync card has no words")
+            let words = try card.wordsNotWhole(of: [title, status])
+            XCTAssertEqual(words.missing, [], "\(language) \(size): “\(title)”, “\(status)” is on screen as \(words.read)")
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "sidebar-\(language)-\(size)"; shot.lifetime = .keepAlways; add(shot)
+            let folder = URL(fileURLWithPath: "/tmp/pn-sidebar-words")
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try? app.screenshot().pngRepresentation.write(to: folder.appendingPathComponent("\(language)-\(size).png"))
+            app.terminate()
+        }
+    }
 }

@@ -48,16 +48,23 @@ struct SidebarActionRow: View {
                 if wordsOnly {
                     Text(entry.title).fixedSize(horizontal: false, vertical: true)
                 } else {
-                    Label {
-                        Text(entry.title)
-                    } icon: {
-                        SidebarGlyph(glyph: entry.glyph, selected: false, size: glyphSize)
+                    // As the places above it: the glyph only while every word
+                    // of the name fits beside it whole (`RootView.sidebarLabel`).
+                    ViewThatFits(in: .horizontal) {
+                        Label {
+                            WholeWords(texts: [(entry.title, .app(.body))]) { Text(entry.title) }
+                        } icon: {
+                            SidebarGlyph(glyph: entry.glyph, selected: false, size: glyphSize)
+                        }
+                        Text(entry.title).fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
             .font(.app(.body))
             .foregroundStyle(Theme.primaryText)
-            .padding(.horizontal, 10)
+            // In line with the places above it, which have 2 points each side
+            // when they are words only (`RootView.sidebarLabel`).
+            .padding(.horizontal, wordsOnly ? 2 : 10)
             .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
             .contentShape(Rectangle())
         }

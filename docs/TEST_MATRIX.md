@@ -1,3 +1,51 @@
+## 2026-12-08 — The sidebar's words stay whole at every text size, in French and Spanish (Claude, feature engineer 2, PM team)
+
+Asked by the PM: the templates engineer and QA (3) saw the iPad's sidebar, in French at the largest text size, break "Synchronisation iCloud" in the middle of the word and cut "Tous les documents" and "Supprimés récemment" at its edge.
+
+**What was really wrong** (iPad Pro 13-inch, iOS 27.0, looked at with no sheet over the sidebar):
+- **Not cut at the edge.** At the largest accessibility size "Tous les documents" and "Supprimés récemment" wrap whole. Both reports saw them behind a sheet, which covered their ends.
+- **The sync card** broke "Synchronisation" beside its symbol:
+  - at XXL ("Synchronisatio" / "n iCloud") and XXXL ("Synchronisat" / "ion iCloud") in the narrow sidebar;
+  - at the largest accessibility size in the wide one.
+  
+  It was whole at XL and at the first accessibility size, so the text size alone doesn't decide it.
+- **The rows, at XXXL in French:** "Tous les document" / "s" and "Supprimés récemmen" / "t". The narrow sidebar stayed 240 points wide however large the text.
+- **A row, at the default size in Spanish:** with a count beside it, "Eliminados recientement" / "e". The new test found this once its library had something in Recently Deleted.
+
+**What changed:**
+- **`WholeWords`** (new `WholeWords.swift`): a layout that is never narrower than its widest word. Its ideal width is that word's, which is what `ViewThatFits` compares with the room there is. The widths come from the words themselves, each laid out alone and hidden in its font, so nothing is measured by hand.
+- **The sync card** (`CloudSyncCard.swift`) keeps its symbol beside the words only while every word fits there whole. Otherwise the words have the row; the status is still said in words, in its colour.
+- **The sidebar's rows** (`RootView.sidebarLabel`, `SidebarActionRow`) keep their glyph the same way. At accessibility sizes they were words only already.
+- **The narrow sidebar grows with the text** up to XXXL (`@ScaledMetric`, 240 points at the default size: about 268 at XL, 296 at XXL, 325 at XXXL), so words that fit beside a glyph at the default size still do. It is never under 240, and the Mac's is unchanged.
+- **Wi-Fi Transfer's row** lines up with the rows above it at accessibility sizes (2 points of padding, as theirs).
+- No strings changed.
+
+**The test** (`AccessibilityTargetsUITests.testOnAnIPadTheSidebarsWordsAreWholeAtLargeTextSizes`, new `WordsOnScreen.swift`). Xcode's audit passes a word broken in the middle, and a height says nothing here: whole or broken, the card's title is two lines. So the test reads each row's own picture with Vision (no language correction, which would mend the break) and requires every word of the row's name to be whole on one line. In a word of six letters or more one letter may be misread ("Favoritos" came back as "ravoritos" at the default size), but none may be missing.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| The new test on the app **before** the fix (`724f2b9`; iPad Pro 13-inch, iOS 27.0, `6528AE8B`) | **Failed, as it should:** the card in French at XXL, XXXL and Accessibility XXXL (read as "Synchronisatio", "niCloud"); the rows in French at XXXL ("document", "S"; "récemmen", "t"). With a deleted item added, Spanish at the default size: "Eliminados", "recientement". |
+| The new test **after** (same iPad): French at L, XXL, XXXL and Accessibility XXXL; Spanish at L, XXXL and Accessibility XXXL; a count on Folders and on Recently Deleted | **Passed, 7 of 7 cases.** All seven pictures looked at: every word whole. In French at the largest size the card shows its words without the symbol; in Spanish there it keeps it. |
+| `AccessibilityTargetsUITests`, the whole class, iPad (iOS 27.0) | **6 passed, 1 skipped** (the phone's Files test). |
+| `AccessibilityTargetsUITests`, the whole class, iPhone 17 Pro (iOS 26.5, `63992C10`): its Files tab shares the rows' code | **6 passed, 1 skipped** (the iPad's sidebar test). |
+| New `WholeWordsTests` (Mac) | **Passed, 4 of 4:** its ideal width is its widest word's and the words wrap whole; an arrangement is used only while every word fits it; plain text asks for its whole line, which is why it won't do; given room it is one line. |
+| Full `./scripts/test.sh` (clean copy at `724f2b9` plus this change) | **Passed: 2,701 tests, no warnings.** |
+| After `7e516d5` landed (key details only): `DetailMatchingTests`, `WholeWordsTests`, `DocumentToolsPanelTests`, `LocalizationTests` at `7e516d5` plus this change | **Passed: 46 tests.** |
+| `build-mac-app.sh`, and the iOS builds inside the UI test runs | **Built, no warnings.** |
+| The Mac's sidebar at its usual width, en/fr/es (captured, compared with the committed `mac/<lang>/01-home.png`) | **Pixel for pixel the same.** The Mac has one text size, and its words were whole already. |
+
+**For the PM:**
+- **Spanish at the default size, with something in Recently Deleted:** that row now shows "Eliminados recientemente" whole, without its trash glyph, since the glyph, the word and the count don't fit in 240 points. A sidebar about 16 points wider at the default size would keep the glyph; that is a design call, not made here.
+- **The narrow sidebar is wider at XL, XXL and XXXL** than before (above). The default size is unchanged.
+
+**Not run:**
+- The iPad on iOS 26.5, and English at the large sizes (its words are shorter).
+- The accessibility sizes between the first and the largest, after the fix. Before it, the first was whole on one line.
+- The Mac's sidebar dragged to its narrowest (200 points). The same code decides there.
+- QA's batch check.
+
 ## 2026-12-08 — Key details: a suggested tip is not a tip paid (Claude, core engineer 2, PM team)
 
 QA (3)'s check of `789b791` found a regression in its tip rule. "Suggested tip 18% 11.08" counted as a tip paid, so "Total with 18% tip 72.64" became a total: the bill's own "Total 61.56" was dropped when the model gave it (it was shown at `5d3ef5a`), and 72.64 was shown when the model gave that. A US bill with a suggested tip is common. `DetailMatching.PageLines.tipIsPaid`, `Sources/PaperTackAI`; no API change.

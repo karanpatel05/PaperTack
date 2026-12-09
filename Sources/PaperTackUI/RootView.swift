@@ -16,6 +16,12 @@ public struct RootView: View {
     @ScaledMetric(relativeTo: .body) private var sidebarGlyphSize: CGFloat = 24
     #endif
     @ScaledMetric(relativeTo: .title3) private var tabGlyphSize: CGFloat = 24
+    /// The narrow sidebar's width at the default text size. It grows with the
+    /// text up to XXXL, so words that fit beside their glyph at the default
+    /// size still do: at a fixed 240 points "documents" and "récemment" broke
+    /// in the middle at XXXL ("document" / "s", 2026-12-08). Never under 240;
+    /// the accessibility sizes have their own wide sidebar (`usesLargeSidebar`).
+    @ScaledMetric(relativeTo: .body) private var sidebarWidth: CGFloat = 240
     @AppStorage("PaperTackWelcomeCompleted") private var welcomeCompleted = false
     @State private var editingGuard = DocumentEditingGuard()
     @State private var documentTabs = DocumentTabs()
@@ -270,8 +276,8 @@ public struct RootView: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
-            .navigationSplitViewColumnWidth(min: usesLargeSidebar ? 420 : 200,
-                                            ideal: usesLargeSidebar ? 460 : 240)
+            .navigationSplitViewColumnWidth(min: usesLargeSidebar ? 420 : max(200, sidebarWidth - 40),
+                                            ideal: usesLargeSidebar ? 460 : max(240, sidebarWidth))
         } detail: {
             NavigationStack(path: $model.path) {
                 Group {
@@ -734,11 +740,19 @@ public struct RootView: View {
             if dynamicTypeSize.isAccessibilitySize {
                 Text(title).fixedSize(horizontal: false, vertical: true)
             } else {
-                Label {
-                    Text(title)
-                } icon: {
-                    // The selected place is violet, the rest grey (owner's samples, 2026-11-22).
-                    SidebarGlyph(glyph: glyph, selected: selected, size: sidebarGlyphSize)
+                // The glyph stays beside the name only while every word of it
+                // fits there whole; otherwise the name has the row, as at
+                // accessibility sizes. In Spanish at the default size, with a
+                // count beside it, "Eliminados recientemente" broke as
+                // "recientement" / "e" in the iPad's sidebar (2026-12-08).
+                ViewThatFits(in: .horizontal) {
+                    Label {
+                        WholeWords(texts: [(title, .app(.body))]) { Text(title) }
+                    } icon: {
+                        // The selected place is violet, the rest grey (owner's samples, 2026-11-22).
+                        SidebarGlyph(glyph: glyph, selected: selected, size: sidebarGlyphSize)
+                    }
+                    Text(title).fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
