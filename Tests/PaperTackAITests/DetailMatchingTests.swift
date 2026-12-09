@@ -120,8 +120,10 @@ import PaperTackCore
     /// it is the total line's.
     @Test func aTotalIsNotASubtotalOrABaseBeforeTax() {
         let factura = ["Base imponible   1.020,30", "IVA 21 %           214,26", "Total            1.234,56 €"]
-        #expect(found("1.020,30", .total, factura, spanish) == nil)
-        #expect(found("1020.30", .total, factura, spanish) == nil)
+        // Never the base itself; the page's one total after it steps in
+        // (since 2026-12-09; nothing was shown before).
+        #expect(found("1.020,30", .total, factura, spanish) == "1.234,56")
+        #expect(found("1020.30", .total, factura, spanish) == "1.234,56")
         #expect(found("1.234,56", .total, factura, spanish) == "1.234,56")
         // The pre-tax amount is never the total; the page's TTC line is (PM, 2026-12-07).
         #expect(found("480,00", .total, ["Total HT   480,00", "TVA 20 %   96,00", "Total TTC   576,00 €"], french) == "576,00")
@@ -182,7 +184,7 @@ import PaperTackCore
         // No final line: a total under a pre-tax word is dropped, and so is
         // one with a larger total after it.
         #expect(found("1,020.30", .total, ["Shelving   1,020.30", "Total before tax   1,020.30", "Sales tax 8%   81.62"], english) == nil)
-        #expect(found("640,00", .total, ["Importe neto   640,00", "IVA 21 %   134,40", "Importe total   774,40 €"], spanish) == nil,
+        #expect(found("640,00", .total, ["Importe neto   640,00", "IVA 21 %   134,40", "Importe total   774,40 €"], spanish) == "774,40",
                 "neto is before tax, and with no TTC-like line nothing else is taken for it")
         #expect(found("774,40", .total, ["Importe neto   640,00", "IVA 21 %   134,40", "Importe total   774,40 €"], spanish) == "774,40")
         #expect(found("640,00", .total, ["Total   640,00", "IVA 21 %   134,40", "Total factura   774,40 €"], spanish) == nil,
@@ -648,6 +650,24 @@ import PaperTackCore
         // A tip paid, on its one line, is in the total.
         #expect(found("28.00", .total, ["Total 24.00", "Tip 4.00", "Total with tip 28.00"], us) == "28.00")
         #expect(found("33,00", .total, ["Total 30,00 €", "Pourboire 3,00", "Total avec pourboire 33,00 €"], french) == "33,00")
+    }
+
+    /// The model gave the subtotal as the total: the page's one plain total
+    /// after it steps in (QA (3), 2026-12-08: "Total 8,96 $" under TPS and
+    /// TVP showed no total). Never for two totals that differ, a total that
+    /// is the smaller, or an amount that is no subtotal.
+    @Test func thePagesOneTotalStepsInForASubtotal() {
+        let quebec = Locale(identifier: "fr_CA"), us = Locale(identifier: "en_US")
+        let recu = ["Sous-total 8,00", "TPS 5 % 0,40", "TVP 7 % 0,56", "Total 8,96 $"]
+        #expect(found("8,00", .total, recu, quebec) == "8,96")
+        #expect(found("8,96", .total, recu, quebec) == "8,96")
+        #expect(found("18.99", .total, ["Subtotal 18.99", "HST 13% 2.47", "Total $21.46"], us) == "21.46")
+        #expect(found("57.00", .total, ["Subtotal 57.00", "Tax 4.56", "Total 61.56", "Suggested tip 18% 11.08", "Total with 18% tip 72.64"], us) == "61.56")
+        #expect(found("57.00", .total, ["Subtotal 57.00", "Total 61.56", "Tip 11.08", "Total with tip 72.64"], us) == nil, "two totals that differ")
+        #expect(found("50.00", .total, ["Total before discount 50.00", "Discount -5.00", "Total 45.00"], us) == nil, "the total is the smaller")
+        #expect(found("2.47", .total, ["Subtotal 18.99", "HST 13% 2.47", "Total $21.46"], us) == nil, "the tax is no subtotal")
+        #expect(found("3.50", .total, ["Coffee 3.50", "Subtotal 18.99", "Total $21.46"], us) == nil, "an item's price is no subtotal")
+        #expect(found("99.99", .total, ["Subtotal 18.99", "Total $21.46"], us) == nil, "not on the page")
     }
 
     /// What is shown is the page's: its capitals and accents, not the model's.

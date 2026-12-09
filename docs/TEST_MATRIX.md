@@ -1,3 +1,19 @@
+## 2026-12-09 — Key details: the page's one plain total steps in when the model gives the subtotal (Claude, core engineer 2, PM team)
+
+The PM's queue, from QA (3): on a receipt with "Sous-total 8,00", TPS, TVP and "Total 8,96 $" the model gave the subtotal as the total. It was rightly refused, but then no total was shown, because only a "final" line (TTC, incl., amount due, payable) could step in. `DetailMatching` (`find`, `PageLines.total`, new `totalAfterASubtotal`), `Sources/PaperTackAI`; no API change.
+- **The plain total steps in** when the amount the model gave is labelled as before tax, the page has no final line, every plain total after that amount writes the same figure, and it is the larger.
+- **It does not step in** for an amount that is no subtotal (a tax, an item's price, a number not on the page), for two totals that differ ("Total 61.56" and a paid "Total with tip 72.64"), or for a total after a discount that is the smaller.
+- Three older expectations changed with it, from nothing shown to the page's total: "Base imponible 1.020,30" given (as written and as "1020.30") now shows "Total 1.234,56 €", and "Importe neto 640,00" given now shows "Importe total 774,40 €".
+
+| Check | Result |
+|---|---|
+| `DetailMatchingTests.thePagesOneTotalStepsInForASubtotal` (new, Mac) | **Failed on the engine before with 3 issues** (the Québec receipt, "Subtotal 18.99 … Total $21.46", and a bill with a suggested tip: each showed no total). **Passes with this commit**, with the five cases that must show nothing. |
+| `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests\|DocumentAssistantTests"` (clean copy at `153a9f7` with this commit, Mac, macOS 26.6.2) | **Passed: 99 tests in 10 suites and 18 in 3, no warnings.** |
+| `./scripts/test.sh`, the whole suite once (the copy at `bf4d833` with this commit and `696133b`) | **2,717 tests in 7 bundles; 1 failed**, `BrowserHistoryTests.tabsRecordTheirPagesAndNotFailures`, a 15-second wait missed at a load average over 150; that suite alone passed straight after. See `696133b`'s entry. |
+| Apple's model on the Mac, key details, the engine before (`d2-after.log`, 2026-12-08) then this commit (`x4-model.log`, a quiet Mac, no simulator booted), behind the canary | **One paper changed, for the better: the Maple Street Hardware invoice, 6 of 7 → 7 of 7 right; its total "1,101.92" is now shown.** Total: right 45 → 46, dropped 1 → 0, wrong 0 → 0. Overall recall 96% (286/298) → 96% (287/298); precision 99% (286/289) → 99% (287/290); a pre-tax amount or the tax shown as the total: 0 → 0. No other paper or field changed; no request failed. |
+| The harness's count from `696133b`, first printed in this run (`planSummaries`) | English 5 points, French 7, Spanish 6; "time or day not as the page has it: 0" for each; 5, 20 and 15 s. |
+| Not run | The UI tests, an iOS build, the simulators, the app, and QA (3)'s TPS/TVP receipt itself with Apple's model. |
+
 ## 2026-12-09 — The phone's bottom bar and Home cards: names whole and one size (Claude, feature engineer 2, PM team)
 
 QA (3) on the iPhone: in French and Spanish the bottom bar's names broke in the middle from XL up ("Navigateu" / "r", "Navegad" / "or"), and at Spanish XXXL three names were on two lines with their glyphs pushed up and cut. Home's four cards kept their words whole only by shrinking a long name, down to 70 %, so "Templates" was smaller than "New Note" beside it. Both were so before `c7cca63`.

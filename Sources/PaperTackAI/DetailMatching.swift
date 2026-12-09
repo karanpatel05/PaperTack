@@ -58,16 +58,19 @@ enum DetailMatching {
         // total written on the subtotal's line and again on the total's is
         // the total's.
         var found: Range<Int>?
+        // The amounts the value matched under another label than its field's.
+        var unlabelled: [Range<Int>] = []
         for candidate in candidates {
-            if let shaped = shaped(candidate, field: field, in: folded, language: language, value: value, dates: dates),
-               lines.labelFits(field, before: shaped),
+            guard let shaped = shaped(candidate, field: field, in: folded, language: language, value: value, dates: dates) else { continue }
+            if lines.labelFits(field, before: shaped),
                // Where the page's lines can't be read: the words just before.
                !(field == .total && lines.lines.isEmpty && isBeforeTax(shaped, in: folded)) {
                 found = shaped
                 break
             }
+            unlabelled.append(shaped)
         }
-        if field == .total { found = lines.total(found, in: folded, language: language) }
+        if field == .total { found = lines.total(found, given: unlabelled, in: folded, language: language) }
         return found.map { Found(range: $0, text: originalText(of: $0, in: page.layout, search: search)) }
     }
 
@@ -458,13 +461,14 @@ enum DetailMatching {
         /// page's one final amount step in ("Total TTC", "Total con IVA",
         /// "Amount due"). A wrong total is worse than none (QA (2),
         /// 2026-12-07: `282bb4f` put a final line over right totals).
-        func total(_ found: Range<Int>?, in folded: String, language: Locale) -> Range<Int>? {
+        func total(_ found: Range<Int>?, given: [Range<Int>] = [], in folded: String, language: Locale) -> Range<Int>? {
             guard !lines.isEmpty else { return found }
             let amounts = amounts(in: folded, language: language)
             guard let found else {
                 let finals = amounts.filter { isFinalTotal($0.words) }.map(\.range)
                 let written = Set(finals.map { DetailMatching.substring(folded, $0) })
-                return written.count == 1 ? finals.first : nil
+                if written.count == 1 { return finals.first }
+                return finals.isEmpty ? totalAfterASubtotal(given, amounts: amounts, in: folded, language: language) : nil
             }
             guard let value = language.value(of: DetailMatching.substring(folded, found)) else { return found }
             // A total with a suggested tip after it ("Total with 18% tip")
@@ -474,6 +478,22 @@ enum DetailMatching {
                     && (language.value(of: DetailMatching.substring(folded, amount.range)).map { $0 > value } ?? false)
             }
             return larger ? nil : found
+        }
+
+        /// The model gave the amount before tax ("Sous-total 8,00") and the
+        /// page's total is a plain "Total" line: that line steps in, when
+        /// every plain total after the subtotal writes the same amount and
+        /// it is the larger (QA (3), 2026-12-08: "Total 8,96 $" under TPS
+        /// and TVP showed no total). Not for an amount that is no subtotal,
+        /// for two totals that differ, or for a total after a discount.
+        func totalAfterASubtotal(_ given: [Range<Int>], amounts: [(range: Range<Int>, words: [String])],
+                                 in folded: String, language: Locale) -> Range<Int>? {
+            guard let subtotal = given.first(where: { label(before: $0).map { Self.isBeforeTax($0, noTax: noTaxApplies) } ?? false }),
+                  let value = language.value(of: DetailMatching.substring(folded, subtotal)) else { return nil }
+            let totals = amounts.filter { $0.range.lowerBound > subtotal.upperBound && isPlainTotal($0.words) }
+            guard Set(totals.map { DetailMatching.substring(folded, $0.range) }).count == 1, let total = totals.first,
+                  let larger = language.value(of: DetailMatching.substring(folded, total.range)), larger > value else { return nil }
+            return total.range
         }
 
         /// A label's words: apart at spaces and at an elision's apostrophe
