@@ -35,7 +35,7 @@ enum DetailMatching {
         let folded = search.folded
         let lines = PageLines(layout: page.layout, search: search)
         // The page's dates, each read on its own line.
-        let dates = field == .date || field == .dueDate ? lines.dates(in: folded) : []
+        let dates = field == .date || field == .dueDate ? lines.dates(in: folded, language: language) : []
         let isAmount = field == .total || field == .tax
         let lineStarts = Set(lines.lines.map(\.start))
         var candidates: [Range<Int>] = []
@@ -157,8 +157,8 @@ enum DetailMatching {
         .total: ["total", "totale", "ttc", "due", "payer", "pagar", "pay", "importe", "montant", "amount", "suma", "sum"],
         // Canada's too, in English and French (QA (2), 2026-12-07: a Québec
         // receipt's TPS and TVQ were never read as tax).
-        .tax: ["tax", "taxe", "taxes", "vat", "tva", "iva", "impuesto", "impuestos", "gst", "hst", "pst", "qst", "tps", "tvq", "tvp", "tvh",
-               "mwst"],
+        .tax: ["tax", "taxe", "taxes", "vat", "tva", "iva", "impuesto", "impuestos", "gst", "hst", "pst", "qst", "rst", "tps", "tvq", "tvp",
+               "tvh", "mwst"],
         .dueDate: ["due", "echeance", "vencimiento", "regler", "payable", "avant", "antes", "limite", "payment", "pago"],
     ]
 
@@ -184,19 +184,34 @@ enum DetailMatching {
             }
         }
 
-        /// Whether the page charges two separate taxes: on two lines ("TPS
-        /// 5 % 0,29" and "TVQ 9,975 % 0,57"), or a federal and a provincial
-        /// one on the same line. Lines with a registration number and no
-        /// amount ("GST/HST No. 123456789 RT0001") don't count, and "GST/HST
-        /// 13% 2.47" is one tax.
+        /// Whether the page charges two separate taxes: a federal and a
+        /// provincial one ("TPS 5 % 0,29" and "TVQ 9,975 % 0,57", "GST" and
+        /// "RST"; on two lines or one), or one tax with two amounts of its
+        /// own ("GST 1.20" and "GST on shipping 0.25"). The same tax named
+        /// again is one ("Total (incl. GST) 21.00" above "GST 1.00"; "HST
+        /// included in total 2.47" under "HST 13% 2.47"), "GST/HST 13% 2.47"
+        /// is one, and a line with a registration number and no amount
+        /// ("GST/HST No. 123456789 RT0001") doesn't count.
         var chargesTwoTaxes: Bool {
-            let charged = lines.map { Self.words($0.text) }.enumerated().filter { index, words in
-                words.contains(where: Self.separateTaxes.contains)
-                    && lines[index].text.range(of: #"\d[.,]\d{2}(?!\d)"#, options: .regularExpression) != nil
-            }.map(\.element)
-            return charged.count >= 2 || charged.contains { words in
-                words.contains(where: Self.federalTaxes.contains) && words.contains(where: Self.provincialTaxes.contains)
+            var federal = false, provincial = false
+            var own: [String: Set<String>] = [:]
+            for line in lines {
+                let words = Self.words(line.text)
+                guard words.contains(where: Self.separateTaxes.contains),
+                      line.text.range(of: #"\d[.,]\d{2}(?!\d)"#, options: .regularExpression) != nil else { continue }
+                let isFederal = words.contains(where: Self.federalTaxes.contains)
+                let isProvincial = words.contains(where: Self.provincialTaxes.contains)
+                federal = federal || isFederal
+                provincial = provincial || isProvincial
+                // A tax's own amount, not a total with the tax in it.
+                let totalWords: Set<String> = ["total", "totale", "montant", "importe", "amount"]
+                if Self.isTaxAmount(words), !words.contains(where: totalWords.contains),
+                   let amount = DetailMatching.numberSpans(in: line.text).last {
+                    let kind = isProvincial ? "provincial" : words.contains(where: { $0 == "hst" || $0 == "tvh" }) ? "harmonized" : "federal"
+                    own[kind, default: []].insert(DetailMatching.substring(line.text, amount))
+                }
             }
+            return (federal && provincial) || own.values.contains { $0.count >= 2 }
         }
 
         init(layout: PageTextLayout, search: PageSearchText) {
@@ -237,7 +252,9 @@ enum DetailMatching {
         /// ("mar. 5") is Tuesday or March: March only with a capital among
         /// small letters. Where the lines can't be read: the whole text's
         /// dates, without those.
-        func dates(in folded: String) -> [DateReading] {
+        func dates(in folded: String, language: Locale) -> [DateReading] {
+            // "mar" is Tuesday shortened in French and Spanish, not in English.
+            let marIsAWeekdayToo = language.language.languageCode?.identifier != "en"
             guard !lines.isEmpty else { return DetailMatching.dateSpans(in: folded).filter { $0.ordinaryMonth == nil } }
             var found: [DateReading] = []
             for (index, line) in lines.enumerated() {
@@ -249,12 +266,12 @@ enum DetailMatching {
                         // A capital says something only among small letters.
                         let capital = isWrittenWithACapital(at: month.lowerBound, line: index)
                             && written[index].contains { $0.contains(where: \.isLowercase) }
-                        if reading.weekdayOrMonth {
-                            guard capital else { continue }
-                        } else if reading.wordFollows || goesOn {
-                            guard reading.joined || capital else { continue }
+                        if reading.weekdayOrMonth, marIsAWeekdayToo, !capital { continue }
+                        if reading.wordFollows || goesOn {
+                            guard reading.joined || reading.introduced || capital else { continue }
                         } else {
-                            guard labelled || reading.joined || isWrittenWithACapital(at: month.lowerBound, line: index) else { continue }
+                            guard labelled || reading.joined || reading.introduced
+                                    || isWrittenWithACapital(at: month.lowerBound, line: index) else { continue }
                         }
                     }
                     found.append(reading.moved(by: line.start))
@@ -305,12 +322,12 @@ enum DetailMatching {
         }
 
         static let taxWords: Set<String> = ["tax", "taxe", "taxes", "vat", "tva", "iva", "impuesto", "impuestos", "gst", "hst", "pst", "qst",
-                                            "tps", "tvq", "tvp", "tvh", "mwst"]
+                                            "rst", "tps", "tvq", "tvp", "tvh", "mwst"]
         /// Taxes a page can charge side by side: Canada's federal and
         /// provincial ones.
-        static let separateTaxes: Set<String> = ["gst", "hst", "pst", "qst", "tps", "tvq", "tvp", "tvh"]
+        static let separateTaxes: Set<String> = ["gst", "hst", "pst", "qst", "rst", "tps", "tvq", "tvp", "tvh"]
         static let federalTaxes: Set<String> = ["gst", "tps"]
-        static let provincialTaxes: Set<String> = ["pst", "qst", "tvq", "tvp"]
+        static let provincialTaxes: Set<String> = ["pst", "qst", "rst", "tvq", "tvp"]
         static let inclusion: Set<String> = ["inc", "incl", "including", "inclusive", "included", "con", "comprise", "compris", "incluido",
                                              "incluida", "ttc", "with"]
 
@@ -411,9 +428,18 @@ enum DetailMatching {
         /// gone ("T.V.A." is "tva"). QA (2), 2026-12-07: "Date d'échéance"
         /// was dropped as the due date, and "T.V.A." as the tax.
         static func words(_ text: String) -> [String] {
-            text.split(whereSeparator: { $0 == " " || $0 == "'" || $0 == "’" || $0 == "/" })
-                .map { $0.replacingOccurrences(of: ".", with: "").trimmingCharacters(in: CharacterSet(charactersIn: ":-–—·,()*#°")) }
-                .filter { !$0.isEmpty }
+            text.split(whereSeparator: { $0 == " " || $0 == "'" || $0 == "’" }).flatMap { word -> [String] in
+                // A slash parts two words ("GST/HST"), but "c/IVA" and
+                // "s/IVA" are "con IVA" and "sin IVA" (QA (2), 2026-12-08:
+                // "Total c/IVA" read as a tax's own amount).
+                let parts = word.split(separator: "/").map {
+                    $0.replacingOccurrences(of: ".", with: "").trimmingCharacters(in: CharacterSet(charactersIn: ":-–—·,()*#°"))
+                }.filter { !$0.isEmpty }
+                if parts.count == 2, parts[0] == "c" || parts[0] == "s", taxWords.contains(parts[1]) {
+                    return [parts[0] == "c" ? "con" : "sin", parts[1]]
+                }
+                return parts
+            }
         }
 
         /// Whether the page labels the value at `range` as `field`: a total,
@@ -587,6 +613,9 @@ enum DetailMatching {
         /// The month comes first and is "mar", which is also Tuesday
         /// shortened ("mar. 5"): March only where the page writes it so.
         var weekdayOrMonth = false
+        /// A date's own word comes right before the day ("avant le 5 mars",
+        /// "DUE 5 MAY").
+        var introduced = false
         var hasNoYear: Bool { days.contains { $0.year == 0 } }
 
         func moved(by offset: Int) -> DateReading {
@@ -659,6 +688,11 @@ enum DetailMatching {
     /// Month names that are also ordinary words: "a late fee of 2 may
     /// apply", "mar" (the sea, and Tuesday shortened), Mars, mayonnaise.
     static let ordinaryWords: Set<String> = ["may", "mar", "mars", "mayo"]
+
+    /// A word that brings in a date, right before its day: "le 5 mars au
+    /// plus tard", "DUE 5 MAY AT THE LATEST" (QA (2), 2026-12-08). Never
+    /// "of": "a late fee of 2 may apply".
+    static let introducer = #"(?:^|[ :(])(?:le|au|du|el|al|del|dia|due|date|dated|by|before|until|avant|antes|hasta|fecha|vence|echeance|vencimiento)[:.]? $"#
 
     /// Shortened month names. After one, two figures alone may be a year:
     /// "Apr 26" and "avr. 26" are 26 April or April 2026.
@@ -758,6 +792,7 @@ enum DetailMatching {
                 reading.wordFollows = ns.substring(from: result.range.location + result.range.length)
                     .range(of: #"^ \p{L}"#, options: .regularExpression) != nil
                 reading.joined = ns.substring(with: result.range).range(of: #" (?:de|of) "#, options: .regularExpression) != nil
+                reading.introduced = ns.substring(to: result.range.location).range(of: introducer, options: .regularExpression) != nil
             }
             found.append(reading)
         }

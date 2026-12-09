@@ -541,6 +541,38 @@ import PaperTackCore
         #expect(found("2 MAY", .dueDate, ["DUE DATE: 2 MAY"], english) == "2 MAY")
     }
 
+    /// QA (2)'s findings on `4ff9039` and `75c3dfb` (2026-12-08).
+    @Test func slashesSameTaxTwiceAndDatesBroughtInByAWord() {
+        let canada = Locale(identifier: "en_CA"), us = Locale(identifier: "en_US")
+        // "c/IVA" and "s/IVA" are con and sin (a regression of `4ff9039`).
+        let factura = ["Total s/IVA 1.020,30", "IVA 21 % 214,26", "Total c/IVA 1.234,56 €"]
+        #expect(found("1.234,56", .total, factura, spanish) == "1.234,56")
+        #expect(found("1.020,30", .total, factura, spanish) == "1.234,56", "the amount with tax steps in")
+        #expect(found("214,26", .tax, factura, spanish) == "214,26")
+        #expect(found("2.47", .tax, ["GST/HST 13% 2.47", "Total $21.46"], canada) == "2.47")
+        // The same tax named twice is one tax.
+        #expect(found("1.00", .tax, ["Total (incl. GST) 21.00", "GST 1.00"], canada) == "1.00")
+        #expect(found("2.47", .tax, ["Subtotal 19.00", "HST 13% 2.47", "Total 21.47", "HST included in total 2.47"], canada) == "2.47")
+        // Two taxes: Manitoba's RST beside the GST; one tax with two amounts.
+        let manitoba = ["Subtotal 20.00", "GST 5% 1.00", "RST 7% 1.40", "Total 22.40"]
+        #expect(found("1.00", .tax, manitoba, canada) == nil)
+        #expect(found("1.40", .tax, manitoba, canada) == nil)
+        #expect(found("22.40", .total, manitoba, canada) == "22.40")
+        #expect(found("1.20", .tax, ["GST 5% 1.20", "GST on shipping 0.25", "Total $30.45"], canada) == nil)
+        // A date's own word right before the day brings the date in, also
+        // in small letters before a word and in a line all in capitals.
+        #expect(found("5 mars", .dueDate, ["À régler avant le 5 mars au plus tard"], french) == "5 mars")
+        #expect(found("2026-03-05", .dueDate, ["À régler avant le 5 mars au plus tard"], french) == "5 mars")
+        #expect(found("5 MAY", .dueDate, ["PAYMENT DUE 5 MAY AT THE LATEST"], british) == "5 MAY")
+        #expect(found("2 MAY", .dueDate, ["PAYMENT DUE IN 30 DAYS. A LATE FEE OF 2 MAY APPLY"], english) == nil)
+        #expect(found("2 may", .dueDate, ["Payment due in 30 days. A late fee of 2 may apply"], english) == nil)
+        // "mar" is a weekday only outside English.
+        #expect(found("MAR 5", .dueDate, ["DUE MAR 5"], us) == "MAR 5")
+        #expect(found("2026-03-05", .dueDate, ["DUE MAR 5"], us) == "MAR 5")
+        #expect(found("MAR 5", .dueDate, ["ÉCHÉANCE MAR 5"], french) == nil)
+        #expect(found("mar. 5", .dueDate, ["Échéance : mar. 5"], french) == nil)
+    }
+
     /// What is shown is the page's: its capitals and accents, not the model's.
     @Test func whatIsShownIsThePagesOwnWords() {
         #expect(found("Panaderia la Espiga", .merchant, ["PANADERÍA LA ESPIGA"], spanish) == "PANADERÍA LA ESPIGA")

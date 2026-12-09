@@ -1,3 +1,21 @@
+## 2026-12-08 — Key details: "c/IVA" is con IVA; the same tax twice is one; a date's word brings it in (Claude, core engineer 2, PM team)
+
+QA (2)'s scripted findings on `4ff9039` and `75c3dfb`; Apple's model showed no wrong value on its papers. `DetailMatching`, `Sources/PaperTackAI`; no API change.
+- **A regression of `4ff9039`, fixed:** a label's words part at "/", so "Total c/IVA 1.234,56 €" read as a tax's own amount and the total was dropped. "c/IVA" and "s/IVA" are now "con IVA" and "sin IVA": the first is the total, the second stays pre-tax. "GST/HST" still parts in two.
+- **Manitoba's RST is a tax.** The labels are now GST, HST, PST, QST, RST, TPS, TVH, TVQ and TVP. "GST 5% 1.00" beside "RST 7% 1.40" shows neither as the Tax.
+- **One tax named on two lines is one tax.** "HST 13% 2.47" with "HST included in total 2.47", and "Total (incl. GST) 21.00" above "GST 1.00", show their Tax again. Two taxes are a federal and a provincial one, or one tax with two different amounts of its own ("GST 1.20", "GST on shipping 0.25").
+- **A date's own word right before the day brings the date in**, also in small letters before a word and in a line all in capitals: "À régler avant le 5 mars au plus tard", "PAYMENT DUE 5 MAY AT THE LATEST". "A LATE FEE OF 2 MAY APPLY" still gives none.
+- **"mar" before a day is March on an English page** ("DUE MAR 5"); in French and Spanish it may be Tuesday, as before.
+
+**Not in this commit:** two taxes of one family without Canada's labels ("State tax 3.00" beside "City tax 1.00"; "TVA 10 % 7,09" beside "TVA 20 % 4,33") can still show one of the two as the Tax (the PM's item 3, next). The contrived "Includes 3 Mar bars" case is left.
+
+| Check | Result |
+|---|---|
+| `DetailMatchingTests.slashesSameTaxTwiceAndDatesBroughtInByAWord` (new, Mac) | **Failed on `75c3dfb`'s engine with 10 issues** ("Total c/IVA" as the total, twice; the two same-tax cases; Manitoba's GST shown; "5 mars au plus tard" twice; "DUE 5 MAY AT THE LATEST"; "DUE MAR 5" twice). **Passes with this commit.** |
+| `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests"` (clean copy at `75c3dfb` with this commit and the one before, Mac, macOS 26.6.2) | **Passed: 86 tests in 8 suites and 14 in 2, no warnings.** |
+| Apple's model on the Mac, `75c3dfb`'s engine (`p-before.log`) then this commit with the one before it (`p3-after.log`) | **No paper changed because of this commit.** The one change in the run, a US invoice read where it was refused, is the other commit's. Key details 96% recall (280/292), 99% precision (280/283), wrong 0 in every field, wrong totals 0. None of the fixtures has these forms. |
+| Not run | The full `./scripts/test.sh`, the UI tests, the devices. |
+
 ## 2026-12-08 — On-device AI: English text is named as English; a declined page says so (Claude, core engineer 2, PM team)
 
 QA (2): an ordinary US invoice (Maple Street Hardware: "Invoice #…", a US date, "Bill to:") got no Key Details, every time, and the screen said the model wasn't ready. **Cause:** the system's language check refuses the request as "unsupported language" after the lead sentence "The document's text, page by page:" (`4a970df`), and the engine turned that into "model not ready". `Prompts.passages`, `FoundationLanguageModel.refined`, `Sources/PaperTackAI`; no API or screen change.

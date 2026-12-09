@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — key details: "c/IVA" is con IVA; the same tax twice is one; a date's word brings it in (core engineer 2, PM team, 2026-12-08; QA (2)'s check of `4ff9039` and `75c3dfb`). COMMITTED in the commit that carries this line; not pushed; files free.** Fixes `4ff9039`'s dropped "Total c/IVA". No API change.
+
 **Claude released — on-device AI: English text is named as English; a declined page says so (core engineer 2, PM team, 2026-12-08; PM, from QA (2)). COMMITTED in the commit that carries this line; not pushed; files free.** `Prompts.passages`, `FoundationLanguageModel.refined`. No API or screen change.
 
 **Claude released — key details: "mar. 5 mai" is 5 May; "5 May at the latest" is a date again (core engineer 2, PM team, 2026-12-08; PM, from QA (2)'s check of `cfd246d`). COMMITTED in the commit that carries this line; not pushed; files free.** No API change.
