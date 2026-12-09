@@ -1,3 +1,19 @@
+## 2026-12-09 — UI test: Home's quick-action cards at the larger text sizes, in three languages, on both devices (Claude, templates engineer, PM team)
+
+`1a6627d` (feature engineer 2) made the wide dashboard set its cards five across, then three, two, then one to a row, so that every name is whole. The PM asked me for the device proof it lacked, the phone's row included: my screenshot test, changed to accept those rows. **No app code changed:** one new file, `Apps/iOS/UITests/HomeQuickActionsUITests.swift`, and two contact sheets in `docs/screenshots/home-row/`. (My own version of the row, one row with the icon over the name, was not committed; the PM kept `1a6627d`.)
+
+| Check | Result |
+|---|---|
+| What the test does | Twelve launches a device: L, XL, XXL and XXXL in en, fr_CA and es_US. Each time it reads the cards' frames: they are in rows of 5, 3 + 2, 2 + 2 + 1 or one each on an iPad, and 4 or one each on a phone; rows of fewer cards are one width; no card is over another and no row over the next. It saves the screenshot and the cards' area. **It cannot see whether a word is whole:** that is read from the pictures. |
+| `scripts/ui-test-one.sh HomeQuickActionsUITests` on the iPad Pro 13, iOS 27.0 (`6528AE8B`), portrait, at `1a6627d` | **Passed**, one run of the final test. Its first run on this commit failed in the test: I had asserted that the five cards of one row are one width, and they are not (below). |
+| The same on the iPhone 17 Pro, iOS 26.5 (`63992C10`) | **Passed**, one run. |
+| **The iPad's twelve layouts, by eye** (`home-row-ipad.png`) | **Every word whole.** Five across at L in all three languages and at XL and XXL in English; 3 + 2 at XL, XXL and XXXL in French and Spanish and at XXXL in English. In 3 + 2 a name is on one line beside its icon, except "Importer un fichier", "Nouveau dossier" and "Importar archivo" at XXXL, on two. |
+| **The iPhone's twelve rows, by eye** (`home-row-iphone.png`) | **Every word whole,** one row of four each time. |
+| **Seen, not failed, and sent to the feature engineer (2):** | **1. iPad, English XL and XXL:** the five cards are not one width; the Templates card is 22 and 43 points wider than the narrowest. **2. iPhone:** a long name is set smaller than its neighbours: "Templates" at English XL, XXL and XXXL (about 70% beside "New Note" at XXXL), "Plantillas" at Spanish XXL and XXXL. It reads; it is uneven. |
+| **Not checked** | iPad landscape and split view, smaller iPads, the Mac, the accessibility sizes (one card a row; `1a6627d`'s own tests cover them). |
+
+The same twelve and twelve with my dropped version of the row (icon over the name) are kept outside the repository, in `~/Library/Caches/PaperTack/claude-drafts/templates/home-row/my-look/`, in case the owner wants to compare the two looks.
+
 ## 2026-12-09 — Home's quick-action cards keep their names whole on the iPad and Mac (Claude, feature engineer 2, PM team)
 
 QA (3)'s batch check of `3d75e25` found that the sidebar's growth with the text (230, 251 and 284 points at XL, XXL and XXXL, against 208) left Home's row of five cards 22 to 76 points less on the iPad in portrait, and more of their names broke in the middle:
