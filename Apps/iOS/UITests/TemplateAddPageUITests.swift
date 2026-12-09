@@ -11,14 +11,27 @@ import PaperTackStore
 @MainActor final class TemplateAddPageUITests: XCTestCase {
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
+    /// Drags the sheet's list, in the margin beside its rows and never on a
+    /// row: a press that begins on a row can be taken as a tap, which would
+    /// choose that paper (QA saw the same in the gallery, 2026-12-09).
+    private func drag(_ app: XCUIApplication, fromHeight: CGFloat, toHeight: CGFloat) {
+        let window = app.windows.firstMatch.frame
+        // The sheet's leading edge is a little before its Cancel button.
+        let x = max(app.buttons["add-page-cancel"].frame.minX - 10, 4)
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        // A flick held at its end: moving from the first instant, so it is
+        // a scroll and never a tap, and it stops where the drag ended.
+        origin.withOffset(CGVector(dx: x, dy: window.height * fromHeight))
+            .press(forDuration: 0, thenDragTo: origin.withOffset(CGVector(dx: x, dy: window.height * toHeight)),
+                   withVelocity: XCUIGestureVelocity(rawValue: 900), thenHoldForDuration: 0.3)
+    }
+
     /// A row of the sheet, scrolled to until it can be tapped.
     private func reveal(_ row: XCUIElement, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let create = app.buttons["add-page-create"]
         for _ in 0..<40 {
             if row.exists, row.isHittable, row.frame.minY > create.frame.maxY { return }
-            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
-            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42)),
-                       withVelocity: .slow, thenHoldForDuration: 0.15)
+            drag(app, fromHeight: 0.72, toHeight: 0.42)
         }
         XCTAssertTrue(row.exists && row.isHittable, "\(row) cannot be reached in the Add Page sheet", file: file, line: line)
     }
@@ -59,11 +72,7 @@ import PaperTackStore
         // leave the heading just under the bar, so it is brought down a little.
         reveal(app.buttons["add-page-paper-docMeetingNotes"], in: app)
         let heading = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Document Pages")).firstMatch
-        if !heading.exists {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68)),
-                       withVelocity: .slow, thenHoldForDuration: 0.15)
-        }
+        if !heading.exists { drag(app, fromHeight: 0.45, toHeight: 0.68) }
         XCTAssertTrue(heading.waitForExistence(timeout: 3), "the group has no heading")
         var shot = false
         for (page, name) in names {

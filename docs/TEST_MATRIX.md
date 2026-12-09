@@ -1,3 +1,18 @@
+## 2026-12-09 — UI tests: the gallery's and the Add Page sheet's scrolling no longer taps a card (Claude, templates engineer, PM team)
+
+QA (3): `TemplateGalleryUITests/testInFrenchAndSpanishAtTheLargestTextSizeTheNewNamesAreOnTheirCards` failed once on the iPhone in a class run: after one of the test's own scrolling drags the gallery was gone. **A fault in my test, not in the app. No app code changed:** `Apps/iOS/UITests/TemplateGalleryUITests.swift` and `TemplateAddPageUITests.swift`.
+
+**What it was.** The test scrolled with a press of a twentieth of a second and then a slow drag. About one time in six the simulator took that as a tap, and the card beside the finger opened its preview. I caught one with a screenshot: after the Academic chip and one drag, the Class Notes preview was on screen. It happened from the middle of the gallery, where QA saw it, **and from the 16-point gap at the gallery's leading edge**, so where the drag starts was not the cause: moving it there alone failed 2 runs in 6.
+
+**What changed.** Both tests now scroll with a flick that is held at its end: the finger moves from the first instant, so the touch is a scroll, and holding it stops the list where the drag ended. It starts in the leading gap (the gallery) and in the margin beside the rows (the Add Page sheet, where a stray tap would have chosen a paper). If the gallery ever disappears while the test scrolls, it saves a screenshot.
+
+| Check | Result |
+|---|---|
+| Before the change, the gallery test with the drag moved to the leading gap, iPhone 17 Pro, iOS 26.5 (`63992C10`) | **2 failures in 6 runs** (1 of 2, then the fourth of a run that stops at the first failure). The Add Page test passed 3 of 3 with the same slow drag. |
+| After it: `scripts/ui-test-one.sh TemplateGalleryUITests/testInFrenchAndSpanish… TemplateAddPageUITests -- -test-iterations 6` on the iPhone (the copy at `60e440d` plus this change) | **Passed: 12 of 12**, six runs of each. |
+| The same with `-test-iterations 2` on the iPad Pro 13, iOS 27.0 (`6528AE8B`) | **Passed: 4 of 4.** |
+| **Not checked** | The other tests of `TemplateGalleryUITests`, which scroll with `swipeUp` and were not changed; they last ran 6 of 6 on both devices at `724f2b9`. Whether a short press ten points beside a card should open it at all: in the app a finger there is still beside the card, and I did not look into where the card's touch area ends. |
+
 ## 2026-12-09 — Summaries: a point that puts a time or a day with the wrong item is left out (Claude, core engineer 2, PM team)
 
 The PM's queue, and feature engineer 2's recheck of the App Store shots at `e052721`: the French summary of the 3-page offsite plan said "la planification de l'automne le vendredi matin"; the plan has it on Thursday at 10 h. Every value in the point is on the page, so the check that values come from the text passes it. `SummaryCheck` (new), `Summarizer`, `Sources/PaperTackAI`; no API change and no prompt change.

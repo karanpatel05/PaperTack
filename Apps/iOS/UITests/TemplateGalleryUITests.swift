@@ -99,10 +99,21 @@ import PaperTackStore
             return frame.maxY <= view.maxY + 1 && frame.maxY - min(frame.height, 160) >= view.minY
         }
         for _ in 0..<30 where !footIsInView() {
-            guard !gallery.frame.isEmpty else { break }
-            let from = gallery.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-            let to = gallery.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
-            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.15)
+            guard gallery.exists, !gallery.frame.isEmpty else {
+                snap(app, "gallery-gone-while-revealing-\(template.rawValue)")
+                break
+            }
+            // A flick that is held at its end, not a press and a slow drag:
+            // the finger is moving from the first instant, so the touch is a
+            // scroll and never a tap, and holding it stops the list where
+            // the drag ended. A press of a twentieth of a second followed by
+            // a slow drag was taken as a tap about one time in six and opened
+            // the card beside it, from the middle of the gallery (QA,
+            // 2026-12-09) and from the gap at its leading edge alike.
+            let edge = CGVector(dx: 6, dy: 0)
+            let from = gallery.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.75)).withOffset(edge)
+            let to = gallery.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.25)).withOffset(edge)
+            from.press(forDuration: 0, thenDragTo: to, withVelocity: XCUIGestureVelocity(rawValue: 900), thenHoldForDuration: 0.3)
         }
         XCTAssertTrue(footIsInView(), "\(template)'s name cannot be brought on screen", file: file, line: line)
         // In from the card's foot, on its name.
