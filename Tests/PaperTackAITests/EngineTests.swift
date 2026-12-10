@@ -671,6 +671,75 @@ import PaperTackCore
         }
     }
 
+    /// Of the model's two names, a Supplier is shown only when the page
+    /// settles which is the sender. Apple's model gives the sender as its
+    /// merchant on about nine invoices in ten and the customer on the tenth.
+    @Test func theSupplierIsShownOnlyWhenThePageSettlesIt() async throws {
+        #expect(EvaluationFixtures.plainCustomerDetails.count == 4)
+        for fixture in EvaluationFixtures.plainCustomerDetails {
+            let sender = try #require(fixture.expected[.supplier]), customer = fixture.notTheSeller[0]
+            // "From:" names the sender; the other three papers have nothing
+            // that tells the two names apart.
+            let settled = fixture.lines.contains("From: \(sender)")
+            // Whichever way round the model gives the two names.
+            for given in [[DetailField.merchant: sender, .supplier: customer], [.merchant: customer, .supplier: sender]] {
+                let details = try await read(fixture.lines, language: fixture.language, kind: .invoice, given.merging([.total: fixture.expected[.total] ?? ""]) { a, _ in a })
+                #expect(details?.values[.supplier]?.text == (settled ? sender : nil), "\(sender): \(given)")
+                #expect(details?.values[.supplier]?.text != customer, "\(sender): the customer is never shown")
+                #expect(details?.values[.total] != nil, "the other rows stay")
+            }
+            // Both the same, the merchant missing, or the merchant not on
+            // the page: the supplier it gives is shown.
+            for given in [[DetailField.merchant: sender, .supplier: sender], [.supplier: sender],
+                          [.merchant: "Somebody Else Ltd", .supplier: sender]] {
+                let details = try #require(try await read(fixture.lines, language: fixture.language, kind: .invoice, given), "\(sender)")
+                #expect(details.values[.supplier]?.text == sender, "\(sender): \(given)")
+            }
+        }
+        // The merchant on a customer's line is ruled out and the model's
+        // supplier shown: the two rules together.
+        for fixture in EvaluationFixtures.customerDetails where fixture.kind == .invoice {
+            let sender = try #require(fixture.expected[.supplier])
+            let details = try #require(try await read(fixture.lines, language: fixture.language, kind: .invoice,
+                                                      [.merchant: fixture.notTheSeller[0], .supplier: sender]), "\(sender)")
+            #expect(details.values[.supplier]?.text == sender, "\(sender)")
+        }
+        // A receipt's Merchant is the model's merchant first, as before.
+        let receipt = try #require(try await read(["BAYSIDE BIKE REPAIR", "Brake cable 14.00", "Total 14.00", "Shimano"], kind: .receipt,
+                                                  [.merchant: "BAYSIDE BIKE REPAIR", .supplier: "Shimano"]))
+        #expect(receipt.values[.merchant]?.text == "BAYSIDE BIKE REPAIR")
+    }
+
+    /// A name on a sender's line is the Supplier, whichever field the model
+    /// put it under, in English, French and Spanish. The customer here
+    /// stands under words no customer rule knows.
+    @Test func aNameOnASendersLineIsTheSupplier() async throws {
+        let sender = "Oakleaf Joinery", customer = "Larch House"
+        for (label, other) in [("From:", "To:"), ("Supplier:", "Project:"), ("Vendor:", "Site:"), ("Émetteur :", "Pour :"),
+                               ("Fournisseur :", "Chantier :"), ("Emisor:", "A nombre de:"), ("Proveedor:", "Obra:")] {
+            let lines = ["INVOICE 7718", "\(label) \(sender)", "\(other) \(customer)", "Total $410.00", "Payment terms: 14 days"]
+            for given in [[DetailField.merchant: sender, .supplier: customer], [.merchant: customer, .supplier: sender]] {
+                let details = try #require(try await read(lines, kind: .invoice, given.merging([.total: "410.00"]) { a, _ in a }), "\(label)")
+                #expect(details.values[.supplier]?.text == sender, "\(label) \(given)")
+            }
+        }
+        // A salesperson or a clerk on a seller-like line is not the firm:
+        // such a line settles nothing, so two names give no Supplier row.
+        for line in ["Vendeur : Paul Martin", "Vendedor: Paul Martin", "Sold by: Paul Martin", "Issued by: Paul Martin", "Seller: Paul Martin"] {
+            let lines = ["Oakleaf Joinery", "INVOICE 7718", line, "For: Larch House", "Total $410.00"]
+            let details = try #require(try await read(lines, kind: .invoice, [.merchant: sender, .supplier: "Paul Martin", .total: "410.00"]),
+                                       "\(line)")
+            #expect(details.values[.supplier] == nil, "\(line): \(details.values[.supplier]?.text ?? "")")
+        }
+        // Money received from someone names the payer, not the sender, and
+        // who to pay can be a bank: neither settles it for that name.
+        for line in ["Received from: Larch House", "Remit to: Larch House"] {
+            let lines = ["INVOICE 7718", "Oakleaf Joinery", line, "Total $410.00"]
+            let details = try #require(try await read(lines, kind: .invoice, [.merchant: customer, .supplier: sender, .total: "410.00"]), "\(line)")
+            #expect(details.values[.supplier]?.text != customer, "\(line)")
+        }
+    }
+
     /// The labels, each on a small page of its own.
     @Test func theLinesThatNameACustomer() async throws {
         let customer = "Larch House"
@@ -730,7 +799,7 @@ import PaperTackCore
     @Test func noFixtureLosesItsOwnMerchantOrSupplier() async throws {
         let all = EvaluationFixtures.details + EvaluationFixtures.heldOutDetails + EvaluationFixtures.variantDetails
             + EvaluationFixtures.trapDetails + EvaluationFixtures.dateDetails + EvaluationFixtures.canadaDetails + EvaluationFixtures.refusedDetails
-            + EvaluationFixtures.tillDetails + EvaluationFixtures.customerDetails
+            + EvaluationFixtures.tillDetails + EvaluationFixtures.customerDetails + EvaluationFixtures.plainCustomerDetails
         var checked = 0
         for fixture in all {
             for field in [DetailField.merchant, .supplier] {

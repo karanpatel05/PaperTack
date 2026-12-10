@@ -319,6 +319,35 @@ enum EvaluationFixtures {
                       .dueDate: "3 de mayo de 2026", .total: "363,00", .tax: "63,00", .currency: "€"], notTheTotal: ["300,00", "63,00"]),
     ]
 
+    /// Invoices whose customer stands on a line with no label known to the
+    /// customer-line rule, or with one too plain to be a label ("To:",
+    /// "Pour :"), for the rule that needs none: the model's merchant is
+    /// tried first for the Supplier (PM, 2026-12-10). The two English shapes
+    /// are QA (3)'s, told as shapes; the papers are core engineer 2's own.
+    static let plainCustomerDetails: [Details] = [
+        Details(language: "en", kind: .invoice, lines: [
+            "Oakleaf Joinery", "Invoice 3051", "Date: April 16, 2026", "Prepared for: Larch House", "Garden gate, fitted     640.00",
+            "Total                  $640.00", "Due date: May 16, 2026",
+        ], expected: [.supplier: "Oakleaf Joinery", .invoiceNumber: "3051", .date: "April 16, 2026", .dueDate: "May 16, 2026",
+                      .total: "640.00", .currency: "$"], notTheSeller: ["Larch House"]),
+        Details(language: "en", kind: .invoice, lines: [
+            "INVOICE 7718", "From: Harlow Window Cleaning", "To: Birchwood Dental", "Date: April 16, 2026", "Monthly clean     85.00",
+            "Total            $85.00", "Payment terms: 14 days",
+        ], expected: [.supplier: "Harlow Window Cleaning", .invoiceNumber: "7718", .date: "April 16, 2026", .total: "85.00",
+                      .currency: "$"], notTheSeller: ["Birchwood Dental"]),
+        Details(language: "es", kind: .invoice, lines: [
+            "Carpintería El Roble", "Factura n.º CR-0931", "Fecha: 16/04/2026", "A nombre de: Colegio Las Lomas",
+            "Estantería a medida     450,00", "IVA 21 %                 94,50", "Total                   544,50 €", "Vencimiento: 16/05/2026",
+        ], expected: [.supplier: "Carpintería El Roble", .invoiceNumber: "CR-0931", .date: "16/04/2026", .dueDate: "16/05/2026",
+                      .total: "544,50", .tax: "94,50", .currency: "€"], notTheTotal: ["450,00", "94,50"], notTheSeller: ["Colegio Las Lomas"]),
+        Details(language: "fr", kind: .invoice, lines: [
+            "Serrurerie Dubois", "Facture n° SD-2026-58", "Date : 16/04/2026", "Pour : Mairie de Sorel",
+            "Remplacement d’une serrure     180,00", "TVA 20 %                        36,00", "Total TTC                      216,00 €",
+            "Échéance : 16/05/2026",
+        ], expected: [.supplier: "Serrurerie Dubois", .invoiceNumber: "SD-2026-58", .date: "16/04/2026", .dueDate: "16/05/2026",
+                      .total: "216,00", .tax: "36,00", .currency: "€"], notTheTotal: ["180,00", "36,00"], notTheSeller: ["Mairie de Sorel"]),
+    ]
+
     /// Papers that name their customer on a line of its own label, in the
     /// places Apple's model takes a merchant from (PM, 2026-12-10). QA (3)
     /// found an invoice headed FACTURA whose "Receptor:" was shown as the

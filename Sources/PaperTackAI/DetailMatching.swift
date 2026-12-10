@@ -707,6 +707,27 @@ enum DetailMatching {
                               "enviado a", "entregado a", "recibi de", "recibimos de", "pagado por", "atencion de", "atencion",
                               "paciente", "huesped", "inquilino", "senores", "senor(es)", "sr(es)", "sres"]
 
+    /// Words that put a name on the page as the paper's sender, as find
+    /// folds them: the whole of what stands before the name on its line.
+    /// Kept short and to words that name the firm: who to pay ("Remit to",
+    /// "Payable to") can be a bank, and "Vendeur :", "Vendedor:", "Sold
+    /// by:" and "Issued by:" often name the salesperson or the clerk.
+    static let senderLabels = ["from", "supplier", "vendor", "emetteur", "fournisseur", "emisor", "proveedor"]
+
+    /// Whether the page writes `value` on a sender's line: "From: Harlow
+    /// Window Cleaning", "Emisor: Papelería El Faro". "Received from: …"
+    /// is a payer's line, not this.
+    static func isOnASendersLine(_ value: String, on page: DocumentText.Page) -> Bool {
+        let search = page.layout.searchText
+        guard let query = PageSearchQuery(EngineSupport.tidy(value)) else { return false }
+        let lines = PageLines(layout: page.layout, search: search)
+        return search.ranges(of: query, options: [.wholeWords]).contains { range in
+            guard let line = lines.lines.last(where: { $0.start <= range.lowerBound }) else { return false }
+            let before = substring(line.text, 0..<(range.lowerBound - line.start))
+            return senderLabels.contains(before.trimmingCharacters(in: CharacterSet(charactersIn: " :-–—\t")))
+        }
+    }
+
     /// A person's title between a label and a name: "Client : M. Luc
     /// Tremblay", "Bill to Mrs Dana Whitfield", "Cliente: Sra. Ana Ruiz".
     private static let title = #"(?:^|[\s:])(?:m|mr|mrs|ms|miss|mme|mlle|monsieur|madame|dr|dra|sr|sra|srta|don|dona)\.?$"#

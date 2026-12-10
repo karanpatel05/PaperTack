@@ -64,7 +64,12 @@ public struct KeyDetailReader: Sendable {
         let kind = Self.kind(given, on: pages)
         var values: [DetailField: KeyDetails.Value] = [:]
         for raw in read where raw.kind == given {
-            for field in kind.fields where values[field] == nil {
+            // An invoice's two parties are told apart by the page, not by
+            // which field the model put each under.
+            if kind.fields.contains(.supplier), values[.supplier] == nil {
+                values[.supplier] = Self.supplier(in: raw.values, on: pages, language: language)
+            }
+            for field in kind.fields where values[field] == nil && field != .supplier {
                 for value in Self.candidates(for: field, in: raw.values) {
                     if let found = Self.find(value, field: field, on: pages, language: language) {
                         values[field] = found
@@ -164,16 +169,51 @@ public struct KeyDetailReader: Sendable {
         }
     }
 
+    /// The Supplier, from the two names the model gives. Apple's model
+    /// nearly always names both of an invoice's parties, one as its
+    /// "merchant" and one as its "supplier": on 44 invoices the merchant was
+    /// the sender on 39, and on 4 it was the customer (a tradesman billing a
+    /// bakery, a bookshop, a surgery; 2026-12-10). Neither field can be
+    /// trusted alone, so the page decides:
+    /// - a name on a customer's line is never the supplier, and the other
+    ///   name then is;
+    /// - a name on a sender's line ("From:", "Vendedor:", "Emisor:") is;
+    /// - one name alone, or the same name twice, is shown as it always was;
+    /// - two different names with nothing on the page to tell them apart
+    ///   give no Supplier row. A wrong one shown is worse than none.
+    static func supplier(in given: [DetailField: String], on pages: [DocumentText.Page], language: Locale) -> KeyDetails.Value? {
+        var names: [String] = []
+        for name in candidates(for: .supplier, in: given)
+        where !names.contains(where: { DetailMatching.foldedText($0) == DetailMatching.foldedText(name) }) {
+            names.append(name)
+        }
+        // On the page, and no customer's line or card's line: `find` says.
+        let free = names.compactMap { name in find(name, field: .supplier, on: pages, language: language).map { (name: name, value: $0) } }
+        if let sender = free.first(where: { candidate in pages.contains { DetailMatching.isOnASendersLine(candidate.name, on: $0) } }) {
+            return sender.value
+        }
+        return free.count == 1 ? free[0].value : nil
+    }
+
     /// What the model gave that may be `field`: its own answer first, then
-    /// the field it is often put under instead. Apple's model put an
-    /// invoice's sender under the shop and its customer under the supplier,
-    /// on 6 of 6 invoices, and a card's web address under the address
-    /// (2026-12-07). Each is still looked for on the page and checked for
-    /// the field's shape, so the customer after "Bill to" and a web address
-    /// as an address are still dropped.
+    /// the field it is often put under instead. A card's web address comes
+    /// under the address (2026-12-07). Each is still looked for on the page
+    /// and checked for the field's shape, so a web address as an address is
+    /// still dropped.
+    ///
+    /// The Supplier is the exception: the model's merchant is tried before
+    /// its supplier. Apple's model puts an invoice's sender under the shop
+    /// and its customer under the supplier: on 6 of 6 invoices on
+    /// 2026-12-07, and on QA (3)'s unseen papers the merchant was the sender
+    /// 20 times of 20 and the supplier the customer 19 times of 20
+    /// (2026-12-10). The customer was kept out only where the page labels it
+    /// with words known here ("Bill to", "Receptor"); with the merchant
+    /// first no label is needed. A merchant that sits on a customer's line
+    /// is still ruled out, and the model's supplier is then tried.
     static func candidates(for field: DetailField, in values: [DetailField: String]) -> [String] {
-        let instead: [DetailField: [DetailField]] = [.supplier: [.merchant], .merchant: [.supplier], .website: [.address]]
-        return ([field] + (instead[field] ?? [])).compactMap { values[$0] }
+        let order: [DetailField: [DetailField]] = [.supplier: [.merchant, .supplier], .merchant: [.merchant, .supplier],
+                                                   .website: [.website, .address]]
+        return (order[field] ?? [field]).compactMap { values[$0] }
     }
 
     /// `value` for `field` on one of `pages`, the first page that has it,

@@ -182,6 +182,9 @@ struct AIEvaluationTests {
         var all = (expected: 0, returned: 0, right: 0)
         var wrongTotals: [String] = []
         var wrongSellers: [String] = []
+        // On papers that have a supplier: which of the model's own two
+        // names is the paper's sender.
+        var names = (papers: 0, merchant: 0, supplier: 0, both: 0, neither: 0, supplierOnly: 0)
         // Per field: right, dropped, wrong (shown, not the page's answer),
         // and shown where the answer has none.
         var tally: [DetailField: (right: Int, dropped: Int, wrong: Int, extra: Int)] = [:]
@@ -191,7 +194,8 @@ struct AIEvaluationTests {
                                 ("canada and us", EvaluationFixtures.canadaDetails),
                                 ("refused", EvaluationFixtures.refusedDetails),
                                 ("tills and invoices", EvaluationFixtures.tillDetails),
-                                ("customers", EvaluationFixtures.customerDetails)] {
+                                ("customers", EvaluationFixtures.customerDetails),
+                                ("customers with no label", EvaluationFixtures.plainCustomerDetails)] {
             var expected = 0, returned = 0, right = 0, kindsRight = 0
             for fixture in fixtures {
                 let start = ContinuousClock.now
@@ -232,6 +236,36 @@ struct AIEvaluationTests {
                 print("EVAL | key details | \(set) | \(fixture.language) \(fixture.kind.rawValue) | kind \(details?.kind.rawValue ?? "none") | "
                       + "\(correct.count) of \(fixture.expected.count) right | missed: \(Self.listed(missed)) | other: \(Self.listed(wrong))"
                       + " | \(seconds(since: start))\(failure)")
+                if fixture.expected[.supplier] == nil, let shop = fixture.expected[.merchant] {
+                    // A receipt: does the model give a second name beside
+                    // the shop, and is that name on the page?
+                    let request = DetailRequest(passages: PassagePlanner.passages(document), language: language)
+                    if let raw = try? await model.readDetails(request) {
+                        let fold = { (text: String?) in (text ?? "").folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
+                        let page = fold(fixture.lines.joined(separator: "\n"))
+                        let merchant = raw.values[.merchant], second = raw.values[.supplier]
+                        let onPage = second.map { page.contains(fold($0)) } ?? false
+                        print("EVAL | key details |   a receipt's names: merchant \(merchant ?? "none") | supplier \(second ?? "none") | "
+                              + "its merchant is the shop: \(fold(merchant) == fold(shop) ? "yes" : "NO") | a second, different name on the page: "
+                              + "\(second != nil && fold(second) != fold(merchant) && onPage ? "YES" : "no")")
+                    }
+                }
+                if let sender = fixture.expected[.supplier] {
+                    let request = DetailRequest(passages: PassagePlanner.passages(document), language: language)
+                    if let raw = try? await model.readDetails(request) {
+                        let fold = { (text: String?) in (text ?? "").folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
+                        let isMerchant = fold(raw.values[.merchant]) == fold(sender), isSupplier = fold(raw.values[.supplier]) == fold(sender)
+                        names.papers += 1
+                        if isMerchant { names.merchant += 1 }
+                        if isSupplier { names.supplier += 1 }
+                        if isMerchant && isSupplier { names.both += 1 }
+                        if !isMerchant && !isSupplier { names.neither += 1 }
+                        if !isMerchant && isSupplier { names.supplierOnly += 1 }
+                        print("EVAL | key details |   the model's names: merchant \(raw.values[.merchant] ?? "none") | supplier "
+                              + "\(raw.values[.supplier] ?? "none") | the sender is its \(isMerchant ? "merchant" : "")"
+                              + "\(isMerchant && isSupplier ? " and " : "")\(isSupplier ? "supplier" : "")\(isMerchant || isSupplier ? "" : "NEITHER")")
+                    }
+                }
                 if !missed.isEmpty || !wrong.isEmpty {
                     // What the model itself said, before the engine's checks.
                     let request = DetailRequest(passages: PassagePlanner.passages(document), language: language)
@@ -256,6 +290,9 @@ struct AIEvaluationTests {
               + " | a pre-tax amount or the tax shown as the total: \(wrongTotals.count)")
         for note in wrongTotals { print("EVAL | key details |   WRONG TOTAL: \(note)") }
         print("EVAL | key details | total, all | a customer shown as the merchant or the supplier: \(wrongSellers.count)")
+        print("EVAL | key details | the model's own names on \(names.papers) papers with a supplier | its merchant is the sender: \(names.merchant) | "
+              + "its supplier is the sender: \(names.supplier) | both: \(names.both) | neither: \(names.neither) | "
+              + "only its supplier, the merchant another name: \(names.supplierOnly)")
         for note in wrongSellers { print("EVAL | key details |   WRONG SELLER: \(note)") }
         for (field, t) in tally.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
             print("EVAL | key details | field \(field.rawValue) | right \(t.right) | dropped \(t.dropped) | wrong \(t.wrong) | shown, not in the answer \(t.extra)")
