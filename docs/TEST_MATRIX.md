@@ -1,3 +1,27 @@
+## 2026-12-10 — Document Tools: back after Hide Toolbars, and one column on every iPad (Claude, feature engineer 2, PM team)
+
+QA (3)'s passes of `bcc1212` on the 11-inch, the 13-inch and the mini, and the PM's four items.
+
+**1. Hide Toolbars and back.** Hide Toolbars has always closed Document Tools, and nothing reopened them: not new in `bcc1212`, and so on the 13-inch and the Mac too. What `bcc1212` added at 834 points was the sidebar coming back in the panel's place. Now the panel that was beside the page returns with the toolbars (iPad and Mac; not the phone's drawer), and at 834 points the sidebar stays folded through the hiding. A first version failed on the 11-inch and was not kept: the sidebar showed for a moment as the toolbars returned, and the rule "the reader brought the sidebar back, so the panel closes" acted on it.
+
+**2. A 13-inch held upright: tools "under the panel", Display Settings "cannot be tapped". Old, and not under the panel.** Both of the page's bars are sideways scrollers, as wide as the page. Beside the sidebar and the panel the page has about 464 points there, so each bar's last tools are scrolled out of sight. The committed 13-inch screenshot 05 of 2026-12-07 (`223f7f8`), enlarged, shows the bottom bar's rounded end before the panel. QA's probe read positions without scrolling. The new test scrolls a bar before it calls a tool out of reach, and reaches every one.
+
+**3. A 13-inch at XXXL: the first tap on the pen did not land and closed the panel. Not from `bcc1212`,** whose rule for the system's inspector (900 points) was unchanged. Possibly since `3d75e25` (2026-12-08), when the sidebar began to grow with the text and left the inspector less room, so the system overlays it; no older build was run. **Fixed by giving every iPad the editor's own column**, which overlays nowhere, rather than leaving the panel closed at that size: the owner wants it visible, and one path serves every iPad. The system's inspector now serves the Mac, and an iPad window under 780 points opened by hand.
+
+**4. iPad mini at XXXL: Display Settings "off the screen". Old, the same cause as 2:** the bottom bar is wider than the page and scrolls. The new test reaches it.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh` (clean copy at `9f4e50f` with this commit, Mac) | **Passed: 2,730 tests, no warnings.** `DocumentToolsStartTests`: a 13-inch now opens the editor's own column both ways. |
+| The app and UI tests built for the iPad simulators; the Mac app built | **Built, no warnings**, both. |
+| iPad Pro 11-inch (M5), iOS 27.0: `HideToolbarsUITests` (3), `DocumentToolsOpenUITests` (3 run, the measuring one skipped), `EditorFirstTouchUITests` (3) | **All nine passed.** Hide Toolbars and back: the panel is open again, the sidebar still folded, the next tap (zoom in) lands and leaves the panel. At L and at XXXL every tool could be tapped without scrolling. |
+| iPad Pro 13-inch (M5), iOS 27.0, the same nine | **All nine passed.** The panel is the editor's own column from 712. Hide Toolbars and back: panel and sidebar both return, the next tap lands. At XXXL the panel is open, **the first tap on the pen lands and the panel stays**. Reached by scrolling its bar: Display Settings at L; Sticker and Display Settings at XXXL. |
+| iPad mini (A17 Pro), iOS 27.0, the same nine | **All nine passed.** The panel is closed as a document opens (744 points) and the toolbar's button opens it. At XXXL Display Settings is reached by scrolling the bottom bar. |
+| The same tests on the first version (the night's first run) | 11-inch: the Hide Toolbars test **failed** (panel closed, sidebar shown after coming back); the 13-inch passed all nine, still with the system's inspector. |
+| The Mac, rebuilt with this commit (`tools/mac-check.sh`) | **Document Tools open in all eight captures** (a PDF, a notebook, a picture, a Read Only document; 1440 × 900 and 760 × 572), found by the panel's header in each. |
+| Looked at the 13-inch pictures (default size and XXXL) | Sidebar, page and panel side by side as before; at XXXL the page is about 419 points and its bars scroll. |
+| Not run | Hide Toolbars and back on the Mac (it needs clicks; the code is the same as the iPad's). The whole iPad UI suite on the own column: Export and Compress inside the panel, the tool panels, on the 13-inch. The 13-inch on its side. The phone's tests (its drawer is untouched). The 13-inch App Store screenshots that show the panel (03 to 05) were not compared with the own column. Left for QA's batch check. |
+
 ## 2026-12-10 — App Store screenshots: the French summary, from a reworded sample (Claude, feature engineer 2, PM team)
 
 At the final engine the French summary of the sample plan put the autumn planning on Friday morning in every take that finished (`269bd5b`'s entry); the plan has it on Thursday at 10 h. Core engineer 2 measured the cause: Apple's model misreads a French schedule under two day headings, the same way each time. By the PM's order one row of the French sample is reworded in `AppStoreScreenshotsUITests.swift`: Friday's "9 h Embauches de l'an prochain" (it was "9 h Plan d'embauche de l'an prochain"). The English and Spanish samples are unchanged.

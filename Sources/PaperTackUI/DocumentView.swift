@@ -22,9 +22,9 @@ struct DocumentView: View {
     @State private var isShowingRecordings = false
     @State private var isShowingProperties = false
     @State private var isShowingPDFTools = false
-    /// An iPad whose window can be under 900 points wide shows Document Tools
-    /// as a column of the editor's own, never as the system's inspector: see
-    /// `ToolsStart`. Decided as the document opens and kept while it is open.
+    /// An iPad shows Document Tools as a column of the editor's own, never as
+    /// the system's inspector where that column has room: see `ToolsStart`.
+    /// The Mac keeps the inspector.
     @State private var hasOwnToolsColumn = false
     /// The window's width: the editor's own column shows only while this
     /// leaves the page room (`ownToolsColumnMinimumWindowWidth`).
@@ -66,6 +66,9 @@ struct DocumentView: View {
     @State private var isShowingOutline = false
     /// Hide Toolbars: the page alone, until the corner button or Escape.
     @State private var isHidingChrome = false
+    /// Document Tools were beside the page when the toolbars were hidden, so
+    /// they come back with them (iPad and Mac).
+    @State private var reopensToolsWithToolbars = false
     /// The files attached inside this document's PDFs.
     @State private var isShowingAttachments = false
     @State private var isShowingLayers = false
@@ -243,13 +246,14 @@ struct DocumentView: View {
     /// How Document Tools start when a document opens.
     ///
     /// - A phone: closed; the panel is a drawer.
-    /// - An iPad whose window is at least 900 points on its shorter side (a
-    ///   13-inch): the system's inspector, open. It lays out as a column
-    ///   there whichever way the iPad is held.
-    /// - Any other iPad window: the editor's own column, for as long as the
-    ///   document is open, because turning the iPad would otherwise present
-    ///   the system's inspector after the editor has appeared, and that costs
-    ///   a touch as well. Open if the window leaves the page room.
+    /// - An iPad: the editor's own column beside the page, open if the window
+    ///   leaves the page room (`ownToolsColumnMinimumWindowWidth`). Never the
+    ///   system's inspector there: it overlays the page when it is short of
+    ///   room, and takes the reader's first touch. That was under 900 points
+    ///   at first (`inspectorColumnMinimumWidth`), and then on a 13-inch held
+    ///   upright at the largest ordinary text size too, once the app's
+    ///   sidebar grew with the text (QA, 2026-12-10: the first tap on the pen
+    ///   closed the panel). One column for every iPad overlays nowhere.
     /// - Not open at the accessibility text sizes: there the library's
     ///   sidebar is a column of 420–460 points, and Document Tools beside it
     ///   left the page about 240, too narrow for its tool bar, whose Lasso
@@ -260,11 +264,8 @@ struct DocumentView: View {
         var isOpen: Bool
 
         init(isPad: Bool, window: CGSize, isAccessibilitySize: Bool) {
-            guard isPad else { ownColumn = false; isOpen = false; return }
-            ownColumn = min(window.width, window.height) < DocumentView.inspectorColumnMinimumWidth
-            let fits = ownColumn ? window.width >= DocumentView.ownToolsColumnMinimumWindowWidth
-                                 : window.width >= DocumentView.inspectorColumnMinimumWidth
-            isOpen = fits && !isAccessibilitySize
+            ownColumn = isPad
+            isOpen = isPad && window.width >= DocumentView.ownToolsColumnMinimumWindowWidth && !isAccessibilitySize
         }
     }
 
@@ -473,6 +474,11 @@ struct DocumentView: View {
             // underneath with two things answering Escape.
             .onChange(of: find.isPresented) { _, shown in if shown && isHidingChrome { isHidingChrome = false } }
             .onChange(of: isShowingPDFTools) { _, shown in if shown && isHidingChrome { isHidingChrome = false } }
+            .onChange(of: isHidingChrome) { _, hiding in
+                guard !hiding, reopensToolsWithToolbars else { return }
+                reopensToolsWithToolbars = false
+                withAnimation(.easeInOut(duration: 0.25)) { isShowingPDFTools = true }
+            }
             .modifier(ReadOnlyClamp(isReadOnly: model.isReadOnly, hasLoaded: model.hasLoaded, textSession: textSession, isMarkingUp: $isMarkingUp,
                                     isMeasuring: $isMeasuring, isFillingFields: $isFillingFields,
                                     isShowingPDFTools: $isShowingPDFTools, isShowingZoomWindow: $isShowingZoomWindow,
@@ -1250,6 +1256,10 @@ struct DocumentView: View {
         // reading; the corner button or Escape brings them back.
         Button {
             finishThen {
+                // Back from hiding, things are as they were: the panel that
+                // was beside the page returns with the toolbars (PM,
+                // 2026-12-09). A phone's drawer does not.
+                reopensToolsWithToolbars = usesPDFToolsSidebar && isShowingPDFTools
                 isShowingPDFTools = false
                 find.close()
                 withAnimation { isHidingChrome = true }
@@ -1611,15 +1621,20 @@ struct DocumentView: View {
     }
 
     /// Whether Document Tools are the editor's own column just now: on an
-    /// iPad that opened the document in a window under 900 points on its
-    /// shorter side, while the window is wide enough to leave the page room.
+    /// iPad, while the window is wide enough to leave the page room.
     private var ownToolsColumnFits: Bool {
         hasOwnToolsColumn && windowWidth >= Self.ownToolsColumnMinimumWindowWidth
     }
 
     /// Whether the app's sidebar makes way for the editor's own column.
+    ///
+    /// Also while the toolbars are hidden and the panel is to come back with
+    /// them: asked for only once it was back, the sidebar showed for a moment
+    /// first, and that reads as the reader bringing the sidebar back, which
+    /// closes the panel (11-inch iPad, 2026-12-10).
     private var foldsAppSidebar: Bool {
-        ownToolsColumnFits && isShowingPDFTools && windowWidth < Self.appSidebarFoldsUnderWidth
+        ownToolsColumnFits && (isShowingPDFTools || reopensToolsWithToolbars)
+            && windowWidth < Self.appSidebarFoldsUnderWidth
     }
 
     /// The window is another width: turned, or resized beside another app.

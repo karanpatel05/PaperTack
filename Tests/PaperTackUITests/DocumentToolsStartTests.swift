@@ -15,10 +15,13 @@ import Testing
         DocumentView.ToolsStart(isPad: pad, window: CGSize(width: width, height: height), isAccessibilitySize: accessibility)
     }
 
-    @Test func a13InchIPadKeepsTheSystemsInspectorOpenBothWays() {
+    /// A 13-inch has the editor's own column as well since 2026-12-10: the
+    /// system's inspector overlaid the page there at the largest ordinary
+    /// text size and took the first touch.
+    @Test func a13InchIPadOpensTheEditorsOwnColumnBothWays() {
         for (width, height) in [(1032.0, 1376.0), (1376.0, 1032.0), (1024.0, 1366.0), (1366.0, 1024.0)] {
             let start = start(width, height)
-            #expect(!start.ownColumn, "\(width) × \(height)")
+            #expect(start.ownColumn, "\(width) × \(height)")
             #expect(start.isOpen, "\(width) × \(height)")
         }
     }
@@ -58,7 +61,7 @@ import Testing
         // A 13-inch iPad held upright: 1032 less the app's sidebar (240) and
         // the system's inspector (320) is 472 for the page, which is in use.
         // Narrower windows fold the sidebar while the column is open.
-        #expect(DocumentView.appSidebarFoldsUnderWidth > DocumentView.inspectorColumnMinimumWidth)
+        #expect(DocumentView.appSidebarFoldsUnderWidth > DocumentView.ownToolsColumnMinimumWindowWidth)
         let page = DocumentView.ownToolsColumnMinimumWindowWidth - DocumentView.ownToolsColumnWidth - 1
         #expect(page >= 450 && page <= 472)
         #expect(start(DocumentView.ownToolsColumnMinimumWindowWidth, 1200).isOpen)
@@ -70,7 +73,7 @@ import Testing
         #expect(!start(834, 1210, accessibility: true).isOpen)
         // The kind of column is the same whatever the text size.
         #expect(start(834, 1210, accessibility: true).ownColumn)
-        #expect(!start(1376, 1032, accessibility: true).ownColumn)
+        #expect(start(1376, 1032, accessibility: true).ownColumn)
     }
 
     @Test func aPhoneAndAnUnknownWindowStartClosed() {

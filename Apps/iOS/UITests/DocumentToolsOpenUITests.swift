@@ -94,13 +94,23 @@ import PaperTackStore
                 continue
             }
             XCTAssertTrue(panel.waitForExistence(timeout: 10), "\(language): at \(width) points Document Tools are not open as the notebook opens")
-            // Beside the page: every tool of the page's bar is left of the panel and can be tapped.
             let edge = panel.frame.minX
-            for tool in tools(app) {
-                XCTAssertLessThanOrEqual(tool.frame.maxX, edge + 1, "\(language): \(tool.identifier) is under Document Tools")
-                XCTAssertTrue(tool.isHittable, "\(language): \(tool.identifier) cannot be tapped")
+            // Under 1024 points the app's sidebar folds while the panel is
+            // open, so the page keeps its bars whole: every tool is left of
+            // the panel and can be tapped. A 13-inch held upright keeps the
+            // sidebar beside the page too; that leaves the page about 464
+            // points, and its bars, which scroll sideways, have their last
+            // tools out of sight (QA, 2026-12-09: Insert ends at 729 against
+            // 713). There each tool is reached by scrolling its bar:
+            // `testEveryToolCanBeReachedAndTheFirstTapLandsAtTheLargestOrdinaryTextSize`.
+            let ownColumn = width < 1024
+            if ownColumn {
+                for tool in tools(app) {
+                    XCTAssertLessThanOrEqual(tool.frame.maxX, edge + 1, "\(language): \(tool.identifier) is under Document Tools")
+                    XCTAssertTrue(tool.isHittable, "\(language): \(tool.identifier) cannot be tapped")
+                }
+                XCTAssertGreaterThanOrEqual(edge, 450, "\(language): the page is left \(edge) points")
             }
-            XCTAssertGreaterThanOrEqual(edge, 450, "\(language): the page is left \(edge) points")
             // The first tap lands, and it does not close the panel.
             // The pen's value is words in the app's language: it has to change.
             let unselected = pen.value as? String ?? ""
@@ -116,7 +126,7 @@ import PaperTackStore
                 // By hand: closed, the page takes the room; open again, it is back.
                 // Under 1024 points the app's sidebar makes way for the panel
                 // and returns when it closes.
-                let folds = width < 1024
+                let folds = ownColumn && width < 1024
                 let sidebar = app.descendants(matching: .any).matching(identifier: "sidebar-home").firstMatch
                 if folds { XCTAssertFalse(sidebar.exists, "the app's sidebar is beside the page and Document Tools at \(width) points") }
                 let button = app.buttons["editor-panels"]
@@ -165,6 +175,65 @@ import PaperTackStore
             save(app, as: "\(name.replacingOccurrences(of: " ", with: "-").lowercased())-\(Int(width))")
             app.terminate()
         }
+    }
+
+    /// A held flick on a bar: the finger moves from the first instant, so it
+    /// is a scroll and not a tap on the button it starts on.
+    private func flick(_ start: XCUIElement, by dx: CGFloat) {
+        let from = start.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0, thenDragTo: from.withOffset(CGVector(dx: dx, dy: 0)), withVelocity: 900, thenHoldForDuration: 0.3)
+    }
+
+    /// At the default text size and at the largest ordinary one: the panel is
+    /// open where the window has room for it, the first tap lands and leaves
+    /// it open, and every tool of the page's two bars can be tapped, after
+    /// scrolling its bar where the page is narrower than the bar.
+    ///
+    /// QA (2026-12-10), with the system's inspector on a 13-inch held upright
+    /// at XXXL: the first tap on the pen did not land and closed the panel
+    /// (the inspector overlaid the page there). Every iPad has the editor's
+    /// own column now. The bars' last tools out of sight on a narrow page are
+    /// the bars scrolling, which this test does before it calls a tool out of
+    /// reach.
+    func testEveryToolCanBeReachedAndTheFirstTapLandsAtTheLargestOrdinaryTextSize() async throws {
+        guard isPad else { throw XCTSkip("A phone's Document Tools are a drawer, closed until asked for.") }
+        try await upright()
+        let directory = try await library()
+        var notes: [String] = []
+        for size in ["L", "XXXL"] {
+            let app = open("Field Notes", in: directory, more: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"])
+            let pen = app.buttons["studio-tool-pen"]
+            XCTAssertTrue(pen.waitForExistence(timeout: 30), "\(size): the notebook did not open")
+            let width = app.windows.firstMatch.frame.width
+            let panel = app.scrollViews["pdf-tools-list"]
+            let opens = width >= leastWidth
+            if opens { XCTAssertTrue(panel.waitForExistence(timeout: 10), "\(size) at \(width) points: Document Tools are not open as the notebook opens") }
+            let unselected = pen.value as? String ?? ""
+            pen.tap()
+            let selected = expectation(for: NSPredicate(format: "value != %@", unselected), evaluatedWith: pen)
+            await fulfillment(of: [selected], timeout: 10)
+            if opens { XCTAssertTrue(panel.exists, "\(size) at \(width) points: the first tap closed Document Tools") }
+            var scrolled: [String] = []
+            for tool in tools(app) {
+                let id = tool.identifier
+                let lower = id == "studio-tool-settings"
+                for _ in 0..<3 where !tool.isHittable {
+                    // Something of the same bar that is in sight, to start the flick on.
+                    let inSight = lower
+                        ? ["editor-zoom-in", "editor-zoom-fit", "editor-page-next"].map { app.buttons[$0] }.first { $0.exists && $0.isHittable }
+                        : tools(app).first { $0.identifier != "studio-tool-settings" && $0.isHittable }
+                    guard let inSight else { break }
+                    flick(inSight, by: -220)
+                    if !scrolled.contains(id) { scrolled.append(id) }
+                }
+                XCTAssertTrue(tool.isHittable, "\(size) at \(width) points: \(id) cannot be reached, even by scrolling its bar")
+            }
+            if opens { XCTAssertTrue(panel.exists, "\(size) at \(width) points: scrolling the bars closed Document Tools") }
+            save(app, as: "reach-\(size)-\(Int(width))")
+            notes.append("\(size): window \(width), panel \(opens ? "open from \(panel.frame.minX)" : "closed"), reached by scrolling: \(scrolled.isEmpty ? "none needed it" : scrolled.joined(separator: ", "))")
+            app.terminate()
+        }
+        try? notes.joined(separator: "\n").write(to: pictures.appendingPathComponent("reach-notes.txt"), atomically: true, encoding: .utf8)
     }
 
     /// A measurement, for deciding where the panel stays closed: the page's

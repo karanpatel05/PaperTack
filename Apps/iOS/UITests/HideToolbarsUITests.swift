@@ -56,13 +56,25 @@ import PaperTackStore
         defer { app.terminate() }
         waitForPage(app, "Page 1 of 3")
         XCTAssertTrue(app.buttons["studio-tool-select"].exists, "no tools to hide")
-        // The iPad's sidebar is on show beside the document to begin with.
+        // What is beside the document to begin with, by the window's width
+        // (`bcc1212`, 2026-12-09). An iPad opens Document Tools from 780
+        // points. From 1024 the app's sidebar is beside the document as well;
+        // under that (an 11-inch held upright, 834) the sidebar folds while
+        // the panel is open. Narrower still, the sidebar alone.
         let sidebarRow = app.descendants(matching: .any)["sidebar-home"].firstMatch
+        let panel = app.scrollViews["pdf-tools-list"]
+        let width = app.windows.firstMatch.frame.width
+        let panelOpens = isPad && width >= 780
+        let sidebarFolds = panelOpens && width < 1024
+        func sidebarShows() -> Bool { sidebarRow.exists && sidebarRow.isHittable }
+        if panelOpens { XCTAssertTrue(panel.waitForExistence(timeout: 10), "at \(width) points Document Tools are not open to begin with") }
         snap(app, "start")
-        if isPad {
+        if isPad && !sidebarFolds {
             _ = sidebarRow.waitForExistence(timeout: 5)
-            XCTAssertTrue(sidebarRow.exists && sidebarRow.isHittable,
+            XCTAssertTrue(sidebarShows(),
                           "no sidebar to hide: exists \(sidebarRow.exists), frame \(sidebarRow.exists ? sidebarRow.frame : .zero)")
+        } else if sidebarFolds {
+            XCTAssertFalse(sidebarShows(), "at \(width) points the sidebar is beside the document and Document Tools")
         }
         // Find is open, and closes with the bars.
         app.buttons["editor-find"].tap()
@@ -78,8 +90,9 @@ import PaperTackStore
         XCTAssertTrue(app.images["document-page-image"].exists, "the page went too")
         if isPad {
             let deadline = Date().addingTimeInterval(5)
-            while Date() < deadline, sidebarRow.exists && sidebarRow.isHittable { usleep(100_000) }
-            XCTAssertFalse(sidebarRow.exists && sidebarRow.isHittable, "the sidebar stayed")
+            while Date() < deadline, sidebarShows() { usleep(100_000) }
+            XCTAssertFalse(sidebarShows(), "the sidebar stayed")
+            XCTAssertFalse(panel.exists, "Document Tools stayed")
         }
         snap(app, "hidden")
 
@@ -92,8 +105,23 @@ import PaperTackStore
         XCTAssertTrue(app.buttons["studio-tool-select"].exists, "the tools did not come back")
         XCTAssertTrue(app.buttons["editor-page-previous"].exists, "the bottom bar did not come back")
         XCTAssertFalse(back.exists)
-        if isPad { XCTAssertTrue(sidebarRow.waitForExistence(timeout: 5) && sidebarRow.isHittable, "the sidebar did not come back") }
+        // Back as it was before hiding: the panel beside the page again,
+        // and the sidebar where it was (folded under 1024 points).
+        if panelOpens { XCTAssertTrue(panel.waitForExistence(timeout: 10), "Document Tools did not come back with the toolbars") }
+        if isPad && !sidebarFolds {
+            XCTAssertTrue(sidebarRow.waitForExistence(timeout: 5) && sidebarRow.isHittable, "the sidebar did not come back")
+        } else if sidebarFolds {
+            sleep(1) // the fold, if it were going to come undone
+            XCTAssertFalse(sidebarShows(), "the sidebar came back beside Document Tools at \(width) points")
+        }
         waitForPage(app, "Page 2 of 3")
+        // And the next tap lands: the panel's return takes no touch.
+        let fit = app.buttons["editor-zoom-fit"]
+        let before = fit.value as? String ?? ""
+        app.buttons["editor-zoom-in"].tap()
+        let enlarged = expectation(for: NSPredicate(format: "value != %@", before), evaluatedWith: fit)
+        await fulfillment(of: [enlarged], timeout: 10)
+        if panelOpens { XCTAssertTrue(panel.exists, "the tap after coming back closed Document Tools") }
         snap(app, "back")
     }
 
