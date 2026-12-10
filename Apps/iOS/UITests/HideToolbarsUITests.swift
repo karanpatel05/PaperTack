@@ -58,14 +58,15 @@ import PaperTackStore
         XCTAssertTrue(app.buttons["studio-tool-select"].exists, "no tools to hide")
         // What is beside the document to begin with, by the window's width
         // (`bcc1212`, 2026-12-09). An iPad opens Document Tools from 780
-        // points. From 1024 the app's sidebar is beside the document as well;
-        // under that (an 11-inch held upright, 834) the sidebar folds while
-        // the panel is open. Narrower still, the sidebar alone.
+        // points. The app's sidebar is beside the document as well where the
+        // page keeps its tool bar's 489 points (an iPad on its side); held
+        // upright, an 11-inch and a 13-inch both, the sidebar folds while the
+        // panel is open. Narrower than 780, the sidebar alone.
         let sidebarRow = app.descendants(matching: .any)["sidebar-home"].firstMatch
         let panel = app.scrollViews["pdf-tools-list"]
         let width = app.windows.firstMatch.frame.width
         let panelOpens = isPad && width >= 780
-        let sidebarFolds = panelOpens && width < 1024
+        let sidebarFolds = panelOpens && width - 240 - 321 < 489
         func sidebarShows() -> Bool { sidebarRow.exists && sidebarRow.isHittable }
         if panelOpens { XCTAssertTrue(panel.waitForExistence(timeout: 10), "at \(width) points Document Tools are not open to begin with") }
         snap(app, "start")

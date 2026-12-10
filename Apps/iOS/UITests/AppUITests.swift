@@ -1672,6 +1672,11 @@ final class AppUITests: XCTestCase {
             XCTAssertFalse(app.buttons["editor-more"].exists)
             let shape = app.buttons["studio-tool-pen"]
             let stamp = app.buttons["studio-tool-highlighter"]
+            // The bar is there before the new notebook has loaded: its tools
+            // are dimmed and cannot be tapped until the page is (about 3 s on
+            // a 13-inch iPad, QA, 2026-12-10). Wait for the pen, then look.
+            let ready = Date().addingTimeInterval(15)
+            while Date() < ready, !(shape.exists && shape.isEnabled && shape.isHittable) { usleep(200_000) }
             XCTAssertTrue(shape.isHittable)
             XCTAssertTrue(stamp.isHittable)
             XCTAssertEqual(shape.frame.midY, stamp.frame.midY, accuracy: 2)
@@ -1926,7 +1931,13 @@ final class AppUITests: XCTestCase {
         XCTAssertTrue(page.waitForExistence(timeout: 5))
         XCTAssertEqual(page.value as? String, "1 stroke")
         if UIDevice.current.userInterfaceIdiom == .pad {
-            app.descendants(matching: .any)["sidebar-home"].firstMatch.tap()
+            // Held upright the app's sidebar is folded while Document Tools
+            // are open beside the notebook (2026-12-10); leaving the
+            // notebook brings it back.
+            let home = app.descendants(matching: .any)["sidebar-home"].firstMatch
+            if !(home.exists && home.isHittable) { app.buttons["editor-back"].tap() }
+            XCTAssertTrue(home.waitForExistence(timeout: 5), "no sidebar after leaving the notebook")
+            home.tap()
             let recent = app.buttons["Studio test, 1 page"]
             XCTAssertTrue(recent.waitForExistence(timeout: 5))
             recent.tap()

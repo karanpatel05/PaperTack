@@ -318,7 +318,10 @@ import PaperTackStore
     private func launch(_ library: URL, language: String, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         let locale = ["en": "en_US", "fr": "fr_CA", "es": "es_MX"][language] ?? "en_US"
-        app.launchArguments = ["-PaperTackLibraryPath", library.path, "-PaperTackDebugSkipWelcome", "YES",
+        // Home's greeting goes by the hour: pinned to the morning, so it
+        // reads the same under the 9:41 status bar whenever this runs.
+        app.launchArguments = ["-PaperTackDebugGreetingHour", "9",
+                               "-PaperTackLibraryPath", library.path, "-PaperTackDebugSkipWelcome", "YES",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", locale] + extra
         app.launch()
         return app

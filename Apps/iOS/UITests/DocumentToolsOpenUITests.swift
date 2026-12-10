@@ -58,6 +58,11 @@ import PaperTackStore
         return app
     }
 
+    /// `DocumentView.appSidebarFolds`: the sidebar (240 at the default text
+    /// size) folds while the panel (321) is open if the page would have less
+    /// than its tool bar's 489 points.
+    private func sidebarFolds(at width: CGFloat) -> Bool { width - 240 - 321 < 489 }
+
     private func upright() async throws {
         XCUIDevice.shared.orientation = .portrait
         try await Task.sleep(for: .milliseconds(1000))
@@ -95,15 +100,14 @@ import PaperTackStore
             }
             XCTAssertTrue(panel.waitForExistence(timeout: 10), "\(language): at \(width) points Document Tools are not open as the notebook opens")
             let edge = panel.frame.minX
-            // Under 1024 points the app's sidebar folds while the panel is
-            // open, so the page keeps its bars whole: every tool is left of
-            // the panel and can be tapped. A 13-inch held upright keeps the
-            // sidebar beside the page too; that leaves the page about 464
-            // points, and its bars, which scroll sideways, have their last
-            // tools out of sight (QA, 2026-12-09: Insert ends at 729 against
-            // 713). There each tool is reached by scrolling its bar:
-            // `testEveryToolCanBeReachedAndTheFirstTapLandsAtTheLargestOrdinaryTextSize`.
-            let ownColumn = width < 1024
+            // Held upright the app's sidebar folds while the panel is open
+            // (wherever the page would otherwise be narrower than its tool
+            // bar, 489 points: an 11-inch and a 13-inch both), so the page
+            // keeps its bars whole: every tool is left of the panel and can
+            // be tapped. With the sidebar beside it a 13-inch's page had
+            // about 464 points and its bars' last tools were out of sight
+            // (QA, 2026-12-09: Insert ended at 729 against 713).
+            let ownColumn = sidebarFolds(at: width)
             if ownColumn {
                 for tool in tools(app) {
                     XCTAssertLessThanOrEqual(tool.frame.maxX, edge + 1, "\(language): \(tool.identifier) is under Document Tools")
@@ -121,12 +125,13 @@ import PaperTackStore
             XCTAssertTrue(panel.exists, "\(language): the first tap closed Document Tools")
             XCTAssertEqual(panel.frame.minX, edge, accuracy: 1, "\(language): Document Tools moved")
             save(app, as: "notebook-\(language)-\(Int(width))")
-            notes.append("\(language): window \(width), page \(edge), panel \(panel.frame.width)")
+            let pageArea = app.descendants(matching: .any).matching(identifier: "document-page-scroll").firstMatch
+            notes.append("\(language): window \(width), page \(edge), panel \(panel.frame.width), sidebar \(ownColumn ? "folded" : "shown"), page area \(pageArea.exists ? "\(pageArea.frame.minX) to \(pageArea.frame.maxX)" : "not found")")
             if language == "en" {
                 // By hand: closed, the page takes the room; open again, it is back.
                 // Under 1024 points the app's sidebar makes way for the panel
                 // and returns when it closes.
-                let folds = ownColumn && width < 1024
+                let folds = ownColumn
                 let sidebar = app.descendants(matching: .any).matching(identifier: "sidebar-home").firstMatch
                 if folds { XCTAssertFalse(sidebar.exists, "the app's sidebar is beside the page and Document Tools at \(width) points") }
                 let button = app.buttons["editor-panels"]
@@ -175,6 +180,92 @@ import PaperTackStore
             save(app, as: "\(name.replacingOccurrences(of: " ", with: "-").lowercased())-\(Int(width))")
             app.terminate()
         }
+    }
+
+    /// On its side an iPad has room for the sidebar, the page and the panel
+    /// together, so nothing folds: the page keeps its tool bar's 489 points
+    /// beside both.
+    func testOnItsSideTheSidebarStaysBesideThePageAndDocumentTools() async throws {
+        guard isPad else { throw XCTSkip("A phone's Document Tools are a drawer, closed until asked for.") }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        try await Task.sleep(for: .milliseconds(1000))
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let directory = try await library()
+        let app = open("Field Notes", in: directory)
+        defer { app.terminate() }
+        let pen = app.buttons["studio-tool-pen"]
+        XCTAssertTrue(pen.waitForExistence(timeout: 30), "the notebook did not open")
+        let width = app.windows.firstMatch.frame.width
+        guard !sidebarFolds(at: width) else { throw XCTSkip("At \(width) points on its side the sidebar folds as it does upright.") }
+        let panel = app.scrollViews["pdf-tools-list"]
+        XCTAssertTrue(panel.waitForExistence(timeout: 10), "at \(width) points Document Tools are not open as the notebook opens")
+        let sidebar = app.descendants(matching: .any).matching(identifier: "sidebar-home").firstMatch
+        XCTAssertTrue(sidebar.waitForExistence(timeout: 5) && sidebar.isHittable, "at \(width) points the sidebar is not beside the page")
+        let edge = panel.frame.minX
+        // The page's tool bar is whole beside both.
+        for tool in tools(app) where tool.identifier != "studio-tool-settings" {
+            XCTAssertLessThanOrEqual(tool.frame.maxX, edge + 1, "\(tool.identifier) is under Document Tools")
+            XCTAssertTrue(tool.isHittable, "\(tool.identifier) cannot be tapped")
+        }
+        let unselected = pen.value as? String ?? ""
+        pen.tap()
+        let selected = expectation(for: NSPredicate(format: "value != %@", unselected), evaluatedWith: pen)
+        await fulfillment(of: [selected], timeout: 10)
+        XCTAssertTrue(panel.exists, "the first tap closed Document Tools")
+        XCTAssertTrue(sidebar.exists && sidebar.isHittable, "the sidebar went away")
+        let page = app.descendants(matching: .any).matching(identifier: "document-page-scroll").firstMatch
+        save(app, as: "side-\(Int(width))")
+        let line = "on its side: window \(width), panel from \(edge), page \(page.exists ? "\(page.frame.minX) to \(page.frame.maxX), \(page.frame.width) wide" : "not found"), first tool from \(tools(app).first?.frame.minX ?? -1)"
+        try? line.write(to: pictures.appendingPathComponent("side-notes.txt"), atomically: true, encoding: .utf8)
+    }
+
+    /// A notebook made from Home is ready for its first tap soon after
+    /// Create, with Document Tools open beside it. QA measured 2.7 to 2.9 s
+    /// on a 13-inch iPad with the editor's own column and 2.5 to 2.6 s with
+    /// the system's inspector before it (2026-12-10); a test that tapped the
+    /// pen the instant the notebook was made had failed in between. Three
+    /// notebooks; the seconds from Create to a pen that can be tapped are
+    /// written to `/tmp/pn-tools-open/ready.txt`, and ten is too many.
+    func testANotebookMadeFromHomeIsReadyForItsFirstTap() async throws {
+        guard isPad else { throw XCTSkip("Measured where Document Tools open beside the page.") }
+        try await upright()
+        let directory = try await library()
+        let app = XCUIApplication()
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        defer { app.terminate() }
+        var seconds: [Double] = []
+        for round in 1...3 {
+            let newNote = app.buttons["home-new-note"]
+            XCTAssertTrue(newNote.waitForExistence(timeout: 30), "round \(round): no New Note on Home")
+            newNote.tap()
+            let name = app.textFields["notebook-name"]
+            XCTAssertTrue(name.waitForExistence(timeout: 10), "round \(round): no name field")
+            name.tap()
+            name.typeText("Ready \(round)")
+            app.buttons["notebook-create"].tap()
+            let created = Date()
+            let pen = app.buttons["studio-tool-pen"]
+            var ready = false
+            while Date().timeIntervalSince(created) < 40 {
+                if pen.exists, pen.isEnabled, pen.isHittable { ready = true; break }
+                usleep(100_000)
+            }
+            let took = Date().timeIntervalSince(created)
+            seconds.append(took)
+            XCTAssertTrue(ready, "round \(round): the pen could not be tapped \(Int(took)) s after Create")
+            guard ready else { break }
+            let unselected = pen.value as? String ?? ""
+            pen.tap()
+            let selected = expectation(for: NSPredicate(format: "value != %@", unselected), evaluatedWith: pen)
+            await fulfillment(of: [selected], timeout: 10)
+            app.buttons["editor-back"].tap()
+        }
+        let line = "window \(app.windows.firstMatch.frame.width): seconds from Create to a pen that can be tapped: "
+            + seconds.map { String(format: "%.1f", $0) }.joined(separator: ", ")
+        try? line.write(to: pictures.appendingPathComponent("ready.txt"), atomically: true, encoding: .utf8)
+        XCTAssertLessThan(seconds.max() ?? 99, 10, line)
     }
 
     /// A held flick on a bar: the finger moves from the first instant, so it

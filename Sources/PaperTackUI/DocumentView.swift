@@ -29,8 +29,6 @@ struct DocumentView: View {
     /// The window's width: the editor's own column shows only while this
     /// leaves the page room (`ownToolsColumnMinimumWindowWidth`).
     @State private var windowWidth: CGFloat = 0
-    @Environment(\.hideAppSidebar) private var hideAppSidebar
-    @Environment(\.appSidebarIsShown) private var appSidebarIsShown
     /// Document Tools → Measure: taps on the page being read place points.
     @State private var isMeasuring = false
     @State private var isShowingDisplaySettings = false
@@ -236,12 +234,21 @@ struct DocumentView: View {
         return 780
     }
 
-    /// Under this width the app's sidebar folds while the editor's own
-    /// column is open, and comes back when it closes: side by side with both,
-    /// the page of an 11-inch iPad held upright would have 265 points. A
-    /// 13-inch held upright (1024 or 1032) shows all three, with about 464
-    /// for the page.
-    nonisolated static let appSidebarFoldsUnderWidth: CGFloat = 1024
+    /// What the page's tool bar takes, from the page's leading edge to the
+    /// end of its last tool (measured on an 834-point iPad, 2026-12-09:
+    /// Insert ends at 489).
+    nonisolated static let pageToolBarWidth: CGFloat = 489
+
+    /// Whether the app's sidebar makes way while the editor's own column is
+    /// open: whenever, with the sidebar beside them, the page would be
+    /// narrower than its tool bar. One rule for every iPad (PM, 2026-12-10;
+    /// offered the sidebar and the panel both open, the owner chose the panel
+    /// alone, so the page gets the room). It folds on an 11-inch held upright
+    /// (the page would have 273 of 834) and on a 13-inch held upright (471 of
+    /// 1032), and stays on both on their sides (649 of 1210, 815 of 1376).
+    nonisolated static func appSidebarFolds(windowWidth: CGFloat, sidebarWidth: CGFloat) -> Bool {
+        windowWidth - sidebarWidth - (ownToolsColumnWidth + 1) < pageToolBarWidth
+    }
 
     /// How Document Tools start when a document opens.
     ///
@@ -1626,15 +1633,16 @@ struct DocumentView: View {
         hasOwnToolsColumn && windowWidth >= Self.ownToolsColumnMinimumWindowWidth
     }
 
-    /// Whether the app's sidebar makes way for the editor's own column.
+    /// Whether the editor's own column is open, or is to come back with the
+    /// toolbars: while it is, the app's sidebar makes way where the page would
+    /// be too narrow (`AppSidebarFold`).
     ///
-    /// Also while the toolbars are hidden and the panel is to come back with
-    /// them: asked for only once it was back, the sidebar showed for a moment
-    /// first, and that reads as the reader bringing the sidebar back, which
-    /// closes the panel (11-inch iPad, 2026-12-10).
-    private var foldsAppSidebar: Bool {
+    /// Through Hide Toolbars as well: asked for only once the panel was back,
+    /// the sidebar showed for a moment first, and that reads as the reader
+    /// bringing the sidebar back, which closes the panel (11-inch iPad,
+    /// 2026-12-10).
+    private var ownToolsColumnWantsTheRoom: Bool {
         ownToolsColumnFits && (isShowingPDFTools || reopensToolsWithToolbars)
-            && windowWidth < Self.appSidebarFoldsUnderWidth
     }
 
     /// The window is another width: turned, or resized beside another app.
@@ -1656,9 +1664,10 @@ struct DocumentView: View {
     /// Mac).
     ///
     /// At 834 points the app's sidebar is a column too, and the three side by
-    /// side would leave the page 265. So while the column is open in a window
-    /// under 1024 points the sidebar folds, and it comes back when the column
-    /// closes; bringing the sidebar back by hand closes the column.
+    /// side would leave the page 265. So while the column is open and the page
+    /// would be narrower than its tool bar (`appSidebarFolds`), the sidebar
+    /// folds, and it comes back when the column closes; bringing the sidebar
+    /// back by hand closes the column.
     @inline(never)
     private func besideOwnToolsColumn<Content: View>(_ content: Content) -> some View {
         HStack(spacing: 0) {
@@ -1674,9 +1683,8 @@ struct DocumentView: View {
         #if os(iOS)
         .background { if hasOwnToolsColumn { WindowWidthReader { windowWidthChanged(to: $0) } } }
         #endif
-        .onChange(of: foldsAppSidebar, initial: true) { _, fold in hideAppSidebar?(fold, for: .documentTools) }
-        .onChange(of: appSidebarIsShown) { _, shown in if shown && foldsAppSidebar { closeUtilities() } }
-        .onDisappear { hideAppSidebar?(false, for: .documentTools) }
+        .modifier(AppSidebarFold(columnWantsTheRoom: ownToolsColumnWantsTheRoom, windowWidth: windowWidth,
+                                 closeColumn: { closeUtilities() }))
     }
 
     private func closeUtilities() {
@@ -3610,6 +3618,34 @@ private struct ChromeHiding: ViewModifier {
     }
 }
 
+/// Folds the app's sidebar while the editor's own column needs the room, and
+/// closes the column if the reader brings the sidebar back.
+///
+/// A modifier of its own, so that the editor's body does not read these
+/// environment values. `RootView` hands down a new `HideAppSidebarAction`
+/// each time it updates, and a view that reads one is evaluated again every
+/// time; here that is this small modifier and not the whole editor. (The
+/// editor stopped reading `dismiss` for that reason, `bac2288`.)
+private struct AppSidebarFold: ViewModifier {
+    let columnWantsTheRoom: Bool
+    let windowWidth: CGFloat
+    let closeColumn: () -> Void
+    @Environment(\.hideAppSidebar) private var hideAppSidebar
+    @Environment(\.appSidebarIsShown) private var appSidebarIsShown
+    @Environment(\.appSidebarWidth) private var appSidebarWidth
+
+    private var folds: Bool {
+        columnWantsTheRoom && DocumentView.appSidebarFolds(windowWidth: windowWidth, sidebarWidth: appSidebarWidth)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: folds, initial: true) { _, fold in hideAppSidebar?(fold, for: .documentTools) }
+            .onChange(of: appSidebarIsShown) { _, shown in if shown && folds { closeColumn() } }
+            .onDisappear { hideAppSidebar?(false, for: .documentTools) }
+    }
+}
+
 /// Hides the app's sidebar while a document's toolbars are hidden
 /// (`ChromeHiding`), or while Document Tools are the editor's own column in a
 /// window too narrow for both, and gives it back after. Each asks for its
@@ -3628,6 +3664,8 @@ extension EnvironmentValues {
     @Entry var hideAppSidebar: HideAppSidebarAction?
     /// Whether the app's sidebar is showing, where `RootView` has one.
     @Entry var appSidebarIsShown = false
+    /// The width `RootView` gives its sidebar: it grows with the text size.
+    @Entry var appSidebarWidth: CGFloat = 240
 }
 
 #if os(iOS)

@@ -159,6 +159,7 @@ public struct RootView: View {
         .environment(editingGuard)
         .environment(\.hideAppSidebar, HideAppSidebarAction { hide, reason in hideSidebar(hide, for: reason) })
         .environment(\.appSidebarIsShown, columnVisibility != .detailOnly)
+        .environment(\.appSidebarWidth, usesLargeSidebar ? 460 : max(240, sidebarWidth))
         .disabled(editingGuard.isClosing)
         #if os(macOS)
         .background(WindowTextEditGuard(guardState: editingGuard).frame(width: 0, height: 0))
@@ -208,6 +209,9 @@ public struct RootView: View {
     /// window too narrow for the sidebar as well: the sidebar goes, and comes
     /// back as it was once neither needs it away.
     private func hideSidebar(_ hide: Bool, for reason: HideAppSidebarAction.Reason) {
+        // Nothing to do is nothing written: a write here updates the whole
+        // split view, and the editor with it.
+        guard sidebarHiders.contains(reason) != hide else { return }
         let wasHiding = !sidebarHiders.isEmpty
         if hide { sidebarHiders.insert(reason) } else { sidebarHiders.remove(reason) }
         let hiding = !sidebarHiders.isEmpty

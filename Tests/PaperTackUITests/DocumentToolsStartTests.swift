@@ -57,15 +57,43 @@ import Testing
         #expect(start(1133, 744).isOpen)
     }
 
-    @Test func theLeastWidthLeavesThePageWhatA13InchGivesIt() {
-        // A 13-inch iPad held upright: 1032 less the app's sidebar (240) and
-        // the system's inspector (320) is 472 for the page, which is in use.
-        // Narrower windows fold the sidebar while the column is open.
-        #expect(DocumentView.appSidebarFoldsUnderWidth > DocumentView.ownToolsColumnMinimumWindowWidth)
+    @Test func theLeastWidthLeavesThePageAbout460Points() {
         let page = DocumentView.ownToolsColumnMinimumWindowWidth - DocumentView.ownToolsColumnWidth - 1
         #expect(page >= 450 && page <= 472)
         #expect(start(DocumentView.ownToolsColumnMinimumWindowWidth, 1200).isOpen)
         #expect(!start(DocumentView.ownToolsColumnMinimumWindowWidth - 1, 1200).isOpen)
+    }
+
+    /// One rule for every iPad (PM, 2026-12-10): while the panel is open the
+    /// app's sidebar folds whenever the page would otherwise be narrower than
+    /// its tool bar, 489 points.
+    @Test func theSidebarFoldsWhereThePageWouldBeNarrowerThanItsToolBar() {
+        func folds(_ window: CGFloat, sidebar: CGFloat = 240) -> Bool {
+            DocumentView.appSidebarFolds(windowWidth: window, sidebarWidth: sidebar)
+        }
+        // Held upright: an 11-inch (834, 820) and a 13-inch (1032, 1024).
+        for window in [820.0, 834.0, 1024.0, 1032.0] { #expect(folds(window), "\(window)") }
+        // On their sides, and a mini on its side: all three have room.
+        for window in [1133.0, 1180.0, 1194.0, 1210.0, 1366.0, 1376.0] { #expect(!folds(window), "\(window)") }
+        // The page's room is what is left of the window: 489 or more keeps the sidebar.
+        #expect(!folds(240 + 321 + 489))
+        #expect(folds(240 + 321 + 488))
+        // The sidebar grows with the text (284 at XXXL, 460 at the accessibility sizes).
+        #expect(!folds(1210, sidebar: 284))
+        #expect(folds(1210, sidebar: 460))
+        #expect(!folds(1376, sidebar: 460))
+    }
+
+    /// Home's greeting by the hour; a DEBUG launch option pins the hour for
+    /// the App Store screenshots.
+    @MainActor @Test func theGreetingGoesByTheHour() {
+        #expect(HomeGreeting.text(hour: 5) == L10n.premiumMorning)
+        #expect(HomeGreeting.text(hour: 9) == L10n.premiumMorning)
+        #expect(HomeGreeting.text(hour: 11) == L10n.premiumMorning)
+        #expect(HomeGreeting.text(hour: 12) == L10n.premiumAfternoon)
+        #expect(HomeGreeting.text(hour: 17) == L10n.premiumAfternoon)
+        #expect(HomeGreeting.text(hour: 18) == L10n.premiumEvening)
+        #expect(HomeGreeting.text(hour: 4) == L10n.premiumEvening)
     }
 
     @Test func accessibilityTextSizesStartClosedEverywhere() {

@@ -1,3 +1,24 @@
+## 2026-12-10 — Document Tools: the sidebar folds wherever the page would be too narrow (Claude, feature engineer 2, PM team)
+
+The PM's decisions on `122b326`. **The sidebar folds by one rule, not by device:** while Document Tools are open, the app's sidebar folds whenever the page would otherwise be narrower than its tool bar needs, 489 points (the owner was offered the sidebar and the panel both open and chose the panel alone). **Home's greeting must not depend on the clock** for the App Store shots: a DEBUG launch option pins its hour.
+
+| What | Measured (iOS 27.0, default text size) |
+|---|---|
+| iPad Pro 11-inch held upright (834 points) | Sidebar folded, panel from 514: **the page has 514 points.** As before this commit. |
+| iPad Pro 11-inch on its side (1210) | Sidebar shown, panel from 890, the tool bar starts at 279: **the page has about 631.** |
+| iPad Pro 13-inch held upright (1032) | **Sidebar folded now, panel from 712: the page has 712 points** (it had about 464 beside the sidebar). Every tool of both bars is clear of the panel and can be tapped, at L and at XXXL, with no scrolling. |
+| iPad Pro 13-inch on its side (1376) | Sidebar shown, panel from 1056, the tool bar starts at 362: **the page has about 714.** |
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh` (clean copy at `bc652b3` with this commit, Mac) | **Passed: 2,732 tests, no warnings.** New: `theSidebarFoldsWhereThePageWouldBeNarrowerThanItsToolBar` (folds at 820, 834, 1024, 1032; not at 1133 to 1376; follows the sidebar's width at XXXL and the accessibility sizes), `theGreetingGoesByTheHour`. |
+| The app and UI tests built for the iPad simulator; the Mac app built | **Built, no warnings**, both. |
+| iPad Pro 11-inch (M5): `HideToolbarsUITests` (3), `DocumentToolsOpenUITests` (6 run, the measuring one skipped), `EditorFirstTouchUITests` (3) | **All twelve passed.** A new notebook from Home was ready for its first tap in 4.3, 3.3 and 1.0 s. |
+| iPad Pro 13-inch (M5): the same, with `AppUITests/testNotebookToolsAreSideBySide` and `testStudioPenSavesAndReopensWithFloatingHistory` | **Fourteen passed, one failed, and the one that failed is not in this commit.** Hide Toolbars and back: the panel returns, the sidebar stays folded, the next tap lands. New notebook ready in 2.5, 1.2 and 0.5 s. `testNotebookToolsAreSideBySide` passes with its wait (it failed at `122b326`; QA measured the tools tappable 2.7 to 2.9 s after Create against 2.5 to 2.6 before, so the test was looking too soon). |
+| The failure: a test of mine that saved an export from the panel (passed on the 11-inch) | On the 13-inch the system's save dialog was still up 20 s after its Save was tapped, on "Recently Used › PaperTack". The app was waiting on the dialog. **Taken out rather than committed flaky;** `AppUITests`' export test covers the path and passes alone (QA). |
+| The App Store screenshot test with the greeting hour pinned, iPad and iPhone, en, fr, es | **Passed, six runs.** Home reads "Good morning", "Bonjour", "Buenos días" (taken between 09:35 and 09:52). |
+| Not run | The whole iPad UI suite on this commit (QA runs it once, on this one). The iPad mini. The phone's tests (its drawer is untouched). Hide Toolbars and back on the Mac. The Mac's Home was captured for the screenshots; the Mac has no fold. |
+
 ## 2026-12-10 — Document Tools: back after Hide Toolbars, and one column on every iPad (Claude, feature engineer 2, PM team)
 
 QA (3)'s passes of `bcc1212` on the 11-inch, the 13-inch and the mini, and the PM's four items.

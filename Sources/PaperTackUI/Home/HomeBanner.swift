@@ -4,11 +4,26 @@ import SwiftUI
 /// the app has no account and so no name it could trust.
 enum HomeGreeting {
     static func text(at date: Date, calendar: Calendar = .current) -> String {
-        switch calendar.component(.hour, from: date) {
+        text(hour: pinnedHour ?? calendar.component(.hour, from: date))
+    }
+
+    static func text(hour: Int) -> String {
+        switch hour {
         case 5..<12: L10n.premiumMorning
         case 12..<18: L10n.premiumAfternoon
         default: L10n.premiumEvening
         }
+    }
+
+    /// `-PaperTackDebugGreetingHour 9` (DEBUG builds only): the hour the
+    /// greeting goes by, so the App Store screenshots of Home read "Good
+    /// morning" under their 9:41 status bar whenever they are taken.
+    private static var pinnedHour: Int? {
+        #if DEBUG
+        let defaults = UserDefaults.standard
+        if defaults.object(forKey: "PaperTackDebugGreetingHour") != nil { return defaults.integer(forKey: "PaperTackDebugGreetingHour") }
+        #endif
+        return nil
     }
 }
 
