@@ -25,7 +25,9 @@ Owner, 2026-12-04: "Yes go ahead" (release checklist, App Review preparation). P
 | `11-find-redact.png` | Find & Redact: board minutes with the people, places and organizations blacked out (page 1's preview) | Find and black out names in one go |
 
 **What's missing, and why:**
-- **01 (Home) is out of date on every device.** Home has had a Templates card since 2026-12-08 (five cards on the iPad, four on the iPhone and the Mac), its cards are laid out anew (`c7cca63`, `153a9f7`), and the phone's bottom bar caps its text size. It has not been retaken yet: Home's greeting follows the clock, and the documents' dates read "Today" only on the day the libraries are seeded, so a take has to be made in the morning (the status bar says 9:41 AM) after seeding again (`scripts/appstore-screenshots-seed.sh`).
+- **Home (01) was retaken on every device on 2026-12-10** (`47a68c1`): it has a Templates card now (five cards on the iPad, four on the iPhone and the Mac), cards of one width, and the phone's bottom bar with its capped text size. The test and the Mac capture pass `-PaperTackDebugGreetingHour 9`, so the greeting reads "Good morning" whenever they run. The documents' "Today at …" still comes from the real clock when the libraries are seeded: 9:35 in English, 9:39 in French and 9:43 in Spanish that morning, the last two minutes past the status bar's 9:41.
+- **The iPad's shots with Document Tools open (05, 07 to 09, 11) were retaken on 2026-12-10** (`47a68c1`): held upright, the app's sidebar now folds while the panel is open, so the page is 712 points wide beside it (it was about 464) and both of its bars are whole. 03, 04 and 06 are taken with the panel hidden and are unchanged. The summaries, answers and receipt values are the same words as before.
+- **Every iPad shot shows iPadOS's window resize handle,** the small curved mark in the bottom-right corner, since the first set (2026-12-07). The store shots should not have it: the whole iPad set is to be retaken once without it at the final screenshot pass (the simulator's multitasking setting "Full Screen Apps" is to be tried first).
 - **07–09 are Apple's real output,** on the iPhone 17 Pro Max (iOS 26.5) and iPad Pro 13-inch (iOS 27.0) simulators with Apple Intelligence on, 2026-12-07. Nothing in them is typed or scripted.
   - **Some takes failed** ("couldn't finish", or still summarising after four minutes) and were run again. Only completed answers are kept.
   - **The English and French summaries (07) were retaken with the engine at `223f7f8`,** after core's `4a970df` changed every prompt's opening. The first takes had a slip in each: English put the wrap-up at 14:00, French put the autumn planning on Friday. The retakes have none.
@@ -84,37 +86,37 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 
 | File | Pixels | Size |
 |---|---|---|
-| `ipad-13/en/01-home.png` | 2064 × 2752 | 203 KB |
+| `ipad-13/en/01-home.png` | 2064 × 2752 | 209 KB |
 | `ipad-13/en/02-library.png` | 2064 × 2752 | 602 KB |
 | `ipad-13/en/03-markup.png` | 2064 × 2752 | 397 KB |
 | `ipad-13/en/04-notebook.png` | 2064 × 2752 | 436 KB |
-| `ipad-13/en/05-document-tools.png` | 2064 × 2752 | 446 KB |
+| `ipad-13/en/05-document-tools.png` | 2064 × 2752 | 467 KB |
 | `ipad-13/en/06-reading.png` | 2064 × 2752 | 98 KB |
-| `ipad-13/en/07-summary.png` | 2064 × 2752 | 511 KB |
-| `ipad-13/en/08-ask.png` | 2064 × 2752 | 492 KB |
-| `ipad-13/en/09-key-details.png` | 2064 × 2752 | 573 KB |
-| `ipad-13/en/11-find-redact.png` | 2064 × 2752 | 489 KB |
-| `ipad-13/es/01-home.png` | 2064 × 2752 | 226 KB |
+| `ipad-13/en/07-summary.png` | 2064 × 2752 | 566 KB |
+| `ipad-13/en/08-ask.png` | 2064 × 2752 | 548 KB |
+| `ipad-13/en/09-key-details.png` | 2064 × 2752 | 593 KB |
+| `ipad-13/en/11-find-redact.png` | 2064 × 2752 | 550 KB |
+| `ipad-13/es/01-home.png` | 2064 × 2752 | 229 KB |
 | `ipad-13/es/02-library.png` | 2064 × 2752 | 665 KB |
 | `ipad-13/es/03-markup.png` | 2064 × 2752 | 414 KB |
 | `ipad-13/es/04-notebook.png` | 2064 × 2752 | 465 KB |
-| `ipad-13/es/05-document-tools.png` | 2064 × 2752 | 465 KB |
+| `ipad-13/es/05-document-tools.png` | 2064 × 2752 | 475 KB |
 | `ipad-13/es/06-reading.png` | 2064 × 2752 | 100 KB |
-| `ipad-13/es/07-summary.png` | 2064 × 2752 | 551 KB |
-| `ipad-13/es/08-ask.png` | 2064 × 2752 | 519 KB |
-| `ipad-13/es/09-key-details.png` | 2064 × 2752 | 604 KB |
-| `ipad-13/es/11-find-redact.png` | 2064 × 2752 | 525 KB |
-| `ipad-13/fr/01-home.png` | 2064 × 2752 | 224 KB |
+| `ipad-13/es/07-summary.png` | 2064 × 2752 | 597 KB |
+| `ipad-13/es/08-ask.png` | 2064 × 2752 | 563 KB |
+| `ipad-13/es/09-key-details.png` | 2064 × 2752 | 617 KB |
+| `ipad-13/es/11-find-redact.png` | 2064 × 2752 | 580 KB |
+| `ipad-13/fr/01-home.png` | 2064 × 2752 | 227 KB |
 | `ipad-13/fr/02-library.png` | 2064 × 2752 | 654 KB |
 | `ipad-13/fr/03-markup.png` | 2064 × 2752 | 406 KB |
 | `ipad-13/fr/04-notebook.png` | 2064 × 2752 | 470 KB |
-| `ipad-13/fr/05-document-tools.png` | 2064 × 2752 | 461 KB |
+| `ipad-13/fr/05-document-tools.png` | 2064 × 2752 | 474 KB |
 | `ipad-13/fr/06-reading.png` | 2064 × 2752 | 97 KB |
-| `ipad-13/fr/07-summary.png` | 2064 × 2752 | 557 KB |
-| `ipad-13/fr/08-ask.png` | 2064 × 2752 | 515 KB |
-| `ipad-13/fr/09-key-details.png` | 2064 × 2752 | 593 KB |
-| `ipad-13/fr/11-find-redact.png` | 2064 × 2752 | 526 KB |
-| `iphone-6.9/en/01-home.png` | 1320 × 2868 | 206 KB |
+| `ipad-13/fr/07-summary.png` | 2064 × 2752 | 606 KB |
+| `ipad-13/fr/08-ask.png` | 2064 × 2752 | 563 KB |
+| `ipad-13/fr/09-key-details.png` | 2064 × 2752 | 605 KB |
+| `ipad-13/fr/11-find-redact.png` | 2064 × 2752 | 582 KB |
+| `iphone-6.9/en/01-home.png` | 1320 × 2868 | 208 KB |
 | `iphone-6.9/en/02-library.png` | 1320 × 2868 | 543 KB |
 | `iphone-6.9/en/03-markup.png` | 1320 × 2868 | 383 KB |
 | `iphone-6.9/en/04-notebook.png` | 1320 × 2868 | 432 KB |
@@ -124,7 +126,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `iphone-6.9/en/08-ask.png` | 1320 × 2868 | 130 KB |
 | `iphone-6.9/en/09-key-details.png` | 1320 × 2868 | 544 KB |
 | `iphone-6.9/en/11-find-redact.png` | 1320 × 2868 | 164 KB |
-| `iphone-6.9/es/01-home.png` | 1320 × 2868 | 213 KB |
+| `iphone-6.9/es/01-home.png` | 1320 × 2868 | 215 KB |
 | `iphone-6.9/es/02-library.png` | 1320 × 2868 | 560 KB |
 | `iphone-6.9/es/03-markup.png` | 1320 × 2868 | 387 KB |
 | `iphone-6.9/es/04-notebook.png` | 1320 × 2868 | 449 KB |
@@ -134,7 +136,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `iphone-6.9/es/08-ask.png` | 1320 × 2868 | 131 KB |
 | `iphone-6.9/es/09-key-details.png` | 1320 × 2868 | 571 KB |
 | `iphone-6.9/es/11-find-redact.png` | 1320 × 2868 | 181 KB |
-| `iphone-6.9/fr/01-home.png` | 1320 × 2868 | 205 KB |
+| `iphone-6.9/fr/01-home.png` | 1320 × 2868 | 212 KB |
 | `iphone-6.9/fr/02-library.png` | 1320 × 2868 | 545 KB |
 | `iphone-6.9/fr/03-markup.png` | 1320 × 2868 | 382 KB |
 | `iphone-6.9/fr/04-notebook.png` | 1320 × 2868 | 455 KB |
@@ -144,7 +146,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `iphone-6.9/fr/08-ask.png` | 1320 × 2868 | 123 KB |
 | `iphone-6.9/fr/09-key-details.png` | 1320 × 2868 | 550 KB |
 | `iphone-6.9/fr/11-find-redact.png` | 1320 × 2868 | 183 KB |
-| `mac/en/01-home.png` | 1440 × 900 | 72 KB |
+| `mac/en/01-home.png` | 1440 × 900 | 73 KB |
 | `mac/en/02-library.png` | 1440 × 900 | 214 KB |
 | `mac/en/03-markup.png` | 1440 × 900 | 126 KB |
 | `mac/en/04-notebook.png` | 1440 × 900 | 130 KB |
@@ -154,7 +156,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `mac/en/08-ask.png` | 1440 × 900 | 100 KB |
 | `mac/en/09-key-details.png` | 1440 × 900 | 108 KB |
 | `mac/en/10-translate.png` | 1440 × 900 | 120 KB |
-| `mac/es/01-home.png` | 1440 × 900 | 79 KB |
+| `mac/es/01-home.png` | 1440 × 900 | 80 KB |
 | `mac/es/02-library.png` | 1440 × 900 | 232 KB |
 | `mac/es/03-markup.png` | 1440 × 900 | 134 KB |
 | `mac/es/04-notebook.png` | 1440 × 900 | 139 KB |
@@ -163,7 +165,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `mac/es/07-summary.png` | 1440 × 900 | 134 KB |
 | `mac/es/08-ask.png` | 1440 × 900 | 110 KB |
 | `mac/es/09-key-details.png` | 1440 × 900 | 116 KB |
-| `mac/fr/01-home.png` | 1440 × 900 | 76 KB |
+| `mac/fr/01-home.png` | 1440 × 900 | 78 KB |
 | `mac/fr/02-library.png` | 1440 × 900 | 222 KB |
 | `mac/fr/03-markup.png` | 1440 × 900 | 131 KB |
 | `mac/fr/04-notebook.png` | 1440 × 900 | 140 KB |

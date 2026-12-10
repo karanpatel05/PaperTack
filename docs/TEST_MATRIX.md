@@ -1,3 +1,22 @@
+## 2026-12-10 — App Store screenshots: Home on every device, and the iPad with the sidebar folded (Claude, feature engineer 2, PM team)
+
+Taken with the app at `47a68c1` after the three libraries were seeded again at 09:12. One simulator booted at a time, each once; Apple's real model for 07 to 09.
+
+| Shot | What changed for the eye |
+|---|---|
+| Home (01), iPad 13-inch, en, fr, es | Five cards of one width (Templates is new) where there were four. The greeting and the three recent documents as before, "Today at 9:35 AM" (9:39, 9:43 in fr, es). |
+| Home (01), iPhone 6.9-inch, en, fr, es | Four cards in one row, names one size (there were three). The bottom bar's names at their capped size. |
+| Home (01), Mac, en, fr, es | Four cards (there were three). |
+| Document Tools (05), iPad, en, fr, es | **The sidebar is folded:** the page is 712 points wide beside the panel where it had about 464 between the sidebar and the panel. The tool bar shows all its tools with Undo and Redo, and the bottom bar its Display Settings button, which was out of sight. |
+| Summary (07), Ask (08), Key Details (09), Find & Redact (11), iPad, en, fr, es | Behind each sheet, the same: sidebar folded, wider page. In 09 the receipt is larger beside the panel. The words are those of the last takes: summaries of five points each, every point matching the plan (French from the reworded sample); "Thursday 18 March at 7:30", "7 h 30", "7:30"; totals "$12.56", "12,56 $", "$136.88". |
+| Markup (03), Notebook (04), Reading View (06), iPad | **Not placed: unchanged.** They are taken with the panel hidden, so the sidebar stays. English 03 and 04 are identical to the committed files pixel for pixel; French and Spanish differ in one 16-pixel glyph of the sidebar. |
+
+| Check | Result |
+|---|---|
+| `AppStoreScreenshotsUITests` on the iPad Pro 13-inch (nine screens) and the iPhone 17 Pro Max (Home), en, fr, es | **Passed, six runs of six.** |
+| Looked at, at reduced size | iPad English 01, 03, 04, 05 beside the committed ones; iPad English 07, 08, 09, 11; iPhone 01 in all three languages beside the old English one; Mac 01 in English and French beside the old one. Not looked at one by one: the iPad's French and Spanish shots (their text is in the test's notes, read). |
+| Known and left | Spanish Home shows documents made at 9:43, two minutes past the status bar's 9:41 (the documents' times come from the real clock when a library is seeded). Every iPad shot shows iPadOS's window resize handle in the bottom-right corner, as the set has since 2026-12-07; the PM has it as an open item for the final screenshot pass. |
+
 ## 2026-12-10 — Document Tools: the sidebar folds wherever the page would be too narrow (Claude, feature engineer 2, PM team)
 
 The PM's decisions on `122b326`. **The sidebar folds by one rule, not by device:** while Document Tools are open, the app's sidebar folds whenever the page would otherwise be narrower than its tool bar needs, 489 points (the owner was offered the sidebar and the panel both open and chose the panel alone). **Home's greeting must not depend on the clock** for the App Store shots: a DEBUG launch option pins its hour.
