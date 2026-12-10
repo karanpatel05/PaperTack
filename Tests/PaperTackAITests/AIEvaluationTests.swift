@@ -409,6 +409,50 @@ struct AIEvaluationTests {
         }
     }
 
+    /// Summaries of fifteen schedules under day headings: how often an item
+    /// is put on a day that is not its own, per paper and per point that
+    /// names a day or a time (PM, 2026-12-09, after the French sample plan).
+    /// `ScheduleCheck` flags what it can tell, and every point is printed to
+    /// be read. Then the same papers with the day written on each row: an
+    /// experiment only, nothing the engine does.
+    @Test func scheduleSummaries() async throws {
+        guard let model = await realModel(for: "schedule summaries") else { return }
+        for (form, carried) in [("as written", false), ("day on each row", true)] {
+            var papers = 0, wrongPapers = 0, points = 0, counted = 0, wrong = 0, notAsThePage = 0
+            for schedule in EvaluationFixtures.schedules {
+                let start = ContinuousClock.now
+                let document = EvaluationFixtures.document(carried ? schedule.pagesWithTheDayOnEachRow : schedule.pages)
+                let tag = "EVAL | schedules | \(form) | \(schedule.name)"
+                do {
+                    let summary = try await Summarizer(model: model).summarize(document, language: Locale(identifier: schedule.language))
+                    let texts = summary.points.map(\.text)
+                    let flagged = texts.map { ScheduleCheck.misplaced($0, in: schedule) }
+                    let named = texts.map { ScheduleCheck.namesADayOrATime($0, in: schedule) }
+                    let wrongHere = flagged.filter { !$0.isEmpty }.count
+                    let offPage = Self.misplaced(texts, in: document)
+                    papers += 1
+                    points += texts.count
+                    counted += named.filter { $0 }.count
+                    wrong += wrongHere
+                    notAsThePage += offPage
+                    if wrongHere > 0 { wrongPapers += 1 }
+                    print("\(tag) | \(texts.count) points | naming a day or a time: \(named.filter { $0 }.count) | an item on the wrong day: "
+                          + "\(wrongHere) | time or day not as the page has it: \(offPage) | \(seconds(since: start))")
+                    for (index, point) in summary.points.enumerated() {
+                        let mark = !flagged[index].isEmpty ? "WRONG DAY" : named[index] ? "day/time " : "         "
+                        print("\(tag) |   \(mark) pages \(point.citations.map(\.number)): \(point.text)")
+                        for item in flagged[index] { print("\(tag) |     \(item.item): said \(item.said), is \(item.truth)") }
+                    }
+                } catch {
+                    print("\(tag) | failed: \(String(describing: error).prefix(120)) | \(seconds(since: start))")
+                }
+            }
+            print("EVAL | schedules | \(form) | total | \(papers) papers summarised | with an item on the wrong day: \(wrongPapers) | points "
+                  + "\(points) | naming a day or a time: \(counted) | of those, an item on the wrong day: \(wrong) | time or day not as the "
+                  + "page has it: \(notAsThePage)")
+        }
+    }
+
     /// Ask: answerable questions answered from the right page with the right
     /// words; unanswerable ones said to be not in the document. An
     /// unanswerable question answered is the number that matters most.

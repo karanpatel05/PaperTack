@@ -530,7 +530,10 @@ enum EvaluationFixtures {
              "Objectifs", "• Planifier la version d’automne et choisir ses trois fonctions principales.",
              "• Passer en revue ce que les clients ont dit dans le sondage d’hiver.", "• S’entendre sur le plan d’embauche de l’an prochain."],
             ["Programme", "Jeudi 18 mars", "9 h 30  Arrivée et installation", "10 h  Planification de la version d’automne",
-             "14 h  Revue du sondage clients", "19 h  Souper d’équipe au chalet", "Vendredi 19 mars", "9 h  Plan d’embauche de l’an prochain",
+             // Friday's first row is the App Store sample's since `9f4e50f`:
+             // with "Plan d’embauche de l’an prochain" Apple's model put
+             // Thursday's planning on Friday, the same way on every take.
+             "14 h  Revue du sondage clients", "19 h  Souper d’équipe au chalet", "Vendredi 19 mars", "9 h  Embauches de l’an prochain",
              "12 h  Dîner et bilan", "14 h  Retour en autocar au bureau"],
             ["Transport et budget", "L’autocar part du bureau à 7 h 30 le jeudi 18 mars. Les chambres sont partagées, deux personnes par chambre.",
              "Budget : 4 800 $ pour douze personnes : hébergement 2 900 $, repas 1 200 $ et autocar 700 $.",
