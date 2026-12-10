@@ -86,15 +86,30 @@ build with the three lines above. The two-device checklist is in TEST_MATRIX.
 
 - Create the app records for iOS and macOS under the same bundle ID (universal purchase).
 - Create **one subscription group** containing two auto-renewable subscriptions: Pro Monthly and Pro Annual. Choose the product IDs yourself; the code reads them from configuration, never hard-coded.
-- Prices (US set by the owner on 2026-12-02; the local StoreKit test file `Tests/Fixtures/PaperTack.storekit` uses the same US prices):
+- Prices:
+  - **The US prices are the base:** US $0.99 a month and US $7.99 a year (owner, 2026-12-02).
+  - **Every other storefront takes Apple's equivalent of them** (owner, 2026-12-10: "pricing in all countires will be USD equivalent"). No storefront gets a price set by hand; the brief's CA$5.49 / CA$34.99 are dropped.
+  - The local StoreKit test file `Tests/Fixtures/PaperTack.storekit` uses the same US prices.
 
-  | Plan | US | Canada |
+  | Plan | United States (base) | Every other storefront |
   |---|---|---|
-  | Monthly | $0.99 | not decided (owner) |
-  | Annual | $7.99 | not decided (owner) |
+  | Monthly | $0.99 | Apple's equivalent of US $0.99 |
+  | Annual | $7.99 | Apple's equivalent of US $7.99 |
   | Introductory offer | not decided (owner) | not decided (owner) |
 
-  The brief proposed CA$5.49 / CA$34.99 alongside the old US prices, and an optional first annual term at US$19.99 / CA$26.99. That first term is now dearer than the $7.99 regular year, so it can't be used as written. In each country or region a subscription can carry only one introductory offer at a time. The app's paywall advertises a free week only if that offer is a **free, one-week trial** (`docs/PRO_SUBSCRIPTIONS.md`). The local test file has one, and it is the only kind of offer the app describes.
+  **Setting it in App Store Connect.** Do this for each of the two subscriptions (Apple's help: [Manage pricing for auto-renewable subscriptions](https://developer.apple.com/help/app-store-connect/manage-subscriptions/manage-pricing-for-auto-renewable-subscriptions/), read 2026-12-10):
+  1. Apps → PaperTack → **Subscriptions** in the sidebar → the subscription group → the subscription.
+  2. Under **Subscription Prices**, click **Add Subscription Price**.
+  3. Choose **United States** as the country or region and the US price, then click **Next**. App Store Connect proposes comparable prices for every other storefront, taking taxes and exchange rates into account.
+  4. Keep those proposed prices: don't set a different price for any storefront. Click **Next**, then **Confirm**.
+
+  No Canadian or other figure is written here, because Apple sets it.
+
+  **Later exchange-rate or tax changes don't move these prices.** Apple doesn't re-price auto-renewable subscriptions for tax changes or exchange-rate movements: its automatic adjustments "exclude auto-renewable subscriptions" (same page). So the other storefronts keep the equivalents worked out when the price was set. To bring them back in line with the US price, change the subscription's price again from the US price.
+  - A price decrease applies to existing subscribers automatically.
+  - A price increase above Apple's thresholds needs their consent ([Auto-renewable subscription price increase thresholds](https://developer.apple.com/help/app-store-connect/reference/in-app-purchases-and-subscriptions/auto-renewable-subscription-price-increase-thresholds/)).
+
+  The brief's optional first annual term at US$19.99 / CA$26.99 is now dearer than the $7.99 regular year, so it can't be used as written. In each country or region a subscription can carry only one introductory offer at a time. The app's paywall advertises a free week only if that offer is a **free, one-week trial** (`docs/PRO_SUBSCRIPTIONS.md`). The local test file has one, and it is the only kind of offer the app describes.
 
 - Localize the subscription display names and descriptions in English, French and Spanish.
 - Create Sandbox testers. For StoreKit local testing, a `.storekit` file will be added in M5.

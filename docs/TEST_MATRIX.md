@@ -1,3 +1,29 @@
+## 2026-12-10 — Prices outside the US: Apple's equivalent of the US prices (Claude, release docs writer, PM team)
+
+Owner, 2026-12-10, through the PM: "pricing in all countires will be USD equivalent". The US prices stay the base (US $0.99 a month, US $7.99 a year), every other storefront takes Apple's equivalent, and no price is set by hand. Docs only; no code, no build.
+
+**Changes:**
+- `docs/APPLE_SETUP.md` §3:
+  - the price table now has the US as the base and "Apple's equivalent" for every other storefront, with no Canadian figure;
+  - the steps in App Store Connect: the subscription, then Add Subscription Price, then the United States and the price, then keep the proposed prices, then Confirm;
+  - a note that Apple doesn't re-price auto-renewable subscriptions for tax or exchange-rate changes ("exclude auto-renewable subscriptions"), so the owner re-sets the price to bring the equivalents back in line, and that increases above Apple's thresholds need subscribers' consent.
+
+  Checked against Apple's help, "Manage pricing for auto-renewable subscriptions" and "Auto-renewable subscription price increase thresholds", read 2026-12-10.
+- `docs/RELEASE_CHECKLIST.md` (subscriptions item) and `docs/PRODUCT_SPEC.md` (launch prices): prices outside the US are decided as above. The introductory offer stays open, with the note that the app describes only a free one-week trial.
+- **Unchanged:**
+  - "Launch markets are the United States and Canada" (the PM asked).
+  - `website/index.html` ("Prices in US dollars. The App Store shows your local price before you subscribe.") and `website/terms.html` ("Prices are in US dollars. The App Store shows the price in your currency…"). Neither contradicts the decision.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| `git diff --stat` | **3 docs:** `APPLE_SETUP.md`, `RELEASE_CHECKLIST.md` and `PRODUCT_SPEC.md`. No launch-markets line touched. |
+
+**Not run:** nothing in App Store Connect. The steps are from Apple's help, not tried.
+
+**For the PM:** the equivalents don't follow the dollar on their own. After a big exchange-rate move they drift from "USD equivalent" until the owner re-sets the price.
+
 ## 2026-12-10 — Key details: "Please pay by …" names the due date (Claude, core engineer 2, PM team)
 
 The PM's commit A, from QA (3)'s notes on `8e46b7d`: an invoice whose only due line reads "Please pay by 04/20/2026" showed no Due date. In `DetailMatching` (`PageLines.saysPayBy`, used by `labelFits`): "pay by" and "pay before" as the last words before a date name the Due date, with "the" allowed after them, and such a date is never the paper's own Date. How to pay is not when: "Pay by card on 04/20/2026", "You can pay by cheque dated …" and "Paid by card …" name no due date, and a line about returns still names none. The words are kept out of the shared list of due labels on purpose: that list also decides whether a date with no year on a line is a date at all, and "you may pay … 2 may" must not become one. So "Pay by 2 May" with no year is still not read.

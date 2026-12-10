@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — prices outside the US as Apple's equivalent of the US prices (release docs writer, PM team, 2026-12-10; owner: "pricing in all countires will be USD equivalent"). COMMITTED in the commit that carries this line, not pushed; files free. Docs only.** `docs/APPLE_SETUP.md` §3 has the US base, Apple's equivalents, the App Store Connect steps, and a note that Apple doesn't re-price subscriptions for exchange-rate changes. `docs/RELEASE_CHECKLIST.md` and `docs/PRODUCT_SPEC.md` are in line. The introductory offer is still open. The launch markets and the site are unchanged. Details: TEST_MATRIX "Prices outside the US".
+
 **Claude released — key details: "Please pay by …" names the due date (core engineer 2, PM team, 2026-12-10; PM's commit A). COMMITTED in the commit that carries this line; not pushed; files free.** `DetailMatching.PageLines.saysPayBy`, for the Due date field only.
 
 **Claude released — handwriting reading looks again when Vision returns nothing (core engineer 2, PM team, 2026-12-10; PM's item on the two `HandwritingUITests` that end on "No words could be read" on the 13-inch iPad, iPadOS 27.0). COMMITTED in the commit that carries this line; not pushed; files free.** `HandwritingRecognizer.looks` (3, then 2, then 4 pixels a point; the same checks for every look; the recogniser's version not raised). The UI tests now say how a reading ended. `docs/DEVICE_TEST_SCRIPTS.md`, Script 2, step 9: the check on a real iPad with iPadOS 27. QA (3) reruns the two tests on the 13-inch.
