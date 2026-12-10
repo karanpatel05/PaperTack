@@ -97,6 +97,141 @@ import PaperTackTestSupport
         #expect(lines.allSatisfy { Self.letters($0.text).count < 4 }, "read \(Self.texts(lines))")
     }
 
+    // MARK: - Looking again
+
+    /// A stand-in for Vision: it records the size of each picture it is
+    /// shown and answers each look in turn from `answers` (nothing once they
+    /// run out).
+    final class Looks: @unchecked Sendable {
+        private let lock = NSLock()
+        private var shown: [CGSize] = []
+        private var answers: [[RecognizedLine]]
+
+        init(_ answers: [[RecognizedLine]]) { self.answers = answers }
+
+        var sizes: [CGSize] { lock.withLock { shown } }
+
+        func look(at image: CGImage) -> [RecognizedLine] {
+            lock.withLock {
+                shown.append(CGSize(width: image.width, height: image.height))
+                return answers.isEmpty ? [] : answers.removeFirst()
+            }
+        }
+
+        var recognizer: HandwritingRecognizer {
+            HandwritingRecognizer { [self] image, _ in look(at: image) }
+        }
+    }
+
+    static func line(_ text: String, confidence: Double = 1) -> RecognizedLine {
+        RecognizedLine(text: text, box: .exact(x: 0.2, y: 0.25, width: 0.6, height: 0.5), confidence: confidence, words: [])
+    }
+
+    static func size(of strokes: [InkStroke], at pixelsPerPoint: CGFloat) throws -> CGSize {
+        let picture = try #require(HandwritingRecognizer.picture(of: strokes, pixelsPerPoint: pixelsPerPoint))
+        return CGSize(width: picture.image.width, height: picture.image.height)
+    }
+
+    /// On the iPadOS 27.0 simulator Vision gave nothing for "hello" at 3
+    /// pixels a point and read it at 2 and at 4 (2026-12-10): a picture that
+    /// gives nothing is shown again, smaller, then larger.
+    @Test func writingThatGivesNothingIsLookedAtAgain() async throws {
+        let strokes = try Self.ink("hello", size: 26, width: 3)
+        let looks = Looks([[], [Self.line("hello")]])
+        let lines = try await looks.recognizer.recognize(strokes)
+        #expect(Self.texts(lines) == ["hello"])
+        let asked = try Self.size(of: strokes, at: 3), smaller = try Self.size(of: strokes, at: 2)
+        #expect(looks.sizes == [asked, smaller])
+        #expect(smaller.width < asked.width)
+    }
+
+    @Test func theThirdLookIsLargerAndTheLast() async throws {
+        let strokes = try Self.ink("hello", size: 26, width: 3)
+        let third = Looks([[], [], [Self.line("hello")]])
+        let lines = try await third.recognizer.recognize(strokes)
+        #expect(Self.texts(lines) == ["hello"])
+        let asked = try Self.size(of: strokes, at: 3), smaller = try Self.size(of: strokes, at: 2), larger = try Self.size(of: strokes, at: 4)
+        #expect(third.sizes == [asked, smaller, larger])
+        // Nothing at any size: nothing is read, and nothing is made up.
+        let never = Looks([])
+        let nothing = try await never.recognizer.recognize(strokes)
+        #expect(nothing.isEmpty)
+        #expect(never.sizes.count == 3)
+    }
+
+    @Test func writingReadAtOnceIsNotLookedAtAgain() async throws {
+        let looks = Looks([[Self.line("hello")], [Self.line("other")]])
+        let lines = try await looks.recognizer.recognize(try Self.ink("hello"))
+        #expect(Self.texts(lines) == ["hello"])
+        #expect(looks.sizes.count == 1)
+        // No writing: no look at all.
+        let none = Looks([[Self.line("hello")]])
+        let nothing = try await none.recognizer.recognize([])
+        #expect(nothing.isEmpty)
+        #expect(none.sizes.isEmpty)
+    }
+
+    /// A later look's words pass the same checks as the first's and lie
+    /// where the strokes are: an answer that is only spaces is no reading,
+    /// and a box is a share of the same part of the page at every size.
+    @Test func aLaterLookIsHeldToTheSameChecks() async throws {
+        let strokes = try Self.ink("hello", size: 26, width: 3)
+        let blank = Looks([[], [Self.line("   ")], [Self.line(" hello ")]])
+        let lines = try await blank.recognizer.recognize(strokes)
+        #expect(Self.texts(lines) == ["hello"])
+        #expect(blank.sizes.count == 3)
+        let first = try await Looks([[Self.line("hello")]]).recognizer.recognize(strokes)
+        #expect(lines.map(\.bounds) == first.map(\.bounds), "the same place whichever look read it")
+        let ink = try #require(HandwritingRecognizer.bounds(of: strokes))
+        #expect(lines.allSatisfy { $0.bounds.intersects(ink) })
+    }
+
+    /// A selection so wide that it is drawn smaller than asked comes out
+    /// the same picture at 3 and at 4 pixels a point: it is shown once.
+    @Test func aPictureIsNotShownTwiceAtTheSameSize() async throws {
+        let wide = try Self.ink("hello", origin: CGPoint(x: 20, y: 140)) + Self.ink("hello", origin: CGPoint(x: 1900, y: 140))
+        let asked = try Self.size(of: wide, at: 3), smaller = try Self.size(of: wide, at: 2), larger = try Self.size(of: wide, at: 4)
+        #expect(asked == larger)
+        let looks = Looks([])
+        let nothing = try await looks.recognizer.recognize(wide)
+        #expect(nothing.isEmpty)
+        #expect(looks.sizes == [asked, smaller])
+    }
+
+    /// What the extra looks cost, with Vision itself: a page covered in
+    /// scribbles, which has no words and so gets all three looks, and a
+    /// single small scribble. Printed, not judged.
+    @Test func whatThreeLooksCost() async throws {
+        var wobble = SyntheticHandwriting.Wobble(seed: 11)
+        func tangles(_ count: Int, across page: CGSize) -> [InkStroke] {
+            (0..<count).map { index in
+                let x = 40 + Double(index % 6) * (page.width - 120) / 5, y = 60 + Double(index / 6) * (page.height - 140) / 7
+                return InkStroke(tool: .pen, color: .black, width: 2.5, points: (0..<40).map { i in
+                    InkPoint(x: x + Double(i) * 1.6 + wobble.next(24), y: y + wobble.next(30))
+                })
+            }
+        }
+        let recognizer = TextRecognizer()
+        // One look that is not timed: Vision's first call loads its model.
+        let first = try #require(HandwritingRecognizer.picture(of: try Self.ink("hello")))
+        _ = try await recognizer.recognizeOnADedicatedThread(first.image, priority: .someoneIsWaiting)
+        for (name, strokes) in [("a page of scribbles, 48 tangles over 600 by 800 points", tangles(48, across: CGSize(width: 600, height: 800))),
+                                ("one scribble", tangles(1, across: CGSize(width: 600, height: 800)))] {
+            var seconds: [Double] = [], read: [Int] = []
+            for size in HandwritingRecognizer.looks {
+                let picture = try #require(HandwritingRecognizer.picture(of: strokes, pixelsPerPoint: size))
+                let start = ContinuousClock.now
+                let lines = try await recognizer.recognizeOnADedicatedThread(picture.image, priority: .someoneIsWaiting)
+                let took = ContinuousClock.now - start
+                seconds.append(Double(took.components.seconds) + Double(took.components.attoseconds) / 1e18)
+                read.append(HandwritingRecognizer.lines(lines, covers: picture.covers).count)
+            }
+            let each = zip(HandwritingRecognizer.looks, seconds).map { "\(Int($0)) px/pt \(String(format: "%.2f", $1)) s" }.joined(separator: ", ")
+            print("HANDWRITING LOOKS | \(name) | one look \(String(format: "%.2f", seconds[0])) s | three looks "
+                  + "\(String(format: "%.2f", seconds.reduce(0, +))) s | \(each) | lines read at each: \(read)")
+        }
+    }
+
     /// The picture Vision is shown: black writing on white, the writing's
     /// colour and the page beneath left out.
     @Test func thePictureIsBlackOnWhite() throws {

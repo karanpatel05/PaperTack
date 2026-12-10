@@ -57,11 +57,34 @@ public struct HandwritingRecognizer: Sendable {
     /// The longest side of the picture, so a whole page of writing does not
     /// make an image Vision struggles with.
     static let maximumSide: CGFloat = 4096
+    /// The sizes the writing is shown to Vision at, in turn, until one is
+    /// read: `pixelsPerPoint` first, then smaller, then larger.
+    ///
+    /// On the iPadOS 27.0 simulator Vision returns nothing at all for some
+    /// pictures of plain writing and reads the same writing a size up or
+    /// down: the word "hello" at 3 pixels a point gave no observation, and
+    /// was read with full confidence at 2, 4 and 6 (2026-12-10; on iOS 26.5
+    /// every size was read). A reader was told "No words could be read". So
+    /// a picture that gives nothing is looked at again. A later look's words
+    /// pass the same checks as the first's; nothing is lowered for them.
+    static let looks: [CGFloat] = [pixelsPerPoint, 2, 4]
 
     private let recognizer: TextRecognizer
+    /// What reads a picture: Vision, or a stand-in under test.
+    private let read: @Sendable (CGImage, TextRecognizer.Priority) async throws -> [RecognizedLine]
 
     public init(languages: [String] = TextRecognizer.preferredLanguages) {
+        let recognizer = TextRecognizer(languages: languages)
+        self.recognizer = recognizer
+        read = { image, priority in try await recognizer.recognizeOnADedicatedThread(image, priority: priority) }
+    }
+
+    /// For tests: `read` stands in for Vision, so what the recognizer does
+    /// with an empty answer can be told apart from what Vision reads.
+    init(languages: [String] = TextRecognizer.preferredLanguages,
+         read: @escaping @Sendable (CGImage, TextRecognizer.Priority) async throws -> [RecognizedLine]) {
         recognizer = TextRecognizer(languages: languages)
+        self.read = read
     }
 
     /// The strokes that are writing: pen ink. A highlighter's mark is colour
@@ -84,8 +107,15 @@ public struct HandwritingRecognizer: Sendable {
     }
 
     /// The pen strokes drawn black on white, and the part of the page the
-    /// picture covers (source space). Nil when there is no writing.
+    /// picture covers (source space). Nil when there is no writing. This is
+    /// the picture of the first look, and the one the sheet shows.
     public static func picture(of strokes: [InkStroke]) -> (image: CGImage, covers: CGRect)? {
+        picture(of: strokes, pixelsPerPoint: pixelsPerPoint)
+    }
+
+    /// The same picture at another size. `pixelsPerPoint` is the size asked
+    /// for; a large selection is drawn smaller, within `maximumSide`.
+    static func picture(of strokes: [InkStroke], pixelsPerPoint: CGFloat) -> (image: CGImage, covers: CGRect)? {
         let pen = writing(in: strokes)
         guard let ink = bounds(of: pen) else { return nil }
         let pad = max(ink.height, 12) * margin
@@ -113,13 +143,28 @@ public struct HandwritingRecognizer: Sendable {
     }
 
     /// Reads the pen strokes among `strokes`, top line first. Empty when there
-    /// is no writing or nothing in it Vision can read. `priority` as for
-    /// `TextRecognizer`: `.someoneIsWaiting` for Convert to Text.
+    /// is no writing or nothing in it Vision can read at any of `looks`.
+    /// `priority` as for `TextRecognizer`: `.someoneIsWaiting` for Convert to
+    /// Text.
     public func recognize(_ strokes: [InkStroke],
                           priority: TextRecognizer.Priority = .background) async throws -> [Line] {
-        guard let picture = Self.picture(of: strokes) else { return [] }
-        let lines = try await recognizer.recognizeOnADedicatedThread(picture.image, priority: priority)
-        let covers = picture.covers
+        // A large selection comes out the same picture at two sizes asked
+        // for, within `maximumSide`: not looked at twice.
+        var seen: [CGSize] = []
+        for size in Self.looks {
+            guard let picture = Self.picture(of: strokes, pixelsPerPoint: size) else { return [] }
+            let pixels = CGSize(width: picture.image.width, height: picture.image.height)
+            guard !seen.contains(pixels) else { continue }
+            seen.append(pixels)
+            let lines = Self.lines(try await read(picture.image, priority), covers: picture.covers)
+            if !lines.isEmpty { return lines }
+        }
+        return []
+    }
+
+    /// What Vision read in a picture, as lines in source space: the same
+    /// checks whichever look they come from.
+    static func lines(_ lines: [RecognizedLine], covers: CGRect) -> [Line] {
         // `TextRecognizer` already gives boxes with a top-left origin, as
         // shares of the picture: back to source space with no further flip.
         func source(_ box: NormalizedRect) -> CGRect {

@@ -86,6 +86,29 @@ import PaperTackStore
         if element.isHittable { element.tap() } else { element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
     }
 
+    /// The sheet's editor once the reading has ended with words. When it
+    /// ends another way the failure says which: Vision read none (the sheet
+    /// says so), the reading failed, or it was still going after `timeout`.
+    /// "The reading did not finish" was said for all three until 2026-12-10,
+    /// when the 13-inch iPad's sheet turned out to end on "No words could be
+    /// read".
+    private func editorAfterReading(_ app: XCUIApplication, _ what: String = "", timeout: Double = 30,
+                                    file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let editor = app.textViews["handwriting-text"]
+        let nothing = app.staticTexts["handwriting-nothing"], failed = app.staticTexts["handwriting-failed"]
+        var waited = 0.0
+        while waited < timeout, !editor.waitForExistence(timeout: 1), !nothing.exists, !failed.exists { waited += 1 }
+        if editor.exists { return editor }
+        if nothing.exists {
+            XCTFail("\(what)no words were read: the sheet says \"\(nothing.label)\"", file: file, line: line)
+        } else if failed.exists {
+            XCTFail("\(what)the reading failed: the sheet says \"\(failed.label)\"", file: file, line: line)
+        } else {
+            XCTFail("\(what)the reading was still going after \(Int(timeout)) s", file: file, line: line)
+        }
+        return editor
+    }
+
     private func objects(_ store: LibraryStore, _ page: PageID, until condition: ([PageObject]) -> Bool) async throws -> [PageObject] {
         var objects = try await store.objects(on: page)
         for _ in 0..<100 where !condition(objects) {
@@ -120,8 +143,8 @@ import PaperTackStore
         defer { app.terminate() }
         openConversion(app, convert: "Convert to Text")
 
-        let editor = app.textViews["handwriting-text"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 30), "the reading did not finish")
+        let editor = editorAfterReading(app)
+        guard editor.exists else { return }
         XCTAssertEqual(Self.letters(editor.value as? String ?? ""), "hello", "read: \(editor.value ?? "")")
         XCTAssertTrue(app.images["handwriting-preview"].exists, "the selected ink is shown above the words")
         XCTAssertTrue(app.buttons["handwriting-keep"].isSelected, "the original ink is kept unless asked")
@@ -156,8 +179,8 @@ import PaperTackStore
             let (directory, store, page, strokes) = try await seed(word)
             let app = launch(directory, language: language)
             openConversion(app, convert: convert)
-            let editor = app.textViews["handwriting-text"]
-            XCTAssertTrue(editor.waitForExistence(timeout: 30), "\(language): the reading did not finish")
+            let editor = editorAfterReading(app, "\(language): ")
+            guard editor.exists else { return }
             let read = editor.value as? String ?? ""
             XCTAssertEqual(Self.letters(read), Self.letters(word), "\(language): read \(read)")
             print("HANDWRITING-UI \(language) wrote \(word) read \(read)")
@@ -217,8 +240,8 @@ import PaperTackStore
             XCTAssertTrue(lasso.isHittable, "the Lasso cannot be tapped at XXXL")
         }
         openConversion(app, convert: "Convertir en texte")
-        let editor = app.textViews["handwriting-text"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 30))
+        let editor = editorAfterReading(app)
+        guard editor.exists else { return }
         XCTAssertTrue(app.buttons["handwriting-insert"].isHittable, "Insérer le texte cannot be reached")
         XCTAssertTrue(app.buttons["handwriting-cancel"].isHittable, "Annuler cannot be reached")
         let insertFrame = app.buttons["handwriting-insert"].frame

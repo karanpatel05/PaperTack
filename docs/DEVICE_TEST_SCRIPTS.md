@@ -114,6 +114,8 @@ Checklist item: "passes real-device camera scanning".
 8. Zoom in and write, then undo and redo.
 9. Lasso some handwriting and choose **Convert to Text**.
    *Expected:* the words are read on the device and shown for checking before they are inserted.
+   On an iPad with iPadOS 27, also write the word **hello** about 1 cm high with the pen, lasso it and choose **Convert to Text**; then do it again with the word written half as large, and again twice as large.
+   *Expected:* each time the sheet shows "hello". It fails if the sheet says "No words could be read": on the iPadOS 27.0 Simulator Vision gave nothing for some sizes of a plain word (2026-12-10; the app now looks again at two other sizes), and only a real iPad shows whether that happens there.
 10. Close and reopen the notebook, then export it as PDF and open the PDF in Files.
     *Expected:* the ink is exactly where it was, in the app and in the PDF.
 11. Turn on **Read Only** for the notebook and try to write.
