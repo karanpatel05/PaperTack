@@ -31,7 +31,7 @@ Owner, 2026-12-04: "Yes go ahead" (release checklist, App Review preparation). P
   - **The English and French summaries (07) were retaken with the engine at `223f7f8`,** after core's `4a970df` changed every prompt's opening. The first takes had a slip in each: English put the wrap-up at 14:00, French put the autumn planning on Friday. The retakes have none.
   - **Spanish 07:** the iPhone and the Mac keep the first take (engine at `aff2805`), which has no slip. The Mac's take at `223f7f8` said "una sesión de planeación el viernes", though the plan's planeación is on Thursday, so it was put back. The iPad's was retaken at `40dffc1`, after core fixed the timeout that stopped it at `223f7f8`; every point matches.
   - **2026-12-09, with the summary code final (`696133b`; the app at `bcc1212`):** the English summary was retaken on every device (six points on the iPhone and the Mac, five on the iPad), and the Spanish one on the iPad (five points). Every point of each matches the plan. The iPhone's and the Mac's Spanish takes came out the same as the shots already here, pixel for pixel.
-  - **French 07 is still the `223f7f8` take on every device.** With the final engine the French summary puts the autumn planning on Friday morning again (the plan has it on Thursday at 10 h), in every take that finished: two on the Mac, one on the iPad, one on the iPhone. The shots here have no slip, so they stay. Told to core.
+  - **French 07 was retaken on every device on 2026-12-10, from a reworded sample.** With the final engine the French summary had put the autumn planning on Friday morning (the plan has it on Thursday at 10 h), the same way in every take. Core measured it: Apple's model misreads a French schedule under two day headings. One row of the French sample plan was reworded, Friday's "9 h Embauches de l'an prochain" (it was "9 h Plan d'embauche de l'an prochain"), and the summary is right: five points on the iPad, four on the iPhone and the Mac, every one matching the plan. The other French shots were made from the plan before that row changed; none of them shows its second page.
   - On the Mac, 08–10 were retaken once more after the sheets' footers were set at the leading edge, with Key Details' footer reworded to name no gesture (QA 2). They are forced to light appearance (`-NSRequiresAquaSystemAppearance YES`), since this Mac had switched to dark.
   - Ask (08) on every device and the Mac's Key Details (09) were retaken after `5cf6335`, which added "It can make mistakes, so check the page" to their footers. The answers and values are the same as before.
   - **Key Details (09) was retaken on every device on 2026-12-09,** with the app at `bcc1212` (Key Details at `78ca927`). A total is now shown with the currency sign printed beside it, and the outline takes the sign in: "$12.56", "12,56 $", "$136.88". The other values are as before.
@@ -110,7 +110,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `ipad-13/fr/04-notebook.png` | 2064 × 2752 | 470 KB |
 | `ipad-13/fr/05-document-tools.png` | 2064 × 2752 | 461 KB |
 | `ipad-13/fr/06-reading.png` | 2064 × 2752 | 97 KB |
-| `ipad-13/fr/07-summary.png` | 2064 × 2752 | 554 KB |
+| `ipad-13/fr/07-summary.png` | 2064 × 2752 | 557 KB |
 | `ipad-13/fr/08-ask.png` | 2064 × 2752 | 515 KB |
 | `ipad-13/fr/09-key-details.png` | 2064 × 2752 | 593 KB |
 | `ipad-13/fr/11-find-redact.png` | 2064 × 2752 | 526 KB |
@@ -140,7 +140,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `iphone-6.9/fr/04-notebook.png` | 1320 × 2868 | 455 KB |
 | `iphone-6.9/fr/05-document-tools.png` | 1320 × 2868 | 369 KB |
 | `iphone-6.9/fr/06-reading.png` | 1320 × 2868 | 122 KB |
-| `iphone-6.9/fr/07-summary.png` | 1320 × 2868 | 189 KB |
+| `iphone-6.9/fr/07-summary.png` | 1320 × 2868 | 220 KB |
 | `iphone-6.9/fr/08-ask.png` | 1320 × 2868 | 123 KB |
 | `iphone-6.9/fr/09-key-details.png` | 1320 × 2868 | 550 KB |
 | `iphone-6.9/fr/11-find-redact.png` | 1320 × 2868 | 183 KB |
@@ -169,7 +169,7 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `mac/fr/04-notebook.png` | 1440 × 900 | 140 KB |
 | `mac/fr/05-document-tools.png` | 1440 × 900 | 181 KB |
 | `mac/fr/06-reading.png` | 1440 × 900 | 92 KB |
-| `mac/fr/07-summary.png` | 1440 × 900 | 128 KB |
+| `mac/fr/07-summary.png` | 1440 × 900 | 140 KB |
 | `mac/fr/08-ask.png` | 1440 × 900 | 106 KB |
 | `mac/fr/09-key-details.png` | 1440 × 900 | 115 KB |
 | `mac/fr/10-translate.png` | 1440 × 900 | 130 KB |

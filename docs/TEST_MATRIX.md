@@ -1,3 +1,17 @@
+## 2026-12-10 — App Store screenshots: the French summary, from a reworded sample (Claude, feature engineer 2, PM team)
+
+At the final engine the French summary of the sample plan put the autumn planning on Friday morning in every take that finished (`269bd5b`'s entry); the plan has it on Thursday at 10 h. Core engineer 2 measured the cause: Apple's model misreads a French schedule under two day headings, the same way each time. By the PM's order one row of the French sample is reworded in `AppStoreScreenshotsUITests.swift`: Friday's "9 h Embauches de l'an prochain" (it was "9 h Plan d'embauche de l'an prochain"). The English and Spanish samples are unchanged.
+
+The three libraries were seeded again (`scripts/appstore-screenshots-seed.sh`), so the French plan is the new one, and the French summary (07) was taken once on each device with the app at `b6fe71c`'s code. One boot per device.
+
+| Take | Result |
+|---|---|
+| iPad Pro 13-inch (iOS 27.0), `AppStoreScreenshotsUITests` with `fr:07-summary` | **Passed, and every point matches the plan.** Five points: the retreat's dates and place; the three goals; the programme (arrival, autumn planning, survey review and team supper on Thursday; hiring, lunch and wrap-up, and the return on Friday); the coach at 7 h 30 on Thursday 18 March and shared rooms; questions to Ana Ruiz before 1 March. |
+| iPhone 17 Pro Max (iOS 26.5), the same | **Passed, and every point matches.** Four points: the first four above, the programme without the days repeated ("…les embauches de l'an prochain le vendredi…"). |
+| The Mac's own model (the dev app built from the same code) | **Every point matches.** The same four points as the iPhone, read from the picture. |
+| Looked at the three pictures at reduced size | Sheets whole, light mode, the iPad's status bar "9:41 AM Thu Jan 13", the iPhone's 9:41. |
+| Not retaken | The other French shots (01–06, 08–11) were made from the plan before the row changed; none shows its second page. Home (01) on every device still waits for a morning take. The English and Spanish libraries were seeded again tonight but not opened by a test, so they hold no AI documents until the next run in those languages. |
+
 ## 2026-12-09 — Key details: `cf416d2` is taken back out (an invoice the model calls a receipt is read as an invoice) (Claude, QA 3 on the PM's order, PM team)
 
 The PM's decision on QA (3)'s check of `cf416d2`: with Apple's model it showed till receipts as invoices, with wrong rows. This commit takes `cf416d2`'s code and its own tests back out, on top of `78ca927`, `bcc1212` and `269bd5b`. Nothing else changes: `f0bddff` and `78ca927` stay. The core engineer will write the rule again, with QA's till receipts as the measure.

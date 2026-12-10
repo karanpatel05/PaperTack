@@ -106,6 +106,10 @@ import PaperTackStore
                                   .item("Sous-total", "11,60 $"), .item("Taxes", "0,96 $"), .total("Total", "12,56 $"),
                                   .gap, .line("Payé par carte"), .line("Merci de votre visite !")],
                     plan: "Plan de la retraite d’équipe",
+                    // Friday's first row is "Embauches de l’an prochain", not "Plan
+                    // d’embauche…": with that wording Apple's model summarised the
+                    // schedule with Thursday's planning on Friday, the same way on every
+                    // take (core engineer 2's measurement, 2026-12-09).
                     planPages: [
                         DocumentPage(title: "Plan de la retraite d’équipe", subtitle: "Printemps 2027 · Équipe design",
                                      body: "La retraite de printemps de l’équipe design a lieu les 18 et 19 mars 2027 au Chalet du Lac, à deux heures au nord de la ville. Douze personnes y participent.\n\n"
@@ -113,7 +117,7 @@ import PaperTackStore
                                          + "• Passer en revue ce que les clients ont dit dans le sondage d’hiver.\n• S’entendre sur le plan d’embauche de l’an prochain."),
                         DocumentPage(title: "Programme", subtitle: nil,
                                      body: "Jeudi 18 mars\n9 h 30  Arrivée et installation\n10 h  Planification de la version d’automne\n14 h  Revue du sondage clients\n19 h  Souper d’équipe au chalet\n\n"
-                                         + "Vendredi 19 mars\n9 h  Plan d’embauche de l’an prochain\n12 h  Dîner et bilan\n14 h  Retour en autocar au bureau"),
+                                         + "Vendredi 19 mars\n9 h  Embauches de l’an prochain\n12 h  Dîner et bilan\n14 h  Retour en autocar au bureau"),
                         DocumentPage(title: "Transport et budget", subtitle: nil,
                                      body: "L’autocar part du bureau à 7 h 30 le jeudi 18 mars. Les chambres sont partagées, deux personnes par chambre.\n\n"
                                          + "Budget : 4 800 $ pour douze personnes : hébergement 2 900 $, repas 1 200 $ et autocar 700 $.\n\n"
