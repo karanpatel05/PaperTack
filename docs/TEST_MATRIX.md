@@ -1,3 +1,17 @@
+## 2026-12-10 — Key details: "Please pay by …" names the due date (Claude, core engineer 2, PM team)
+
+The PM's commit A, from QA (3)'s notes on `8e46b7d`: an invoice whose only due line reads "Please pay by 04/20/2026" showed no Due date. In `DetailMatching` (`PageLines.saysPayBy`, used by `labelFits`): "pay by" and "pay before" as the last words before a date name the Due date, with "the" allowed after them, and such a date is never the paper's own Date. How to pay is not when: "Pay by card on 04/20/2026", "You can pay by cheque dated …" and "Paid by card …" name no due date, and a line about returns still names none. The words are kept out of the shared list of due labels on purpose: that list also decides whether a date with no year on a line is a date at all, and "you may pay … 2 may" must not become one. So "Pay by 2 May" with no year is still not read.
+
+| Check | Result |
+|---|---|
+| Tests first: `InvoiceOrReceiptTests/payByNamesTheDueDate` on the matcher before (`4bfe229`'s `DetailMatching.swift` put in the copy; Mac, 15:15) | **Fails, 9 issues**: no Due date for the four "pay by" lines, the pay-by date taken as the paper's Date, and none for the statement of account read as an invoice. |
+| `./scripts/test.sh --filter "PaperTackAITests|KeyDetailsTests|DocumentAssistantTests"` on the tree as committed (a copy of `4bfe229` plus this commit's two files; Mac, 15:15) | **Pass: 127 tests in 14 suites and 18 in 3, no warning.** |
+| Apple's model on the Mac, `PAPERTACK_AI_EVAL=1 ./scripts/test.sh --filter "AIEvaluationTests/keyDetails"`, 74 papers (nothing booted; ended 15:21), against the run at `4f37caa` | **One value gained, nothing else moves.** The English invoice among the variants that reads "Please pay by 10 April 2026" shows its Due date (6 of 6; 5 of 6 before): variants 54/55. Due date: right 34, dropped 2 (33 and 3 before), wrong 0. All: recall 98% (400/410), precision 99% (400/403), wrong 0 in every field, no pre-tax amount or tax as the total, a customer shown as the merchant or the supplier 0, kind right 72 of 74. Every other set and paper as at `4f37caa`. |
+
+**Not run:** the whole suite; any UI test; an iOS build or a simulator; the app. QA (3) measures A and B together with fresh papers.
+
+**Known and left:** the statement of account among the fixtures stays a receipt (the model's own answer), so its "Please pay by 04/20/2026" is still not shown; "Pay by 2 May" with no year; French and Spanish forms other than those with "avant", "antes", "échéance", "vence" and the like ("à payer au plus tard le …").
+
 ## 2026-12-10 — Handwriting: a picture Vision returns nothing for is looked at again (Claude, core engineer 2, PM team)
 
 The PM's item: two `HandwritingUITests` failed on the iPad Pro 13-inch simulator (iPadOS 27.0) with "the reading did not finish". The reading did finish: the sheet said "No words could be read" for a plainly written "hello" (QA (3)'s failure attachments). A probe run by QA (3) inside the simulators, with no app, asked Vision what it returns for the same synthetic writing:

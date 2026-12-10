@@ -553,6 +553,36 @@ import PaperTackCore
         #expect(details.values[.dueDate]?.text == "04/20/2026")
     }
 
+    /// "Please pay by …" and "Pay before …" name the due date; how to pay
+    /// does not.
+    @Test func payByNamesTheDueDate() async throws {
+        for (line, date) in [("Please pay by 04/20/2026", "04/20/2026"), ("Pay before 20 April 2026", "20 April 2026"),
+                             ("Please pay by the 20 April 2026", "20 April 2026"), ("PLEASE PAY BY: 04/20/2026", "04/20/2026")] {
+            let lines = ["Oakleaf Joinery", "Invoice no. NE-30218", "Date: 04/01/2026", "Total $410.00", line]
+            let details = try #require(try await read(lines, language: "en_US", kind: .invoice,
+                                                      [.supplier: "Oakleaf Joinery", .date: "04/01/2026", .dueDate: date]), "\(line)")
+            #expect(details.values[.dueDate]?.text == date, "\(line)")
+            #expect(details.values[.date]?.text == "04/01/2026", "\(line)")
+            // And it is never the paper's own date.
+            let other = try #require(try await read(lines, language: "en_US", kind: .invoice, [.supplier: "Oakleaf Joinery", .date: date]),
+                                     "\(line)")
+            #expect(other.values[.date] == nil, "\(line)")
+        }
+        for line in ["Pay by card on 04/20/2026", "You can pay by cheque dated 04/20/2026", "Paid by card 04/20/2026",
+                     "Returns: pay by 04/20/2026 for a refund"] {
+            let lines = ["Oakleaf Joinery", "Invoice no. NE-30218", "Total $410.00", line]
+            let details = try #require(try await read(lines, language: "en_US", kind: .invoice,
+                                                      [.supplier: "Oakleaf Joinery", .dueDate: "04/20/2026"]), "\(line)")
+            #expect(details.values[.dueDate] == nil, "\(line)")
+        }
+        // The statement of account among the fixtures: read as an invoice,
+        // its "Please pay by 04/20/2026" is the due date.
+        let statement = try #require(EvaluationFixtures.tillDetails.first(where: { $0.lines[0] == "STATEMENT OF ACCOUNT" }))
+        let details = try #require(try await read(statement.lines, language: "en_US", kind: .invoice,
+                                                  [.supplier: "Cedar Ridge Lawn Care", .dueDate: "04/20/2026"]))
+        #expect(details.values[.dueDate]?.text == "04/20/2026")
+    }
+
     /// An account's, a member's, a ticket's or an order's number is not the
     /// invoice's.
     @Test func anotherNumberIsNotTheInvoiceNumber() async throws {

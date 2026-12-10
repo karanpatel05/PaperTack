@@ -378,6 +378,17 @@ enum DetailMatching {
             return Self.words(DetailMatching.substring(line.text, 0..<(range.lowerBound - line.start)))
         }
 
+        /// Whether a label's last words are "pay by" or "pay before", with
+        /// "the" allowed after them: "Please pay by 04/20/2026", "Pay before
+        /// the 1 May 2026". Not "Pay by card on 04/20/2026", which says how.
+        /// Kept apart from `labels[.dueDate]`: that list also decides
+        /// whether a date with no year on a line is a date at all, and "you
+        /// may pay … 2 may" must not become one.
+        static func saysPayBy(_ words: [String]) -> Bool {
+            let last = words.last == "the" ? Array(words.dropLast()) : words
+            return last.count >= 2 && last[last.count - 2] == "pay" && ["by", "before"].contains(last[last.count - 1])
+        }
+
         /// Words for sending goods back, as find folds them: a date beside
         /// one is a date to return or exchange by.
         static let returnWords: Set<String> = ["return", "returns", "refund", "refunds", "exchange", "exchanges", "retour", "retours", "echange",
@@ -628,9 +639,12 @@ enum DetailMatching {
                 // devolución: 01/04/2026", "Échange ou remboursement : date
                 // limite 01/04/2026"; QA (3), 2026-12-09: each was shown as
                 // the Due date).
-                return words.contains { DetailMatching.labels[field]?.contains($0) ?? false } && !words.contains(where: Self.returnWords.contains)
+                // "Please pay by 04/20/2026" names it too (QA (3),
+                // 2026-12-10: such an invoice showed no Due date).
+                return (words.contains { DetailMatching.labels[field]?.contains($0) ?? false } || Self.saysPayBy(words))
+                    && !words.contains(where: Self.returnWords.contains)
             case .date:
-                return !words.contains { DetailMatching.labels[.dueDate]?.contains($0) ?? false }
+                return !words.contains { DetailMatching.labels[.dueDate]?.contains($0) ?? false } && !Self.saysPayBy(words)
             case .merchant, .supplier:
                 // A name anywhere on a line that a customer label opens is
                 // the customer's or beside it, never the shop's or the
