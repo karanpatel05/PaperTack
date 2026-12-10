@@ -1,3 +1,20 @@
+## 2026-12-09 — App Store screenshots: summaries and Key Details at the final engine (Claude, feature engineer 2, PM team)
+
+The summary code is final (`696133b`), and Key Details now shows an amount with its currency sign (`78ca927`). Retaken with the app at `bcc1212` and Apple's real model: the Mac's own, and the simulators', which use the Mac's. One simulator booted at a time, each once.
+
+| Shot | Result |
+|---|---|
+| Summary (07), English: Mac, iPhone 6.9-inch | **Retaken.** Six points, the same words on both, every one matching the plan: the offsite's dates and place; the three goals; the coach at 7:30 on Thursday 18 March; shared rooms; the budget ($4,800: $2,900, $1,200, $700); questions to Ana Ruiz by 1 March. |
+| Summary (07), English: iPad 13-inch | **Retaken.** Five points, all matching; its fifth is Thursday's schedule (9:30, 10:00, 14:00, 19:00), as in the plan. |
+| Summary (07), Spanish: iPad 13-inch | **Retaken.** Five points, all matching (the dates and the Refugio del Lago; the goals; the bus at 7:30 on Thursday 18; the budget of $96,000; Ana Ruiz before 1 March). |
+| Summary (07), Spanish: Mac, iPhone | **Unchanged.** The new takes are identical to the committed shots, pixel for pixel. |
+| Summary (07), French: all three devices | **Not retaken: it still slips.** "…la planification de l'automne le vendredi matin…": the plan has "10 h Planification de la version d'automne" on Thursday. The same sentence in every take that finished: two of four on the Mac (the other two were still summarising after 90 s), one on the iPad, one on the iPhone. The committed shots, from `223f7f8`, have no slip and stay. Told to core engineer 2, who is looking for the cause. |
+| Key Details (09): Mac, iPad, iPhone in en, fr, es | **Retaken, all nine.** Total "$12.56", "12,56 $", "$136.88", shown with the sign and outlined with it on the receipt; merchant, date and tax as on each receipt. Read from the test's notes on the simulators and from the pictures on the Mac. |
+| Home (01): Mac captured, not placed | **Out of date on every device, and not retaken.** It has four cards on the Mac now. Tonight's capture reads "Good evening" and "Dec 7, 2026 at 8:45 AM" where the committed one reads "Good morning" and "Today at 8:45 AM": the greeting follows the clock and the libraries were seeded two days ago. It needs a morning take after seeding again. The README says so. |
+| `AppStoreScreenshotsUITests` (screens 07 and 09) on the iPad Pro 13-inch (iOS 27.0) and the iPhone 17 Pro Max (iOS 26.5), three languages each | **Passed, six runs of six.** |
+| Looked at the pictures | Twelve of the thirteen placed, at reduced size: light mode, status bar 9:41 (the iPad's "9:41 AM Thu Jan 13"), sheets whole, the outline around the total with its sign. Not looked at: the Mac's Spanish 09 (read as text instead). |
+| Not done | Ask (08), Translate (10) and Find & Redact (11) were not retaken; nothing changed them. Spanish Mac 10 still waits for Spanish to be installed. |
+
 ## 2026-12-09 — Document Tools are open when a document opens on iPad and Mac (Claude, feature engineer 2, PM team)
 
 The owner: "i want mac ipad should make documents and utilities visible by default"; the Document Tools panel. The Mac already opened it. An iPad opened it only in a window of 900 points or more, where the system's inspector is a column: under that it overlays the page and its tap-outside-to-close took the first touch (`EditorFirstTouchUITests`). So an 11-inch iPad held upright (834 points) started with the panel closed.
