@@ -181,6 +181,7 @@ struct AIEvaluationTests {
         guard let model = await realModel(for: "key details") else { return }
         var all = (expected: 0, returned: 0, right: 0)
         var wrongTotals: [String] = []
+        var wrongSellers: [String] = []
         // Per field: right, dropped, wrong (shown, not the page's answer),
         // and shown where the answer has none.
         var tally: [DetailField: (right: Int, dropped: Int, wrong: Int, extra: Int)] = [:]
@@ -189,7 +190,8 @@ struct AIEvaluationTests {
                                 ("dates", EvaluationFixtures.dateDetails),
                                 ("canada and us", EvaluationFixtures.canadaDetails),
                                 ("refused", EvaluationFixtures.refusedDetails),
-                                ("tills and invoices", EvaluationFixtures.tillDetails)] {
+                                ("tills and invoices", EvaluationFixtures.tillDetails),
+                                ("customers", EvaluationFixtures.customerDetails)] {
             var expected = 0, returned = 0, right = 0, kindsRight = 0
             for fixture in fixtures {
                 let start = ContinuousClock.now
@@ -214,6 +216,11 @@ struct AIEvaluationTests {
                 }
                 if let total = got[.total], fixture.notTheTotal.contains(where: { Self.same($0, total) }) {
                     wrongTotals.append("\(set) \(fixture.language) \(fixture.kind.rawValue): \(total)")
+                }
+                for field in [DetailField.merchant, .supplier] {
+                    if let shown = got[field], fixture.notTheSeller.contains(where: { shown.localizedCaseInsensitiveContains($0) }) {
+                        wrongSellers.append("\(set) \(fixture.language) \(fixture.kind.rawValue): \(field.rawValue) \(shown)")
+                    }
                 }
                 let correct = fixture.expected.filter { field, value in got[field].map { Self.same($0, value) } ?? false }
                 expected += fixture.expected.count
@@ -248,6 +255,8 @@ struct AIEvaluationTests {
                      Double(all.right) * 100 / Double(max(all.returned, 1)), all.right, all.returned)
               + " | a pre-tax amount or the tax shown as the total: \(wrongTotals.count)")
         for note in wrongTotals { print("EVAL | key details |   WRONG TOTAL: \(note)") }
+        print("EVAL | key details | total, all | a customer shown as the merchant or the supplier: \(wrongSellers.count)")
+        for note in wrongSellers { print("EVAL | key details |   WRONG SELLER: \(note)") }
         for (field, t) in tally.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
             print("EVAL | key details | field \(field.rawValue) | right \(t.right) | dropped \(t.dropped) | wrong \(t.wrong) | shown, not in the answer \(t.extra)")
         }

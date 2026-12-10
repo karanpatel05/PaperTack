@@ -58,6 +58,13 @@ enum DetailMatching {
             default: break
             }
         }
+        // A name the page puts on a customer's line is never the shop or
+        // the supplier, wherever else the page writes it again: no row is
+        // shown for it (PM, 2026-12-10: a wrong value shown is a blocker).
+        if field == .merchant || field == .supplier,
+           candidates.contains(where: { isBilledTo($0, in: folded, sellerOnly: true) || lines.isOnACustomersLine($0) }) {
+            return nil
+        }
         // The first place the page writes it that has the field's shape: a
         // total written on the subtotal's line and again on the total's is
         // the total's.
@@ -133,7 +140,7 @@ enum DetailMatching {
             // Not who the paper is billed to, and not a card's line: Apple's
             // model gave "MASTERCARD **** 3305 AUTH 91K204" as the supplier
             // of a restaurant's bill (2026-12-10).
-            return isBilledTo(range, in: folded) || isACardLine(text) ? nil : range
+            return isBilledTo(range, in: folded, sellerOnly: field == .merchant || field == .supplier) || isACardLine(text) ? nil : range
         case .currency:
             // A symbol, a three-letter code or a currency's name; not other
             // words or figures.
@@ -338,6 +345,21 @@ enum DetailMatching {
             let words = Self.words(before)
             if words.isEmpty, index > 0 { return Self.words(lines[index - 1].text) }
             return words
+        }
+
+        /// Whether the value at `range` sits on a line a customer label
+        /// opens, with a colon or a dash after the label and anything
+        /// between: "Sold to: Maya Okafor", "À l’attention de : Mme Élise
+        /// Gagnon, Mairie de Sorel", "Cliente n.º 0042 — Constructora
+        /// Riviera".
+        func isOnACustomersLine(_ range: Range<Int>) -> Bool {
+            guard let line = lines.last(where: { $0.start <= range.lowerBound }) else { return false }
+            let before = DetailMatching.substring(line.text, 0..<(range.lowerBound - line.start))
+            guard let cut = before.firstIndex(where: { ":–—".contains($0) }) ?? before.range(of: " - ")?.lowerBound else { return false }
+            let opening = String(before[..<cut]).trimmingCharacters(in: CharacterSet(charactersIn: " \t"))
+            let labels = DetailMatching.customerLabels + DetailMatching.payerLabels
+            return DetailMatching.starts(opening, withOneOf: labels)
+                || DetailMatching.ends(opening, withOneOf: labels) && Self.words(opening).count <= 5
         }
 
         /// Whether a line of the page is only an invoice's name: "FACTURA",
@@ -609,6 +631,11 @@ enum DetailMatching {
                 return words.contains { DetailMatching.labels[field]?.contains($0) ?? false } && !words.contains(where: Self.returnWords.contains)
             case .date:
                 return !words.contains { DetailMatching.labels[.dueDate]?.contains($0) ?? false }
+            case .merchant, .supplier:
+                // A name anywhere on a line that a customer label opens is
+                // the customer's or beside it, never the shop's or the
+                // supplier's.
+                return !isOnACustomersLine(range)
             case .invoiceNumber:
                 // An account's, a member's, a ticket's or an order's number
                 // is not the invoice's ("Account: 44-1920", "Client : 004512
@@ -648,11 +675,57 @@ enum DetailMatching {
                                  "facture a", "factures a", "adresse de facturation", "destinataire",
                                  "cliente", "facturar a", "facturado a", "factura a"]
 
-    /// Whether the words just before `range` are a customer label ("Bill to:").
-    static func isBilledTo(_ range: Range<Int>, in folded: String) -> Bool {
-        let before = substring(folded, max(0, range.lowerBound - 32)..<range.lowerBound)
-        let trimmed = before.trimmingCharacters(in: CharacterSet(charactersIn: " :-–—\t"))
-        return customerLabels.contains { trimmed.hasSuffix($0) }
+    /// More words for who a paper is made out to, sent to or paid by, as
+    /// find folds them. Only a shop's or a supplier's name is checked
+    /// against these: a card's person may be a "Member", and a card has no
+    /// customer. QA (3), 2026-12-10: a Mexican invoice's "Receptor:" was
+    /// shown as its Merchant, as Apple's model gave it.
+    ///
+    /// Left out on purpose: an account's holder and a payment's recipient
+    /// ("Titular", "Titulaire du compte", "Account holder") are the
+    /// supplier's own name in its bank details.
+    static let payerLabels = ["invoiced to", "shipped to", "deliver to", "delivered to", "delivery to", "buyer", "purchaser",
+                              "attn", "attention", "received from", "paid by", "customer name", "client name", "patient", "guest",
+                              "tenant", "cardholder", "member",
+                              "acheteur", "acquereur", "livre a", "livree a", "livraison a", "adresse a", "attention de", "recu de",
+                              "paye par", "locataire", "adherent",
+                              "receptor", "destinatario", "comprador", "adquirente", "consignatario", "enviar a", "entregar a",
+                              "enviado a", "entregado a", "recibi de", "recibimos de", "pagado por", "atencion de", "atencion",
+                              "paciente", "huesped", "inquilino", "senores", "senor(es)", "sr(es)", "sres"]
+
+    /// A person's title between a label and a name: "Client : M. Luc
+    /// Tremblay", "Bill to Mrs Dana Whitfield", "Cliente: Sra. Ana Ruiz".
+    private static let title = #"(?:^|[\s:])(?:m|mr|mrs|ms|miss|mme|mlle|monsieur|madame|dr|dra|sr|sra|srta|don|dona)\.?$"#
+
+    /// Whether `text` starts with one of `labels` as whole words.
+    static func starts(_ text: String, withOneOf labels: [String]) -> Bool {
+        labels.contains { label in
+            guard text.hasPrefix(label) else { return false }
+            return text.dropFirst(label.count).first.map { !$0.isLetter && !$0.isNumber } ?? true
+        }
+    }
+
+    /// Whether `text` ends with one of `labels` as whole words.
+    static func ends(_ text: String, withOneOf labels: [String]) -> Bool {
+        labels.contains { label in
+            guard text.hasSuffix(label) else { return false }
+            let rest = text.dropLast(label.count)
+            return rest.last.map { !$0.isLetter && !$0.isNumber } ?? true
+        }
+    }
+
+    /// Whether the words just before `range` are a customer label ("Bill
+    /// to:", "Client : M."), on its line or ending the line before.
+    /// `sellerOnly` adds the labels a shop's or a supplier's name is also
+    /// kept from.
+    static func isBilledTo(_ range: Range<Int>, in folded: String, sellerOnly: Bool = false) -> Bool {
+        let separators = CharacterSet(charactersIn: " :-–—\t")
+        let before = substring(folded, max(0, range.lowerBound - 40)..<range.lowerBound)
+        var trimmed = before.trimmingCharacters(in: separators)
+        if let found = trimmed.range(of: title, options: .regularExpression) {
+            trimmed = String(trimmed[..<found.lowerBound]).trimmingCharacters(in: separators)
+        }
+        return ends(trimmed, withOneOf: sellerOnly ? customerLabels + payerLabels : customerLabels)
     }
 
     static func looksLikeAWebAddress(_ text: String) -> Bool {

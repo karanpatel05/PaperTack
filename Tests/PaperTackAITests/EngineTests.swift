@@ -593,3 +593,124 @@ import PaperTackCore
         print("INVOICE SIGNS | \(seen) of \(invoices) invoice fixtures pass the bar")
     }
 }
+
+/// A name the page puts on a customer's line is never shown as the Merchant
+/// or the Supplier; when that is all the model gives, the row is left out.
+/// QA (3), 2026-12-10: an invoice headed FACTURA showed its "Receptor:" as
+/// the Merchant, as Apple's model gave it. The papers are
+/// `EvaluationFixtures.customerDetails`.
+@Suite struct CustomerLineTests {
+    private func read(_ lines: [String], language: String = "en_US", kind: DetailKind, _ values: [DetailField: String]) async throws -> KeyDetails? {
+        let model = FakeLanguageModel()
+        model.onDetails = { _ in ModelDetails(kind: kind, values: values) }
+        return try await KeyDetailReader(model: model).read(EvaluationFixtures.document([lines]), language: Locale(identifier: language))
+    }
+
+    /// The model gives the customer as the shop and as the supplier, and
+    /// nothing else for either: no such row.
+    @Test func aCustomerIsNeverTheMerchantOrTheSupplier() async throws {
+        #expect(EvaluationFixtures.customerDetails.count == 6)
+        #expect(Set(EvaluationFixtures.customerDetails.map(\.language)) == ["en", "fr", "es"])
+        for fixture in EvaluationFixtures.customerDetails {
+            for customer in fixture.notTheSeller {
+                for kind in [DetailKind.receipt, .invoice] {
+                    var given = fixture.expected.filter { $0.key != .merchant && $0.key != .supplier }
+                    given[.merchant] = customer
+                    given[.supplier] = customer
+                    let details = try #require(try await read(fixture.lines, language: fixture.language, kind: kind, given),
+                                               "\(fixture.lines[0]): \(customer)")
+                    #expect(details.values[.merchant] == nil, "\(fixture.lines[0]): \(customer) as the merchant")
+                    #expect(details.values[.supplier] == nil, "\(fixture.lines[0]): \(customer) as the supplier")
+                    #expect(details.values[.total] != nil, "the other rows stay")
+                }
+            }
+        }
+    }
+
+    /// As Apple's model answered QA's paper: the customer as the merchant
+    /// and the real sender as the supplier. The sender is shown.
+    @Test func theSenderIsShownWhenTheModelGivesBoth() async throws {
+        for fixture in EvaluationFixtures.customerDetails {
+            let sender = try #require(fixture.expected[.merchant] ?? fixture.expected[.supplier])
+            for kind in [DetailKind.receipt, .invoice] {
+                let details = try #require(try await read(fixture.lines, language: fixture.language, kind: kind,
+                                                          [.merchant: fixture.notTheSeller[0], .supplier: sender]))
+                let shown = details.values[.merchant] ?? details.values[.supplier]
+                #expect(shown?.text == sender, "\(fixture.lines[0])")
+            }
+        }
+    }
+
+    /// The labels, each on a small page of its own.
+    @Test func theLinesThatNameACustomer() async throws {
+        let customer = "Larch House"
+        let lines = ["Receptor: Larch House", "Destinatario: Larch House", "Comprador: Larch House", "Cliente: Larch House",
+                     "Cliente n.º 0042 — Larch House", "Facturar a: Larch House", "Entregar a: Larch House", "Recibí de: Larch House",
+                     "Señor(es): Larch House", "Atención: Larch House", "Paciente: Larch House",
+                     "Bill to: Larch House", "Bill to Larch House", "Billed to: Mrs Dana Whitfield, Larch House", "Sold to: Larch House",
+                     "Ship to: Larch House", "Deliver to: Larch House", "Customer: Larch House", "Customer name: Larch House",
+                     "Received from: Larch House", "Attn: Larch House", "Guest: Larch House", "Member: Larch House",
+                     "Client : Larch House", "Client : M. Larch House", "Facturé à : Larch House", "Livré à : Larch House",
+                     "À l’attention de : Mme Élise Gagnon, Larch House", "Reçu de : Larch House", "Destinataire : Larch House",
+                     "Acheteur : Larch House"]
+        for line in lines {
+            for field in [DetailField.merchant, .supplier] {
+                let details = try #require(try await read(["Oakleaf Joinery", line, "Total $410.00"], kind: field == .merchant ? .receipt : .invoice,
+                                                          [field: customer, .total: "410.00"]), "\(line)")
+                #expect(details.values[.merchant] == nil && details.values[.supplier] == nil, "\(line): \(field)")
+            }
+        }
+        // The label alone on the line above, and the name again elsewhere
+        // on the page: still the customer's.
+        for page in [["Oakleaf Joinery", "Bill to:", "Larch House", "Total $410.00"],
+                     ["Oakleaf Joinery", "Sold to: Larch House", "Total $410.00", "Thank you, Larch House!"],
+                     ["Larch House", "Oakleaf Joinery", "Customer: Larch House", "Total $410.00"]] {
+            let details = try #require(try await read(page, kind: .receipt, [.merchant: customer, .total: "410.00"]), "\(page)")
+            #expect(details.values[.merchant] == nil, "\(page)")
+        }
+    }
+
+    /// What must not be taken for a customer's line.
+    @Test func aSellersOwnLineIsNotACustomers() async throws {
+        let shop = "Oakleaf Joinery"
+        for page in [["Oakleaf Joinery", "Customer: Larch House", "Total $410.00"],
+                     ["CUSTOMER COPY", "Oakleaf Joinery", "Total $410.00"],
+                     ["GUEST CHECK", "Oakleaf Joinery", "Total $410.00"],
+                     ["Vendedor: Oakleaf Joinery", "Cliente: Larch House", "Total $410.00"],
+                     ["Emisor: Oakleaf Joinery", "Receptor: Larch House", "Total $410.00"],
+                     ["From: Oakleaf Joinery", "To: Larch House", "Total $410.00"],
+                     ["Member of the Guild of Master Craftsmen", "Oakleaf Joinery", "Total $410.00"],
+                     ["Oakleaf Joinery", "Total $410.00", "Titular de la cuenta: Oakleaf Joinery", "IBAN ES91 2100 0418 4502 0005 1332"],
+                     ["Oakleaf Joinery", "Total $410.00", "Account holder: Oakleaf Joinery"]] {
+            for field in [DetailField.merchant, .supplier] {
+                let details = try #require(try await read(page, kind: field == .merchant ? .receipt : .invoice, [field: shop, .total: "410.00"]),
+                                           "\(page)")
+                #expect(details.values[field]?.text == shop, "\(page): \(field)")
+            }
+        }
+        // A card's person and company are read as before.
+        let card = try #require(try await read(["Dr. Ana Ruiz", "Member, Royal Institute of Architects", "Ruiz & Hale Studio", "ana@ruizhale.example"],
+                                               kind: .businessCard, [.name: "Ana Ruiz", .company: "Ruiz & Hale Studio"]))
+        #expect(card.values[.name]?.text == "Ana Ruiz")
+        #expect(card.values[.company]?.text == "Ruiz & Hale Studio")
+    }
+
+    /// The cost, measured over every fixture: each paper's own merchant or
+    /// supplier is still found when the model gives it.
+    @Test func noFixtureLosesItsOwnMerchantOrSupplier() async throws {
+        let all = EvaluationFixtures.details + EvaluationFixtures.heldOutDetails + EvaluationFixtures.variantDetails
+            + EvaluationFixtures.trapDetails + EvaluationFixtures.dateDetails + EvaluationFixtures.canadaDetails + EvaluationFixtures.refusedDetails
+            + EvaluationFixtures.tillDetails + EvaluationFixtures.customerDetails
+        var checked = 0
+        for fixture in all {
+            for field in [DetailField.merchant, .supplier] {
+                guard let name = fixture.expected[field] else { continue }
+                checked += 1
+                let details = try await read(fixture.lines, language: fixture.language, kind: field == .merchant ? .receipt : .invoice, [field: name])
+                let shown = details?.values[.merchant] ?? details?.values[.supplier]
+                #expect(shown?.text == name, "\(fixture.lines.prefix(2)): \(name)")
+            }
+        }
+        print("CUSTOMER LINES | \(checked) merchants and suppliers of the fixtures checked")
+    }
+}

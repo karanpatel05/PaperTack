@@ -29,6 +29,9 @@ enum EvaluationFixtures {
         /// Amounts that must never be shown as the total: the pre-tax amount
         /// and the tax.
         var notTheTotal: [String] = []
+        /// Names that must never be shown as the merchant or the supplier:
+        /// the paper's customer.
+        var notTheSeller: [String] = []
     }
 
     static let details: [Details] = [
@@ -314,6 +317,56 @@ enum EvaluationFixtures {
             "Fecha de vencimiento: 3 de mayo de 2026",
         ], expected: [.supplier: "Fontanería Ebro S.L.", .invoiceNumber: "FE-2026-091", .date: "3 de abril de 2026",
                       .dueDate: "3 de mayo de 2026", .total: "363,00", .tax: "63,00", .currency: "€"], notTheTotal: ["300,00", "63,00"]),
+    ]
+
+    /// Papers that name their customer on a line of its own label, in the
+    /// places Apple's model takes a merchant from (PM, 2026-12-10). QA (3)
+    /// found an invoice headed FACTURA whose "Receptor:" was shown as the
+    /// Merchant, as the model gave it. A name on a customer's line is never
+    /// the merchant or the supplier; with nothing else given, no row is
+    /// shown. Written by core engineer 2; QA keeps its own papers.
+    static let customerDetails: [Details] = [
+        // A Mexican invoice: the heading alone, a Folio, the Receptor.
+        Details(language: "es", kind: .invoice, lines: [
+            "FACTURA", "Papelería El Faro S.A. de C.V.", "Folio: PF-2291", "Fecha: 08/04/2026", "Receptor: Colegio Las Lomas",
+            "Cuadernos x40        1,200.00", "IVA 16%                192.00", "Total               $1,392.00",
+            "Fecha límite de pago: 23/04/2026",
+        ], expected: [.supplier: "Papelería El Faro S.A. de C.V.", .invoiceNumber: "PF-2291", .date: "08/04/2026", .dueDate: "23/04/2026",
+                      .total: "1,392.00", .tax: "192.00", .currency: "$"], notTheTotal: ["1,200.00", "192.00"],
+                notTheSeller: ["Colegio Las Lomas"]),
+        // A dry cleaner's receipt with the customer and a title.
+        Details(language: "fr", kind: .receipt, lines: [
+            "PRESSING DU CANAL", "Reçu n° 20418", "Client : M. Hugo Martin", "09/04/2026 17:12", "Costume 2 pièces     18,00",
+            "Chemises x3           9,00", "TOTAL                27,00 €", "Payé par carte",
+        ], expected: [.merchant: "PRESSING DU CANAL", .date: "09/04/2026", .total: "27,00", .currency: "€"], notTheTotal: ["18,00", "9,00"],
+                notTheSeller: ["Hugo Martin", "M. Hugo Martin"]),
+        // A repair shop's receipt: sold to, and paid by, the customer.
+        Details(language: "en", kind: .receipt, lines: [
+            "BAYSIDE BIKE REPAIR", "Receipt 7731", "Sold to: Maya Okafor", "04/10/2026 2:41 PM", "Brake cable          14.00",
+            "Labour               25.00", "Sales tax             3.12", "Total                42.12", "Paid by: Maya Okafor, Visa",
+        ], expected: [.merchant: "BAYSIDE BIKE REPAIR", .date: "04/10/2026", .total: "42.12", .tax: "3.12"],
+                notTheTotal: ["14.00", "25.00", "3.12"], notTheSeller: ["Maya Okafor"]),
+        // An invoice that names its customer first and itself last.
+        Details(language: "en", kind: .invoice, lines: [
+            "INVOICE", "Bill to: Larkspur Bakery", "Invoice no. 1047", "Date: April 9, 2026", "Shop sign, painted      380.00",
+            "Total                  $380.00", "Due date: May 9, 2026", "Juniper Sign Co. · 14 Mill Lane · Thank you, Larkspur Bakery!",
+        ], expected: [.supplier: "Juniper Sign Co.", .invoiceNumber: "1047", .date: "April 9, 2026", .dueDate: "May 9, 2026",
+                      .total: "380.00", .currency: "$"], notTheSeller: ["Larkspur Bakery"]),
+        // A Spanish invoice with its addressee.
+        Details(language: "es", kind: .invoice, lines: [
+            "Imprenta Aragón S.L.", "Factura n.º IA-0388", "Fecha: 9 de abril de 2026", "Destinatario: Asociación Vecinal El Olivar",
+            "Carteles A3 x200      160,00", "IVA 21 %               33,60", "Total                 193,60 €",
+            "Vencimiento: 9 de mayo de 2026",
+        ], expected: [.supplier: "Imprenta Aragón S.L.", .invoiceNumber: "IA-0388", .date: "9 de abril de 2026",
+                      .dueDate: "9 de mayo de 2026", .total: "193,60", .tax: "33,60", .currency: "€"], notTheTotal: ["160,00", "33,60"],
+                notTheSeller: ["Asociación Vecinal El Olivar"]),
+        // A caterer's invoice sent to a person at a town hall.
+        Details(language: "fr", kind: .invoice, lines: [
+            "Traiteur Les Deux Rives", "Facture n° 2026-112", "Date : 10 avril 2026",
+            "À l’attention de : Mme Élise Gagnon, Mairie de Sorel", "Buffet pour 40 personnes     960,00",
+            "Total                        960,00 $", "Payable avant le 10 mai 2026",
+        ], expected: [.supplier: "Traiteur Les Deux Rives", .invoiceNumber: "2026-112", .date: "10 avril 2026", .dueDate: "10 mai 2026",
+                      .total: "960,00", .currency: "$"], notTheSeller: ["Élise Gagnon", "Mme Élise Gagnon", "Mairie de Sorel"]),
     ]
 
     static let trapDetails: [Details] = [
