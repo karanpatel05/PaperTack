@@ -308,7 +308,7 @@ Checklist item: "M5 subscriptions: purchase, restore, renewal, expiry, refund/re
 **Steps, as a free user** (fresh install; a sandbox account without an active subscription):
 1. Open PaperTack and go to Home.
    *Expected:*
-   - In the US and Canada, normally no consent form appears.
+   - Outside the EEA, the UK and Switzerland, normally no consent form appears. In a US state with a privacy law, Google's form appears only if a US state regulations message is published in AdMob.
    - Apple's tracking prompt appears once, with nothing else on screen and never at launch. It reads: "PaperTack is free with ads. Allowing tracking lets Google show ads that are more relevant to you. Your documents are never used for ads." Choose **Allow** on a test device (see step 0).
    - Since 2026-12-04, ads are personalised only when tracking is allowed. After **Ask App Not to Track**, or with tracking off in Settings, every ad is requested as non-personalised (Google's Publisher Privacy Treatment set to off, plus `npa=1`). The ads still appear and look the same. To check, turn PaperTack's tracking off in Settings → Privacy & Security → Tracking: the banner must keep showing.
 2. Look at the bottom of Home, Folders and the library's lists.
@@ -318,7 +318,7 @@ Checklist item: "M5 subscriptions: purchase, restore, renewal, expiry, refund/re
 4. Export a document (share it, or save it to Files) and let the sheet close.
    *Expected:* a full-screen ad appears, if one has loaded. Export again within 5 minutes and no full-screen ad appears. After 5 minutes, the next export shows one again.
 5. Open Profile.
-   *Expected:* **Ad Privacy Choices** appears only where Google requires it, probably not in the US or Canada. Record whether it shows.
+   *Expected:* **Ad Privacy Choices** appears only where Google requires it: in the EEA, the UK and Switzerland, and probably nowhere else. Record whether it shows, and where the device is.
 6. **Optional:** make the Ad Inspector gesture you chose in step 0.
    *Expected:* Google's Ad Inspector opens. It opens only on test devices.
 

@@ -143,7 +143,7 @@ These are real URLs you host. The app won't ship placeholder links:
 ## 5. Release-time declarations
 
 - App Privacy questionnaire in App Store Connect. `Apps/Shared/PrivacyInfo.xcprivacy` covers PaperTack's own code. It lists no tracking and no collected data. Its required reasons are file timestamps (C617.1, files in the app container), system boot time (35F9.1, for timing events inside the app), disk space (E174.1, room to write, with an answer the person sees) and UserDefaults (CA92.1). On iOS the tracking is Google's SDK's, declared in its own manifest; the manifest's comment and `docs/APP_PRIVACY_ANSWERS.md` say why this one stays false. `PrivacyManifestTests` fails if the source starts calling a required-reason API in a category the manifest leaves out, or stops using one it declares. It can't choose the reason or keep up with additions to Apple's list, so re-check both against Apple's current list before submission.
-- Export compliance (`ITSAppUsesNonExemptEncryption`). The app uses only OS-provided encryption, but you make this declaration.
+- Export compliance (`ITSAppUsesNonExemptEncryption`). PaperTack's own code uses only the OS's encryption, but the iOS app links Google's ad SDK, which carries its own. The two apps may need different answers, and the iOS app may need a French declaration. See section 7, item 5.
 - Age rating and content descriptions.
 
 ## 6. The Mac app: signing, TestFlight and notarization
@@ -225,3 +225,83 @@ Skip this unless you also want people to download the Mac app from your website.
    spctl --assess --type execute -vvv export/PaperTack.app
    ```
 5. **The sandbox container.** A Developer ID build and the App Store build with the same bundle ID share one sandbox container, and so one library on that Mac.
+
+## 7. Selling in every country
+
+Owner, 2026-12-10: "Every country". The app is offered in every country or region the App Store serves. It is in English, French and Spanish, and in English where a device uses another language.
+
+Checked against Apple's and Google's own pages on 2026-12-10. Each item says what to do and what happens if it isn't done. Where a storefront needs paperwork you don't have, leave that storefront out: the rest are unaffected.
+
+1. **Availability: all countries or regions.**
+   - **Do:** in App Store Connect, go to Apps → PaperTack → Pricing and Availability → App Availability → Set Up Availability → **All Countries or Regions** → Next → Confirm. This needs the Account Holder, Admin or App Manager role, and must be done before submitting for review. "All" also covers any new country Apple adds; Apple's help counts 175 ([Manage availability](https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/manage-availability-for-your-app-on-the-app-store)). Afterwards, check each storefront's status under App Availability → Manage: a storefront can refuse an app for legal or regulatory reasons.
+   - **If not done:** the app isn't on those storefronts.
+
+2. **Subscriptions: availability is set separately.**
+   - **Do:** give each of the two subscriptions all 175 countries or regions ([subscription availability](https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-availability-for-an-auto-renewable-subscription/)). Apple doesn't say whether a subscription follows countries it adds later, so check after Apple adds one. Only the Account Holder can remove a country from a subscription.
+   - **If not done:** where Pro isn't offered, nobody can buy it. The app still shows ads to free users there, because it decides who sees ads from its own settings, not from what the App Store offers in that country (`Ads.seesAds`, `SubscriptionStore.configuration.canPurchase`).
+
+3. **European Union: trader status (Digital Services Act).**
+   - **Do:** go to Business → Agreements → Compliance → Digital Services Act; this needs the Account Holder or Admin. Decide, with a lawyer if needed, whether you are a trader ([Apple: DSA trader requirements](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements)). Apple's factors include earning from a paid or ad-sponsored app and being registered for VAT; an app with ads and subscriptions fits them.
+   - **What a trader gives:**
+     - an individual: an address or P.O. box, a phone number and an email, "for display on your App Store product pages" in all 27 EU countries;
+     - an organisation: the address on its D-U-N-S record is shown, plus a phone number and an email;
+     - every trader: payment account details, and a statement that the products comply with EU law.
+
+     Apple checks the email and phone with codes and asks for a document proving the name and address.
+   - **Before you choose a trader address:** as an individual, your address and phone number become public on every EU product page. Consider a business address or a P.O. box.
+   - **A non-trader** is shown to EU customers as one whose consumer-protection rights don't apply.
+   - **If not done:** since 17 February 2025, Apple removes apps with no status from the App Store in the EU ([Apple news, 18 Feb 2025](https://developer.apple.com/news/?id=6agg0lja)).
+
+4. **China mainland: ICP filing and compliance declarations.** All of this is on the App Compliance page ([China mainland compliance](https://developer.apple.com/help/app-store-connect/manage-compliance-information/view-china-mainland-compliance-information)).
+   - **Do:** two things.
+     - Enter an **ICP Filing Number** from China's Ministry of Industry and Information Technology. Apple says MIIT "requires that some apps possess" one, without saying which.
+     - Complete the **China mainland compliance declarations**, which every app needs. One asks about AI-generated content: services "such as AI chatbots" need an approved model or algorithm filing number, unless the features are disabled or geoblocked in China mainland. Apple doesn't say whether on-device Apple Intelligence features such as Summarize and Ask count. Apple Intelligence doesn't currently work on devices bought in China mainland ([Apple support](https://support.apple.com/en-us/121115)). Some declarations are written for China-based developers: the company ID (USCI), and tax reporting under State Council Decree 810.
+
+     Existing apps have until 31 January 2027.
+   - **If not done:** the app isn't available in China mainland and everywhere else is unaffected. If you don't have an ICP filing, or can't answer the AI declaration, leave China mainland out of availability (item 1).
+
+5. **Export compliance, and France.** Every build answers Apple's encryption questions ([Apple: export compliance overview](https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance)).
+   - **What the app's own code does:**
+     - It password-protects exported PDFs with Apple's PDFKit (AES from the OS).
+     - It uses HTTPS through the OS.
+     - It has no encryption of its own: SHA-256 only fingerprints files, and signature checks use Apple's Security framework.
+     - Backups are plain ZIP files, not encrypted.
+   - **But the iOS app links Google's ad SDK.** Its 13.13.0 binary contains Google's own encryption library (BoringSSL code for AES-GCM, ChaCha20-Poly1305 and HPKE was found in it), and Apple counts linked third-party libraries.
+   - **What Apple's table says** ([encryption documentation](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption)):
+     - encryption only from Apple's OS needs no documents;
+     - standard algorithms not provided by the OS need a French declaration (to ANSSI) for the French store;
+     - proprietary algorithms also need a CCATS.
+   - **So the two apps may differ:**
+     - **The Mac app** has no ad SDK and appears to use only the OS's encryption: `ITSAppUsesNonExemptEncryption` = `NO`.
+     - **The iOS app** may count as "standard, not in the OS". That means `YES` plus the `ITSEncryptionExportComplianceCode` Apple issues once it accepts the French declaration ([ITSAppUsesNonExemptEncryption](https://developer.apple.com/documentation/bundleresources/information-property-list/itsappusesnonexemptencryption)).
+   - **Possibly also a US filing:** a year-end self-classification report to the US Bureau of Industry and Security, due 1 February ([BIS](https://www.bis.gov/learn-support/encryption-controls/annual-self-classification)).
+   - **Do:** decide both questions with an export-compliance adviser or lawyer before the first upload. Then add the key to each app's `Info.plist`; section 6a covers the Mac.
+   - **If not done:** builds show "Missing Compliance" and can't go to TestFlight or App Review. A wrong answer is the developer's liability, and Apple says so.
+
+6. **Tax, agreements and banking.**
+   - **Do:**
+     - The Account Holder signs the **Paid Apps Agreement** (Business → Agreements).
+     - Complete the **US tax form** that every developer needs: W-9 if US-based, otherwise W-8BEN, W-8BEN-E or W-8ECI ([Apple: tax information](https://developer.apple.com/help/app-store-connect/manage-tax-information/provide-tax-information)). If you are based in Canada, also give a GST/HST number, and a QST number in Québec; Apple's licence agreement makes GST/HST registration a condition for Canadian residents.
+     - Add a bank account after the tax forms.
+   - **If not done:** you can't sell, and Apple may hold proceeds until it has the tax documents.
+   - **Sales tax and VAT:** Apple collects and remits them only in the storefronts listed in Exhibit B of Schedule 2 of the [Apple Developer Program License Agreement](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/), which include the US, Canada, the EU, the UK and India. Elsewhere the developer is "solely responsible" for them.
+   - **Brazil** is outside that list, and Apple's texts on its indirect taxes conflict. China mainland and Uruguay carry footnotes too.
+   - **Ask a tax adviser** which countries need anything from you, or leave out any you can't cover.
+
+7. **Age rating.**
+   - **Do:** complete the age-rating questions, including the two new ones (Shared Location; Dating and Relationships). Apple requires them of all apps by 12 January 2027; in Brazil they map to ratings A16 and A18 ([Apple news](https://developer.apple.com/news/?id=yxkh08us)).
+   - **If not done:** a storefront with no age rating shows the app as not available there.
+
+8. **AdMob: the European regulations message.**
+   - **Do:** in AdMob, go to Privacy & messaging → Create message → **European regulations**. Choose PaperTack and the languages: English as the default, with French and Spanish as additional languages to match the app. Turn on the "Do not consent" choice, target "Countries subject to GDPR (EEA, UK, and Switzerland)", add the privacy policy URL, and Publish ([Google](https://support.google.com/admob/answer/10113207)). The app already shows the message through Google's User Messaging Platform (`Apps/iOS/Sources/GoogleAds.swift`); there is nothing to show until it is published.
+   - **If not done:** in the EEA, the UK and Switzerland, ads without consent are "limited ads". Only traffic from a Google-certified consent tool can get personalised ads (since 16 January 2024 in the EEA and UK, 31 July 2024 in Switzerland) ([Google](https://support.google.com/admob/answer/13554116)).
+   - **A US state regulations message** (a "Do Not Sell or Share" link for 26 US states) is optional in Google's help, which leaves the legal need to you ([Google](https://support.google.com/admob/answer/10862202)). Ask the lawyer.
+
+9. **Storefronts with their own rules that need nothing from you.**
+   - **South Korea:** since 14 February 2025, a customer whose free trial or discounted offer turns into the full price must agree again within 30 days. The App Store asks them ([Apple news](https://developer.apple.com/news/?id=bo1b122z)).
+   - **Russia:** since 1 April 2026, purchases and renewals work only from an Apple Account balance, and a subscription ends if Apple can't bill ([Apple support](https://support.apple.com/en-us/126891)). Free users there keep seeing ads (item 2).
+   - **Vietnam's licence** applies to games, so not to PaperTack.
+   - **Japan:** nothing needed for In-App Purchase. Apple collects consumption tax on sales by developers outside Japan.
+   - **India, Indonesia and Türkiye:** no Apple page found asking non-game apps for anything extra.
+
+10. **The privacy policy.** Apple requires a privacy policy URL for every app; it can be localised by language, not by region. `website/privacy.html` now has draft sections for readers in Europe and the UK. The lawyer's choices are left as `[[OWNER: …]]` placeholders.

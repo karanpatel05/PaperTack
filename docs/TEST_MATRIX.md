@@ -1,3 +1,52 @@
+## 2026-12-10 — Sold in every country: launch markets, "Selling in every country", the privacy page for Europe and the UK (Claude, release docs writer, PM team)
+
+Owner, 2026-12-10, through the PM: "Every country". Docs and the static site only; no code, no build.
+
+**Changes:**
+- **Launch markets:**
+  - `docs/PRODUCT_SPEC.md` (line 9) and `docs/RELEASE_CHECKLIST.md` (line 3): every country or region the App Store serves, in English, French and Spanish, and English elsewhere.
+  - `docs/DEVICE_TEST_SCRIPTS.md`, script 6: the consent form and Ad Privacy Choices are expected in the EEA, the UK and Switzerland, not "the US and Canada".
+  - `docs/THIRD_PARTY_NOTICES.md`: the AdMob terms are for the account's billing country.
+  - History in `TEST_MATRIX.md` and the dated landing-page spec are left as they were.
+- **`docs/APPLE_SETUP.md` §7, "Selling in every country"**, from Apple's and Google's pages read 2026-12-10. Each item says what to do and what happens if not:
+  - availability, and the subscriptions' own availability;
+  - EU trader status, and what becomes public;
+  - China mainland's ICP filing and compliance declarations, including the AI one (by 31 Jan 2027);
+  - export compliance and France;
+  - tax, agreements and banking, with Apple's tax-collection list and Brazil;
+  - age rating;
+  - AdMob's European regulations message;
+  - storefronts that need nothing extra (South Korea, Russia, Vietnam, Japan);
+  - the privacy policy.
+
+  §5's export-compliance line now points there.
+- **`docs/RELEASE_CHECKLIST.md`:** a new block, "Selling in every country", with nine owner items, including the AdMob European regulations message.
+- **`website/privacy.html`** (still a draft, noindex):
+  - new sections: who is responsible for your data, your rights in Europe and the UK, legal bases for the ads, transfers outside your country, and how to complain;
+  - "Your privacy rights" no longer says Canada and the US only;
+  - the draft notice says the new sections need the lawyer.
+
+  Placeholders went from 15 to **24** (17 different).
+- **`docs/APP_REVIEW_NOTES.md` and `docs/APP_PRIVACY_ANSWERS.md`:** read, and nothing assumed the US and Canada, so they are unchanged.
+
+**Found and reported to the PM, not changed:**
+- **Google's encryption code in the iOS app.** Google Mobile Ads 13.13.0's binary contains Google's BoringSSL encryption code, so the iOS app may not qualify as "only the OS's encryption". That may mean a French declaration and `ITSAppUsesNonExemptEncryption` `YES`. The Mac app likely stays `NO`. This is the owner's or an adviser's call.
+- **Backups are not encrypted** (plain ZIP), contrary to the brief.
+- **Ads where Pro isn't sold.** Ads follow `SubscriptionStore.configuration.canPurchase`, not whether the App Store offers Pro in that storefront. Where the subscriptions aren't available (not set, or Russia's billing), free users would see ads they can't remove.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| The page build reproduces the published pages before editing | **Passed**, after taking `97f01e0`'s host line into the page source. |
+| Links to sections within the pages (script) | **Passed.** |
+| `git grep` for "Canada" outside history | **Only** the pricing note in `APPLE_SETUP.md` §3, the dated landing-page spec, and the privacy page's "Quebec" example remain. |
+
+**Not run:**
+- Anything in App Store Connect or AdMob.
+- An HTML validator.
+- The pages in the browser pane: the new sections use the existing styles.
+
 ## 2026-12-10 — Prices outside the US: Apple's equivalent of the US prices (Claude, release docs writer, PM team)
 
 Owner, 2026-12-10, through the PM: "pricing in all countires will be USD equivalent". The US prices stay the base (US $0.99 a month, US $7.99 a year), every other storefront takes Apple's equivalent, and no price is set by hand. Docs only; no code, no build.

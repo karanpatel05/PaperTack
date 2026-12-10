@@ -6,7 +6,7 @@ The brief is `CLAUDE_CODE_PROMPT.md`. This file records how features behave and 
 
 PaperTack is a scanner and notebook for people who capture paper on iPhone, organize and annotate on iPad, and finish on Mac. The priorities are scan quality, reliable storage, responsive writing, simple navigation and honest behavior. Matching every feature of Adobe Scan, CamScanner or Goodnotes is not a launch goal. The branding and interface are original.
 
-Launch markets are the United States and Canada. English, French and Spanish ship together on all three platforms.
+The first release is offered in every country or region the App Store serves (owner, 2026-12-10: "Every country"). English, French and Spanish ship together on all three platforms; where a device uses none of them, the app is in English.
 
 ## Library
 

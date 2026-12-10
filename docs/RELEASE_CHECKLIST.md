@@ -1,6 +1,6 @@
 # Release checklist
 
-The first public release is iOS, iPadOS and macOS together, in English, French and Spanish, in the US and Canada. **Release is blocked** until every item below is checked with evidence in TEST_MATRIX.md. Uploading to TestFlight or submitting to the App Store needs your explicit authorization.
+The first public release is iOS, iPadOS and macOS together, in English, French and Spanish (English where a device uses another language), in every country or region the App Store serves (owner, 2026-12-10: "Every country"; what that asks of the owner: `docs/APPLE_SETUP.md`, "Selling in every country"). **Release is blocked** until every item below is checked with evidence in TEST_MATRIX.md. Uploading to TestFlight or submitting to the App Store needs your explicit authorization.
 
 ## Blockers
 
@@ -61,6 +61,23 @@ The first public release is iOS, iPadOS and macOS together, in English, French a
 - [ ] AdMob (free version on iPhone and iPad; docs/PRO_SUBSCRIPTIONS.md): create the AdMob app and a banner and an interstitial ad unit, then put the three IDs in `Config/Signing.local.xcconfig` or `Config/Base.xcconfig`. Publish `app-ads.txt` on the developer website named in App Store Connect. In AdMob's Privacy & messaging, publish a GDPR consent message (and optionally an IDFA explainer). Check a TestFlight build shows real ads only to a free user, and none to Pro.
 - [ ] App Privacy answers updated for the ads. Google's SDK collects data for third-party advertising and, when tracking is allowed, tracks: declare what Google's current "data disclosure" guidance for the Google Mobile Ads SDK lists (device ID, advertising data, product interaction, diagnostics, coarse location) and answer "Data Used to Track You" for the iOS app. The Mac app has no ad SDK. The shared `PrivacyInfo.xcprivacy` stays `NSPrivacyTracking` false because the Mac does not track; Google's SDK carries its own manifest. Confirm the aggregate privacy report in Xcode's archive.
 - [ ] Third-party dependency and license list: Google Mobile Ads SDK 13.13.0 and Google User Messaging Platform 3.1.0 (iOS app only; Google's terms). Otherwise Apple frameworks and system SQLite only.
+
+### Selling in every country (owner, 2026-12-10; `docs/APPLE_SETUP.md` §7)
+
+- [ ] App Store Connect availability set to all countries or regions. Afterwards, each storefront's status checked under App Availability → Manage.
+- [ ] Both subscriptions' availability set to all countries or regions, so nobody sees ads where Pro can't be bought.
+- [ ] EU trader status declared under Business → Agreements → Compliance → Digital Services Act. A trader's address, phone and email are verified, and they become public on EU product pages. Without a status the app is removed from the EU App Store.
+- [ ] China mainland: the ICP Filing Number and the China compliance declarations (the AI-content one included) completed, or China mainland left out of availability. Existing apps: by 31 January 2027.
+- [ ] Export compliance decided with an adviser for each app:
+  - the Mac app likely `ITSAppUsesNonExemptEncryption` `NO`;
+  - the iOS app links Google's encryption code, so possibly a French (ANSSI) declaration, `YES` and Apple's compliance code;
+  - possibly a US year-end self-classification report (due 1 February).
+
+  The keys are then in both `Info.plist`s.
+- [ ] Tax: the Paid Apps Agreement, the US tax form and banking done. For storefronts outside Apple's tax-collection list (Exhibit B of Schedule 2), including Brazil, a tax adviser asked, or those storefronts left out.
+- [ ] Age rating complete, with the two new questions answered by 12 January 2027.
+- [ ] AdMob's **European regulations** message published (Privacy & messaging; English with French and Spanish, targeted at the EEA, the UK and Switzerland, with the privacy policy URL). The app already shows it through Google's User Messaging Platform (`GoogleAds.swift`); unpublished, ads in those countries are limited. Whether to publish a US state regulations message: the lawyer.
+- [ ] The privacy policy's sections for Europe and the UK completed by the lawyer (`website/privacy.html`, `[[OWNER: …]]` placeholders).
 
 ## Known limitations to disclose or fix
 
