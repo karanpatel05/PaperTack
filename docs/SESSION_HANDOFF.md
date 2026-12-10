@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — batch check of `4bfe229` (handwriting: a picture Vision returns nothing for is looked at again) (QA 3, PM team, 2026-12-10). COMMITTED in the commit that carries this line; not pushed; files free. No code.** iPad Pro 13-inch, iPadOS 27.0: `HandwritingUITests` passes 8 of 8, the two that ended on "No words could be read" among them. iPhone 17 Pro, iOS 26.5: 8 of 8. The probe of Vision in the iPad simulator: "hello" with a 5-point pen gives nothing at 3 pixels a point and is read at 2 and at 4. The UI tests built with the engineer's changed test file. Full `./scripts/test.sh`: 2761 passed. Not run: a real iPad on iPadOS 27; the automatic pass through the app. Rows under the entry in `docs/TEST_MATRIX.md`.
+
 **Claude released — prices outside the US as Apple's equivalent of the US prices (release docs writer, PM team, 2026-12-10; owner: "pricing in all countires will be USD equivalent"). COMMITTED in the commit that carries this line, not pushed; files free. Docs only.** `docs/APPLE_SETUP.md` §3 has the US base, Apple's equivalents, the App Store Connect steps, and a note that Apple doesn't re-price subscriptions for exchange-rate changes. `docs/RELEASE_CHECKLIST.md` and `docs/PRODUCT_SPEC.md` are in line. The introductory offer is still open. The launch markets and the site are unchanged. Details: TEST_MATRIX "Prices outside the US".
 
 **Claude released — key details: "Please pay by …" names the due date (core engineer 2, PM team, 2026-12-10; PM's commit A). COMMITTED in the commit that carries this line; not pushed; files free.** `DetailMatching.PageLines.saysPayBy`, for the Due date field only.
