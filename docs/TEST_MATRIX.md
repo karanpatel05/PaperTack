@@ -1,3 +1,22 @@
+## 2026-12-09 — Key details: an invoice the model calls a receipt is read as an invoice (Claude, core engineer 2, PM team)
+
+The PM's queue. Apple's model read French and Spanish invoices as receipts unless "FACTURE" or "FACTURA" stood alone on a line; as receipts they lost their invoice number and due date, and their sender was shown as a shop. `KeyDetailReader` (`read`, new `looksLikeAnInvoice`), `Sources/PaperTackAI`; **no prompt changes**, so nothing else the model says can shift, and no API change.
+- **When the model says receipt, the page's own words decide.** It is an invoice with at least two of:
+  - an invoice's number line: "Facture n° …", "Factura n.º …", "Folio: …", "Invoice #…" (the word, then a figure on its line);
+  - a due date: a line that names one ("Échéance", "Vencimiento", "Due", "Fecha límite") and has a date on it;
+  - who it is billed to: "Bill to", "Facturé à", "Facturar a", or a "Client :", "Cliente:", "Customer:" line.
+- **The values are still the model's**, each looked for on the page and checked for its field as before. The invoice's fields are then read: the supplier (from the shop's field where the model put the sender there), the invoice number and the due date.
+- **A receipt stays a receipt** with one such sign or none. A simplified invoice ("Factura simplificada"), a ticket's number and a receipt's own number are not counted.
+- Only receipt to invoice; an invoice the model names is never turned into a receipt.
+
+| Check | Result |
+|---|---|
+| `InvoiceOrReceiptTests` (new, Mac) | **Pass.** An invoice the scripted model calls a receipt comes out an invoice with its number, due date and supplier (the sender, not the customer after "Client"). Four receipts with one sign stay receipts: a ticket's number, a loyalty "Client : 0042" line, a "FACTURA SIMPLIFICADA" with a "Cliente:" line, a lone "Facture n°". Over every fixture, **no receipt or card has two signs, and 31 of 31 invoices do.** New API, so no red run; the run below is the before and after. |
+| `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests\|DocumentAssistantTests"` (clean copy at `f0bddff` with this commit alone, Mac, macOS 26.6.2) | **Passed: 103 tests in 11 suites and 18 in 3, no warnings.** |
+| Apple's model on the Mac, key details, `e3d68e9` (`x4-model.log`) then this commit with the one before and the one after (`kc-model.log`, one run for the three), behind the canary | **The two invoices it read as receipts are invoices now, each 4 of 7 → 7 of 7 right:** the held-out French one (Menuiserie Lefèvre) and the held-out Spanish one (Instalaciones Vega). **No receipt or card changed kind.** Kind right: held out 7/9 → 9/9; tuned 9/9, variants 8/8, traps 10/10, dates 9/9, refused 2/2 as before; `canada and us` 5/5 → 6/6 with QA's receipt added. Per field, right: invoice number 29 → 31 (dropped 2 → 0), due date 23 → 25 (dropped 4 → 2), supplier 27 → 29 (dropped 3 → 1); a shop shown where the key has none 2 → 0; wrong 0 in every field, both runs. Overall recall 96% (287/298) → 98% (297/302), precision 99% (287/290) → 100% (297/298); a pre-tax amount or the tax shown as the total 0 → 0; no request failed. |
+| Whether these fixtures were tuned on | I wrote the rule from the PM's list of signs without reading the two held-out invoices' lines; they are the two known failures, so the result on them is the aim, not a blind test. English invoices were already read as invoices. QA (3)'s unseen papers, with a Mexican invoice among its misses, are the blind measure. |
+| Not run | The whole suite, the UI tests, an iOS build, the simulators, the app. |
+
 ## 2026-12-09 — Key details: a time's figures are not another writing of an amount (Claude, core engineer 2, PM team)
 
 QA (3)'s check of `e3d68e9`: the receipt that commit was written for ("Sous-total 8,00 $", TPS, TVP, "Total 8,96 $") still showed no total with Apple's model. QA had the cause as a pair: the model's "8,00" worked, its "8.00" did not, and only on the whole receipt. **Cause:** the receipt's time line, "2026-03-29 08:41". Its "08" also means 8, so when "8.00" is matched by what it means, the page seemed to write that amount two ways ("08" and "8,00"), and an amount written two ways is not taken. `DetailMatching.amountSpans`, `Sources/PaperTackAI`; no API change.
