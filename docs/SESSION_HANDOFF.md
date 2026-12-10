@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — key details: an amount is shown with the currency sign printed beside it (core engineer 2, PM team, 2026-12-09; PM's queue). COMMITTED in the commit that carries this line; not pushed; files free.** `DetailMatching.find(…, withCurrency:)`. The App Store's Key Details shots (09) change: feature engineer 2 retakes them.
+
 **Claude released — key details: an invoice the model calls a receipt is read as an invoice (core engineer 2, PM team, 2026-12-09; PM's queue). COMMITTED in the commit that carries this line; not pushed; files free.** `KeyDetailReader.looksLikeAnInvoice`. No prompt or API change.
 
 **Claude released — key details: a time's figures are not another writing of an amount (core engineer 2, PM team, 2026-12-09; QA (3)'s check of `e3d68e9`). COMMITTED in the commit that carries this line; not pushed; files free.** No API change.

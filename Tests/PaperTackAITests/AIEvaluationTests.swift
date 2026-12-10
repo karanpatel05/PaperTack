@@ -63,8 +63,13 @@ struct AIEvaluationTests {
         return String(format: "%.1f s", Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18)
     }
 
+    /// The same words. An amount is shown with the currency beside it
+    /// ("4,002.00 MXN" for the key's "4,002.00"): its code doesn't count,
+    /// unless a code is all there is (the currency itself).
     private static func same(_ a: String, _ b: String) -> Bool {
-        EngineSupport.words(a) == EngineSupport.words(b)
+        let codes: Set<String> = ["eur", "gbp", "usd", "cad", "mxn", "chf", "aud", "jpy", "us", "ca"]
+        let bare = [a, b].map { EngineSupport.words($0).filter { !codes.contains($0) } }
+        return bare[0].isEmpty || bare[1].isEmpty ? EngineSupport.words(a) == EngineSupport.words(b) : bare[0] == bare[1]
     }
 
     @Test func theModelOnThisMachine() async {

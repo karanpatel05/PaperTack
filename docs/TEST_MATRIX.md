@@ -1,3 +1,20 @@
+## 2026-12-09 — Key details: an amount is shown with the currency sign printed beside it (Claude, core engineer 2, PM team)
+
+The PM's queue. The total and the tax were shown, and outlined on the page, without their sign: the model returns "12.56" and the match stopped at the figure. `DetailMatching.find(…, withCurrency:)` with new `withItsCurrency`, called by `KeyDetailReader`; `Sources/PaperTackAI`. No API change for the screens: the value's text and its boxes simply take the sign in.
+- **What is taken:** the symbol or three-letter code the page prints right beside the amount, before or after it, touching it or one space away, on the amount's own line: "$12.56", "$ 12.56", "2,75 €", "45,00 $", "£7.56", "CHF 1'250.00", "120.00 USD", "$4,002.00 MXN" (both).
+- **Never one the page doesn't print there:** nothing where the amount stands alone ("Total 120.00"), nothing from another line ("Prices in USD" above; a "$" that starts the next line), and not a currency's name ("12,00 euros" stays "12,00").
+- Only the total and the tax. The Currency detail is unchanged.
+- The evaluation harness, when it compares a shown amount with its key, ignores a currency code beside it (a symbol never counted).
+
+**For the screenshots:** all three of feature engineer 2's Key Details receipts print the sign beside the amount, so App Store shot 09 changes on every device with this commit. The UI tests' invoice prints "Total 120.00" with no sign, so their expectations stand.
+
+| Check | Result |
+|---|---|
+| `DetailMatchingTests.anAmountIsShownWithTheCurrencyBesideIt`, `CurrencyBesideTheAmountTests` (new, Mac) | **Pass.** The forms above, in both orders and with one space; the tax as well as the total; the four cases that must show no sign. Through the reader: a receipt's total "£10.25" and tax "£1.71" with one box each, its Currency still "£"; no sign and no Currency where the page prints neither. Without the new argument `find` gives the bare figure as before. New argument, so no red run. |
+| `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests\|DocumentAssistantTests"` (clean copy at `cf416d2` with this commit, Mac, macOS 26.6.2) | **Passed: 106 tests in 12 suites and 18 in 3, no warnings.** |
+| Apple's model on the Mac, key details, `e3d68e9` (`x4-model.log`) then this commit with the two before it (`kc-model.log`, one run for the three), behind the canary | **No amount was lost or changed by taking the sign in:** total 47 right, 0 dropped, 0 wrong; tax 35 right, 0 dropped, 0 wrong; currency 38 right, 2 dropped, 0 wrong. Overall recall 98% (297/302), precision 100% (297/298). The harness's lines print only what is missed or wrong, so the run doesn't show the signs themselves; the tests above do. |
+| Not run | The whole suite, the UI tests, an iOS build, the simulators, and Key Details through the app (where the sign and its box are seen; feature engineer 2 retakes shot 09). |
+
 ## 2026-12-09 — Key details: an invoice the model calls a receipt is read as an invoice (Claude, core engineer 2, PM team)
 
 The PM's queue. Apple's model read French and Spanish invoices as receipts unless "FACTURE" or "FACTURA" stood alone on a line; as receipts they lost their invoice number and due date, and their sender was shown as a shop. `KeyDetailReader` (`read`, new `looksLikeAnInvoice`), `Sources/PaperTackAI`; **no prompt changes**, so nothing else the model says can shift, and no API change.

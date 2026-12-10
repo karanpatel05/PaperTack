@@ -30,7 +30,11 @@ enum DetailMatching {
     /// date, by what it means. The span is then narrowed to the field's
     /// shape (the amount alone, the date without its time) and checked
     /// against it (an email has an "@", a phone enough digits).
-    static func find(_ value: String, field: DetailField, on page: DocumentText.Page, language: Locale) -> Found? {
+    ///
+    /// `withCurrency` takes an amount with the currency the page prints
+    /// right beside it ("$12.56", "2,75 €"), as the reader shows it.
+    static func find(_ value: String, field: DetailField, on page: DocumentText.Page, language: Locale,
+                     withCurrency: Bool = false) -> Found? {
         let search = page.layout.searchText
         let folded = search.folded
         let lines = PageLines(layout: page.layout, search: search)
@@ -71,6 +75,7 @@ enum DetailMatching {
             unlabelled.append(shaped)
         }
         if field == .total { found = lines.total(found, given: unlabelled, in: folded, language: language) }
+        if withCurrency, isAmount, let amount = found { found = withItsCurrency(amount, in: folded, line: lines.span(of: amount)) }
         return found.map { Found(range: $0, text: originalText(of: $0, in: page.layout, search: search)) }
     }
 
@@ -308,6 +313,11 @@ enum DetailMatching {
             let word = DetailMatching.substring(lines[index].text, 0..<offset).filter { $0 == " " }.count
             guard written[index].indices.contains(word) else { return false }
             return written[index][word].first(where: \.isLetter)?.isUppercase ?? false
+        }
+
+        /// The span, in the search text, of the line `range` starts on.
+        func span(of range: Range<Int>) -> Range<Int>? {
+            lines.last(where: { $0.start <= range.lowerBound }).map { $0.start..<($0.start + $0.text.utf16.count) }
         }
 
         /// The words labelling the value at `range`: before it on its line,
@@ -644,6 +654,26 @@ enum DetailMatching {
     /// writes it two different ways.
     static func writtenOneWay(_ spans: [Range<Int>], in folded: String) -> [Range<Int>] {
         Set(spans.map { substring(folded, $0) }).count == 1 ? spans : []
+    }
+
+    /// The amount at `range` with the currency the page prints right beside
+    /// it, before or after, touching or one space away: "$12.56", "2,75 €",
+    /// "45,00 $", "CHF 1'250.00", "$4,002.00 MXN". A symbol or a
+    /// three-letter code only, and never one the page doesn't print there
+    /// (PM, 2026-12-07: the total was shown and outlined without its "$").
+    /// Only on the amount's own `line`: a "$" that starts the next line is
+    /// not beside it.
+    static func withItsCurrency(_ range: Range<Int>, in folded: String, line: Range<Int>? = nil) -> Range<Int> {
+        let ns = folded as NSString
+        let bounds = (line ?? 0..<ns.length).clamped(to: 0..<ns.length)
+        guard bounds.lowerBound <= range.lowerBound, range.upperBound <= bounds.upperBound else { return range }
+        let mark = #"(?:us\$|ca\$|€|£|\$|¥|eur|gbp|usd|cad|mxn|chf|aud|jpy)"#
+        var lower = range.lowerBound, upper = range.upperBound
+        let rest = ns.substring(with: NSRange(location: upper, length: bounds.upperBound - upper))
+        if let after = regex("^ ?" + mark + #"(?![\p{L}\p{N}])"#, in: rest).first { upper += after.range.length }
+        let lead = ns.substring(with: NSRange(location: bounds.lowerBound, length: lower - bounds.lowerBound))
+        if let before = regex(#"(?<![\p{L}\p{N}])"# + mark + " ?$", in: lead).first { lower -= before.range.length }
+        return lower..<upper
     }
 
     // MARK: - Currencies

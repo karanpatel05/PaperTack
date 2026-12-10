@@ -119,7 +119,7 @@ public struct KeyDetailReader: Sendable {
     /// page has it.
     static func find(_ value: String, field: DetailField, on pages: [DocumentText.Page], language: Locale) -> KeyDetails.Value? {
         for page in pages {
-            guard let found = DetailMatching.find(value, field: field, on: page, language: language) else { continue }
+            guard let found = DetailMatching.find(value, field: field, on: page, language: language, withCurrency: true) else { continue }
             let boxes = page.layout.boxes(for: found.range)
             guard !boxes.isEmpty else { continue }
             return KeyDetails.Value(text: found.text, citation: page.citation, boxes: boxes)

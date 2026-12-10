@@ -670,6 +670,35 @@ import PaperTackCore
         #expect(found("99.99", .total, ["Subtotal 18.99", "Total $21.46"], us) == nil, "not on the page")
     }
 
+    /// An amount is shown with the currency the page prints right beside it,
+    /// as the reader asks for it; never with one the page doesn't print
+    /// there (PM, 2026-12-07: "12.56" was shown and outlined without its "$").
+    @Test func anAmountIsShownWithTheCurrencyBesideIt() {
+        func shown(_ value: String, _ field: DetailField, _ lines: [String], _ language: Locale) -> String? {
+            DetailMatching.find(value, field: field, on: page(lines), language: language, withCurrency: true)?.text
+        }
+        let us = Locale(identifier: "en_US"), quebec = Locale(identifier: "fr_CA")
+        #expect(shown("12.56", .total, ["TOTAL   $12.56"], us) == "$12.56")
+        #expect(shown("12.56", .total, ["TOTAL   $ 12.56"], us) == "$ 12.56")
+        #expect(shown("2.75", .total, ["TOTAL   2,75 €"], french) == "2,75 €")
+        #expect(shown("45,00", .total, ["Total 45,00 $"], quebec) == "45,00 $")
+        #expect(shown("7.56", .total, ["TOTAL £7.56"], british) == "£7.56")
+        #expect(shown("1.26", .tax, ["VAT 20%   £1.26", "TOTAL £7.56"], british) == "£1.26")
+        #expect(shown("1250.00", .total, ["Total CHF 1'250.00"], Locale(identifier: "de_CH")) == "CHF 1'250.00")
+        #expect(shown("4002", .total, ["Total   $4,002.00 MXN"], Locale(identifier: "es_MX")) == "$4,002.00 MXN")
+        #expect(shown("15", .total, ["TOTAL 15 €"], french) == "15 €")
+        #expect(shown("120.00", .total, ["Total 120.00 USD"], us) == "120.00 USD")
+        // Never a currency the page doesn't print beside the amount.
+        #expect(shown("120.00", .total, ["Total 120.00"], us) == "120.00")
+        #expect(shown("7.56", .total, ["Prices in USD", "TOTAL 7.56"], us) == "7.56")
+        #expect(shown("7.56", .total, ["TOTAL 7.56", "$ off your next visit"], us) == "7.56", "the next line's sign is not beside it")
+        #expect(shown("12,00", .total, ["Total 12,00 euros"], french) == "12,00", "a currency's name is neither a symbol nor a code")
+        // Asked without it, as before.
+        #expect(found("12.56", .total, ["TOTAL   $12.56"], us) == "12.56")
+        // Other fields are untouched.
+        #expect(shown("14/03/2026", .date, ["14/03/2026 €"], french) == "14/03/2026")
+    }
+
     /// A time's or a date's figures are not another writing of an amount
     /// (QA (3), 2026-12-09: on a receipt printed at 08:41 the model's "8.00"
     /// for "Sous-total 8,00 $" matched nothing, and no total was shown).

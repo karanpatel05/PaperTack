@@ -404,3 +404,31 @@ import PaperTackCore
         print("INVOICE SIGNS | \(seen) of \(invoices) invoice fixtures have two signs")
     }
 }
+
+/// The reader shows an amount with the currency the page prints beside it,
+/// and its box takes the sign in (PM, 2026-12-07).
+@Suite struct CurrencyBesideTheAmountTests {
+    @Test func theTotalAndTheTaxCarryTheirSign() async throws {
+        let model = FakeLanguageModel()
+        model.onDetails = { _ in ModelDetails(kind: .receipt, values: [
+            .merchant: "GREEN LANE DELI", .date: "18/03/2026", .total: "10.25", .tax: "1.71", .currency: "GBP",
+        ]) }
+        let document = EvaluationFixtures.document([["GREEN LANE DELI", "18/03/2026 12:41", "Soup of the day   £4.50", "Sandwich   £5.75",
+                                                     "VAT 20%   £1.71", "TOTAL   £10.25"]])
+        let details = try #require(try await KeyDetailReader(model: model).read(document, language: Locale(identifier: "en_GB")))
+        #expect(details.values[.total]?.text == "£10.25")
+        #expect(details.values[.tax]?.text == "£1.71")
+        #expect(details.values[.total]?.boxes.count == 1)
+        #expect(details.values[.currency]?.text == "£", "the currency on its own is still the page's sign")
+        #expect(details.values[.date]?.text == "18/03/2026")
+    }
+
+    @Test func noSignWhereThePagePrintsNone() async throws {
+        let model = FakeLanguageModel()
+        model.onDetails = { _ in ModelDetails(kind: .receipt, values: [.merchant: "HARBOUR LIGHT CAFE", .total: "7.56", .currency: "USD"]) }
+        let document = EvaluationFixtures.document([["HARBOUR LIGHT CAFE", "Flat white   3.80", "TOTAL   7.56"]])
+        let details = try #require(try await KeyDetailReader(model: model).read(document, language: Locale(identifier: "en_US")))
+        #expect(details.values[.total]?.text == "7.56")
+        #expect(details.values[.currency] == nil, "USD is nowhere on the page")
+    }
+}
