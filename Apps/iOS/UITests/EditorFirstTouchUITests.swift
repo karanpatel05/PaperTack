@@ -30,20 +30,24 @@ import PaperTackStore
     }
 
 
-    /// Width, not orientation, decides whether the tools panel is opened for
-    /// you: a 13-inch iPad in portrait is 1032pt and still fits a column, while
-    /// an 11-inch in portrait is 834pt and would have to overlay. iPhone routes
-    /// these tools through a sheet and never auto-presents them.
+    /// Width decides whether the tools panel is opened for you. Since
+    /// 2026-12-09 (owner: Document Tools visible by default on iPad) it is
+    /// wherever the page keeps about 460 points beside it: an 11-inch iPad
+    /// held upright is 834pt, where the panel is a column of the editor's own
+    /// rather than the system's inspector, which would overlay there and
+    /// take the first touch. Narrower (an iPad mini held upright, 744pt) it
+    /// stays one tap away. iPhone routes these tools through a drawer and
+    /// never opens them for you.
     private func assertToolsPanelMatchesWidth(_ app: XCUIApplication) {
         guard UIDevice.current.userInterfaceIdiom == .pad else { return }
         let width = app.windows.firstMatch.frame.width
         let panel = app.scrollViews["pdf-tools-list"]
-        if width >= 900 {
+        if width >= 780 {
             XCTAssertTrue(panel.waitForExistence(timeout: 10),
-                          "at \(width)pt it fits as a column, so it is opened for you")
+                          "at \(width)pt the page has room beside it, so it is opened for you")
         } else {
             XCTAssertFalse(panel.exists,
-                           "at \(width)pt it would have to overlay, so it is not opened for you")
+                           "at \(width)pt the page would be too narrow beside it, so it is not opened for you")
             let panels = app.buttons["editor-panels"]
             XCTAssertTrue(panels.waitForExistence(timeout: 10))
             // One control shows and hides the whole Document Utilities panel
@@ -57,6 +61,8 @@ import PaperTackStore
 
     /// The narrow-window case that was broken. In portrait an 11-inch iPad is
     /// 834pt wide, which is below the width `.inspector` needs for a column.
+    /// The panel is open there now, as the editor's own column, and the first
+    /// tap still lands.
     func testFirstTapOnAToolIsNotSwallowedInPortrait() async throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait

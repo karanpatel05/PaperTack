@@ -1,3 +1,31 @@
+## 2026-12-09 — Document Tools are open when a document opens on iPad and Mac (Claude, feature engineer 2, PM team)
+
+The owner: "i want mac ipad should make documents and utilities visible by default"; the Document Tools panel. The Mac already opened it. An iPad opened it only in a window of 900 points or more, where the system's inspector is a column: under that it overlays the page and its tap-outside-to-close took the first touch (`EditorFirstTouchUITests`). So an 11-inch iPad held upright (834 points) started with the panel closed.
+
+**What changed:**
+- **Under 900 points the panel is a column of the editor's own** (`DocumentView.besideOwnToolsColumn`), 320 points and a rule, beside the page. It takes no touch that is not its own, so it is open as the document opens. Which kind is decided as the document opens (`ToolsStart`): the system's inspector where the window's shorter side is 900 or more (a 13-inch, unchanged), otherwise the own column, kept while that document is open so that turning the iPad never presents the inspector late.
+- **At 834 points the app's sidebar is a column too** (about 248 points), which would leave the page 265. So in a window under 1024 points the sidebar folds while the panel is open, and comes back when the panel closes or the document is left; showing the sidebar by hand closes the panel. `HideAppSidebarAction` now carries a reason, so this and Hide Toolbars don't undo each other.
+- **A Read Only document started with the panel closed, on Mac and iPad**: loading it read only ran the same putting-away as switching Read Only on. It now opens like any other document; switching Read Only on by hand still closes the panel.
+- **Still closed by default, one tap away:** a window under 780 points wide; the accessibility text sizes; the phone (a drawer, as before).
+
+**Measured, for the cases left closed** (iPad Pro 11-inch and iPad mini, iOS 27.0; `claude-drafts/feature2/tools/ipad/measure-*.txt`):
+- At 834 points with the panel open the page has 514 points. Its top tool bar's last tool (Insert) ends at 489; Undo and Redo are reached by scrolling the bar, as on a 13-inch held upright.
+- An iPad mini held upright is 744 points: beside the panel the page would have 423, less than the 489 its tools take. On today's layout there the sidebar is a column as well, and the system's inspector, opened by hand, dims the page and covers the tool bar from Eraser on (Lasso and Display Settings could not be tapped).
+- At the accessibility sizes on the 834-point iPad the bottom bar no longer fits beside the panel: its Display Settings button is 16 points under the panel at Accessibility M, and wholly under it and not tappable at Accessibility XXXL.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh` (clean copy at `78ca927` with this commit, Mac) | **Passed: 2,733 tests, no warnings.** New `DocumentToolsStartTests` (7): a 13-inch keeps the inspector both ways; 834, 820 and 1210 points open the own column; 744, 639, 417 and 320 start closed; accessibility sizes and a phone start closed. |
+| The app and UI tests built for the iPad Pro 11-inch simulator; the Mac app built (`build-mac-app.sh`) | **Built, no warnings**, both. |
+| New `DocumentToolsOpenUITests/testUprightANotebookOpensWithDocumentToolsAndTheFirstTapLands` on today's build (`78ca927`), iPad Pro 11-inch (M5), iOS 27.0, upright | **Failed, as it should**: "at 834.0 points Document Tools are not open as the notebook opens". |
+| The same test with this commit, same iPad: a notebook in en, fr_CA and es_US | **Passed.** In each: the panel is there as the notebook opens (window 834, page 514, panel 320); every tool of the page's bars is left of the panel and can be tapped; the first tap on the pen selects it and the panel stays. In English also: the toolbar's button closes the panel and the sidebar comes back; it opens again and the sidebar folds; leaving the document gives the sidebar back. |
+| `DocumentToolsOpenUITests/testUprightADocumentAndAReadOnlyOneOpenWithDocumentTools`, same iPad | **Passed**: a PDF and a PDF left Read Only open with the panel; the first tap on zoom changes the zoom and the panel stays. |
+| `EditorFirstTouchUITests` (3), same iPad; its rule now expects the panel from 780 points | **Passed**: the first tap on the pen upright (834) and on its side (1210), with the panel open in both; the first zoom tap upright. |
+| Looked at the pictures (`claude-drafts/feature2/tools/ipad/`): the notebook in en, fr, es and the Read Only PDF at 834 | The sidebar is folded, the page's tool bar is whole up to Insert, the panel's names are whole in French and Spanish, the Read Only bar and its reading tools are there. |
+| The Mac, built with this commit (`tools/mac-check.sh`): a PDF, a notebook, a picture and a Read Only document, in a 1440 × 900 window and in the smallest the app allows (760 × 572) | **Document Tools are open in all eight captures.** In the small window the page keeps about 90 points between the sidebar and the panel. Before this commit the Read Only one started closed (read from the code, not captured). |
+| An earlier version of this change (judging the fit by the editor's own width) | **Failed the new test and was not kept**: with the sidebar a column the editor is 586 points wide at 834, so the panel closed itself. |
+| Not run | The whole iPad UI suite and the 13-inch iPad (its inspector path is unchanged in code; the App Store screenshots there are not retaken for this). The iPad mini with the own column forced on the final build. Hide Toolbars while the panel is open at 834. Split View and Stage Manager windows. A real iPad. The phone's UI tests. Left for QA's batch check. |
+
 ## 2026-12-09 — Key details: an amount is shown with the currency sign printed beside it (Claude, core engineer 2, PM team)
 
 The PM's queue. The total and the tax were shown, and outlined on the page, without their sign: the model returns "12.56" and the match stopped at the figure. `DetailMatching.find(…, withCurrency:)` with new `withItsCurrency`, called by `KeyDetailReader`; `Sources/PaperTackAI`. No API change for the screens: the value's text and its boxes simply take the sign in.

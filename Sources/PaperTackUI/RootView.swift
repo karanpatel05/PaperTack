@@ -46,6 +46,8 @@ public struct RootView: View {
     /// with its sidebar folded away (seen on iPad Pro 13, 2026-12-03).
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     @State private var columnsBeforeHiding: NavigationSplitViewVisibility?
+    /// Who needs the sidebar away just now (`hideSidebar`).
+    @State private var sidebarHiders: Set<HideAppSidebarAction.Reason> = []
     /// This window's browser tabs, kept while another place is shown. Made
     /// the first time the browser is shown: a tab holds a web view, and a
     /// `@State` initial value is built each time the view is.
@@ -155,7 +157,8 @@ public struct RootView: View {
         }
         .environment(model.session)
         .environment(editingGuard)
-        .environment(\.hideAppSidebar, HideAppSidebarAction { hide in hideSidebar(hide) })
+        .environment(\.hideAppSidebar, HideAppSidebarAction { hide, reason in hideSidebar(hide, for: reason) })
+        .environment(\.appSidebarIsShown, columnVisibility != .detailOnly)
         .disabled(editingGuard.isClosing)
         #if os(macOS)
         .background(WindowTextEditGuard(guardState: editingGuard).frame(width: 0, height: 0))
@@ -201,12 +204,17 @@ public struct RootView: View {
         return !welcomeCompleted
     }
 
-    /// Hide Toolbars in a document: the sidebar goes, and comes back as it was.
-    private func hideSidebar(_ hide: Bool) {
-        if hide {
+    /// Hide Toolbars in a document, or Document Tools beside the page in a
+    /// window too narrow for the sidebar as well: the sidebar goes, and comes
+    /// back as it was once neither needs it away.
+    private func hideSidebar(_ hide: Bool, for reason: HideAppSidebarAction.Reason) {
+        let wasHiding = !sidebarHiders.isEmpty
+        if hide { sidebarHiders.insert(reason) } else { sidebarHiders.remove(reason) }
+        let hiding = !sidebarHiders.isEmpty
+        if hiding && !wasHiding {
             if columnsBeforeHiding == nil { columnsBeforeHiding = columnVisibility }
             withAnimation { columnVisibility = .detailOnly }
-        } else if let before = columnsBeforeHiding {
+        } else if !hiding, let before = columnsBeforeHiding {
             columnsBeforeHiding = nil
             withAnimation { columnVisibility = before }
         }
