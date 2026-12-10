@@ -56,13 +56,11 @@ public struct KeyDetailReader: Sendable {
         let read = try await EngineSupport.splitting(first, planner: planner) { part in
             [try await model.readDetails(DetailRequest(passages: part, language: language))]
         }
-        guard let given = read.compactMap(\.kind).first else { return nil }
+        guard let kind = read.compactMap(\.kind).first else { return nil }
         let shown = Set(first.map(\.label))
         let pages = document.pages.filter { shown.contains($0.number) }
-        // The model calls some invoices receipts; the page's own words say.
-        let kind = given == .receipt && Self.looksLikeAnInvoice(pages) ? DetailKind.invoice : given
         var values: [DetailField: KeyDetails.Value] = [:]
-        for raw in read where raw.kind == given {
+        for raw in read where raw.kind == kind {
             for field in kind.fields where values[field] == nil {
                 for value in Self.candidates(for: field, in: raw.values) {
                     if let found = Self.find(value, field: field, on: pages, language: language) {
@@ -73,33 +71,6 @@ public struct KeyDetailReader: Sendable {
             }
         }
         return values.isEmpty ? nil : KeyDetails(kind: kind, values: values)
-    }
-
-    /// Whether a page the model called a receipt is an invoice by its own
-    /// words: at least two of an invoice's number ("Facture n° FA-077",
-    /// "Factura n.º IV-0912", "Folio: FLP-0421", "Invoice #MS-7781"), a due
-    /// date ("Échéance : 11/04/2026", "Vencimiento: …", "Due date: …") and
-    /// who it is billed to ("Bill to", "Facturé à", "Facturar a", "Client :",
-    /// "Cliente:"). Apple's model read French and Spanish invoices as
-    /// receipts unless "FACTURE" or "FACTURA" stood alone on a line, and
-    /// they lost their number and due date (PM, 2026-12-07). The values it
-    /// gave are still each looked for on the page. A shop's receipt has at
-    /// most one of the three; a simplified invoice ("Factura simplificada")
-    /// and a ticket's number are a receipt's.
-    static func looksLikeAnInvoice(_ pages: [DocumentText.Page]) -> Bool {
-        let lines = pages.flatMap { $0.layout.text.split(whereSeparator: \.isNewline) }.map { DetailMatching.foldedText(String($0)) }
-        func has(_ pattern: String, in line: String) -> Bool { line.range(of: pattern, options: .regularExpression) != nil }
-        let number = lines.contains { line in
-            has(#"\b(?:invoice|facture|factura|folio)\b.*\d"#, in: line) && !has(#"simplifi|ticket|\brecu\b|recibo|receipt"#, in: line)
-        }
-        let due = lines.contains { line in
-            has(#"\b(?:echeance|vencimiento|vence|due|payable|limite)\b"#, in: line) && !DetailMatching.dateSpans(in: line).isEmpty
-        }
-        let customer = lines.contains { line in
-            has(#"^\s*(?:bill(?:ed)? to|invoice to|sold to|facture a|facturer a|facturar a)\b"#, in: line)
-                || has(#"^\s*(?:client|cliente|customer|destinataire)\s*:"#, in: line)
-        }
-        return [number, due, customer].filter { $0 }.count >= 2
     }
 
     /// What the model gave that may be `field`: its own answer first, then

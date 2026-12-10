@@ -347,64 +347,6 @@ import PaperTackCore
     }
 }
 
-/// An invoice the model calls a receipt is read as an invoice when the page's
-/// own words say so, and a receipt stays a receipt (PM, 2026-12-07: French
-/// and Spanish invoices lost their number and due date).
-@Suite struct InvoiceOrReceiptTests {
-    let french = Locale(identifier: "fr_FR")
-
-    @Test func anInvoiceCalledAReceiptIsReadAsAnInvoice() async throws {
-        let model = FakeLanguageModel()
-        // As Apple's model answered: a receipt, the sender under the shop,
-        // the customer under the supplier.
-        model.onDetails = { _ in ModelDetails(kind: .receipt, values: [
-            .merchant: "Reliure Dumas", .supplier: "Librairie Voltaire", .invoiceNumber: "RD-2026-015", .date: "02/03/2026",
-            .dueDate: "01/04/2026", .total: "360,00", .tax: "60,00", .currency: "EUR",
-        ]) }
-        let document = EvaluationFixtures.document([["Reliure Dumas", "12 rue des Carmes, Rouen", "Facture n° RD-2026-015", "Date : 02/03/2026",
-                                                     "Échéance : 01/04/2026", "Client : Librairie Voltaire", "Reliure de 12 volumes   300,00",
-                                                     "TVA 20 %   60,00", "Total TTC   360,00 €"]])
-        let details = try #require(try await KeyDetailReader(model: model).read(document, language: french))
-        #expect(details.kind == .invoice)
-        #expect(details.values[.invoiceNumber]?.text == "RD-2026-015")
-        #expect(details.values[.dueDate]?.text == "01/04/2026")
-        #expect(details.values[.supplier]?.text == "Reliure Dumas", "the sender, not the customer after \"Client\"")
-        #expect(details.values[.merchant] == nil)
-    }
-
-    @Test func aReceiptStaysAReceipt() async throws {
-        let model = FakeLanguageModel()
-        model.onDetails = { _ in ModelDetails(kind: .receipt, values: [.merchant: "LIBRAIRIE VOLTAIRE", .date: "02/03/2026", .total: "18,90"]) }
-        // One sign of an invoice is not enough: a ticket's number, a
-        // loyalty line, a simplified invoice.
-        for lines in [["LIBRAIRIE VOLTAIRE", "Ticket n° 004512", "02/03/2026 16:42", "Roman poche   8,90", "Carnet   10,00", "TOTAL   18,90 €"],
-                      ["LIBRAIRIE VOLTAIRE", "Client : 0042", "02/03/2026 16:42", "Roman poche   8,90", "Carnet   10,00", "TOTAL   18,90 €"],
-                      ["LIBRAIRIE VOLTAIRE", "FACTURA SIMPLIFICADA Nº 004512", "Cliente: 0042", "02/03/2026 16:42", "TOTAL   18,90 €"],
-                      ["LIBRAIRIE VOLTAIRE", "Facture n° 004512", "02/03/2026 16:42", "Roman poche   8,90", "Carnet   10,00", "TOTAL   18,90 €"]] {
-            let details = try #require(try await KeyDetailReader(model: model).read(EvaluationFixtures.document([lines]), language: french))
-            #expect(details.kind == .receipt, "\(lines)")
-        }
-    }
-
-    /// Over every fixture: no receipt or card has an invoice's signs, so
-    /// none can be turned into an invoice whatever the model says.
-    @Test func noReceiptOrCardFixtureLooksLikeAnInvoice() {
-        let all = EvaluationFixtures.details + EvaluationFixtures.heldOutDetails + EvaluationFixtures.variantDetails
-            + EvaluationFixtures.trapDetails + EvaluationFixtures.dateDetails + EvaluationFixtures.canadaDetails + EvaluationFixtures.refusedDetails
-        var invoices = 0, seen = 0
-        for fixture in all {
-            let looks = KeyDetailReader.looksLikeAnInvoice(EvaluationFixtures.document([fixture.lines]).pages)
-            if fixture.kind == .invoice {
-                invoices += 1
-                if looks { seen += 1 }
-            } else {
-                #expect(!looks, "\(fixture.lines.prefix(2))")
-            }
-        }
-        print("INVOICE SIGNS | \(seen) of \(invoices) invoice fixtures have two signs")
-    }
-}
-
 /// The reader shows an amount with the currency the page prints beside it,
 /// and its box takes the sign in (PM, 2026-12-07).
 @Suite struct CurrencyBesideTheAmountTests {

@@ -1,3 +1,25 @@
+## 2026-12-09 — Key details: `cf416d2` is taken back out (an invoice the model calls a receipt is read as an invoice) (Claude, QA 3 on the PM's order, PM team)
+
+The PM's decision on QA (3)'s check of `cf416d2`: with Apple's model it showed till receipts as invoices, with wrong rows. This commit takes `cf416d2`'s code and its own tests back out, on top of `78ca927`, `bcc1212` and `269bd5b`. Nothing else changes: `f0bddff` and `78ca927` stay. The core engineer will write the rule again, with QA's till receipts as the measure.
+
+**What `cf416d2` showed wrong** (Apple's model on the Mac at `269bd5b`; the model called each of these a receipt, and the reader showed an invoice):
+- A Spanish supermarket ticket: Due date "01/04/2026", which is its "Fecha límite de devolución"; Invoice number "0042", its club number; Supplier "Club Día".
+- A French shop ticket: Due date "01/04/2026", its exchange-by date; Invoice number "004512", its member number.
+- An English hardware store receipt: Due date "04/28/2026", from "Returns due by".
+- A Mexican till ticket with "Folio" and "Cliente: PUBLICO EN GENERAL": an invoice numbered "884512", Supplier "OXXO SUC.".
+- A restaurant receipt and a pharmacy ticket, both paid by card: invoices, with the number the page prints.
+- A pool service's statement of account: Invoice number "44-1920", which the page calls "Account".
+
+**What is lost with it:** an invoice the model calls a receipt is a receipt again and loses its number and due date, as before `cf416d2`. In QA's sets: a Spanish plumber's invoice (7 of 7 back to 4 of 7), a Spanish printer's invoice (5 of 5 to 3 of 5), a Mexican and a French invoice, and the statement of account. The engineer's two held-out French and Spanish invoices go back from 7 of 7 to 4 of 7.
+
+**How it was made:** `Sources/PaperTackAI/KeyDetailReader.swift` is git's three-way revert of `cf416d2` on top of the tip, clean. In `Tests/PaperTackAITests/EngineTests.swift` the suite `InvoiceOrReceiptTests` (57 lines, added by `cf416d2`) is removed; git could not place that removal, because `78ca927` appended its currency suite right after it. The suite is in `cf416d2` for whoever rewrites the rule. QA's measure for the rewrite is the `tills` set in its probe (`~/Library/Caches/PaperTack/claude-drafts/qa3/QA3ProbeTests.swift`): nine till receipts that must stay receipts and three invoices.
+
+| Check | Result |
+|---|---|
+| The same two files on the tip `269bd5b`, before the commit (QA 3's copy; Mac, macOS 26.6.2): `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests\|DocumentAssistantTests"` with QA's probes in the tree | **Passed: 114 tests in 16 suites and 18 in 3.** QA's scripted cases as at the tip: no wrong amount in 112; 14 papers the model calls receipts: no receipt read as an invoice, 5 invoices left receipts. |
+| Apple's model on the Mac, the same tree, QA 3's five sets (43 papers) | **Nothing wrong is shown.** All nine till receipts are receipts with their right values and no Due date or Invoice number row. Refused 44 of 53 and discounts 28 of 33, as at `e3d68e9`; taxes 41 of 41 (`f0bddff`'s gain is kept: the TPS and TVP receipt shows its total); dates 37 of 38. No part is shown as the total. |
+| Not run before the commit | The full `./scripts/test.sh`, the UI tests and the app on this tree: QA runs the engine tests and key details through the app on the commit itself and records them in its rows. |
+
 ## 2026-12-09 — App Store screenshots: summaries and Key Details at the final engine (Claude, feature engineer 2, PM team)
 
 The summary code is final (`696133b`), and Key Details now shows an amount with its currency sign (`78ca927`). Retaken with the app at `bcc1212` and Apple's real model: the Mac's own, and the simulators', which use the Mac's. One simulator booted at a time, each once.
@@ -78,6 +100,7 @@ The PM's queue. Apple's model read French and Spanish invoices as receipts unles
 | Apple's model on the Mac, key details, `e3d68e9` (`x4-model.log`) then this commit with the one before and the one after (`kc-model.log`, one run for the three), behind the canary | **The two invoices it read as receipts are invoices now, each 4 of 7 → 7 of 7 right:** the held-out French one (Menuiserie Lefèvre) and the held-out Spanish one (Instalaciones Vega). **No receipt or card changed kind.** Kind right: held out 7/9 → 9/9; tuned 9/9, variants 8/8, traps 10/10, dates 9/9, refused 2/2 as before; `canada and us` 5/5 → 6/6 with QA's receipt added. Per field, right: invoice number 29 → 31 (dropped 2 → 0), due date 23 → 25 (dropped 4 → 2), supplier 27 → 29 (dropped 3 → 1); a shop shown where the key has none 2 → 0; wrong 0 in every field, both runs. Overall recall 96% (287/298) → 98% (297/302), precision 99% (287/290) → 100% (297/298); a pre-tax amount or the tax shown as the total 0 → 0; no request failed. |
 | Whether these fixtures were tuned on | I wrote the rule from the PM's list of signs without reading the two held-out invoices' lines; they are the two known failures, so the result on them is the aim, not a blind test. English invoices were already read as invoices. QA (3)'s unseen papers, with a Mexican invoice among its misses, are the blind measure. |
 | Not run | The whole suite, the UI tests, an iOS build, the simulators, the app. |
+| Taken back out, 2026-12-09 (PM's decision on QA 3's check) | **This commit's code and tests are removed again** in "Key details: `cf416d2` is taken back out", at the top of this file: with Apple's model six till receipts were shown as invoices, three with a return-by date as the Due date and two with a member number as the Invoice number, and a statement of account showed its account number as the Invoice number. |
 
 ## 2026-12-09 — Key details: a time's figures are not another writing of an amount (Claude, core engineer 2, PM team)
 
