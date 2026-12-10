@@ -670,6 +670,23 @@ import PaperTackCore
         #expect(found("99.99", .total, ["Subtotal 18.99", "Total $21.46"], us) == nil, "not on the page")
     }
 
+    /// A time's or a date's figures are not another writing of an amount
+    /// (QA (3), 2026-12-09: on a receipt printed at 08:41 the model's "8.00"
+    /// for "Sous-total 8,00 $" matched nothing, and no total was shown).
+    @Test func aTimesFiguresAreNotAnotherWritingOfAnAmount() {
+        let quebec = Locale(identifier: "fr_CA")
+        let recu = ["CAFÉ DU BOULEVARD PROVENCHER", "233, boulevard Provencher, Winnipeg (Manitoba)", "2026-03-29 08:41",
+                    "Café au lait           4,50 $", "Croissant              3,50 $", "Sous-total             8,00 $",
+                    "TPS 5 %                0,40 $", "TVP 7 %                0,56 $", "Total                  8,96 $", "Payé Interac           8,96 $"]
+        #expect(found("8.00", .total, recu, quebec) == "8,96", "the subtotal, written with a dot: the page's total steps in")
+        #expect(found("8,00", .total, recu, quebec) == "8,96")
+        #expect(found("8.96", .total, recu, quebec) == "8,96")
+        #expect(found("0.40", .tax, recu, quebec) == nil, "one of two taxes")
+        #expect(found("8.00", .total, ["2026-03-29 08:41", "Total   8,00 $"], quebec) == "8,00")
+        // Two writings that are both money are still two.
+        #expect(found("1.500", .total, ["Acompte 1,50 €", "Total 1 500,00 €"], french) == nil)
+    }
+
     /// What is shown is the page's: its capitals and accents, not the model's.
     @Test func whatIsShownIsThePagesOwnWords() {
         #expect(found("Panaderia la Espiga", .merchant, ["PANADERÍA LA ESPIGA"], spanish) == "PANADERÍA LA ESPIGA")

@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — key details: a time's figures are not another writing of an amount (core engineer 2, PM team, 2026-12-09; QA (3)'s check of `e3d68e9`). COMMITTED in the commit that carries this line; not pushed; files free.** No API change.
+
 **Claude released — key details: the page's one plain total steps in when the model gives the subtotal (core engineer 2, PM team, 2026-12-09; PM's queue, from QA (3)). COMMITTED in the commit that carries this line; not pushed; files free.** No API change.
 
 **Claude released — the phone's bottom bar and Home cards: names whole and one size (feature engineer 2, PM team, 2026-12-09). COMMITTED in the commit that carries this line, not pushed; files free.** QA (3)'s finding and the PM's rule: names in one row are one size, and none is shrunk to fit beside its neighbours. The bar's tabs are equal columns at the reader's text size, or the largest under it at which all five names are whole on one line (`RootView.navigationButtons`, `CompactTabLabel`). The phone's cards go four, two and two, one across like the wide row, with no scaling. No large content viewer on the tabs: at accessibility sizes the bar is the Library menu, so it could never show; the PM decided those sizes keep the menu (2026-12-09). Results: TEST_MATRIX "The phone's bottom bar and Home cards: names whole and one size".

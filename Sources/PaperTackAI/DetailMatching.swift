@@ -602,8 +602,12 @@ enum DetailMatching {
     static func amountSpans(meaning value: String, in folded: String, language: Locale, lineStarts: Set<Int> = []) -> [Range<Int>] {
         let given = numberSpans(in: value).compactMap { NumberReading.values(of: substring(value, $0)) }
         guard given.count == 1, let meanings = given.first, !meanings.isEmpty else { return [] }
+        // Only what is written as money is a way the page writes the
+        // amount: a time's "08" in "08:41" is not another writing of "8,00"
+        // (QA (3), 2026-12-09: the model's "8.00" found nothing on a receipt
+        // printed at 08:41, so its total was not shown).
         let matches = amountCandidates(in: folded, lineStarts: lineStarts).filter { span in
-            language.value(of: substring(folded, span)).map(meanings.contains) ?? false
+            (language.value(of: substring(folded, span)).map(meanings.contains) ?? false) && isMoney(span, in: folded)
         }
         return writtenOneWay(matches, in: folded)
     }

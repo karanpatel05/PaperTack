@@ -346,6 +346,14 @@ enum EvaluationFixtures {
             "PACIFIC HARDWARE", "3301 Main St, Vancouver, BC", "2026-03-20 11:05", "Claw hammer      24.00", "Subtotal         24.00",
             "GST 5%            1.20", "PST 7%            1.68", "Total           $26.88",
         ], expected: [.merchant: "PACIFIC HARDWARE", .date: "2026-03-20", .total: "26.88", .currency: "$"], notTheTotal: ["24.00", "1.20", "1.68"]),
+        // QA (3)'s Manitoba receipt (2026-12-09): the model gave the subtotal
+        // as "8.00" for the page's "8,00", and the time's "08" hid it.
+        Details(language: "fr", kind: .receipt, lines: [
+            "CAFÉ DU BOULEVARD PROVENCHER", "233, boulevard Provencher, Winnipeg (Manitoba)", "2026-03-29 08:41", "Café au lait           4,50 $",
+            "Croissant              3,50 $", "Sous-total             8,00 $", "TPS 5 %                0,40 $", "TVP 7 %                0,56 $",
+            "Total                  8,96 $", "Payé Interac           8,96 $",
+        ], expected: [.merchant: "CAFÉ DU BOULEVARD PROVENCHER", .date: "2026-03-29", .total: "8,96", .currency: "$"],
+                notTheTotal: ["8,00", "0,40", "0,56"]),
         Details(language: "en", kind: .receipt, lines: [
             "CORNER MARKET", "900 Congress Ave, Austin, TX", "03/21/2026 9:12 AM", "Coffee beans     12.99", "Subtotal         12.99",
             "Sales tax 8.25%   1.07", "Total           $14.06", "VISA             14.06",

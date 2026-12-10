@@ -1,3 +1,16 @@
+## 2026-12-09 — Key details: a time's figures are not another writing of an amount (Claude, core engineer 2, PM team)
+
+QA (3)'s check of `e3d68e9`: the receipt that commit was written for ("Sous-total 8,00 $", TPS, TVP, "Total 8,96 $") still showed no total with Apple's model. QA had the cause as a pair: the model's "8,00" worked, its "8.00" did not, and only on the whole receipt. **Cause:** the receipt's time line, "2026-03-29 08:41". Its "08" also means 8, so when "8.00" is matched by what it means, the page seemed to write that amount two ways ("08" and "8,00"), and an amount written two ways is not taken. `DetailMatching.amountSpans`, `Sources/PaperTackAI`; no API change.
+- **Only what is written as money counts as a way the page writes an amount:** decimals, or a currency beside it. A time's or a date's figures, a street number and a count don't.
+- The subtotal is then found, refused as the total, and the page's plain total steps in (`e3d68e9`).
+
+| Check | Result |
+|---|---|
+| `DetailMatchingTests.aTimesFiguresAreNotAnotherWritingOfAnAmount` (new, Mac), on QA (3)'s whole receipt | **Failed on `e3d68e9`'s engine with 2 issues** ("8.00" on the receipt, and "8.00" beside a bare time line: nothing shown). **Passes with this commit:** "8.00", "8,00" and "8.96" all give "8,96"; "0.40" as the tax gives nothing (one of two taxes); an amount written two ways as money is still not taken. |
+| `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests\|DocumentAssistantTests"` (clean copy at `e3d68e9` with this commit alone, Mac, macOS 26.6.2) | **Passed: 100 tests in 10 suites and 18 in 3, no warnings.** |
+| Apple's model on the Mac, key details, `e3d68e9` (`x4-model.log`) then this commit with the next two (`kc-model.log`, one run for the three; QA's simulator was booted), behind the canary | QA (3)'s receipt, added to the `canada and us` set: **4 of 4 right, its total shown.** The run does not say which form the model gave this time; the test above holds the "8.00" form. No paper got worse and no request failed; the overall numbers are in the next two entries. |
+| Not run | The whole suite, the UI tests, an iOS build, the simulators, the app. |
+
 ## 2026-12-09 — Key details: the page's one plain total steps in when the model gives the subtotal (Claude, core engineer 2, PM team)
 
 The PM's queue, from QA (3): on a receipt with "Sous-total 8,00", TPS, TVP and "Total 8,96 $" the model gave the subtotal as the total. It was rightly refused, but then no total was shown, because only a "final" line (TTC, incl., amount due, payable) could step in. `DetailMatching` (`find`, `PageLines.total`, new `totalAfterASubtotal`), `Sources/PaperTackAI`; no API change.
