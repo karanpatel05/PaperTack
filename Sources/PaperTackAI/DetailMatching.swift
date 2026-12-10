@@ -130,7 +130,10 @@ enum DetailMatching {
         case .website:
             return !text.contains("@") && text.contains(".") ? range : nil
         case .merchant, .supplier, .company, .name:
-            return isBilledTo(range, in: folded) ? nil : range
+            // Not who the paper is billed to, and not a card's line: Apple's
+            // model gave "MASTERCARD **** 3305 AUTH 91K204" as the supplier
+            // of a restaurant's bill (2026-12-10).
+            return isBilledTo(range, in: folded) || isACardLine(text) ? nil : range
         case .currency:
             // A symbol, a three-letter code or a currency's name; not other
             // words or figures.
@@ -140,6 +143,12 @@ enum DetailMatching {
         case .invoiceNumber:
             return text.contains(where: \.isNumber) ? range : nil
         }
+    }
+
+    /// Whether the text holds a payment card's masked number ("**** 3305",
+    /// "XXXX-XXXX-XXXX-2291"): a line a till prints, never a name.
+    static func isACardLine(_ text: String) -> Bool {
+        text.range(of: #"(?:\*{2,}|x{4,})[\s-]*\d{4}\b"#, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     /// Whether the words just before `range` say it is an amount before tax
@@ -167,7 +176,7 @@ enum DetailMatching {
         // receipt's TPS and TVQ were never read as tax).
         .tax: ["tax", "taxe", "taxes", "vat", "tva", "iva", "impuesto", "impuestos", "gst", "hst", "pst", "qst", "rst", "tps", "tvq", "tvp",
                "tvh", "mwst"],
-        .dueDate: ["due", "echeance", "vencimiento", "regler", "payable", "avant", "antes", "limite", "payment", "pago"],
+        .dueDate: ["due", "echeance", "vencimiento", "vence", "regler", "payable", "avant", "antes", "limite", "payment", "pago"],
     ]
 
     /// A page's lines as find folds them, to read the words a value is
@@ -330,6 +339,37 @@ enum DetailMatching {
             if words.isEmpty, index > 0 { return Self.words(lines[index - 1].text) }
             return words
         }
+
+        /// Whether a line of the page is only an invoice's name: "FACTURA",
+        /// "FACTURE", "INVOICE" as a heading.
+        var isHeadedAsAnInvoice: Bool {
+            lines.contains { line in
+                let words = Self.words(line.text)
+                return !words.isEmpty && words.allSatisfy(Self.invoiceWords.contains)
+            }
+        }
+
+        /// The words before the value at `range` on its own line; none when
+        /// it starts the line.
+        func ownWords(before range: Range<Int>) -> [String] {
+            guard let line = lines.last(where: { $0.start <= range.lowerBound }) else { return [] }
+            return Self.words(DetailMatching.substring(line.text, 0..<(range.lowerBound - line.start)))
+        }
+
+        /// Words for sending goods back, as find folds them: a date beside
+        /// one is a date to return or exchange by.
+        static let returnWords: Set<String> = ["return", "returns", "refund", "refunds", "exchange", "exchanges", "retour", "retours", "echange",
+                                               "echanges", "remboursement", "remboursements", "devolucion", "devoluciones", "reembolso",
+                                               "reembolsos", "cambio", "cambios"]
+
+        /// Words for a number that is not an invoice's own: an account's, a
+        /// customer's, a member's of a shop's club, a ticket's, a receipt's,
+        /// an order's. A Mexican ticket's "Folio" is its ticket number; an
+        /// invoice's is kept where the line calls it one ("Factura Folio").
+        static let holderWords: Set<String> = ["account", "acct", "compte", "cuenta", "client", "cliente", "customer", "member", "membre",
+                                               "membership", "adherent", "socio", "club", "loyalty", "fidelite", "fidelidad", "folio",
+                                               "ticket", "tiquet", "tique", "receipt", "recu", "recibo", "order", "commande", "pedido"]
+        static let invoiceWords: Set<String> = ["invoice", "facture", "factura"]
 
         /// Whether a label's words say its amount is before tax, by any of
         /// them: "Total hors taxes", "Total sin IVA", "Total excl. VAT",
@@ -561,9 +601,27 @@ enum DetailMatching {
                 // taxes", "Taxes"), never one of the two.
                 return !chargesTwoTaxes || !Self.isACharge(labelText(before: range) ?? "")
             case .dueDate:
-                return words.contains { DetailMatching.labels[field]?.contains($0) ?? false }
+                // A date to return or exchange goods by is not when to pay
+                // ("Returns due by 04/28/2026", "Fecha límite de
+                // devolución: 01/04/2026", "Échange ou remboursement : date
+                // limite 01/04/2026"; QA (3), 2026-12-09: each was shown as
+                // the Due date).
+                return words.contains { DetailMatching.labels[field]?.contains($0) ?? false } && !words.contains(where: Self.returnWords.contains)
             case .date:
                 return !words.contains { DetailMatching.labels[.dueDate]?.contains($0) ?? false }
+            case .invoiceNumber:
+                // An account's, a member's, a ticket's or an order's number
+                // is not the invoice's ("Account: 44-1920", "Client : 004512
+                // (adhérent)", "Cliente: 0042 (Club Día)", a ticket's
+                // "Folio"; QA (3), 2026-12-09), going by the words right
+                // before it on its own line. "Customer invoice no. F-221"
+                // and "Factura Folio: TR-1187" are the invoice's.
+                let own = ownWords(before: range).suffix(3)
+                guard own.contains(where: Self.holderWords.contains), !own.contains(where: Self.invoiceWords.contains) else { return true }
+                // A Mexican invoice's number is its Folio: kept on a page
+                // headed as an invoice ("FACTURA" alone on a line), where a
+                // ticket's Folio is only the ticket's.
+                return own.allSatisfy { !Self.holderWords.contains($0) || $0 == "folio" } && isHeadedAsAnInvoice
             default:
                 return true
             }

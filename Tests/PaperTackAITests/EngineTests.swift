@@ -374,3 +374,222 @@ import PaperTackCore
         #expect(details.values[.currency] == nil, "USD is nowhere on the page")
     }
 }
+
+/// An invoice the model calls a receipt is read as an invoice only when the
+/// page says it is still to be paid and carries an invoice's number or who
+/// it is billed to; a till receipt stays a receipt whatever words it
+/// carries, and shows no row that is not its own. PM, 2026-12-07: French and
+/// Spanish invoices lost their number and due date. QA (3), 2026-12-09: the
+/// rule's first form (`cf416d2`, taken out in `35157c3`) showed six till
+/// receipts as invoices. The papers are `EvaluationFixtures.tillDetails`.
+@Suite struct InvoiceOrReceiptTests {
+    private func read(_ lines: [String], language: String, kind: DetailKind, _ values: [DetailField: String]) async throws -> KeyDetails? {
+        let model = FakeLanguageModel()
+        model.onDetails = { _ in ModelDetails(kind: kind, values: values) }
+        return try await KeyDetailReader(model: model).read(EvaluationFixtures.document([lines]), language: Locale(identifier: language))
+    }
+
+    @Test func aTillReceiptStaysAReceipt() async throws {
+        let receipts = EvaluationFixtures.tillDetails.filter { $0.kind == .receipt }
+        #expect(receipts.count == 9)
+        for fixture in receipts {
+            #expect(!KeyDetailReader.looksLikeAnInvoice(EvaluationFixtures.document([fixture.lines]).pages), "\(fixture.lines[0])")
+            let details = try #require(try await read(fixture.lines, language: fixture.language, kind: .receipt, [.merchant: fixture.lines[0]]),
+                                       "\(fixture.lines[0])")
+            #expect(details.kind == .receipt, "\(fixture.lines[0])")
+            #expect(details.values[.merchant]?.text == fixture.lines[0])
+        }
+    }
+
+    /// As Apple's model answered such papers: a receipt, the sender under
+    /// the shop, the customer under the supplier.
+    @Test func anInvoiceCalledAReceiptIsReadAsAnInvoice() async throws {
+        let invoices = EvaluationFixtures.tillDetails.filter { $0.kind == .invoice && $0.expected[.invoiceNumber] != nil }
+        #expect(invoices.count == 5)
+        #expect(Set(invoices.map(\.language)) == ["en", "fr", "es"])
+        for fixture in invoices {
+            var given = fixture.expected
+            given[.merchant] = given.removeValue(forKey: .supplier)
+            given[.supplier] = "Someone Else"
+            let details = try #require(try await read(fixture.lines, language: fixture.language, kind: .receipt, given), "\(fixture.lines[0])")
+            #expect(details.kind == .invoice, "\(fixture.lines[0])")
+            #expect(details.values[.merchant] == nil, "\(fixture.lines[0])")
+            for field in [DetailField.supplier, .invoiceNumber, .dueDate] {
+                #expect(details.values[field]?.text == fixture.expected[field], "\(fixture.lines[0]): \(field)")
+            }
+        }
+    }
+
+    /// Each part of the bar, on its own lines.
+    @Test func whatMakesAPageAnInvoice() {
+        let cases: [(String, [String], Bool)] = [
+            ("a number and a date to pay by", ["Atelier Morin", "Facture n° 2026-17", "Échéance : 30/04/2026", "Total 120,00 €"], true),
+            ("a number and payment terms", ["OAKLEAF JOINERY", "INVOICE 2291", "Terms: Net 30", "Total $410.00"], true),
+            ("billed to and a date to pay by", ["Viveros Sol", "Facturar a: Hotel Mirador", "Vencimiento: 30/04/2026", "Total 95,00 €"], true),
+            ("billed to and to pay within 30 days", ["Oakleaf Joinery", "Billed to: Larch House", "Please pay within 30 days.", "Total $410.00"], true),
+            ("a number and a named customer, nothing left to pay",
+             ["LIBRAIRIE DU PORT", "Facture n° 004512", "Client : Luc Tremblay", "02/03/2026", "TOTAL 18,90 €"], false),
+            ("a date to pay by and a customer line, no number and no billed-to",
+             ["Oakleaf Joinery", "Customer: Larch House", "Due date: 04/30/2026", "Total $410.00"], false),
+            ("a folio and a date to pay by, no invoice word", ["ABARROTES LUPITA", "Folio: 20417", "Vence: 30/04/2026", "TOTAL $95.00"], false),
+            ("a simplified invoice", ["BAR CENTRAL", "Factura simplificada N.º 004512", "Vence: 30/04/2026", "TOTAL 9,50 €"], false),
+            ("a ticket's number", ["CINÉ LUMIÈRE", "Ticket n° 004512", "Payable avant le 30/04/2026", "TOTAL 9,50 €"], false),
+            ("an invoice number and a date to pay by, paid in cash at the till",
+             ["OAKLEAF HARDWARE", "Invoice #: 48213", "Due date: 04/20/2026", "Total 20.51", "Cash 25.00", "Change 4.49"], false),
+            ("an invoice number and a date to pay by, paid by a masked card",
+             ["OAKLEAF HARDWARE", "Invoice #: 48213", "Due date: 04/20/2026", "Total 20.51", "VISA ************2291"], false),
+            ("returns within 30 days is no payment term",
+             ["OAKLEAF HARDWARE", "Invoice #: 48213", "Bill to: Larch House", "Total 20.51", "Returns within 30 days with this receipt"], false),
+            ("a date to return by is no date to pay by",
+             ["OAKLEAF HARDWARE", "Invoice #: 48213", "Total 20.51", "Returns due by 05/20/2026"], false),
+            ("a date to exchange by is no date to pay by",
+             ["BOUTIQUE LILAS", "Facture n° 48213", "Total 20,51 €", "Échange ou remboursement : date limite 20/05/2026"], false),
+            ("a part's change is not change given", ["Taller Ruiz", "Factura n.º 77", "Cambio de aceite 450.00", "Vence: 30/04/2026"], true),
+        ]
+        for (label, lines, want) in cases {
+            #expect(KeyDetailReader.looksLikeAnInvoice(EvaluationFixtures.document([lines]).pages) == want, "\(label)")
+        }
+    }
+
+    /// The worst case: the model itself calls a ticket an invoice and gives
+    /// its misleading lines as an invoice's values. No such row is shown.
+    @Test func aTicketCalledAnInvoiceShowsNoWrongRow() async throws {
+        let cases: [(shop: String, language: String, number: String?, due: String?)] = [
+            ("TIENDAS LA PALMA", "es", "5520187", nil),
+            ("MERCADO SAN ANTÓN", "es", "77120", "09/05/2026"),
+            ("LIBRAIRIE DES ARCADES", "fr", "300418", "11/05/2026"),
+            ("GREENFIELD GARDEN CENTRE", "en", "0091-4471", "05/11/2026"),
+            ("RIVERSIDE CAR PARK", "en", "118204", "04/13/2026"),
+            ("CAFETERÍA EL PUENTE", "es", "0031", nil),
+            ("QUINCAILLERIE DU FAUBOURG", "fr", "5501827", nil),
+        ]
+        for item in cases {
+            let fixture = try #require(EvaluationFixtures.tillDetails.first(where: { $0.lines[0] == item.shop }))
+            var given: [DetailField: String] = [.supplier: item.shop]
+            given[.invoiceNumber] = item.number
+            given[.dueDate] = item.due
+            let details = try #require(try await read(fixture.lines, language: fixture.language, kind: .invoice, given), "\(item.shop)")
+            #expect(details.values[.invoiceNumber] == nil, "\(item.shop): \(details.values[.invoiceNumber]?.text ?? "")")
+            #expect(details.values[.dueDate] == nil, "\(item.shop): \(details.values[.dueDate]?.text ?? "")")
+        }
+    }
+
+    /// As Apple's model answered a restaurant's bill that prints "Invoice
+    /// #": an invoice, with the card's line as the supplier. It was paid at
+    /// the till, so it is a receipt, and a card's line is never a name.
+    @Test func anInvoicePaidAtATillIsAReceipt() async throws {
+        let fixture = try #require(EvaluationFixtures.tillDetails.first(where: { $0.lines[0] == "THE OLD MILL KITCHEN" }))
+        let said: [DetailField: String] = [.date: "04/12/2026", .invoiceNumber: "20417", .merchant: "THE OLD MILL KITCHEN",
+                                           .supplier: "MASTERCARD **** 3305 AUTH 91K204", .tax: "1.88", .total: "25.38"]
+        let details = try #require(try await read(fixture.lines, language: "en_US", kind: .invoice, said))
+        #expect(details.kind == .receipt)
+        #expect(details.values[.merchant]?.text == "THE OLD MILL KITCHEN")
+        #expect(details.values[.supplier] == nil)
+        #expect(details.values[.invoiceNumber] == nil)
+        #expect(details.values[.total]?.text == "25.38")
+        // Even where the paper stays an invoice, the card's line is no name.
+        let lines = ["Oakleaf Joinery", "Invoice no. NE-30218", "Due date: 04/30/2026", "Total $410.00", "Paid VISA ************2291"]
+        let invoice = try #require(try await read(lines, language: "en_US", kind: .invoice,
+                                                  [.supplier: "VISA ************2291", .merchant: "Oakleaf Joinery", .invoiceNumber: "NE-30218"]))
+        #expect(invoice.kind == .invoice, "it names a date to pay by")
+        #expect(invoice.values[.supplier]?.text == "Oakleaf Joinery")
+        // No invoice among the fixtures was paid at a till with nothing left to pay.
+        let all = EvaluationFixtures.details + EvaluationFixtures.heldOutDetails + EvaluationFixtures.variantDetails
+            + EvaluationFixtures.trapDetails + EvaluationFixtures.dateDetails + EvaluationFixtures.canadaDetails + EvaluationFixtures.refusedDetails
+            + EvaluationFixtures.tillDetails
+        for fixture in all where fixture.kind == .invoice {
+            #expect(KeyDetailReader.kind(.invoice, on: EvaluationFixtures.document([fixture.lines]).pages) == .invoice, "\(fixture.lines.prefix(2))")
+        }
+    }
+
+    /// A Mexican invoice's number is its Folio, under the heading FACTURA;
+    /// a ticket's Folio is the ticket's.
+    @Test func aFolioIsTheNumberOnlyUnderAnInvoicesHeading() async throws {
+        let headed = ["FACTURA", "Ferretería El Roble", "Folio: FR-0719", "Fecha: 06/04/2026", "Total $1,160.00"]
+        let invoice = try #require(try await read(headed, language: "es_MX", kind: .invoice,
+                                                  [.supplier: "Ferretería El Roble", .invoiceNumber: "FR-0719"]))
+        #expect(invoice.values[.invoiceNumber]?.text == "FR-0719")
+        let ticket = ["ABARROTES LUPITA", "Folio: 20417", "Si requiere factura, solicítela en caja", "TOTAL $95.00"]
+        let other = try #require(try await read(ticket, language: "es_MX", kind: .invoice,
+                                                [.supplier: "ABARROTES LUPITA", .invoiceNumber: "20417"]))
+        #expect(other.values[.invoiceNumber] == nil)
+        // A member's number stays out even under the heading.
+        let member = ["FACTURA", "Ferretería El Roble", "Socio folio: 5520", "Total $1,160.00"]
+        let third = try #require(try await read(member, language: "es_MX", kind: .invoice,
+                                                [.supplier: "Ferretería El Roble", .invoiceNumber: "5520"]))
+        #expect(third.values[.invoiceNumber] == nil)
+    }
+
+    /// A statement of account keeps its account number to itself, whatever
+    /// the model calls the paper.
+    @Test func aStatementsAccountNumberIsNotAnInvoiceNumber() async throws {
+        let fixture = try #require(EvaluationFixtures.tillDetails.first(where: { $0.lines[0] == "STATEMENT OF ACCOUNT" }))
+        for kind in [DetailKind.invoice, .receipt] {
+            let details = try #require(try await read(fixture.lines, language: "en_US", kind: kind, [
+                .merchant: "Cedar Ridge Lawn Care", .supplier: "Cedar Ridge Lawn Care", .invoiceNumber: "2207-31", .date: "04/01/2026",
+                .total: "90.00",
+            ]))
+            #expect(details.values[.invoiceNumber] == nil)
+            #expect(details.values[.total]?.text.contains("90.00") == true)
+        }
+    }
+
+    /// Whatever the paper's kind: a date to send goods back by is not when
+    /// to pay.
+    @Test func aDateToReturnByIsNotTheDueDate() async throws {
+        for (line, given, language) in [("Returns due by 05/20/2026 with this invoice", "05/20/2026", "en_US"),
+                                        ("Fecha límite de devolución: 20/05/2026", "20/05/2026", "es_ES"),
+                                        ("Fecha límite para devoluciones: 20/05/2026", "20/05/2026", "es_ES"),
+                                        ("Échange ou remboursement : date limite 20/05/2026", "20/05/2026", "fr_FR"),
+                                        ("Retours avant le 20/05/2026", "20/05/2026", "fr_FR")] {
+            let details = try #require(try await read(["Oakleaf Hardware", "Invoice #: 48213", "Total 20.51", line], language: language,
+                                                      kind: .invoice, [.supplier: "Oakleaf Hardware", .dueDate: given, .total: "20.51"]))
+            #expect(details.values[.dueDate] == nil, "\(line)")
+        }
+        // The date to pay by on the same paper is still shown.
+        let details = try #require(try await read(
+            ["Oakleaf Hardware", "Invoice #: 48213", "Due date: 04/20/2026", "Total 20.51", "Returns due by 05/20/2026 with this invoice"],
+            language: "en_US", kind: .invoice, [.supplier: "Oakleaf Hardware", .dueDate: "04/20/2026"]))
+        #expect(details.values[.dueDate]?.text == "04/20/2026")
+    }
+
+    /// An account's, a member's, a ticket's or an order's number is not the
+    /// invoice's.
+    @Test func anotherNumberIsNotTheInvoiceNumber() async throws {
+        for (line, given) in [("Account no. 2207-31", "2207-31"), ("N° de compte : 88-104", "88-104"), ("Carte fidélité n° 300418", "300418"),
+                              ("Socio Club Ahorro: 77120", "77120"), ("Folio: 5520187", "5520187"), ("Ticket no. 118204", "118204"),
+                              ("Order no. 7731", "7731"), ("Customer no. 7731", "7731"), ("No de membre : 5501827", "5501827"),
+                              ("Receipt 0091-4471", "0091-4471"), ("Cliente: 0031", "0031")] {
+            let details = try #require(try await read(["Oakleaf Joinery", line, "Total $410.00"], language: "en_US", kind: .invoice,
+                                                      [.supplier: "Oakleaf Joinery", .invoiceNumber: given]))
+            #expect(details.values[.invoiceNumber] == nil, "\(line)")
+        }
+        // The invoice's own number is, on its line or under its label, and
+        // beside a customer's on the same line.
+        for lines in [["Invoice no. NE-30218"], ["Customer invoice no. NE-30218"], ["Invoice number", "NE-30218"],
+                      ["Factura Folio: NE-30218"], ["Client n° 0042   Facture n° NE-30218"]] {
+            let details = try #require(try await read(["Oakleaf Joinery"] + lines + ["Total $410.00"], language: "en_US", kind: .invoice,
+                                                      [.supplier: "Oakleaf Joinery", .invoiceNumber: "NE-30218"]))
+            #expect(details.values[.invoiceNumber]?.text == "NE-30218", "\(lines)")
+        }
+    }
+
+    /// Over every fixture: no receipt or card reads as an invoice, whatever
+    /// the model says.
+    @Test func noReceiptOrCardFixtureLooksLikeAnInvoice() {
+        let all = EvaluationFixtures.details + EvaluationFixtures.heldOutDetails + EvaluationFixtures.variantDetails
+            + EvaluationFixtures.trapDetails + EvaluationFixtures.dateDetails + EvaluationFixtures.canadaDetails + EvaluationFixtures.refusedDetails
+            + EvaluationFixtures.tillDetails
+        var invoices = 0, seen = 0
+        for fixture in all {
+            let looks = KeyDetailReader.looksLikeAnInvoice(EvaluationFixtures.document([fixture.lines]).pages)
+            if fixture.kind == .invoice {
+                invoices += 1
+                if looks { seen += 1 } else { print("INVOICE SIGNS | not seen | \(fixture.lines.prefix(3))") }
+            } else {
+                #expect(!looks, "\(fixture.lines.prefix(2))")
+            }
+        }
+        print("INVOICE SIGNS | \(seen) of \(invoices) invoice fixtures pass the bar")
+    }
+}

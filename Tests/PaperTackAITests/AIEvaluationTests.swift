@@ -188,7 +188,8 @@ struct AIEvaluationTests {
                                 ("variants", EvaluationFixtures.variantDetails), ("traps", EvaluationFixtures.trapDetails),
                                 ("dates", EvaluationFixtures.dateDetails),
                                 ("canada and us", EvaluationFixtures.canadaDetails),
-                                ("refused", EvaluationFixtures.refusedDetails)] {
+                                ("refused", EvaluationFixtures.refusedDetails),
+                                ("tills and invoices", EvaluationFixtures.tillDetails)] {
             var expected = 0, returned = 0, right = 0, kindsRight = 0
             for fixture in fixtures {
                 let start = ContinuousClock.now

@@ -56,11 +56,14 @@ public struct KeyDetailReader: Sendable {
         let read = try await EngineSupport.splitting(first, planner: planner) { part in
             [try await model.readDetails(DetailRequest(passages: part, language: language))]
         }
-        guard let kind = read.compactMap(\.kind).first else { return nil }
+        guard let given = read.compactMap(\.kind).first else { return nil }
         let shown = Set(first.map(\.label))
         let pages = document.pages.filter { shown.contains($0.number) }
+        // The model calls some invoices receipts, and a till's receipt an
+        // invoice when it prints "Invoice #"; the page's own words say.
+        let kind = Self.kind(given, on: pages)
         var values: [DetailField: KeyDetails.Value] = [:]
-        for raw in read where raw.kind == kind {
+        for raw in read where raw.kind == given {
             for field in kind.fields where values[field] == nil {
                 for value in Self.candidates(for: field, in: raw.values) {
                     if let found = Self.find(value, field: field, on: pages, language: language) {
@@ -71,6 +74,94 @@ public struct KeyDetailReader: Sendable {
             }
         }
         return values.isEmpty ? nil : KeyDetails(kind: kind, values: values)
+    }
+
+    /// Whether a page the model called a receipt is an invoice by its own
+    /// words. Apple's model read French and Spanish invoices as receipts
+    /// unless "FACTURE" or "FACTURA" stood alone on a line, and they lost
+    /// their number and due date (PM, 2026-12-07).
+    ///
+    /// A wrong row shown is worse than a right one dropped, so the bar is
+    /// high and every part of it must hold:
+    /// - Nothing shows the paper was paid at a till: cash handed over,
+    ///   change given, a card's masked number or approval.
+    /// - The page says it is still to be paid: a date to pay by on a line
+    ///   that names it ("Échéance : 07/05/2026", "Vence: 21/04/2026",
+    ///   "Payable avant le 2 mai 2026") or payment terms ("Net 30", "Payment
+    ///   terms: 30 days"). A date to return or exchange goods by is neither.
+    /// - It carries an invoice's number on a line that calls it one
+    ///   ("Facture n° ML-2026-044", "Invoice no. NE-30218") or says who it is
+    ///   billed to ("Bill to", "Facturé à", "Facturar a").
+    ///
+    /// The first form of this rule (`cf416d2`, taken out in `35157c3`) took
+    /// any two of a number, a due word beside a date and a customer line. With
+    /// Apple's model it showed six till receipts as invoices: a return-by or
+    /// exchange-by date as the Due date, a member's number or a ticket's
+    /// Folio as the Invoice number (QA (3), 2026-12-09). So a "Folio" alone,
+    /// a "Customer:" or "Client :" line and a "date limite" are no signs
+    /// here; a ticket's customer is a till's placeholder or a member.
+    static func looksLikeAnInvoice(_ pages: [DocumentText.Page]) -> Bool {
+        let lines = foldedLines(pages)
+        guard !wasPaidAtATill(lines), isStillToBePaid(lines) else { return false }
+        let number = lines.contains { line in
+            has(#"\b(?:invoice|facture|factura)\b.*\d"#, in: line) && !has(#"simplifi|ticket|\brecu\b|recibo|receipt"#, in: line)
+        }
+        let billedTo = lines.contains { line in
+            has(#"^\s*(?:bill(?:ed)? to|invoice to|invoiced to|facture a|facturer a|facturar a|facturado a)\b"#, in: line)
+        }
+        return number || billedTo
+    }
+
+    /// The kind the paper is shown as. The model's, but for two cases the
+    /// page settles: a receipt that passes the invoice's bar is an invoice,
+    /// and an invoice that was paid at a till, with nothing left to pay, is
+    /// a receipt. Apple's model called a restaurant's bill an invoice for
+    /// its "Invoice # 20417" line and gave the card's line as the supplier
+    /// (2026-12-10); as a receipt it shows the restaurant, the date, the
+    /// total and the tax.
+    static func kind(_ given: DetailKind, on pages: [DocumentText.Page]) -> DetailKind {
+        switch given {
+        case .receipt:
+            return looksLikeAnInvoice(pages) ? .invoice : .receipt
+        case .invoice:
+            let lines = foldedLines(pages)
+            return wasPaidAtATill(lines) && !isStillToBePaid(lines) ? .receipt : .invoice
+        default:
+            return given
+        }
+    }
+
+    private static func foldedLines(_ pages: [DocumentText.Page]) -> [String] {
+        pages.flatMap { $0.layout.text.split(whereSeparator: \.isNewline) }.map { DetailMatching.foldedText(String($0)) }
+    }
+
+    private static func has(_ pattern: String, in line: String) -> Bool { line.range(of: pattern, options: .regularExpression) != nil }
+
+    /// Cash handed over, change given, a card's masked number or approval.
+    static func wasPaidAtATill(_ lines: [String]) -> Bool {
+        let tendered = #"(?:\s+(?:due|tendered|given|paid|received|recibido|entregado|rendue?|recue?s?|a rendre))?"#
+        return lines.contains { line in
+            has(#"^\s*(?:cash|change|efectivo|cambio|su cambio|especes|rendu|monnaie)\b"# + tendered + #"[^a-z]*\d"#, in: line)
+                || DetailMatching.isACardLine(line)
+                || has(#"\b(?:approved|aprobad[oa]|approuvee?|paye (?:cb|carte|especes|par carte)|pagado con tarjeta)\b"#, in: line)
+        }
+    }
+
+    /// A date to pay by on a line that names it, or payment terms; never a
+    /// date to return or exchange goods by.
+    static func isStillToBePaid(_ lines: [String]) -> Bool {
+        let returns = #"\b(?:returns?|refunds?|exchanges?|retours?|echanges?|rembourse\w*|devoluci\w+|reembolsos?|cambios?)\b"#
+        return lines.contains { line in
+            guard !has(returns, in: line) else { return false }
+            let payBy = has(#"\b(?:echeance|vencimiento|vence|due|payable)\b"#, in: line)
+                || has(#"\blimite de (?:pago|paiement|reglement)\b"#, in: line)
+                || has(#"\b(?:pagar|payer|regler|pay) (?:antes|avant|by|before)\b"#, in: line)
+            if payBy, !DetailMatching.dateSpans(in: line).isEmpty { return true }
+            // Payment terms: "Terms: Net 30", "Please pay within 30 days",
+            // "Paiement à 30 jours", "A pagar en 30 días".
+            return has(#"\bnet\s?\d{1,3}\b"#, in: line)
+                || has(#"\b(?:pay|payable|payment|paiement|payer|regler|reglement|pago|pagar|terms|conditions|condiciones)\b.*\b\d{1,3}\s+(?:days|jours|dias)\b"#, in: line)
+        }
     }
 
     /// What the model gave that may be `field`: its own answer first, then

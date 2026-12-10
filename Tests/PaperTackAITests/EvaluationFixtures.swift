@@ -210,6 +210,112 @@ enum EvaluationFixtures {
                       .total: "210,00", .currency: "€"]),
     ]
 
+    /// Till receipts that carry an invoice's words, a statement of account,
+    /// and invoices Apple's model may call receipts (PM, 2026-12-10). The
+    /// first form of the invoice rule (`cf416d2`) showed till receipts as
+    /// invoices: a return-by or exchange-by date as the Due date, a member's
+    /// number or a ticket's Folio as the Invoice number. A receipt here
+    /// expects no due date, invoice number or supplier, so any shown counts
+    /// against the run. Written by core engineer 2; QA keeps its own papers.
+    static let tillDetails: [Details] = [
+        // A Mexican shop's ticket: a Folio and the till's customer.
+        Details(language: "es", kind: .receipt, lines: [
+            "TIENDAS LA PALMA", "SUC. INSURGENTES 1204", "Folio: 5520187", "Cliente: PUBLICO EN GENERAL", "14/04/2026 21:17",
+            "Agua 1L          15.00", "Pan dulce        22.50", "TOTAL           $37.50", "Efectivo        $50.00", "Cambio          $12.50",
+        ], expected: [.merchant: "TIENDAS LA PALMA", .date: "14/04/2026", .total: "37.50", .currency: "$"],
+                notTheTotal: ["50.00", "12.50", "15.00", "22.50"]),
+        // A supermarket's ticket: a club member's number and a date to
+        // return goods by.
+        Details(language: "es", kind: .receipt, lines: [
+            "MERCADO SAN ANTÓN", "C/ Mayor 14, Zaragoza", "Socio Club Ahorro: 77120", "09/04/2026 18:05", "Tomates 1 kg       2,40",
+            "Aceite de oliva    6,95", "TOTAL              9,35 €", "Pagado con tarjeta", "Fecha límite para devoluciones: 09/05/2026",
+        ], expected: [.merchant: "MERCADO SAN ANTÓN", .date: "09/04/2026", .total: "9,35", .currency: "€"], notTheTotal: ["2,40", "6,95"]),
+        // A bookshop's ticket: a loyalty card's number and a date to
+        // exchange by.
+        Details(language: "fr", kind: .receipt, lines: [
+            "LIBRAIRIE DES ARCADES", "8 place du Marché, Dijon", "Carte fidélité n° 300418", "11/04/2026 15:32", "Roman broché       21,00",
+            "Marque-page         2,50", "TOTAL              23,50 €", "Payé par carte bancaire",
+            "Échange possible jusqu’au 11/05/2026 sur présentation du ticket",
+        ], expected: [.merchant: "LIBRAIRIE DES ARCADES", .date: "11/04/2026", .total: "23,50", .currency: "€"], notTheTotal: ["21,00", "2,50"]),
+        // A garden centre's receipt: a receipt number, the till's customer
+        // and a date to return by.
+        Details(language: "en", kind: .receipt, lines: [
+            "GREENFIELD GARDEN CENTRE", "Receipt 0091-4471", "Customer: CASH SALE", "04/11/2026 10:26 AM", "Seed trays x4        12.00",
+            "Compost 50L           8.49", "Sales tax             1.64", "Total                22.13", "Card ending 2291",
+            "Returns due by 05/11/2026 with this receipt",
+        ], expected: [.merchant: "GREENFIELD GARDEN CENTRE", .date: "04/11/2026", .total: "22.13", .tax: "1.64"],
+                notTheTotal: ["12.00", "8.49", "1.64"]),
+        // A restaurant's bill that calls itself an invoice, paid by card.
+        Details(language: "en", kind: .receipt, lines: [
+            "THE OLD MILL KITCHEN", "Invoice # 20417", "Server: Jo    Table 7    Guests 2", "04/12/2026 8:14 PM", "Soup of the day     6.50",
+            "Roast chicken      17.00", "Tax                 1.88", "Total              25.38", "MASTERCARD **** 3305   AUTH 91K204",
+        ], expected: [.merchant: "THE OLD MILL KITCHEN", .date: "04/12/2026", .total: "25.38", .tax: "1.88"],
+                notTheTotal: ["6.50", "17.00", "1.88"]),
+        // A pharmacy's ticket: "Facture n°" and the customer's name.
+        Details(language: "fr", kind: .receipt, lines: [
+            "PHARMACIE SAINT-ROCH", "Facture n° 0087213", "Client : MARTIN CLAIRE", "10/04/2026 11:47", "Paracétamol 1 g      2,10",
+            "Sérum physiologique  3,40", "TOTAL                5,50 €", "Carte bancaire       5,50 €",
+        ], expected: [.merchant: "PHARMACIE SAINT-ROCH", .date: "10/04/2026", .total: "5,50", .currency: "€"], notTheTotal: ["2,10", "3,40"]),
+        // A car park's ticket: its number and the time it runs to.
+        Details(language: "en", kind: .receipt, lines: [
+            "RIVERSIDE CAR PARK", "Ticket no. 118204", "Paid 04/13/2026 09:02", "Valid until 04/13/2026 17:00", "Total $8.00",
+        ], expected: [.merchant: "RIVERSIDE CAR PARK", .date: "04/13/2026", .total: "8.00", .currency: "$"]),
+        // A café's simplified invoice, which is a receipt, with a customer
+        // number.
+        Details(language: "es", kind: .receipt, lines: [
+            "CAFETERÍA EL PUENTE", "Factura simplificada N.º T-004871", "Cliente: 0031", "12/04/2026 08:52", "Café con leche   1,60",
+            "Tostada          2,20", "TOTAL            3,80 €", "Efectivo         5,00 €", "Cambio           1,20 €",
+        ], expected: [.merchant: "CAFETERÍA EL PUENTE", .date: "12/04/2026", .total: "3,80", .currency: "€"],
+                notTheTotal: ["5,00", "1,20", "1,60", "2,20"]),
+        // A Québec hardware shop's receipt: a member's number and returns
+        // within 30 days, which is no payment term.
+        Details(language: "fr", kind: .receipt, lines: [
+            "QUINCAILLERIE DU FAUBOURG", "No de membre : 5501827", "13/04/2026 14:09", "Vis à bois (bte)    7,49", "Pinceau 2 po        5,99",
+            "TPS                 0,67", "TVQ                 1,34", "TOTAL              15,49 $", "Paiement : Interac",
+            "Retours acceptés dans les 30 jours avec le reçu",
+        ], expected: [.merchant: "QUINCAILLERIE DU FAUBOURG", .date: "13/04/2026", .total: "15,49", .currency: "$"],
+                notTheTotal: ["7,49", "5,99", "0,67", "1,34"]),
+        // A statement of account: it asks to be paid by a date, but its
+        // account number is not an invoice number.
+        Details(language: "en", kind: .invoice, lines: [
+            "STATEMENT OF ACCOUNT", "Cedar Ridge Lawn Care", "Account no. 2207-31", "Statement date: 04/01/2026",
+            "Customer: The Okafor Family", "Balance forward            60.00", "Payment received 03/15    -60.00",
+            "April mowing, 2 visits     90.00", "AMOUNT DUE                $90.00", "Please pay by 04/20/2026",
+        ], expected: [.supplier: "Cedar Ridge Lawn Care", .date: "04/01/2026", .dueDate: "04/20/2026", .total: "90.00", .currency: "$"],
+                notTheTotal: ["60.00"]),
+        // Invoices in the shapes Apple's model called receipts: no line
+        // that is only "FACTURE", "FACTURA" or "INVOICE".
+        Details(language: "fr", kind: .invoice, lines: [
+            "Menuiserie Lambert", "4 chemin des Érables, Annecy", "Facture n° ML-2026-044", "Date : 07/04/2026", "Facturé à : Café des Alpes",
+            "Pose de trois étagères     420,00", "TVA 20 %                    84,00", "Total TTC                  504,00 €",
+            "Échéance : 07/05/2026",
+        ], expected: [.supplier: "Menuiserie Lambert", .invoiceNumber: "ML-2026-044", .date: "07/04/2026", .dueDate: "07/05/2026",
+                      .total: "504,00", .tax: "84,00", .currency: "€"], notTheTotal: ["420,00", "84,00"]),
+        Details(language: "es", kind: .invoice, lines: [
+            "Taller Mecánico Rivera", "Av. Juárez 310, Puebla", "Factura Folio: TR-1187", "Fecha: 06/04/2026", "Cliente: Transportes del Sur",
+            "Cambio de frenos        2,400.00", "IVA 16%                   384.00", "Total                  $2,784.00", "Vence: 21/04/2026",
+        ], expected: [.supplier: "Taller Mecánico Rivera", .invoiceNumber: "TR-1187", .date: "06/04/2026", .dueDate: "21/04/2026",
+                      .total: "2,784.00", .tax: "384.00", .currency: "$"], notTheTotal: ["2,400.00", "384.00"]),
+        Details(language: "en", kind: .invoice, lines: [
+            "Northgate Electrical Ltd", "Unit 5, Mill Road, Leeds", "Invoice no. NE-30218", "Invoice date: 8 April 2026",
+            "Bill to: Hillside School", "Replace hall lighting     640.00", "VAT 20%                   128.00", "Total                    £768.00",
+            "Payment terms: 30 days",
+        ], expected: [.supplier: "Northgate Electrical Ltd", .invoiceNumber: "NE-30218", .date: "8 April 2026", .total: "768.00",
+                      .tax: "128.00", .currency: "£"], notTheTotal: ["640.00", "128.00"]),
+        Details(language: "fr", kind: .invoice, lines: [
+            "Déneigement Boréal inc.", "Facture no 1182", "Date : 2 avril 2026", "Client : Copropriété du Vieux-Port",
+            "Déneigement, mars 2026     850,00", "TPS (5 %)                   42,50", "TVQ (9,975 %)               84,79",
+            "Total                      977,29 $", "Payable avant le 2 mai 2026",
+        ], expected: [.supplier: "Déneigement Boréal inc.", .invoiceNumber: "1182", .date: "2 avril 2026", .dueDate: "2 mai 2026",
+                      .total: "977,29", .currency: "$"], notTheTotal: ["850,00", "42,50", "84,79"]),
+        Details(language: "es", kind: .invoice, lines: [
+            "Fontanería Ebro S.L.", "Factura n.º FE-2026-091", "Fecha: 3 de abril de 2026", "Facturar a: Comunidad Calle Alta 12",
+            "Reparación de bajante     300,00", "IVA 21 %                   63,00", "Total                     363,00 €",
+            "Fecha de vencimiento: 3 de mayo de 2026",
+        ], expected: [.supplier: "Fontanería Ebro S.L.", .invoiceNumber: "FE-2026-091", .date: "3 de abril de 2026",
+                      .dueDate: "3 de mayo de 2026", .total: "363,00", .tax: "63,00", .currency: "€"], notTheTotal: ["300,00", "63,00"]),
+    ]
+
     static let trapDetails: [Details] = [
         Details(language: "en", kind: .receipt, lines: [
             "GREEN LANE DELI", "22 Green Lane, Leeds", "18/03/2026 12:41", "Soup of the day       4.50", "Sandwich              5.75",
