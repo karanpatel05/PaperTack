@@ -112,10 +112,17 @@ public struct KeyDetailReader: Sendable {
     /// - The page says it is still to be paid: a date to pay by on a line
     ///   that names it ("Échéance : 07/05/2026", "Vence: 21/04/2026",
     ///   "Payable avant le 2 mai 2026") or payment terms ("Net 30", "Payment
-    ///   terms: 30 days"). A date to return or exchange goods by is neither.
+    ///   terms: 30 days", "Payable à réception", "Due on receipt"). A date
+    ///   to return or exchange goods by is neither, nor is the day a
+    ///   warranty, a coupon, points or a tax authority's code runs out.
     /// - It carries an invoice's number on a line that calls it one
-    ///   ("Facture n° ML-2026-044", "Invoice no. NE-30218") or says who it is
-    ///   billed to ("Bill to", "Facturé à", "Facturar a").
+    ///   ("Facture n° ML-2026-044", "Invoice no. NE-30218"), is headed by a
+    ///   line that is only the paper's name ("FACTURA", "FACTURE",
+    ///   "INVOICE"), or says who it is billed to ("Bill to", "Facturé à",
+    ///   "Facturar a", a Mexican invoice's "Receptor:" with a name).
+    ///
+    /// A till's ticket can be headed "FACTURA" or "INVOICE" too, and a
+    /// "Factura simplificada" is one: the first two parts keep those out.
     ///
     /// The first form of this rule (`cf416d2`, taken out in `35157c3`) took
     /// any two of a number, a due word beside a date and a customer line. With
@@ -127,11 +134,17 @@ public struct KeyDetailReader: Sendable {
     static func looksLikeAnInvoice(_ pages: [DocumentText.Page]) -> Bool {
         let lines = foldedLines(pages)
         guard !wasPaidAtATill(lines), isStillToBePaid(lines) else { return false }
+        // The number's line, or a heading that is only the paper's name:
+        // "FACTURA" over a "Folio:" line (QA (3), 2026-12-10). "Factura
+        // simplificada" and "Facture simplifiée" are a till's.
         let number = lines.contains { line in
             has(#"\b(?:invoice|facture|factura)\b.*\d"#, in: line) && !has(#"simplifi|ticket|\brecu\b|recibo|receipt"#, in: line)
+                || has(#"^[\s\W]*(?:invoice|facture|factura)[\s\W]*$"#, in: line)
         }
+        // "Receptor: PUBLICO EN GENERAL" is a till's placeholder.
         let billedTo = lines.contains { line in
             has(#"^\s*(?:bill(?:ed)? to|invoice to|invoiced to|facture a|facturer a|facturar a|facturado a)\b"#, in: line)
+                || has(#"^\s*receptor\s*:\s*(?!publico en general)\S"#, in: line)
         }
         return number || billedTo
     }
@@ -161,22 +174,39 @@ public struct KeyDetailReader: Sendable {
 
     private static func has(_ pattern: String, in line: String) -> Bool { line.range(of: pattern, options: .regularExpression) != nil }
 
-    /// Cash handed over, change given, a card's masked number or approval.
+    /// Cash handed over, change given, a card's masked number or approval,
+    /// or a card's own line with what was paid on it ("Tarjeta 25,00 €",
+    /// "Carte bancaire 5,50 €", "VISA 7.56"): nothing but the card's name
+    /// and the amount, so not "Tarjeta regalo 25,00" or "Card fee 2.00".
     static func wasPaidAtATill(_ lines: [String]) -> Bool {
         let tendered = #"(?:\s+(?:due|tendered|given|paid|received|recibido|entregado|rendue?|recue?s?|a rendre))?"#
+        let card = #"^\s*(?:(?:credit|debit) card|card|visa|mastercard|amex|maestro|tarjeta(?: de (?:credito|debito))?|carte(?: bancaire| bleue)?|cb)\b"#
         return lines.contains { line in
-            has(#"^\s*(?:cash|change|efectivo|cambio|su cambio|especes|rendu|monnaie)\b"# + tendered + #"[^a-z]*\d"#, in: line)
+            // "Efectivo Bs 50.00", "Cash USD 20.00": a currency's letters may
+            // stand before the figure; "Cambio de aceite 450.00" is a job.
+            has(#"^\s*(?:cash|change|efectivo|cambio|su cambio|especes|rendu|monnaie)\b"# + tendered
+                + #"\s*[:.]?\s*(?:[a-z]{1,3}\b\.?\s*)?[^a-z]*\d"#, in: line)
+                || has(card + #"[^a-z]*\d[.,]\d{2}[^a-z]*$"#, in: line)
                 || DetailMatching.isACardLine(line)
                 || has(#"\b(?:approved|aprobad[oa]|approuvee?|paye (?:cb|carte|especes|par carte)|pagado con tarjeta)\b"#, in: line)
         }
     }
 
-    /// A date to pay by on a line that names it, or payment terms; never a
-    /// date to return or exchange goods by.
+    /// A date to pay by on a line that names it, or payment terms, "payable
+    /// on receipt" among them; never a date to return or exchange goods by,
+    /// nor the day something else runs out: a warranty, a coupon, an offer,
+    /// points, or the code a tax authority gives a ticket ("Garantía vence:
+    /// 12/04/2027", Argentina's "Vencimiento CAE: 25/04/2026").
     static func isStillToBePaid(_ lines: [String]) -> Bool {
         let returns = #"\b(?:returns?|refunds?|exchanges?|retours?|echanges?|rembourse\w*|devoluci\w+|reembolsos?|cambios?)\b"#
+        let expiry = #"\b(?:garanti\w*|warranty|guarantee|cupon\w*|coupon\w*|promo\w*|ofertas?|offers?|offres?|puntos|points|cae|caea|cai|timbrado)\b"#
         return lines.contains { line in
-            guard !has(returns, in: line) else { return false }
+            guard !has(returns, in: line), !has(expiry, in: line) else { return false }
+            // "Payable à réception", "Due on receipt", "Pago a la recepción
+            // de la factura": to be paid when the invoice arrives.
+            if has(#"\b(?:due|payable) (?:up)?on receipt\b"#, in: line)
+                || has(#"\b(?:payable|paiement|a regler|reglement) (?:a|des) (?:la )?reception\b"#, in: line)
+                || has(#"\b(?:pago|pagadero|pagar) a la recepcion\b"#, in: line) { return true }
             let payBy = has(#"\b(?:echeance|vencimiento|vence|due|payable)\b"#, in: line)
                 || has(#"\blimite de (?:pago|paiement|reglement)\b"#, in: line)
                 || has(#"\b(?:pagar|payer|regler|pay) (?:antes|avant|by|before)\b"#, in: line)
@@ -198,6 +228,11 @@ public struct KeyDetailReader: Sendable {
     /// - of two, a name on a sender's line ("From:", "Emisor:",
     ///   "Fournisseur :") is the sender;
     /// - of two, when one is on a customer's line the other is the sender;
+    /// - of two, when a customer's line says one without having it word for
+    ///   word (the model wrote "Marlowe & Finch Ltd" for "Bill to: Marlow &
+    ///   Finch Ltd"), that one is the customer and is never shown, and the
+    ///   other is the sender where the page writes it above that line.
+    ///   Under the line it may be the customer's own firm or address;
     /// - two names with nothing on the page to settle it give no Supplier.
     ///   That includes a second name that is not on the page at all: on a
     ///   Portuguese invoice the model misspelt the sender, and the name left
@@ -222,8 +257,28 @@ public struct KeyDetailReader: Sendable {
         }
         let customers = names.filter { name in pages.contains { DetailMatching.isOnACustomersLine(name, on: $0) } }
         if customers.count == 1, let other = names.first(where: { $0 != customers[0] }) { return shown(other) }
-        // Unsettled: no Supplier; a receipt keeps the shop the model named.
-        return field == .merchant ? given[.merchant].flatMap { names.contains($0) ? shown($0) : nil } : nil
+        // The model misspells names. A customer's line that says every word
+        // of one name, or is a letter off a name the page does not have,
+        // names the customer all the same.
+        var customer: String?
+        if customers.isEmpty {
+            func line(_ name: String, on page: DocumentText.Page) -> Int? {
+                let written = pages.contains { DetailMatching.isWritten(name, on: $0) }
+                return DetailMatching.customersLine(nearly: name, on: page, lettersMayDiffer: !written)
+            }
+            for page in pages {
+                let near = names.compactMap { name in line(name, on: page).map { (name: name, line: $0) } }
+                guard near.count == 1, let other = names.first(where: { $0 != near[0].name }) else { continue }
+                customer = near[0].name
+                guard let found = DetailMatching.find(other, field: field, on: page, language: language, withCurrency: true),
+                      found.range.upperBound <= near[0].line else { continue }
+                let boxes = page.layout.boxes(for: found.range)
+                if !boxes.isEmpty { return KeyDetails.Value(text: found.text, citation: page.citation, boxes: boxes) }
+            }
+        }
+        // Unsettled: no Supplier; a receipt keeps the shop the model named,
+        // unless a customer's line nearly says that name.
+        return field == .merchant ? given[.merchant].flatMap { names.contains($0) && $0 != customer ? shown($0) : nil } : nil
     }
 
     /// What the model gave that may be `field`: its own answer first, then

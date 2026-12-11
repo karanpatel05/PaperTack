@@ -324,6 +324,43 @@ import PaperTackCore
         let name = try await NameSuggester(model: model).suggest(for: receipt, currentName: "Scan", folders: [], language: english)
         #expect(name?.title == "HARBOUR LIGHT CAFE")
     }
+
+    /// The two papers the Key Details screen's UI tests seed to see its
+    /// "another language" sentence (feature engineer 2, 2026-12-10), as the
+    /// scripted model and the reader take them. A German till receipt whose
+    /// total stands under a label of known words: rows, and said to be in
+    /// another language. The same with "Datum:" and "Total inkl. MwSt": said
+    /// to be in another language, with no row at all.
+    ///
+    /// The scripted model gives a kind only for a line that says "total",
+    /// for the word invoice, facture or factura, or for a phone or an
+    /// email: a receipt whose total stands under "SUMME" is nothing to it,
+    /// and the screen then gets no answer and no hint. If the word lists
+    /// here ever learn "inkl" or "Datum", the second paper needs other
+    /// words; plain letters keep a seeded PDF's text out of the question.
+    @Test func theScriptedModelShowsAPaperInAnotherLanguageWithAndWithoutRows() async throws {
+        let reader = KeyDetailReader(model: ScriptedLanguageModel())
+        let withRows = ["BACKHAUS HOFMANN", "Marktplatz 12, 86150 Augsburg", "16.04.2026", "2x Brezel 1,80", "Roggenbrot 3,90", "Kaffee 2,50",
+                        "TOTAL EUR 8,20", "Bar EUR 10,00", "Wechselgeld EUR 1,80", "MwSt 7 % netto 7,66 Steuer 0,54", "Bon-Nr. 004512 Kasse 2",
+                        "Vielen Dank und auf Wiedersehen!"]
+        let shown = try #require(try await reader.read(EvaluationFixtures.document([withRows]), language: english))
+        #expect(shown.kind == .receipt)
+        #expect(shown.seemsToBeInAnotherLanguage)
+        #expect(Set(shown.values.keys) == [.total, .date], "\(shown.values.mapValues(\.text))")
+        #expect(shown.values[.total]?.text == "EUR 8,20")
+        #expect(shown.values[.date]?.text == "16.04.2026")
+        var withoutRows = withRows
+        withoutRows[2] = "Datum: 16.04.2026"
+        withoutRows[6] = "Total inkl. MwSt EUR 8,20"
+        let bare = try #require(try await reader.read(EvaluationFixtures.document([withoutRows]), language: english))
+        #expect(bare.kind == .receipt)
+        #expect(bare.seemsToBeInAnotherLanguage)
+        #expect(bare.values.isEmpty, "\(bare.values.mapValues(\.text))")
+        // Under "SUMME" the scripted model sees no receipt: no answer.
+        var summe = withRows
+        summe[6] = "SUMME EUR 8,20"
+        #expect(try await reader.read(EvaluationFixtures.document([summe]), language: english) == nil)
+    }
 }
 
 /// When a long document's sections give more points than wanted, every
@@ -449,6 +486,86 @@ import PaperTackCore
         ]
         for (label, lines, want) in cases {
             #expect(KeyDetailReader.looksLikeAnInvoice(EvaluationFixtures.document([lines]).pages) == want, "\(label)")
+        }
+    }
+
+    /// Three signs the bar takes since 2026-12-10, and the tickets that
+    /// carry them and stay receipts.
+    @Test func aHeadingAReceptorAndPayableOnReceipt() async throws {
+        let cases: [(String, [String], Bool)] = [
+            ("FACTURA alone, a Folio, a Receptor and a date to pay by",
+             ["FACTURA", "Papelería El Faro", "Folio: PF-2291", "Receptor: Colegio Las Lomas", "Total $1,392.00",
+              "Fecha límite de pago: 23/04/2026"], true),
+            ("a Receptor and a date to pay by, no heading", ["Papelería El Faro", "Receptor: Colegio Las Lomas", "Vence: 23/04/2026"], true),
+            ("INVOICE alone and due on receipt", ["INVOICE", "Harlow Window Cleaning", "No. 2209", "Total $60.00", "Due on receipt"], true),
+            ("a number and payable on receipt, French", ["Plomberie Girard", "Facture n° PG-0412", "Total 104,50 €", "Payable à réception"], true),
+            ("a number and payable as soon as received, French",
+             ["Plomberie Girard", "Facture n° PG-0412", "Total 104,50 €", "Paiement dès réception de la facture"], true),
+            ("a number and payment on receipt of the invoice, Spanish",
+             ["Jardinería Los Sauces", "Factura n.º JS-0177", "Total 217,80 €", "Pago a la recepción de la factura"], true),
+            ("a simplified invoice, even with a date to pay by",
+             ["FACTURA SIMPLIFICADA", "BAR LA PLAZA", "N.º T-0048812", "TOTAL 25,00 €", "Vence: 23/04/2026"], false),
+            ("a simplified invoice in French, payable on receipt",
+             ["Facture simplifiée", "BOULANGERIE DU PONT", "N° 004418", "TOTAL 2,60 €", "Payable à réception"], false),
+            ("a ticket headed FACTURA, paid in cash", ["FACTURA", "FARMACIA SAN MARTÍN", "TOTAL Bs 38.00", "Efectivo Bs 50.00", "Cambio Bs 12.00",
+                                                       "Vence: 23/04/2026"], false),
+            ("a ticket headed FACTURE, paid by card", ["FACTURE", "TABAC DU CENTRE", "TOTAL 9,50 €", "Payé CB", "Payable à réception"], false),
+            ("a ticket headed FACTURA, a card's line with its amount",
+             ["FACTURA", "BAR LA PLAZA", "TOTAL 25,00 €", "Tarjeta   25,00 €", "Vence: 23/04/2026"], false),
+            ("a ticket headed INVOICE with a card's approval", ["INVOICE", "CITY ELECTRONICS", "Total 25.92", "VISA ****7710 APPROVED",
+                                                                "Due on receipt"], false),
+            ("a ticket headed FACTURA with nothing to pay", ["FACTURA", "FARMACIA SAN MARTÍN", "N.º 001-004-0088123", "TOTAL Bs 38.00"], false),
+            ("a ticket headed FACTURA and the day its warranty runs out",
+             ["FACTURA", "ELECTRO SUR", "N.º 001-0088123", "TOTAL Bs 380.00", "Garantía vence: 15/04/2027"], false),
+            ("a ticket headed INVOICE and the day a coupon runs out",
+             ["INVOICE", "CITY ELECTRONICS", "No. 88-20417", "Total 25.92", "Coupon due to expire 05/15/2026"], false),
+            ("a ticket headed FACTURE and points that run out",
+             ["FACTURE", "TABAC DU CENTRE", "TOTAL 9,50 €", "Vos points fidélité : échéance 31/12/2026"], false),
+            ("a ticket headed FACTURA and the day its tax code runs out, as Argentina's tills print",
+             ["FACTURA", "KIOSCO EL SOL", "TOTAL $ 1.500,00", "CAE N°: 74123456789012", "Vencimiento CAE: 25/04/2026"], false),
+            ("a ticket headed FACTURA and the last day its numbers may be issued, as Honduras's tills print",
+             ["FACTURA", "PULPERÍA LA BENDICIÓN", "CAI: 35B1A2-9F0C11", "Fecha límite de emisión: 30/06/2026", "TOTAL L 120.00"], false),
+            ("a Receptor on a paid ticket", ["OXXO SUC. CENTRO", "Receptor: PUBLICO EN GENERAL", "TOTAL $18.00", "Efectivo $20.00",
+                                              "Cambio $2.00"], false),
+            ("a Receptor that is a till's placeholder, with a date to pay by",
+             ["OXXO SUC. CENTRO", "Receptor: PUBLICO EN GENERAL", "TOTAL $18.00", "Vence: 23/04/2026"], false),
+            ("the word inside a sentence is no heading",
+             ["TIENDAS LA PALMA", "Si requiere factura, solicítela en caja", "TOTAL $37.50", "Vence: 23/04/2026"], false),
+        ]
+        for (label, lines, want) in cases {
+            #expect(KeyDetailReader.looksLikeAnInvoice(EvaluationFixtures.document([lines]).pages) == want, "\(label)")
+        }
+        // The fixtures: every ticket stays a receipt and every invoice
+        // becomes one, the model calling each a receipt.
+        #expect(EvaluationFixtures.headedDetails.filter { $0.kind == .receipt }.count == 4)
+        for fixture in EvaluationFixtures.headedDetails {
+            let name = try #require(fixture.expected[.merchant] ?? fixture.expected[.supplier])
+            let details = try #require(try await read(fixture.lines, language: fixture.language, kind: .receipt, [.merchant: name]),
+                                       "\(name)")
+            #expect(details.kind == fixture.kind, "\(name)")
+        }
+        // And the model calling each ticket an invoice, as it does for a
+        // heading that says so: the till's own lines make it a receipt.
+        for fixture in EvaluationFixtures.headedDetails where fixture.kind == .receipt {
+            let name = try #require(fixture.expected[.merchant])
+            let details = try #require(try await read(fixture.lines, language: fixture.language, kind: .invoice, [.supplier: name]), "\(name)")
+            #expect(details.kind == .receipt, "\(name), called an invoice")
+        }
+    }
+
+    /// What a till prints when it is paid: cash with a currency's letters
+    /// before the figure, and a card's own line with its amount.
+    @Test func cashAndACardsLineAreATills() {
+        let paid = ["Efectivo   Bs 50.00", "Cash USD 20.00", "Efectivo: S/ 50.00", "Cambio RD$ 12.00", "Tarjeta   25,00 €", "Carte bancaire 5,50 €",
+                    "CB 12,40", "VISA                  7.56", "Credit card 25.92", "Tarjeta de crédito 1.250,00", "Cash 25.00", "Rendu 2,40 €"]
+        for line in paid {
+            #expect(KeyDetailReader.wasPaidAtATill([DetailMatching.foldedText(line)]), "\(line)")
+        }
+        let not = ["Cambio de aceite 450.00", "Card ending 4417", "Carte fidélité n° 300418", "Carteles A3 x200 160,00", "Card fee 2.00",
+                   "Tarjeta regalo 25,00", "Cartes de visite x100 45,00", "Visa application fee 160.00", "Cash on delivery: 20.00 extra",
+                   "Change of address fee 5.00"]
+        for line in not {
+            #expect(!KeyDetailReader.wasPaidAtATill([DetailMatching.foldedText(line)]), "\(line)")
         }
     }
 
@@ -610,7 +727,7 @@ import PaperTackCore
     @Test func noReceiptOrCardFixtureLooksLikeAnInvoice() {
         let all = EvaluationFixtures.details + EvaluationFixtures.heldOutDetails + EvaluationFixtures.variantDetails
             + EvaluationFixtures.trapDetails + EvaluationFixtures.dateDetails + EvaluationFixtures.canadaDetails + EvaluationFixtures.refusedDetails
-            + EvaluationFixtures.tillDetails
+            + EvaluationFixtures.tillDetails + EvaluationFixtures.customerDetails + EvaluationFixtures.headedDetails
         var invoices = 0, seen = 0
         for fixture in all {
             let looks = KeyDetailReader.looksLikeAnInvoice(EvaluationFixtures.document([fixture.lines]).pages)
@@ -1123,6 +1240,80 @@ import PaperTackCore
         #expect(details.values[.merchant]?.text == "BAYSIDE BIKE REPAIR")
     }
 
+    /// The model misspells names. A customer's line that says every word of
+    /// one of its two names, or is a letter off a name the page does not
+    /// have, names the customer all the same, and the name written above
+    /// that line is the sender. Apple's model gave "Marlowe & Finch Ltd" for
+    /// "Bill to: Marlow & Finch Ltd", and the right Supplier was dropped
+    /// (2026-12-10).
+    @Test func aMisspeltCustomerStillSettlesTheSender() async throws {
+        let sender = "Kestrel Web Studio"
+        let page = ["INVOICE", sender, "Invoice No. KW-2031", "Date: 11 March 2026", "Bill to: Marlow & Finch Ltd",
+                    "Website redesign 1,020.30", "Total incl. VAT 1,224.36"]
+        // A letter added, two swapped, other words for the same firm.
+        for customer in ["Marlowe & Finch Ltd", "Marlow & Fnich Ltd", "Marlow and Finch Limited"] {
+            // Whichever field the model puts each under.
+            for given in [[DetailField.merchant: sender, .supplier: customer], [.merchant: customer, .supplier: sender]] {
+                let details = try #require(try await read(page, kind: .invoice, given.merging([.total: "1,224.36"]) { a, _ in a }), "\(given)")
+                #expect(details.values[.supplier]?.text == sender, "\(given)")
+                #expect(details.values[.total] != nil, "the other rows stay")
+            }
+        }
+        // In French and Spanish, a person with a title, and the label alone
+        // on the line above the name.
+        let more: [(lines: [String], language: String, sender: String, customer: String, total: String)] = [
+            (["Plomberie Girard", "Facture n° PG-0412", "Client : Mme Sophie Lavoie", "Total TTC 104,50 €"], "fr", "Plomberie Girard",
+             "Sophie Lavoye", "104,50"),
+            (["Jardinería Los Sauces", "Factura n.º JS-0177", "Cliente: Residencial El Prado", "Total 217,80 €"], "es", "Jardinería Los Sauces",
+             "Residencial El Prada", "217,80"),
+            (["Harlow Window Cleaning", "Invoice no. HW-2209", "Bill to:", "Larch House Hotel", "Total $60.00"], "en", "Harlow Window Cleaning",
+             "Larch House Hotels", "60.00"),
+        ]
+        for item in more {
+            for given in [[DetailField.merchant: item.sender, .supplier: item.customer], [.merchant: item.customer, .supplier: item.sender]] {
+                let details = try #require(try await read(item.lines, language: item.language, kind: .invoice,
+                                                          given.merging([.total: item.total]) { a, _ in a }), "\(given)")
+                #expect(details.values[.supplier]?.text == item.sender, "\(given)")
+            }
+        }
+        // A receipt's Merchant the same way: the shop above the customer's line.
+        let receipt = try #require(try await read(["BAYSIDE BIKE REPAIR", "Sold to: Maya Okafor", "Total 14.00"], kind: .receipt,
+                                                  [.merchant: "Maya Okafur", .supplier: "BAYSIDE BIKE REPAIR", .total: "14.00"]))
+        #expect(receipt.values[.merchant]?.text == "BAYSIDE BIKE REPAIR")
+    }
+
+    /// What that rule must not do: each of these shows no Supplier, before
+    /// it and after.
+    @Test func aNearlyNamedCustomerNeverPutsACustomerForward() async throws {
+        let cases: [(why: String, lines: [String], given: [DetailField: String])] = [
+            // The rule as first worded ("a name not on the customer's line
+            // is not the customer") would show the customer's firm here.
+            ("the sender misspelt, the customer's firm under no label and its contact on the customer's line",
+             ["INVOICE", "Okafor Design Ltd", "12 Harbour Road, Portsmouth", "Fieldstone Joinery", "Invoice no. FJ-118", "Customer: Maya Okafor",
+              "Total £410.00"], [.merchant: "Okafor Design Ltd", .supplier: "Feildstone Joinery", .total: "410.00"]),
+            ("the customer's firm under its contact's line: a name under the customer's line is not taken",
+             ["INVOICE", "Bill to: Maya Okafor", "Okafor Design Ltd", "12 Harbour Road, Portsmouth", "Total £410.00"],
+             [.merchant: "Okafor Design Ltd", .supplier: "Maya Okafur", .total: "410.00"]),
+            ("a name the page has as written is no misspelling: Harlow is not Marlow",
+             ["Harlow", "Invoice no. 2209", "Larch House", "Bill to: Marlow & Finch Ltd", "Total $60.00"],
+             [.merchant: "Harlow", .supplier: "Larch House", .total: "60.00"]),
+            ("a second name that is nowhere and near nothing settles nothing",
+             ["INVOICE", "Kestrel Web Studio", "Invoice No. KW-2031", "Bill to: Marlow & Finch Ltd", "Total incl. VAT 1,224.36"],
+             [.merchant: "Kestrel Web Studio", .supplier: "Somebody Else Ltd", .total: "1,224.36"]),
+            ("short words are not guessed at",
+             ["Oakleaf Joinery", "Invoice no. 3051", "Bill to: Ana Ruiz", "Total $410.00"],
+             [.merchant: "Oakleaf Joinery", .supplier: "Ane Ruis", .total: "410.00"]),
+            ("both names nearly on the customer's line",
+             ["Oakleaf Joinery", "Invoice no. 3051", "Bill to: Marlow & Finch Ltd, Marlow Estates", "Total $410.00"],
+             [.merchant: "Marlowe Estates", .supplier: "Marlowe & Finch", .total: "410.00"]),
+        ]
+        for item in cases {
+            let details = try #require(try await read(item.lines, kind: .invoice, item.given), "\(item.why)")
+            #expect(details.values[.supplier] == nil, "\(item.why): \(details.values[.supplier]?.text ?? "")")
+            #expect(details.values[.total] != nil, "the other rows stay")
+        }
+    }
+
     /// A name on a sender's line is the Supplier, whichever field the model
     /// put it under, in English, French and Spanish. The customer here
     /// stands under words no customer rule knows.
@@ -1226,6 +1417,7 @@ import PaperTackCore
         let all = EvaluationFixtures.details + EvaluationFixtures.heldOutDetails + EvaluationFixtures.variantDetails
             + EvaluationFixtures.trapDetails + EvaluationFixtures.dateDetails + EvaluationFixtures.canadaDetails + EvaluationFixtures.refusedDetails
             + EvaluationFixtures.tillDetails + EvaluationFixtures.customerDetails + EvaluationFixtures.plainCustomerDetails
+            + EvaluationFixtures.headedDetails
         var checked = 0
         for fixture in all {
             for field in [DetailField.merchant, .supplier] {

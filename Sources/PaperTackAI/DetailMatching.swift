@@ -499,6 +499,35 @@ enum DetailMatching {
                 || DetailMatching.ends(opening, withOneOf: labels) && Self.words(opening).count <= 5
         }
 
+        /// What each customer's line says after its label, folded, and
+        /// where the line starts: "Bill to: Marlow & Finch Ltd" says
+        /// "marlow & finch ltd". A label alone on its line ("Bill to:")
+        /// says the line under it. They are the lines `isOnACustomersLine`
+        /// and `isBilledTo` take for a customer's.
+        var customersLines: [(says: String, start: Int)] {
+            let labels = DetailMatching.customerLabels + DetailMatching.payerLabels
+            let separators = CharacterSet(charactersIn: " :-–—\t")
+            return lines.indices.compactMap { index -> (says: String, start: Int)? in
+                let text = lines[index].text.trimmingCharacters(in: .whitespaces)
+                var rest: String?
+                if let cut = text.firstIndex(where: { ":–—".contains($0) }) ?? text.range(of: " - ")?.lowerBound {
+                    let opening = String(text[..<cut]).trimmingCharacters(in: .whitespaces)
+                    if DetailMatching.starts(opening, withOneOf: labels)
+                        || DetailMatching.ends(opening, withOneOf: labels) && Self.words(opening).count <= 5 {
+                        rest = String(text[cut...])
+                    }
+                }
+                if rest == nil, let label = labels.first(where: { DetailMatching.starts(text, withOneOf: [$0]) }) {
+                    rest = String(text.dropFirst(label.count))
+                }
+                guard let rest else { return nil }
+                if rest.trimmingCharacters(in: separators).isEmpty {
+                    return index + 1 < lines.count ? (lines[index + 1].text, lines[index].start) : nil
+                }
+                return (rest, lines[index].start)
+            }
+        }
+
         /// Whether the label of the value at `range` is made only of words
         /// known here. The label is what stands before the value on its own
         /// line, after any earlier amount and after the last comma: "Roast
@@ -920,6 +949,60 @@ enum DetailMatching {
         return search.ranges(of: query, options: [.wholeWords]).contains { range in
             isBilledTo(range, in: search.folded, sellerOnly: true) || lines.isOnACustomersLine(range)
         }
+    }
+
+    /// Whether the page writes `value` word for word, anywhere.
+    static func isWritten(_ value: String, on page: DocumentText.Page) -> Bool {
+        guard let query = PageSearchQuery(EngineSupport.tidy(value)) else { return false }
+        return !page.layout.searchText.ranges(of: query, options: [.wholeWords]).isEmpty
+    }
+
+    /// Where a customer's line on the page says `value` without having it
+    /// word for word: the start, in the search text, of the first such
+    /// line. Every word of the name that counts must be on the line, as
+    /// written or, when `lettersMayDiffer`, one letter off for a word of
+    /// five letters or more. Apple's model misspells names: it gave
+    /// "Marlowe & Finch Ltd" for a page's "Bill to: Marlow & Finch Ltd"
+    /// (2026-12-10). A name the page has as written is no misspelling, so
+    /// its letters may not differ: "Harlow" is not "Marlow".
+    static func customersLine(nearly value: String, on page: DocumentText.Page, lettersMayDiffer: Bool) -> Int? {
+        let wanted = nameWords(foldedText(value))
+        guard wanted.contains(where: { $0.count >= 4 }) else { return nil }
+        let lines = PageLines(layout: page.layout, search: page.layout.searchText)
+        return lines.customersLines.first { line in
+            let there = nameWords(line.says)
+            return wanted.allSatisfy { word in
+                there.contains { $0 == word || (lettersMayDiffer && word.count >= 5 && isOneLetterOff($0, word)) }
+            }
+        }?.start
+    }
+
+    /// The words that tell one name from another, of a folded name: not a
+    /// firm's legal form, a person's title, a small word or a single letter.
+    static func nameWords(_ folded: String) -> [String] {
+        folded.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init).filter { $0.count > 1 && !plainNameWords.contains($0) }
+    }
+
+    static let plainNameWords: Set<String> = [
+        "ltd", "limited", "inc", "incorporated", "llc", "llp", "plc", "co", "corp", "corporation", "company", "pty",
+        "sa", "sas", "sasu", "sarl", "eurl", "snc", "sci", "cie", "compagnie", "sl", "slu", "srl", "sc", "cv", "sapi", "cia", "compania",
+        "and", "et", "the", "le", "la", "les", "el", "los", "las", "de", "du", "des", "del", "of",
+        "mr", "mrs", "ms", "miss", "mme", "mlle", "monsieur", "madame", "dr", "dra", "sr", "sra", "srta", "don", "dona",
+    ]
+
+    /// Whether two different words are one letter apart: one changed, one
+    /// added or dropped, or two neighbours swapped ("marlowe" and "marlow",
+    /// "lavoye" and "lavoie", "fnich" and "finch").
+    static func isOneLetterOff(_ a: String, _ b: String) -> Bool {
+        let x = Array(a), y = Array(b)
+        guard x != y, abs(x.count - y.count) <= 1 else { return false }
+        var start = 0
+        while start < min(x.count, y.count), x[start] == y[start] { start += 1 }
+        var endX = x.count, endY = y.count
+        while endX > start, endY > start, x[endX - 1] == y[endY - 1] { endX -= 1; endY -= 1 }
+        let restX = Array(x[start..<endX]), restY = Array(y[start..<endY])
+        if restX.count + restY.count == 1 || (restX.count == 1 && restY.count == 1) { return true }
+        return restX.count == 2 && restY.count == 2 && restX[0] == restY[1] && restX[1] == restY[0]
     }
 
     /// A person's title between a label and a name: "Client : M. Luc

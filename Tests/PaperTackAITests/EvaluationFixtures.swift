@@ -419,6 +419,53 @@ enum EvaluationFixtures {
                 notTheTotal: ["1,000", "2,000", "900", "480", "520"]),
     ]
 
+    /// Tickets headed like an invoice, and invoices payable on receipt (PM,
+    /// 2026-12-10, with the bar lowered for three signs: a heading that is
+    /// only FACTURA, FACTURE or INVOICE; "Receptor:"; "payable à réception").
+    /// The tickets must stay receipts. Written by core engineer 2.
+    static let headedDetails: [Details] = [
+        // A simplified invoice is a till's ticket.
+        Details(language: "es", kind: .receipt, lines: [
+            "FACTURA SIMPLIFICADA", "BAR LA PLAZA", "N.º T-0048812", "15/04/2026 13:42", "Menú del día x2   25,00", "TOTAL   25,00 €",
+            "Tarjeta   25,00 €",
+        ], expected: [.merchant: "BAR LA PLAZA", .date: "15/04/2026", .total: "25,00", .currency: "€"]),
+        Details(language: "fr", kind: .receipt, lines: [
+            "Facture simplifiée", "BOULANGERIE DU PONT", "N° 004418", "15/04/2026 07:58", "Baguette tradition x2   2,60", "TOTAL   2,60 €",
+            "Espèces   5,00 €", "Rendu   2,40 €",
+        ], expected: [.merchant: "BOULANGERIE DU PONT", .date: "15/04/2026", .total: "2,60", .currency: "€"], notTheTotal: ["5,00", "2,40"]),
+        // A till's ticket headed FACTURA, as tills print in parts of Latin
+        // America: paid in cash. Its total stands under "TOTAL Bs": a
+        // currency's letters before the amount, which the row rule of
+        // 2026-12-10 does not know as a word; the total is the right answer
+        // all the same, and the measure shows whether it is found.
+        Details(language: "es", kind: .receipt, lines: [
+            "FACTURA", "FARMACIA SAN MARTÍN", "N.º 001-004-0088123", "15/04/2026 18:20", "Ibuprofeno 400   38.00", "TOTAL   Bs 38.00",
+            "Efectivo   Bs 50.00", "Cambio   Bs 12.00",
+        ], expected: [.merchant: "FARMACIA SAN MARTÍN", .date: "15/04/2026", .total: "38.00"], notTheTotal: ["50.00", "12.00"]),
+        // A shop's ticket headed INVOICE: a card's approval and the day the
+        // warranty runs out.
+        Details(language: "en", kind: .receipt, lines: [
+            "INVOICE", "CITY ELECTRONICS", "No. 88-20417", "04/15/2026 3:05 PM", "USB-C charger   24.00", "Tax   1.92", "Total   25.92",
+            "VISA ****7710 APPROVED", "Warranty due to expire 04/15/2027",
+        ], expected: [.merchant: "CITY ELECTRONICS", .date: "04/15/2026", .total: "25.92", .tax: "1.92"], notTheTotal: ["24.00", "1.92"]),
+        // Invoices to be paid when they arrive.
+        Details(language: "fr", kind: .invoice, lines: [
+            "Plomberie Girard", "Facture n° PG-0412", "Date : 14/04/2026", "Client : Mme Sophie Lavoie", "Remplacement d’un siphon   95,00",
+            "TVA 10 %   9,50", "Total TTC   104,50 €", "Payable à réception",
+        ], expected: [.supplier: "Plomberie Girard", .invoiceNumber: "PG-0412", .date: "14/04/2026", .total: "104,50", .tax: "9,50",
+                      .currency: "€"], notTheTotal: ["95,00", "9,50"], notTheSeller: ["Sophie Lavoie"]),
+        Details(language: "en", kind: .invoice, lines: [
+            "Harlow Window Cleaning", "Invoice no. HW-2209", "Date: April 14, 2026", "Bill to: Larch House", "Windows, front and back   60.00",
+            "Total   $60.00", "Due on receipt",
+        ], expected: [.supplier: "Harlow Window Cleaning", .invoiceNumber: "HW-2209", .date: "April 14, 2026", .total: "60.00",
+                      .currency: "$"], notTheSeller: ["Larch House"]),
+        Details(language: "es", kind: .invoice, lines: [
+            "Jardinería Los Sauces", "Factura n.º JS-0177", "Fecha: 14/04/2026", "Cliente: Residencial El Prado", "Poda de setos   180,00",
+            "IVA 21 %   37,80", "Total   217,80 €", "Pago a la recepción de la factura",
+        ], expected: [.supplier: "Jardinería Los Sauces", .invoiceNumber: "JS-0177", .date: "14/04/2026", .total: "217,80", .tax: "37,80",
+                      .currency: "€"], notTheTotal: ["180,00", "37,80"], notTheSeller: ["Residencial El Prado"]),
+    ]
+
     /// Papers that name their customer on a line of its own label, in the
     /// places Apple's model takes a merchant from (PM, 2026-12-10). QA (3)
     /// found an invoice headed FACTURA whose "Receptor:" was shown as the

@@ -196,7 +196,8 @@ struct AIEvaluationTests {
                                 ("tills and invoices", EvaluationFixtures.tillDetails),
                                 ("customers", EvaluationFixtures.customerDetails),
                                 ("customers with no label", EvaluationFixtures.plainCustomerDetails),
-                                ("other languages", EvaluationFixtures.otherLanguageDetails)] {
+                                ("other languages", EvaluationFixtures.otherLanguageDetails),
+                                ("headings and on receipt", EvaluationFixtures.headedDetails)] {
             var expected = 0, returned = 0, right = 0, kindsRight = 0
             for fixture in fixtures {
                 let start = ContinuousClock.now
