@@ -829,6 +829,8 @@ public struct RootView: View {
         if UserDefaults.standard.string(forKey: "PaperTackDebugScannerImages") != nil { model.isShowingScanner = true }
         // The capture screen with recorded looks instead of a camera (`ScannerWorkspaceView`).
         if UserDefaults.standard.string(forKey: "PaperTackDebugScannerFrames") != nil { model.isShowingScanner = true }
+        // The capture screen with a stand-in for the camera (`ScannerCamera`).
+        if UserDefaults.standard.string(forKey: "PaperTackDebugScannerCamera") != nil { model.isShowingScanner = true }
         if UserDefaults.standard.bool(forKey: "PaperTackDebugShowTools") { model.isShowingTools = true }
         // The web browser's window, as the sidebar's row opens it.
         if UserDefaults.standard.bool(forKey: "PaperTackDebugShowWebBrowser") { model.isShowingWebPage = true }

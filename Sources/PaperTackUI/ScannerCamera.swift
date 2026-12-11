@@ -28,6 +28,19 @@ final class ScannerCamera: NSObject, @unchecked Sendable, AVCaptureVideoDataOutp
     private var detection: ScanDetection? = ScanCaptureMode.document.detection
     private var frame = 0
     private var observers: [NSObjectProtocol] = []
+    #if DEBUG
+    /// `-PaperTackDebugScannerCamera <image path>`: a stand-in for the
+    /// device's camera, for UI tests on a Simulator, which has none. Only the
+    /// capture session is replaced: starting, stopping, the intent, the
+    /// status and photo callbacks and their hops between queues are the real
+    /// ones, so the scanner screen drives this exactly as it drives a camera.
+    /// The fixture-fed tests never ran that part (capture, Keep, capture
+    /// again); `ScannerWorkspaceUITests` does with this. A capture hands back
+    /// the picture at the path.
+    private let standIn: Data? = UserDefaults.standard.string(forKey: "PaperTackDebugScannerCamera")
+        .flatMap { try? Data(contentsOf: URL(fileURLWithPath: $0)) }
+    private var standInRunning = false
+    #endif
     /// Each look: the outline found and what to tell the person, in one hop
     /// so the two never arrive out of step.
     @MainActor var onObservation: (@MainActor @Sendable ([CGPoint], ScanCaptureFeedback?) -> Void)?
@@ -41,10 +54,20 @@ final class ScannerCamera: NSObject, @unchecked Sendable, AVCaptureVideoDataOutp
             if waitForNextSheet { guide.waitForNextSheet() }
         }
         Task {
+            #if DEBUG
+            let allowed: Bool
+            // The stand-in is always allowed; the hop the real question takes is kept.
+            if standIn != nil { await Task.yield(); allowed = true }
+            else { allowed = await AVCaptureDevice.requestAccess(for: .video) }
+            #else
             let allowed = await AVCaptureDevice.requestAccess(for: .video)
+            #endif
             guard allowed else { await onStatus?(false, false); return }
             queue.async { [self] in
                 guard intent.wantsRunning else { return }
+                #if DEBUG
+                if standIn != nil { standInRunning = true; report(true); return }
+                #endif
                 if !configured { configure() }
                 guard configured else { report(false); return }
                 if !session.isRunning { session.startRunning() }
@@ -110,6 +133,9 @@ final class ScannerCamera: NSObject, @unchecked Sendable, AVCaptureVideoDataOutp
             said = nil
             Task { @MainActor [weak self] in self?.onObservation?([], nil) }
             report(false)
+            #if DEBUG
+            standInRunning = false
+            #endif
             if session.isRunning { session.stopRunning() }
             if let device, device.hasTorch, (try? device.lockForConfiguration()) != nil {
                 device.torchMode = .off
@@ -149,6 +175,14 @@ final class ScannerCamera: NSObject, @unchecked Sendable, AVCaptureVideoDataOutp
 
     func capture() {
         queue.async { [self] in
+            #if DEBUG
+            if let standIn {
+                // As the real shutter: nothing unless the camera is wanted and running.
+                let data = intent.wantsRunning && standInRunning ? standIn : nil
+                Task { @MainActor [weak self] in self?.onPhoto?(data) }
+                return
+            }
+            #endif
             guard intent.wantsRunning, session.isRunning, !capturing else {
                 Task { @MainActor [weak self] in self?.onPhoto?(nil) }
                 return

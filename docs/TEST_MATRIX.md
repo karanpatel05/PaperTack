@@ -1,3 +1,19 @@
+## 2026-12-11 — The scanner's camera loop: a test, with a stand-in camera (Claude, feature engineer 2, PM team)
+
+The owner reported "scan feature does not save more than one page" (the first was kept). The save path was already proved for any number of pages; **what had no test was the camera's own loop:** capture, Keep, the camera coming back, capture again. The scanner's UI tests feed the shutter a fixture, so the camera, its photo callback and its restart after Keep never ran. Reading the screen's code showed a way the restart could be lost (the start, the stop and the callbacks hang on a view that changes with each step). **A test now runs that loop, and it passes on today's code.** The owner's report came from an old build (0.1.0) still on the iPad; in today's app the owner kept a second page on the real iPad (iPadOS 27.0.1) and the saved document has two.
+
+- **`-PaperTackDebugScannerCamera <image path>` (DEBUG builds only):** a stand-in for the capture session and nothing above it. Starting, stopping, the intent, the status and photo callbacks and their hops between queues are the real ones, so the screen drives the stand-in exactly as it drives a camera; a capture hands back the picture at the path. `RootView` opens the scanner for the option, as it does for the fixture options.
+- **Nothing changes in a release build.** No change to the camera's lifecycle and no scan log were made: the device contradicted the lead (PM).
+
+| Check | Result |
+|---|---|
+| New `ScannerWorkspaceUITests/testTheCameraComesBackAfterKeepAndEveryPageIsSaved`, iPad Pro 13-inch, iPadOS 27.0 | **Passed (39.9 s).** Three times: the shutter becomes live (the camera reports running), a capture, Keep, the queue counts up; then review, Save, and Home's card for the scan says 3 pages. |
+| The same, iPhone 17 Pro, iOS 26.5 | **Passed (39.3 s).** |
+| The app and the UI tests built for the iPad simulator after the last edit (comments only) | **Built**, no warning from these files. |
+| Not run | The other scanner tests with this commit (they do not use the option). A real camera: the stand-in replaces the capture session, so what AVFoundation itself does on a device (an interruption, a slow start) is not in this test. The unit suite (no file of it changed). |
+
+**For whoever reads the scanner next: the lead that was not a fault.** After Keep the screen restarts the camera, and the view then changes branch; the old branch's `onDisappear` stops the camera and clears its callbacks, the new branch's `.task` sets them and starts it again. If the new task ran before the old `onDisappear`, the stop would come last and the camera would stay down with "Camera unavailable… Retry" on screen and a dead shutter. On the simulators and on the owner's iPad the order is the safe one. It rests on that order; the test will show it if a new iOS changes it.
+
 ## 2026-12-11 — Free and Pro: four gaps from the PM's audit (Claude, feature engineer 2, PM team)
 
 The owner asked for a check of the Free and Pro separation; the PM had the code audited and sent four plain faults. **No paywall wording is changed here.** Three more items of the same slice follow in a later commit (Extract details as Pro, the paywall's lines, a "no ads" line).

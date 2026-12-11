@@ -292,6 +292,67 @@ import UIKit
         }
     }
 
+    /// The camera's own loop: shutter, Keep, the camera back, shutter again,
+    /// then Save with every page. The tests above feed the shutter a
+    /// fixture, so the camera, its photo callback and its restart after Keep
+    /// never ran in a test. Here the camera is a stand-in
+    /// (`-PaperTackDebugScannerCamera`) that the screen starts, stops and
+    /// takes photos from exactly as it does the real one. Written when the
+    /// owner reported "scan feature does not save more than one page"
+    /// (2026-12-11): that came from an old build, and today's app keeps a
+    /// second page on a real iPad too, but nothing had been testing it.
+    func testTheCameraComesBackAfterKeepAndEveryPageIsSaved() throws {
+        continueAfterFailure = false
+        let fixture = URL(fileURLWithPath: "/tmp/papertack-scanner-camera-\(UUID()).png")
+        let format = UIGraphicsImageRendererFormat(); format.scale = 1
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 240, height: 320), format: format).image { context in
+            UIColor.white.setFill(); context.fill(CGRect(x: 0, y: 0, width: 240, height: 320))
+            UIColor.purple.setFill(); context.fill(CGRect(x: 24, y: 36, width: 120, height: 200))
+        }
+        try XCTUnwrap(image.pngData()).write(to: fixture)
+        defer { try? FileManager.default.removeItem(at: fixture) }
+        let app = XCUIApplication()
+        defer { app.terminate() }
+        app.launchArguments = ["-PaperTackLibraryPath", "/tmp/papertack-scanner-camera-\(UUID())",
+                               "-PaperTackDebugSkipWelcome", "YES", "-AppleLanguages", "(en)",
+                               "-PaperTackDebugScannerCamera", fixture.path]
+        app.launchArguments += Self.standardScanDefaults
+        app.launch()
+
+        let shutter = app.buttons["scanner.shutter"]
+        let keep = app.buttons["scanner.capture-keep"]
+        let queue = app.buttons["scanner.review"]
+        let enabled = NSPredicate(format: "enabled == true")
+        XCTAssertTrue(shutter.waitForExistence(timeout: 25), "the scanner did not open on its capture screen")
+        for page in 1...3 {
+            // The shutter is live only once the camera says it is running.
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: enabled, object: shutter)], timeout: 15),
+                           .completed, "page \(page): the camera did not come back, the shutter is dead")
+            shutter.tap()
+            XCTAssertTrue(keep.waitForExistence(timeout: 15), "page \(page): no capture to keep")
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: enabled, object: keep)], timeout: 10), .completed)
+            keep.tap()
+            XCTAssertTrue(queue.waitForExistence(timeout: 10), "page \(page): no queue after Keep")
+            XCTAssertEqual(queue.value as? String, String(page), "the queue after keeping page \(page)")
+        }
+        queue.tap()
+        XCTAssertTrue(app.buttons["scanner.page.2"].waitForExistence(timeout: 10), "the review does not hold three pages")
+        let finish = app.buttons["scanner.finish"]
+        XCTAssertTrue(finish.waitForExistence(timeout: 10))
+        finish.tap()
+        XCTAssertTrue(app.buttons["import-location-save"].waitForExistence(timeout: 15))
+        app.buttons["import-location-save"].tap()
+        XCTAssertTrue(app.buttons["export-destination-share"].firstMatch.waitForExistence(timeout: 30),
+                      "saving the scan did not open its export screen")
+        app.buttons["Cancel"].firstMatch.tap()
+        // What was stored, as the library says it: the document's card.
+        let saved = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Scan ")).firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout: 15), "the saved scan is not in Home's recent documents")
+        XCTAssertTrue(saved.label.contains("3 pages"), "the saved scan's card reads “\(saved.label)”, not three pages")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "scan-three-pages-saved"; shot.lifetime = .keepAlways; add(shot)
+    }
+
     // MARK: - Scan Studio: presets, Cleanup and several pages at once
 
     /// Opens the review screen on `pageCount` copies of one synthetic page.
