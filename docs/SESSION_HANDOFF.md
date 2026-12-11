@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — key details: money handed over is not the total (core engineer 2, PM team, 2026-12-11; the PM's order, the one exception to the freeze: a wrong value shown). COMMITTED in the commit that carries this line; not pushed; files free.** `PageLines.notATotal` gets every word for what the customer gave (received, tendered, given, handed; reçu, remis, donné, versé, espèces; recibido, entregado): "Amount received 50.00" stood as the Total over "Total 34.50" when the model named it. Key details stays frozen for version 1.
+
 **Claude released — AI tests: the deadline tests' limits are what their claims need (core engineer 2, PM team, 2026-12-11). COMMITTED in the commit that carries this line; not pushed; files free. Tests only.** `OnDeviceAITests`' deadline and watchdog tests no longer hold a claim to two or three seconds by the clock: two of them took 4.9 s with other suites running beside them (QA 3).
 
 **Claude released — key details: a total that says how many things is a total; local short forms of currencies (core engineer 2, PM team, 2026-12-11; the PM's order after QA (3)'s round on `836d0dd`). COMMITTED in the commit that carries this line; not pushed; files free.** `PageLines.saysHowManyAfterTheTotal` and `countWords`: a count word after the total's word with a whole figure of its own no longer bars the Total ("Total (3 items) 64.20"). `currencyMarks` gets JD, KD, BD, LD, QR, RO, Tk, NIS, din, лв. **Key details is frozen for version 1 after this round (PM): no further change unless QA or a real device finds a wrong value.**

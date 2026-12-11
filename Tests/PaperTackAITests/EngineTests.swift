@@ -1027,6 +1027,42 @@ import PaperTackCore
         #expect(through.isEmpty, "\(through)")
     }
 
+    /// Money handed over is not the total (PM, 2026-12-11). A receipt reads
+    /// "Total 34.50", "Amount received 50.00", "Change 15.50"; the model
+    /// names 50.00 as the total. "Cash 50.00" was never shown: its label has
+    /// no word a total is labelled with. "Amount received" has one,
+    /// "Amount", and "received" was a known word that did not bar a total,
+    /// so the cash handed over stood as the Total.
+    @Test func moneyHandedOverIsNoTotal() async throws {
+        let handed: [(String, String, String, String)] = [
+            ("en", "Total 34.50", "Amount received 50.00", "50.00"), ("en", "Total 34.50", "Amount tendered 50.00", "50.00"),
+            ("en", "Total 34.50", "Total received 50.00", "50.00"), ("en", "Total 34.50", "Amount given 50.00", "50.00"),
+            ("en", "Total 34.50", "Total cash 50.00", "50.00"), ("en", "Total 34.50", "Cash amount 50.00", "50.00"),
+            ("en", "Total 34.50", "Amount handed over 50.00", "50.00"),
+            ("fr", "Total 34,50 €", "Montant reçu 50,00 €", "50,00"), ("fr", "Total 34,50 €", "Montant remis 50,00 €", "50,00"),
+            ("fr", "Total 34,50 €", "Montant espèces 50,00 €", "50,00"), ("fr", "Total 34,50 €", "Total reçu 50,00 €", "50,00"),
+            ("fr", "Total 34,50 €", "Montant donné 50,00 €", "50,00"),
+            ("es", "Total 34,50 €", "Importe recibido 50,00 €", "50,00"), ("es", "Total 34,50 €", "Importe entregado 50,00 €", "50,00"),
+            ("es", "Total 34,50 €", "Total efectivo 50,00 €", "50,00"), ("es", "Total 34,50 €", "Total recibido 50,00 €", "50,00"),
+            ("es", "Total 34,50 €", "Suma entregada 50,00 €", "50,00"),
+        ]
+        var shown: [String] = []
+        for (language, total, line, amount) in handed {
+            let page = ["CORNER SHOP", total, line]
+            let details = try #require(try await read(page, app: language, kind: .receipt, [.merchant: "CORNER SHOP", .total: amount]), "\(line)")
+            if let text = details.values[.total]?.text, text.contains(amount) { shown.append(line) }
+        }
+        print("MONEY HANDED OVER | \(handed.count) lines | shown as the Total \(shown.count): \(shown)")
+        #expect(shown.isEmpty, "\(shown)")
+        // The PM's receipt, whole: the cash handed over is never the Total,
+        // and the total the model names rightly is.
+        let receipt = ["CORNER SHOP", "Milk 2.50", "Bread 32.00", "Total 34.50", "Amount received 50.00", "Change 15.50"]
+        let wrong = try #require(try await read(receipt, app: "en", kind: .receipt, [.merchant: "CORNER SHOP", .total: "50.00"]))
+        #expect(wrong.values[.total]?.text.contains("50.00") != true, "\(wrong.values[.total]?.text ?? "")")
+        let right = try #require(try await read(receipt, app: "en", kind: .receipt, [.merchant: "CORNER SHOP", .total: "34.50"]))
+        #expect(right.values[.total]?.text.contains("34.50") == true)
+    }
+
     /// Two closed kinds of words more, after QA (3)'s unseen papers
     /// (2026-12-10): forms of the paying, including and issuing verbs the
     /// lists already had ("Total charged", "Includes GST of", "Emitido

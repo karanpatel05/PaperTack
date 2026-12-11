@@ -1,3 +1,19 @@
+## 2026-12-11 — Key details: money handed over is not the total (Claude, core engineer 2, PM team)
+
+The PM's question on the freeze of key details, whose one exception is a wrong value shown: a receipt reads "Total 34.50", "Amount received 50.00", "Change 15.50"; when the model names 50.00 as the total, is 50.00 shown? **It was.** "Cash 50.00" and "Cash tendered 50.00" were never shown, their labels carrying no word a total is labelled with; "Amount received" carries one, "Amount", and "received" was a known label word that did not bar a total, as "paid", "cash" and "change" do.
+
+**The change** (`DetailMatching.PageLines.notATotal`; no prompt change): every word for what the customer gave makes an amount no total, by kind, in English, French and Spanish: received, tendered, given, handed; reçu, remis, donné, versé, espèces; recibido, entregado, in their genders and numbers. "Remise" is left out: it is the French for a discount, and "Total après remise" is a total.
+
+| Check | Result |
+|---|---|
+| Tests first: `moneyHandedOverIsNoTotal` on the engine at `7d85e1f`, `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests\|DocumentAssistantTests"` (Mac, 04:31) | **Fails, 2 issues** (152 tests in 15 suites; the 20 in 3 other suites pass). On the PM's receipt the Total row shows 50.00 when the model names it. Of 17 lines of the engineer's own, each under a "Total 34.50" line, 9 are shown as the Total: "Amount received", "Amount tendered", "Total received", "Montant reçu", "Montant espèces", "Total reçu", "Importe recibido", "Importe entregado", "Total recibido". The other 8 show none already ("Total cash", "Total efectivo": words that barred a total; "Amount given", "Montant remis": words the row rule did not know). |
+| The same filter with the change, on the tree as committed (Mac, 04:32) | **Pass: 152 tests in 15 suites and 20 in 3, no warning.** None of the 17 lines is shown as the Total; on the PM's receipt 50.00 is not shown, and 34.50 is when the model names it; the 273 fixture rows lose none; the 11 totals with a count and the 22 count lines are as before. |
+| Apple's model on the Mac, `PAPERTACK_AI_EVAL=1 ./scripts/test.sh --filter "AIEvaluationTests/keyDetails"`, 93 papers (nothing booted; 04:32 to 05:20, slow: 47 minutes), against the run at `f6321e5` | **Identical: each of the 233 lines of the log is the same but for its timing.** Recall 94% (480/512), precision 99% (480/485); a pre-tax amount or the tax shown as the total 0; a customer shown as the merchant or the supplier 0. On these papers the model did not name money handed over as the total, so the change is measured by the test above and by QA. |
+
+**Not run:** the whole suite; any UI test; an iOS build or a simulator; the app. **QA (3)'s round on this commit, `4e20358` and `f6321e5` waits for QA** (its session ended on 2026-12-11; PM).
+
+**Known and left:** when the model names the cash handed over, no Total row is shown: the page's own "Total 34.50" does not step in. A receipt for a payment whose only amount stands under "Amount received" shows no Total: a right row lost.
+
 ## 2026-12-11 — AI tests: the deadline tests' limits are what their claims need, not two seconds (Claude, core engineer 2, PM team)
 
 Tests only (`Tests/PaperTackAITests/OnDeviceAITests.swift`); no engine change. The deadline and watchdog tests held their claims to two or three seconds by the clock. With QA (3)'s scripted suites running beside them, `aRequestWithNoAnswerIsGivenUpAtItsDeadline` (:167) and `aCallerCancelledBeforeTheRequestBeginsIsNotKept` (:246) each took 4.9 s (2026-12-11), and both failed the same way once in the engineer's own unit run at 03:27, on a nearly idle Mac just after a model run was stopped. The engine did what they check; the clock's limit was the fault. The PM: a test that fails only when other suites run beside it should not have a two-second limit.

@@ -767,6 +767,12 @@ enum DetailMatching {
             "articulos", "number", "nombre", "numero", "count", "deposit", "acompte", "anticipo", "paid", "paye", "payee", "payes", "payees", "pagado", "pagada",
             "pagados", "pagadas",
             "balance", "reste", "restant", "pendiente", "remaining", "change", "cambio", "monnaie", "rendu", "efectivo", "cash",
+            // Money handed over, by kind: every word for what the customer
+            // gave, not "cash" alone. "Amount received 50.00" stood as the
+            // Total over "Total 34.50" (PM, 2026-12-11).
+            "received", "tendered", "given", "handed", "recu", "recue", "recus", "recues", "remis", "donne", "donnee",
+            "verse", "versee", "especes", "recibido", "recibida", "recibidos", "recibidas", "entregado", "entregada", "entregados",
+            "entregadas",
         ]
 
         /// A plain total's label: a total word, and none of a tax's own
