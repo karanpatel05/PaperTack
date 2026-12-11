@@ -442,6 +442,42 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
 .foot-base{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:48px;padding-top:20px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-3)}
 .wordmark{padding-top:28px;font-weight:700;font-size:clamp(68px,18.5vw,290px);line-height:.78;letter-spacing:-.06em;text-align:center;white-space:nowrap;color:var(--line);user-select:none;-webkit-mask-image:linear-gradient(to bottom,#000 35%,transparent 96%);mask-image:linear-gradient(to bottom,#000 35%,transparent 96%)}
 
+/* on-device AI tile: a receipt with its total outlined, and the Key Details panel beside it */
+.ai{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:center;gap:16px;padding:18px}
+.ai .rcpt{justify-self:center;width:min(100%,190px);background:var(--sheet);color:var(--sheet-ink);font-weight:600;box-shadow:0 0 0 1px rgb(0 0 0 / .05),0 12px 26px -14px rgb(var(--shadow) / .35)}
+.ai .rcpt .row.out{margin:2px -5px 0;padding:1px 5px;border-radius:3px;outline:2px solid var(--violet-fill);outline-offset:1px;background:color-mix(in srgb,var(--violet-fill) 10%,transparent)}
+.kd{display:flex;flex-direction:column;gap:7px;padding:13px 13px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 24px -16px rgb(var(--shadow) / .3);min-width:0}
+.kd-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:700}
+.kd-h small{font-size:11.5px;font-weight:600;color:var(--ink-3)}
+.kd-row{display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:8px;background:var(--raised);font-size:12.5px;min-width:0}
+.kd-row span{color:var(--ink-3);flex:none;width:54px}
+.kd-row b{font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kd-row em{font-style:normal;font-size:11px;color:var(--ink-3);flex:none}
+.kd-row.on{background:var(--lavender)}
+.kd-row.on b,.kd-row.on em{color:var(--violet)}
+.kd p{font-size:11px;line-height:1.4;color:var(--ink-3)}
+
+/* templates tile: the gallery's chips and four ready-made notebooks */
+.tpl{display:flex;flex-direction:column;gap:12px;padding:18px}
+.tpl-chips{display:flex;flex-wrap:wrap;gap:6px}
+.tpl-chips span{padding:3px 9px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:11.5px;font-weight:600;color:var(--ink-2)}
+.tpl-chips span.on{background:var(--badge-bg);color:var(--badge-fg);border-color:transparent}
+.tpl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tpl-card{display:flex;flex-direction:column;gap:6px;padding:7px 7px 8px;background:var(--card);border:1px solid var(--line);border-radius:10px;min-width:0}
+.tpl-card b{font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tpl-page{display:flex;flex-direction:column;gap:4px;aspect-ratio:4/3;padding:9% 10%;background:var(--sheet);border-radius:4px;box-shadow:0 0 0 1px rgb(0 0 0 / .06);overflow:hidden}
+.tpl-band{flex:none;height:8px;border-radius:3px;background:color-mix(in srgb,var(--violet-fill) 22%,#fff)}
+.tpl-page .pl{height:3px}
+.tpl-cols{flex:1;display:grid;grid-template-columns:1fr 2fr;gap:5px}
+.tpl-cols i,.tpl-days i,.tpl-rows i{display:block;border-radius:2px;background:var(--sheet-line)}
+.tpl-days{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.tpl-rows{flex:1;display:grid;grid-template-rows:repeat(4,1fr);gap:3px}
+
+.m-actions .m-btn{flex:1;justify-content:center}
+.also{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:20px;font-size:14.5px;color:var(--ink-2)}
+.also span{display:inline-flex;align-items:center;gap:8px}
+.also .ic{width:18px;height:18px;color:var(--ink-3)}
+
 /* narrower screens */
 @media (max-width:1040px){
   .bento{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -466,6 +502,7 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
 }
 @media (max-width:640px){
   .bento{grid-template-columns:1fr}
+  .ai{grid-template-columns:1fr}
   .span-2{grid-column:auto}
   .priv-grid{grid-template-columns:1fr}
   .np-plan{display:none}
@@ -520,6 +557,9 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8v.1"/></symbol>
   <symbol id="i-swap" viewBox="0 0 24 24"><path d="m9 7-5 5 5 5M15 7l5 5-5 5"/></symbol>
+  <symbol id="i-template" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4 8.5h16M9.5 8.5v12"/></symbol>
+  <symbol id="i-summary" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 12.5h.01M11 12.5h5M8.5 16.5h.01M11 16.5h4"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
 </svg>
 
 <header class="nav-shell" id="nav">
@@ -571,8 +611,8 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
                     <span><svg class="ic"><use href="#i-star"/></svg>Favorites</span>
                     <span><svg class="ic"><use href="#i-trash"/></svg>Recently Deleted</span>
                     <hr>
-                    <span><svg class="ic"><use href="#i-wifi"/></svg>Wi-Fi Transfer</span>
                     <span><svg class="ic"><use href="#i-globe"/></svg>Web Browser</span>
+                    <span><svg class="ic"><use href="#i-wifi"/></svg>Wi-Fi Transfer</span>
                   </div>
                 </aside>
                 <div class="m-main">
@@ -582,7 +622,8 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
                   </div>
                   <div class="m-actions">
                     <span class="m-btn"><svg class="ic"><use href="#i-note"/></svg>New Note</span>
-                    <span class="m-btn pri"><svg class="ic"><use href="#i-import"/></svg>Import File</span>
+                    <span class="m-btn"><svg class="ic"><use href="#i-template"/></svg>Templates</span>
+                    <span class="m-btn"><svg class="ic"><use href="#i-import"/></svg>Import File</span>
                     <span class="m-btn"><svg class="ic"><use href="#i-folder"/></svg>New Folder</span>
                   </div>
                   <div class="m-sec"><span>Recent Documents</span><em>See All</em></div>
@@ -884,7 +925,40 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
           </div>
           <div class="tile-txt">
             <h3><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>Write with Apple Pencil</h3>
-            <p>Pen, highlighter, eraser and lasso on lined, grid or blank pages, or straight on a PDF. Ink stays editable after you save.</p>
+            <p>Pen, highlighter, eraser and lasso on lined, grid or blank pages, or straight on a PDF. Ink stays editable after you save. Record audio while you write, then play it back with your notes.</p>
+          </div>
+        </article>
+
+        <article class="tile span-2">
+          <div class="tile-vis ai" aria-hidden="true">
+            <div class="rcpt"><b>HARBOR HARDWARE</b><div class="c">28 NOV 2026 · 14:02</div><hr><div class="row"><span>Wood screws</span><span>4.99</span></div><div class="row"><span>Brass hinge ×2</span><span>7.98</span></div><div class="row"><span>Sandpaper 120</span><span>3.49</span></div><hr><div class="row out"><b style="margin:0;letter-spacing:0">TOTAL</b><b style="margin:0;letter-spacing:0">16.46</b></div></div>
+            <div class="kd">
+              <div class="kd-h">Key Details<small>Receipt</small></div>
+              <div class="kd-row"><span>Merchant</span><b>Harbor Hardware</b><em>Page 1</em></div>
+              <div class="kd-row"><span>Date</span><b>28 Nov 2026</b><em>Page 1</em></div>
+              <div class="kd-row on"><span>Total</span><b>16.46</b><em>Page 1</em></div>
+              <p>Read on this device by Apple Intelligence. It can still make mistakes, so check each value on its page.</p>
+            </div>
+          </div>
+          <div class="tile-txt">
+            <h3><svg class="ic" aria-hidden="true"><use href="#i-summary"/></svg>AI that works on your device</h3>
+            <p>Summarize a document or ask it a question, and each point names the page it came from. Key Details reads a receipt, an invoice or a business card. Smart names and Translate Page are free; the others are Pro. All of it runs on the device, and it can make mistakes, so check the page.</p>
+          </div>
+        </article>
+
+        <article class="tile">
+          <div class="tile-vis tpl" aria-hidden="true">
+            <div class="tpl-chips"><span class="on">All</span><span>Business</span><span>Personal</span><span>Academic</span><span>Legal</span></div>
+            <div class="tpl-grid">
+              <div class="tpl-card"><div class="tpl-page"><i class="tpl-band"></i><i class="pl" style="width:70%"></i><i class="pl" style="width:100%"></i><i class="pl" style="width:84%"></i><i class="pl" style="width:92%"></i></div><b>Meeting Notes</b></div>
+              <div class="tpl-card"><div class="tpl-page"><i class="tpl-band"></i><div class="tpl-rows"><i></i><i></i><i></i><i></i></div></div><b>Invoice</b></div>
+              <div class="tpl-card"><div class="tpl-page"><i class="tpl-band"></i><div class="tpl-days"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><b>Weekly Planner</b></div>
+              <div class="tpl-card"><div class="tpl-page"><i class="tpl-band"></i><div class="tpl-cols"><i></i><i></i></div></div><b>Class Notes</b></div>
+            </div>
+          </div>
+          <div class="tile-txt">
+            <h3><svg class="ic" aria-hidden="true"><use href="#i-template"/></svg>Start from a template</h3>
+            <p>Twelve ready-made notebooks, from meeting notes and an invoice to a weekly planner and class notes. Each opens as a notebook you can write and type on. On the free plan it counts as one of your three.</p>
           </div>
         </article>
 
@@ -931,6 +1005,7 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
           </div>
         </article>
       </div>
+      <p class="also"><span><svg class="ic" aria-hidden="true"><use href="#i-speaker"/></svg>Read Aloud reads a document to you.</span><span><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg>The built-in web browser saves a page as a PDF.</span></p>
     </div>
   </section>
 
@@ -943,7 +1018,7 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
           <p class="sub">PaperTack does its work on your device. Your documents aren't sent to us to be read, sorted or stored.</p>
         </div>
         <ul class="priv-grid">
-          <li><span class="ic-tile"><svg class="ic" aria-hidden="true"><use href="#i-chip"/></svg></span><h3>Text recognition on the device</h3><p>Scans are read on your iPhone, iPad or Mac, in English, French and Spanish.</p></li>
+          <li><span class="ic-tile"><svg class="ic" aria-hidden="true"><use href="#i-chip"/></svg></span><h3>Text recognition and AI on the device</h3><p>Scans are read on your iPhone, iPad or Mac, in English, French and Spanish. The AI features run there too: your documents aren't sent to us or to a server for them.</p></li>
           <li><span class="ic-tile"><svg class="ic" aria-hidden="true"><use href="#i-user-off"/></svg></span><h3>No account to start</h3><p>Open the app and scan. There's no sign-up form and no email address to give.</p></li>
           <li><span class="ic-tile"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg></span><h3>Originals stay as scanned</h3><p>Crops, filters and ink are saved as edits on top. The page you captured is always there underneath.</p></li>
           <li><span class="ic-tile"><svg class="ic" aria-hidden="true"><use href="#i-take"/></svg></span><h3>Files you can take with you</h3><p>Everything exports as ordinary PDF, JPEG or PNG, even if you stop paying for Pro.</p></li>
@@ -971,14 +1046,14 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
             <svg viewBox="0 0 240 160"><rect x="60" y="10" width="120" height="140" rx="11" class="o-dev"/><rect x="66" y="16" width="108" height="128" rx="6" class="o-scr"/><rect x="92" y="34" width="56" height="74" rx="2" class="f-sheet sheet-shadow"/><text x="98" y="56" class="t-hand" style="font-size:13px">notes</text><rect x="98" y="62" width="40" height="2" rx="1" class="f-line"/><rect x="98" y="70" width="34" height="2" rx="1" class="f-line"/><rect x="98" y="66" width="30" height="7" rx="1" class="f-hl"/><path d="M160 120l-26-30" style="stroke:var(--ink-3);stroke-width:5;stroke-linecap:round"/></svg>
           </div>
           <h3>iPad</h3>
-          <p>Write with Apple Pencil, reorder pages by dragging them, and work faster with keyboard shortcuts.</p>
+          <p>Write with Apple Pencil, keep Document Tools open beside the page, and work faster with keyboard shortcuts.</p>
         </article>
         <article class="dev-card">
           <div class="dev-vis" aria-hidden="true">
             <svg viewBox="0 0 240 160"><rect x="38" y="16" width="164" height="104" rx="8" class="o-dev"/><rect x="44" y="22" width="152" height="92" rx="4" class="o-scr"/><rect x="44" y="22" width="34" height="92" class="f-card" opacity=".9"/><rect x="50" y="32" width="20" height="3" rx="1.5" class="f-line"/><rect x="50" y="40" width="22" height="3" rx="1.5" class="f-line"/><rect x="50" y="48" width="18" height="3" rx="1.5" class="f-line"/><rect x="88" y="34" width="28" height="36" rx="1.5" class="f-sheet sheet-shadow"/><rect x="124" y="34" width="28" height="36" rx="1.5" class="f-sheet sheet-shadow"/><rect x="160" y="34" width="28" height="36" rx="1.5" class="f-sheet sheet-shadow"/><path d="M22 124h196l-10 10H32z" class="f-alu"/></svg>
           </div>
           <h3>Mac</h3>
-          <p>Drag files in from Finder, find your way with a sidebar and menus, and export to any folder.</p>
+          <p>Drag files in from Finder, find your way with a sidebar and menus, keep Document Tools beside the page, and export to any folder.</p>
         </article>
       </div>
       <div class="dev-notes">
@@ -992,7 +1067,7 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
     <div class="wrap">
       <div class="sec-head center">
         <div class="lead"><span class="eyebrow">Pricing</span><h2 class="h2" id="price-title">Free to start. Pro when the paperwork piles up.</h2></div>
-        <p class="sub">Scanning, reading and writing are free. Pro adds text recognition, PDF tools and exports without the PaperTack mark.</p>
+        <p class="sub">Scanning, reading and writing are free. Pro adds text recognition, summaries and Key Details, PDF tools and exports without the PaperTack mark.</p>
       </div>
       <div class="billing">
         <div class="seg" role="radiogroup" aria-label="Billing period">
@@ -1012,7 +1087,8 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
             <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Read PDFs: find, select and copy text</li>
             <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Pen, highlighter and eraser</li>
             <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>PDF, JPEG and PNG export</li>
-            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Up to 3 notebooks</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Up to 3 notebooks, templates included</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Smart names and Translate Page, on the device</li>
             <li class="note"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Exports carry a small PaperTack mark</li>
             <li class="note"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Shows ads on iPhone and iPad</li>
           </ul>
@@ -1025,14 +1101,16 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
           <ul class="feat">
             <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Everything in Free, with no ads</li>
             <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Exports without the PaperTack mark</li>
-            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Text recognition and search inside scans</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Text recognition and search in scans and handwriting</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Summarize, Ask This Document and Key Details, on the device</li>
             <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Searchable PDF, text and Word export</li>
             <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Merge, split and extract pages</li>
-            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Sign documents and fill in PDF forms</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Sign documents and save filled-in PDF forms</li>
             <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Shapes and text markup</li>
             <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Password-protected PDFs, compress and redact</li>
             <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Unlimited notebooks</li>
             <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>One subscription for iPhone, iPad and Mac</li>
+            <li class="note"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>The AI features need a device with Apple Intelligence</li>
           </ul>
         </article>
       </div>
@@ -1046,7 +1124,7 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
       <div class="qas">
         <details class="qa" open>
           <summary>Which devices does PaperTack work on?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
-          <p>iPhone, iPad and Mac. On iPad it works with Apple Pencil, and on the Mac it's a full desktop app with menus and keyboard shortcuts. One Pro subscription covers all three.</p>
+          <p>iPhone, iPad and Mac, on iOS and iPadOS 17 or macOS 14 or later. On iPad it works with Apple Pencil, and on the Mac it's a full desktop app with menus and keyboard shortcuts. One Pro subscription covers all three.</p>
         </details>
         <details class="qa">
           <summary>Do I need an account?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
@@ -1061,12 +1139,24 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
           <p>Yes, with Pro. PaperTack reads your handwriting on the device, in English, French and Spanish, so search finds what you wrote. To turn it into typed text, select it and choose Convert to Text: you check the words before they go in, and you can keep your original ink.</p>
         </details>
         <details class="qa">
+          <summary>Which devices have the AI features?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <p>Summarize, Ask This Document, Key Details and smart names need Apple Intelligence: an iPhone, iPad or Mac that supports it, on iOS, iPadOS or macOS 26 or later, with Apple Intelligence turned on. Elsewhere they don't appear. Translate Page doesn't need Apple Intelligence; it works on iOS and iPadOS 18 and macOS 15 or later.</p>
+        </details>
+        <details class="qa">
+          <summary>Do my documents leave the device for the AI features?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <p>No. They run on your device, with Apple's on-device model and translation. Your documents aren't sent to us or to a server for them. The AI can make mistakes, so each summary, answer and detail shows the page it came from for you to check.</p>
+        </details>
+        <details class="qa">
+          <summary>Which languages does Key Details read?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <p>It's checked on English, French and Spanish receipts, invoices and business cards. On papers in other languages it shows only a few details in this version.</p>
+        </details>
+        <details class="qa">
           <summary>What happens to my documents if I cancel Pro?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
           <p>They stay where they are. You can still open and read them, and export them as PDF, JPEG or PNG. Pro tools, such as text recognition and Word export, stop working for new work.</p>
         </details>
         <details class="qa">
           <summary>Which languages does the app come in?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
-          <p>English, French and Spanish, everywhere in the app, including text recognition.</p>
+          <p>English, French and Spanish, everywhere in the app, including text recognition. Where your device uses another language, the app is in English.</p>
         </details>
       </div>
     </div>

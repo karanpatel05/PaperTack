@@ -1,3 +1,41 @@
+## 2026-12-10 — The website brought in line with the app: on-device AI, templates, Document Tools, Free and Pro (Claude, release docs writer, PM team)
+
+Owner, through the PM: "Can you update info on PaperTack website". Website files only (`website/index.html`, `website/support.html`); the legal pages are untouched. Every claim was checked against the code, the docs or the committed App Store screenshots. The list with sources went to the PM.
+
+**Changes to `index.html`:**
+- **The hero's Mac mock.** Home's four cards (New Note, Templates, Import File, New Folder) are now one width with none filled, and the sidebar has Web Browser before Wi-Fi Transfer. This matches `docs/screenshots/appstore/mac/en/01-home.png`.
+- **A new wide tile: "AI that works on your device".** It shows a receipt with its total outlined and the Key Details panel (Merchant, Date, Total), plus the footer's caution. The text covers Summarize and Ask with their pages, Key Details, smart names and Translate Page as free, the rest as Pro, on the device, and "can make mistakes, so check the page".
+- **A new tile: "Start from a template".** It shows the gallery's chips and four of the twelve notebooks, and says that on the free plan a template counts as one of the three.
+- **Recordings and other features.** The Pencil tile adds recording and playing back with the notes. A line under the grid mentions Read Aloud and the web browser's Save as PDF.
+- **Privacy, devices and pricing:**
+  - Privacy: "Text recognition and AI on the device".
+  - iPad and Mac cards: Document Tools beside the page.
+  - Pricing: Free adds "templates included" and "Smart names and Translate Page". Pro now reads "search in scans and handwriting", adds Summarize, Ask and Key Details, and says "save filled-in PDF forms" (`ProFeature.forms` gates saving). Pro also gains a note that the AI needs Apple Intelligence.
+- **FAQ:**
+  - the system versions (iOS/iPadOS 17, macOS 14);
+  - English where the device uses another language;
+  - new: which devices have the AI, whether documents leave the device, and Key Details' languages (checked on en/fr/es; papers in other languages show only a few details).
+
+**Changes to `support.html`:**
+- a new section, "Templates, Document Tools and recordings";
+- Key Details' languages in the AI section;
+- the intro line.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| `index.html` in the browser pane at 1024 points and at 375 points | **Renders:** no sideways scroll at 375, and no label cut off in the new tiles once the Key Details label column was narrowed. The hero's Mac mock shows the four cards. |
+| Links to sections on all four pages (script) | **Passed.** |
+| The page build reproduces the published privacy, terms and support pages before editing | **Passed.** |
+
+**Not run:**
+- The dark appearance of the new tiles; they use only the page's colour tokens.
+- An HTML validator.
+- A real phone.
+
+**Incident, recovered:** a one-line rebuild opened `index.html` for writing before reading it and emptied the working file. It was restored from a copy made at the start, which was byte-identical to HEAD, and the edits were reapplied. Nothing was lost.
+
 ## 2026-12-10 — Key details: a Supplier is shown only when the page settles who the sender is (Claude, core engineer 2, PM team)
 
 The PM's choice, from QA (3)'s check of `4f37caa`: two of its 20 unseen papers still showed the customer as the Supplier ("Prepared for: <name>", and "To: <name>" under a "From:" line), and Apple's model gave the customer as its "supplier" on 19 of the 20 while its "merchant" was the sender on 20. Trying the merchant first was measured first (below) and not committed: on the engineer's own 44 invoices the model's merchant is the customer on 4. The change is in `KeyDetailReader.supplier(in:on:language:)` and `DetailMatching` (`senderLabels`, `isOnASendersLine`); no prompt change, no API change for the screens.
