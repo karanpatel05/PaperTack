@@ -1,3 +1,35 @@
+## 2026-12-11 — Sync: turned on after Delete iCloud Data, sync stays on (Claude, core engineer 2, PM team)
+
+The PM's ruling "1b" on the sync lab's findings of the same day (the entry below this one has the lab's figures).
+
+**The fault, measured against real iCloud (Development).** A fresh library that turned sync on after Delete iCloud Data was told of that earlier deletion on most first tries and turned itself off again with "iCloud's data was deleted". First tries, by the time since the deletion:
+
+| After the deletion | First try | Code |
+|---|---|---|
+| 1 s (16:16) | told: the app ended | before the crash fix |
+| 1 s (16:47) | told: sync off | with the crash fix |
+| 2 s | stayed on | with the crash fix |
+| 17 to 27 s (15:30) | told: the app ended | before the crash fix |
+| 20 s | stayed on | with the crash fix |
+| 60 s | told: sync off | with the crash fix |
+| 180 s | told: sync off | with the crash fix |
+| 6 min | told: sync off | with the crash fix |
+| 21 min | told: sync off | with the crash fix |
+| at least 42 min (16:14) | stayed on | before the crash fix |
+
+Three rows are from the code before the crash fix: the two where the app ended, and the 42 minutes. Every second try stayed on (4 of 4), and so did every fresh library that found the zone already there (5 of 5). It is not a clock; it looks like a race between the engine making the zone and its first read.
+
+**The change.** "This device has just turned sync on" is said once, in `JustTurnedOn` (`SyncBackend.swift`): from the moment syncing starts with no saved place in iCloud's changes until the first read after that has finished. For such a device a zone reported deleted is old news: it makes the zone and its documents go up. Past that point the report means what it did: sync off, the reader told, everything kept. `CloudKitSyncBackend` keeps the fact from its start to its first finished read (reading everything again does not reset it) and consults it where iCloud reports the zone deleted. A save answered "zone not found" is read from the same fact and still always means "make the zone" in this commit. Given up, by the PM's ruling: a deletion made on another device in the second or two in which this one is turning sync on is not obeyed here.
+
+The tests' pretend cloud now does what iCloud did: its zone exists or not, a save into a missing zone is answered "zone not found", and a brand-new engine that finds no zone is told of an earlier deletion. New suite `SyncAfterDeletionTests` (4 tests).
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter PaperTackSyncTests`, **before** (Mac, 17:39 to 17:40): a copy of `51b2423` with the new type holding the behaviour as it was (a reported deletion always means deleted), the backend and the pretend cloud consulting it | **Failed, as it should: 84 tests in 11 suites, 7 issues in 5 tests**: the 4 new ones (sync turned on again went off; a device turning sync on for the first time went off; the edge; the definition) and `aDeletionSaidTwiceInOneFetchIsHandledOnce` of `51b2423`, which turns sync on again after a deletion. The other 79 passed against the stricter pretend cloud. |
+| The same on the tree as committed (17:40 to 17:41, a copy of `51b2423` with the four files; the branch has since gained only `acf85b4`, two documents) | **Pass: 84 tests in 11 suites**, no warning. |
+
+**Not run for this commit:** the sync lab against real iCloud. The real backend's part (two places in `CloudKitSyncBackend`) is reached by no unit test; the lab's timing check, which must now stay on at every first try with iCloud holding the library's notebook, follows at QA's word and will be recorded in its own entry. The whole suite; any UI test; an iOS build; a simulator; the app by hand; a real device.
+
 ## 2026-12-11 — Sync: learning that iCloud's data was deleted no longer ends the app (Claude, core engineer 2, PM team)
 
 The owner's item "test icloud sync". Found by the sync lab: two throwaway libraries in the signed Mac Debug app, each with the app's own sync controller and `CloudKitSyncBackend`, against real iCloud (the owner's account, Development environment). The lab itself is not in this commit.

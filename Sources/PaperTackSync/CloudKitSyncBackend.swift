@@ -62,6 +62,8 @@ public actor CloudKitSyncBackend: SyncBackend, CKSyncEngineDelegate {
     /// was withdrawn: the fetch position can no longer be trusted and is
     /// thrown away instead of saved.
     private var mustRefetch = false
+    /// Whether this device has only just turned sync on (`JustTurnedOn`).
+    private var beginning = JustTurnedOn(startedWithASavedPosition: true)
     private let scratch: URL
 
     public init(store: LibraryStore, configuration: CloudSyncConfiguration) {
@@ -100,6 +102,7 @@ public actor CloudKitSyncBackend: SyncBackend, CKSyncEngineDelegate {
         let state = saved.flatMap { try? JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: $0) }
         let engine = CKSyncEngine(CKSyncEngine.Configuration(database: database, stateSerialization: state, delegate: self))
         self.engine = engine
+        beginning = JustTurnedOn(startedWithASavedPosition: state != nil)
         if state == nil {
             // Saving a zone that already exists is harmless.
             engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: CloudSchema.libraryZone))])
@@ -128,9 +131,13 @@ public actor CloudKitSyncBackend: SyncBackend, CKSyncEngineDelegate {
 
     public func refetchEverything() async throws {
         guard let events else { return }
+        // Reading everything again starts the engine with no saved position,
+        // but the device is no newer to iCloud than it was.
+        let was = beginning
         await stop()
         try await store.syncSetMeta(SyncMetaKey.engineState, nil)
         try await start(events: events)
+        beginning = was
     }
 
     public func deleteAllCloudData() async throws {
@@ -228,8 +235,17 @@ public actor CloudKitSyncBackend: SyncBackend, CKSyncEngineDelegate {
 
         case .fetchedDatabaseChanges(let changes):
             if changes.deletions.contains(where: { $0.zoneID == CloudSchema.libraryZone }) {
-                Self.log.notice("library zone was deleted on the server")
-                await emit(.failure(.cloudDataDeleted))
+                switch beginning.whenTheZoneIsReportedDeleted {
+                case .notMadeYet:
+                    // Deleted before sync was turned on here: old news. The
+                    // zone is this device's to make, and its changes go up.
+                    Self.log.notice("library zone was deleted before sync was turned on here")
+                    syncEngine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: CloudSchema.libraryZone))])
+                    await queuePending()
+                case .iCloudDataWasDeleted:
+                    Self.log.notice("library zone was deleted on the server")
+                    await emit(.failure(.cloudDataDeleted))
+                }
             }
 
         case .fetchedRecordZoneChanges(let changes):
@@ -256,6 +272,7 @@ public actor CloudKitSyncBackend: SyncBackend, CKSyncEngineDelegate {
 
         case .didFetchChanges:
             await setActive(-1)
+            beginning.firstReadFinished()
             if mustRefetch {
                 // Outside this callback: restarting cancels the engine, and
                 // the engine is waiting for this to return.
@@ -319,8 +336,13 @@ public actor CloudKitSyncBackend: SyncBackend, CKSyncEngineDelegate {
                 // deletion, which the store settles.
                 if isDelete { result.deleted.append(key) } else { result.missing.append(key); retry.append(key) }
             case .zoneNotFound:
-                zoneMissing = true
-                retry.append(key)
+                switch beginning.whenASaveFindsNoZone {
+                case .notMadeYet:
+                    zoneMissing = true
+                    retry.append(key)
+                case .iCloudDataWasDeleted:
+                    cloudDeleted = true
+                }
             case .userDeletedZone:
                 cloudDeleted = true
             case .quotaExceeded:

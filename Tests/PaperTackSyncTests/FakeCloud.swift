@@ -25,6 +25,9 @@ final class FakeCloud: @unchecked Sendable {
         var lastChange: [SyncRecordKey: Int] = [:]
         var serial = 0
         var blobs: [String: Data] = [:]
+        /// The library zone. Made by the first device that turns sync on,
+        /// gone after a wipe until a device makes it again.
+        var zoneExists = false
         var wipes = 0
         /// The value of `wipes` at the last `purge`, if there was one.
         var lastPurge: Int?
@@ -100,11 +103,16 @@ final class FakeCloud: @unchecked Sendable {
     private static func tagData(_ tag: Int) -> Data { Data(String(tag).utf8) }
     private static func tag(_ data: Data?) -> Int? { data.flatMap { Int(String(decoding: $0, as: UTF8.self)) } }
 
-    enum Failure: Error { case offline, connectionLost }
+    enum Failure: Error { case offline, connectionLost, zoneNotFound }
+
+    var zoneExists: Bool { lock.withLock { current?.zoneExists ?? false } }
+    func makeZone() { lock.withLock { current?.zoneExists = true } }
 
     func send(_ changes: [SyncOutgoing]) throws -> LibraryStore.SyncSendResult {
         try lock.withLock {
             guard _isOnline, let data = current else { throw Failure.offline }
+            // CloudKit answers a save into a zone that is not there "zone not found".
+            guard data.zoneExists else { throw Failure.zoneNotFound }
             var result = LibraryStore.SyncSendResult()
             for change in changes {
                 switch change {
@@ -176,6 +184,7 @@ final class FakeCloud: @unchecked Sendable {
     func plant(_ record: SyncRecord) {
         lock.withLock {
             guard let data = current else { return }
+            data.zoneExists = true
             data.serial += 1
             data.records[record.key] = Stored(fields: record.fields, tag: data.serial)
             data.lastChange[record.key] = data.serial
@@ -188,6 +197,7 @@ final class FakeCloud: @unchecked Sendable {
             data.records.removeAll()
             data.lastChange.removeAll()
             data.blobs.removeAll()
+            data.zoneExists = false
             data.wipes += 1
         }
     }
@@ -282,6 +292,9 @@ actor FakeBackend: SyncBackend {
     private var account: String?
     /// A full refetch handed over by the fetch that found it was needed.
     private var refetch: Task<Void, Never>?
+    /// Whether this device has only just turned sync on: the same fact the
+    /// real backend keeps, read the same two ways.
+    private var beginning = JustTurnedOn(startedWithASavedPosition: true)
 
     /// True inside the delivery of an event.
     ///
@@ -365,9 +378,13 @@ actor FakeBackend: SyncBackend {
            let parts = Optional(String(decoding: saved, as: UTF8.self).split(separator: ",")), parts.count == 2 {
             token = Int(parts[0]) ?? 0
             seenWipes = Int(parts[1]) ?? 0
+            beginning = JustTurnedOn(startedWithASavedPosition: true)
         } else {
             token = 0
-            seenWipes = cloud.wipeCount
+            // As iCloud did on 2026-12-11: a brand-new engine that finds no
+            // zone is told of a deletion made before it started.
+            seenWipes = cloud.zoneExists ? cloud.wipeCount : 0
+            beginning = JustTurnedOn(startedWithASavedPosition: false)
         }
     }
 
@@ -420,7 +437,23 @@ actor FakeBackend: SyncBackend {
                 await emit(.failure(.cloudDataDeleted))
                 return
             }
-            let result = try cloud.send(batch.changes)
+            let result: LibraryStore.SyncSendResult
+            do {
+                result = try cloud.send(batch.changes)
+            } catch FakeCloud.Failure.zoneNotFound {
+                try await store.syncAbandonBatch()
+                switch beginning.whenASaveFindsNoZone {
+                case .notMadeYet:
+                    // The real backend makes the zone and sends again.
+                    cloud.makeZone()
+                    continue
+                case .iCloudDataWasDeleted:
+                    seenWipes = cloud.wipeCount
+                    toldOfDeletion = true
+                    await emit(.failure(.cloudDataDeleted))
+                    return
+                }
+            }
             if loseNextAnswer {
                 loseNextAnswer = false
                 throw FakeCloud.Failure.connectionLost
@@ -446,9 +479,15 @@ actor FakeBackend: SyncBackend {
             let fetched = try cloud.changes(since: token, only: types)
             if fetched.wipes > seenWipes {
                 seenWipes = fetched.wipes
-                toldOfDeletion = true
-                for _ in 0..<deletionSignals { await emit(.failure(.cloudDataDeleted)) }
-                return
+                switch beginning.whenTheZoneIsReportedDeleted {
+                case .notMadeYet:
+                    // Deleted before sync was turned on here: old news.
+                    break
+                case .iCloudDataWasDeleted:
+                    toldOfDeletion = true
+                    for _ in 0..<deletionSignals { await emit(.failure(.cloudDataDeleted)) }
+                    return
+                }
             }
             newToken = fetched.token
             let report = try await store.syncApply(modifications: fetched.modifications, deletions: fetched.deletions)
@@ -468,6 +507,7 @@ actor FakeBackend: SyncBackend {
         }
         token = newToken
         try await saveToken()
+        beginning.firstReadFinished()
         await emit(.fetchCompleted)
     }
 }

@@ -62,6 +62,52 @@ enum SyncEngineCallback {
     }
 }
 
+/// "This device has just turned sync on", said once, here.
+///
+/// From the moment syncing starts with no saved place in iCloud's changes
+/// (sync was just turned on, or everything the server had confirmed was
+/// forgotten) until the first read after that has finished. Such a device
+/// has nothing in iCloud that it believes in. So when it finds the library
+/// zone missing, the zone is simply not made yet and is this device's to
+/// make. A device past that point has synced: for it a missing zone means
+/// someone removed PaperTack's data from iCloud, and it stops, says so and
+/// keeps everything.
+///
+/// The zone can be found missing in two ways, and both are read from this
+/// one fact so they cannot disagree about the same device:
+/// - iCloud reports the zone deleted. Against real iCloud on 2026-12-11 a
+///   brand-new engine was told of a deletion made up to 21 minutes before
+///   sync was turned on, and sync turned itself off again.
+/// - A save is answered "zone not found". A device with edits waiting sends
+///   before it reads; making the zone again there would put part of a
+///   library back into iCloud after Delete iCloud Data.
+struct JustTurnedOn: Sendable, Equatable {
+    enum MissingZone: Sendable, Equatable {
+        /// Not made yet: make it and carry on.
+        case notMadeYet
+        /// PaperTack's data was removed from iCloud.
+        case iCloudDataWasDeleted
+    }
+
+    private(set) var isUnderWay: Bool
+
+    init(startedWithASavedPosition: Bool) {
+        isUnderWay = !startedWithASavedPosition
+    }
+
+    mutating func firstReadFinished() {
+        isUnderWay = false
+    }
+
+    private var missingZone: MissingZone { isUnderWay ? .notMadeYet : .iCloudDataWasDeleted }
+
+    /// iCloud reports that the library zone was deleted.
+    var whenTheZoneIsReportedDeleted: MissingZone { missingZone }
+
+    /// A save was answered "zone not found".
+    var whenASaveFindsNoZone: MissingZone { .notMadeYet }
+}
+
 /// Moves original files to and from iCloud, one at a time, by their SHA-256.
 public protocol BlobTransport: Sendable {
     func exists(_ sha256: String) async throws -> Bool
