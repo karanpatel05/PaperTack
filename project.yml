@@ -87,6 +87,10 @@ targets:
       - path: Tests/Support/SyntheticMedia.swift
       - path: Tests/Support/SyntheticSignatures.swift
       - path: Tests/Support/LocalWebServer.swift
+      # Apple's local test store for the app under test (`AdsUITests`): ads
+      # come only once the App Store has offered Pro's plans.
+      - path: Tests/Fixtures/PaperTack.storekit
+        buildPhase: resources
     dependencies:
       - target: PaperTack-iOS
       - package: PaperTackKit

@@ -13,10 +13,12 @@ import UserMessagingPlatform
 /// prompt. Owner, 2026-12-04: ads are personalised only when tracking is
 /// allowed (`AdPersonalization`); everyone else's are non-personalised.
 ///
-/// Nothing here runs for a Pro user or in a build without AdMob ad units.
-/// PaperTackUI asks for the banner only while `Ads.seesAds`, and `install`
-/// installs nothing without units (`AdUnits.resolve`), so the SDK is never
-/// started and no consent form or tracking prompt is ever shown.
+/// Nothing here runs for a Pro user, where the App Store has not offered
+/// Pro's plans (owner, 2026-12-10: `ProOffer`), or in a build without AdMob
+/// ad units. PaperTackUI asks for the banner only while `Ads.seesAds`, every
+/// request below checks it again, and `install` installs nothing without
+/// units (`AdUnits.resolve`), so the SDK is never started and no consent
+/// form or tracking prompt is ever shown.
 @MainActor @Observable
 final class GoogleAds: NSObject, AdService {
     /// When the last full-screen ad was shown: a preference, not library data.

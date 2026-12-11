@@ -26,13 +26,14 @@ import SwiftUI
     public static var service: (any AdService)?
 
     /// Whether this person sees ads, or on the Mac the Pro card: a free user,
-    /// once StoreKit has answered, and only where Pro can be bought
-    /// (`AdAudience`). Reading it in a view's body follows the subscription
-    /// store, so buying Pro takes the banner away at once.
+    /// once StoreKit has answered, and only where Pro can be bought: the
+    /// build sells it and the App Store has offered its plans in this run
+    /// (`AdAudience`, `ProOffer`). Reading it in a view's body follows the
+    /// subscription store, so buying Pro takes the banner away at once.
     public static var seesAds: Bool { seesAds(SubscriptionStore.shared) }
 
     static func seesAds(_ store: SubscriptionStore) -> Bool {
-        AdAudience.seesAds(canPurchasePro: store.configuration.canPurchase,
+        AdAudience.seesAds(proConfigured: store.configuration.canPurchase, proOnSale: store.proOffer.isOnSale,
                            entitlementsLoaded: store.hasLoaded, hasPro: store.hasProAccess)
     }
 

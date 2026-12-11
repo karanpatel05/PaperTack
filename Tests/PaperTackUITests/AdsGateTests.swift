@@ -39,15 +39,26 @@ import SwiftUI
         #expect(!Ads.seesAds(store), "a paying user would see a banner at launch")
     }
 
-    @Test(.timeLimit(.minutes(1))) func aFreeUserWhoCouldBuyProSeesAdsOnceStoreKitAnswers() async {
+    /// Owner, 2026-12-10 (sold in every country): product IDs in the build are
+    /// not enough. No App Store has these plans, as in a country where Pro is
+    /// not sold or with the network down, so StoreKit answers "free" and
+    /// loads nothing. The other way round, plans loaded and ads on, needs
+    /// Apple's local test store: `SubscriptionStoreKitTests`.
+    @Test(.timeLimit(.minutes(1))) func noAdsWhileTheAppStoreHasOfferedNoPlan() async {
         let store = SubscriptionStore(configuration: .init(productIDs: ["test.papertack.ads.monthly"], isLocalTestStore: true))
         await store.refresh()
         #expect(store.hasLoaded)
         #expect(!store.hasProAccess)
-        #expect(Ads.seesAds(store))
+        #expect(store.configuration.canPurchase)
+        #expect(store.products.isEmpty)
+        #expect(!store.proOffer.isOnSale)
+        #expect(!Ads.seesAds(store), "an ad nobody here could buy their way out of")
+        // Asked again, as the store does every minute: still none.
+        await store.refresh()
+        #expect(!Ads.seesAds(store))
     }
 
-    @Test(.timeLimit(.minutes(1))) func anExportReachesTheAdServiceOnlyForSomeoneWhoSeesAds() async {
+    @Test(.timeLimit(.minutes(1))) func anExportNeverReachesTheAdServiceForSomeoneWhoSeesNoAds() async {
         let spy = SpyAdService()
         Ads.service = spy
         defer { Ads.service = nil }
@@ -62,7 +73,7 @@ import SwiftUI
         #expect(spy.exports == 0, "before StoreKit answered")
         await free.refresh()
         Ads.exportFinished(store: free)
-        #expect(spy.exports == 1)
+        #expect(spy.exports == 0, "StoreKit answered, but the App Store offered no plan")
     }
 
     @Test func thisBuildsOwnStoreShowsNoAdsAndNoServiceIsInstalled() {

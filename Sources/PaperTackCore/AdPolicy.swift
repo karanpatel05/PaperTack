@@ -5,14 +5,54 @@ import Foundation
 public enum AdAudience {
     /// Whether this person sees ads (on the Mac, the Pro card in their place).
     ///
-    /// - `canPurchasePro`: Pro can actually be bought. Without it nobody sees
-    ///   an ad, because nobody could buy their way out of it. Builds with no
-    ///   product IDs show none.
+    /// Nobody sees an ad they could not buy their way out of, so two things
+    /// must hold before one is requested:
+    ///
+    /// - `proConfigured`: this build can sell Pro (product IDs and the
+    ///   published legal pages). Builds with no product IDs show no ads.
+    /// - `proOnSale`: the App Store has offered Pro's plans to this person in
+    ///   this run of the app (`ProOffer`). Product IDs in the build do not
+    ///   show that: the plans may not be sold in this person's country, or
+    ///   may not have loaded.
     /// - `entitlementsLoaded`: StoreKit has answered once. Until then a
     ///   paying user would see a banner at launch.
     /// - `hasPro`: Pro access now, trial and billing grace included.
-    public static func seesAds(canPurchasePro: Bool, entitlementsLoaded: Bool, hasPro: Bool) -> Bool {
-        canPurchasePro && entitlementsLoaded && !hasPro
+    public static func seesAds(proConfigured: Bool, proOnSale: Bool, entitlementsLoaded: Bool, hasPro: Bool) -> Bool {
+        proConfigured && proOnSale && entitlementsLoaded && !hasPro
+    }
+}
+
+/// Whether the App Store sells Pro to this person, as far as this run of the
+/// app has seen. Owner, 2026-12-10: the app is sold in every country and ads
+/// appear only where Pro can be bought.
+///
+/// Kept in memory only. A new launch starts with nothing shown, so with the
+/// network down, or in a country where the plans are not sold, no ad is
+/// requested.
+public struct ProOffer: Equatable, Sendable {
+    /// The App Store has offered at least one of Pro's plans in this run.
+    public private(set) var isOnSale = false
+    /// The App Store last named by StoreKit (`Storefront.countryCode`).
+    public private(set) var storefront: String?
+
+    public init() {}
+
+    /// One try at loading Pro's plans from the App Store.
+    ///
+    /// - `plans`: how many it gave. None when it gave none for this country,
+    ///   and none when it did not answer (offline, a StoreKit error).
+    /// - `storefront`: the App Store the person is in now, if StoreKit can say.
+    ///
+    /// A try that gives no plans takes nothing away: the store asks again
+    /// every minute, and ads that came must not go because one ask found the
+    /// network down. Only another App Store does, because what one country
+    /// sells says nothing about the next.
+    public mutating func record(plans: Int, storefront current: String?) {
+        if let current {
+            if let known = storefront, known != current { isOnSale = false }
+            storefront = current
+        }
+        if plans > 0 { isOnSale = true }
     }
 }
 

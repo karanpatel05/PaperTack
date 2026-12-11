@@ -3,6 +3,7 @@ import Foundation
 import XCTest
 import StoreKit
 import StoreKitTest
+import SwiftUI
 import Testing
 @testable import PaperTackUI
 
@@ -175,6 +176,68 @@ private final class SubscriptionTestBundle: NSObject {}
         // Resolving the billing issue (`resolveIssueForTransaction`) is not
         // tested here: in the Mac app the local store brought Pro back in only
         // 8 of 18 tries (2026-12-04). It is a sandbox check.
+    }
+
+    /// Owner, 2026-12-10 (sold in every country): ads only where Pro can be
+    /// bought. Product IDs in the build do not show that; the App Store must
+    /// have offered the plans in this run of the app. The local store first
+    /// refuses to load them, as with the network down, then gives them, then
+    /// refuses again. A country where Pro is not sold cannot be made here:
+    /// the test file sells its plans in every one.
+    @Test func adsWaitForTheAppStoreToOfferPro() async throws {
+        let session = try await freshSession()
+        let installed = Ads.service
+        let spy = SpyAdService()
+        Ads.service = spy
+        defer {
+            Ads.service = installed
+            session.storefront = "USA"
+            session.resetToDefaultState()
+            session.clearTransactions()
+        }
+        let ids = ["test.papertack.pro.monthly", "test.papertack.pro.yearly"]
+        try await session.setSimulatedError(.generic(.networkError(URLError(.notConnectedToInternet))), forAPI: .loadProducts)
+        let store = SubscriptionStore(configuration: .init(productIDs: ids, privacyURL: Self.legal.privacy, termsURL: Self.legal.terms))
+        await store.refresh()
+        #expect(store.hasLoaded)
+        #expect(store.configuration.canPurchase)
+        #expect(store.products.isEmpty)
+        #expect(store.message == L10n.proLoadError)
+        #expect(!store.hasProAccess)
+        #expect(!Ads.seesAds(store), "the plans did not load, so nobody here could buy their way out of an ad")
+        Ads.exportFinished(store: store)
+        #expect(spy.exports == 0)
+
+        // The App Store answers: Pro can be bought here, and ads may come.
+        try await session.setSimulatedError(nil, forAPI: .loadProducts)
+        await store.refresh()
+        #expect(store.products.count == 2)
+        #expect(store.proOffer.isOnSale)
+        #expect(Ads.seesAds(store))
+        Ads.exportFinished(store: store)
+        #expect(spy.exports == 1)
+
+        // The network goes again. The store asks every minute, and one ask
+        // that fails must not take the ads away and bring them back.
+        try await session.setSimulatedError(.generic(.networkError(URLError(.notConnectedToInternet))), forAPI: .loadProducts)
+        await store.refresh()
+        #expect(store.message == L10n.proLoadError, "the plans loaded although the local store was told to refuse")
+        #expect(Ads.seesAds(store), "ads went because one ask failed")
+
+        // Another App Store, where the plans do not load: what the first
+        // one sold says nothing about this one.
+        session.storefront = "FRA"
+        await settle(store) { !$0.proOffer.isOnSale }
+        print("TEST storefront now \(await Storefront.current?.countryCode ?? "unknown"), offer \(store.proOffer)")
+        #expect(!Ads.seesAds(store), "ads in an App Store that has not offered Pro")
+    }
+
+    private final class SpyAdService: AdService {
+        var exports = 0
+        var privacyChoicesRequired = false
+        func banner() -> AnyView { AnyView(EmptyView()) }
+        func exportFinished() { exports += 1 }
+        func showPrivacyChoices() {}
     }
 
     /// A local test session with no transactions. After `clearTransactions()`

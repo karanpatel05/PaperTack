@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import PaperTackCore
 import PaperTackStore
 import StoreKit
 
@@ -70,6 +71,9 @@ final class SubscriptionStore {
     private(set) var isLoading = false
     private(set) var isBusy = false
     private(set) var lastRefreshSucceeded = false
+    /// Whether the App Store has offered Pro's plans in this run of the app:
+    /// what ads wait for (`ProOffer`, `Ads.seesAds`).
+    private(set) var proOffer = ProOffer()
     @ObservationIgnored private var notebookMutationInProgress = false
     @ObservationIgnored private var notebookWaiters: [CheckedContinuation<Void, Never>] = []
     @ObservationIgnored private var refreshRequested = false
@@ -169,6 +173,8 @@ final class SubscriptionStore {
         let ids = configuration.productIDs
         guard !ids.isEmpty else { state = .init(); lastRefreshSucceeded = true; return }
         var candidates: [ProSubscriptionState] = []
+        // The plans the App Store gives on this pass: none if it does not answer.
+        var plansLoaded = 0
         // Verified current entitlements work even if fetching storefront products fails.
         for await result in Transaction.currentEntitlements {
             if case .verified(let t) = result, ids.contains(t.productID), !t.isUpgraded,
@@ -189,6 +195,7 @@ final class SubscriptionStore {
                 guard product.type == .autoRenewable, let period = product.subscription?.subscriptionPeriod else { return false }
                 return period.value == 1 && (period.unit == .month || period.unit == .year)
             }.sorted { $0.subscription!.subscriptionPeriod.unit == .month && $1.subscription!.subscriptionPeriod.unit == .year }
+            plansLoaded = products.count
             var eligibility = Set<String>()
             var checkedGroups = Set<String>()
             for product in products {
@@ -226,6 +233,10 @@ final class SubscriptionStore {
             eligibleTrialIDs = []
             message = L10n.proLoadError
         }
+        // What ads wait for (owner, 2026-12-10): Pro on sale in this person's
+        // App Store, shown by plans that loaded, not by IDs in the build.
+        let storefront = await Storefront.current?.countryCode
+        proOffer.record(plans: plansLoaded, storefront: storefront)
         // Historical transactions distinguish a lapsed subscriber from a new user.
         if candidates.isEmpty {
             for id in ids {
