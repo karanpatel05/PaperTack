@@ -1,3 +1,37 @@
+## 2026-12-11 — Page-picture cache: bounded by what it costs in memory as well as by count (Claude, feature engineer 2, PM team)
+
+Found while measuring a 300-page document for the scrolling change: reading through 100 pages left about 520 MB held, with the pages one below the other or one at a time alike. `ThumbnailCache` (PaperTackUI) kept up to 240 pictures whatever their size. **It now also keeps within a budget of memory, least recently used out first, and a memory warning on iOS empties it** (PM's order; budget approved by the PM).
+
+- **The budget:** a thirty-second of the device's memory, no less than 96 MB and no more than 256 MB (`ThumbnailCache.byteBudget`).
+- **What a picture costs: twice its own bytes** (`ThumbnailCache.cost`). This was measured, not assumed: after 100 pages the cache held 195 MB of pictures, and the app's memory map showed 197 MB of raster data and another 201 MB under CoreAnimation, which keeps a copy of a picture it has shown for as long as the picture lives. Letting a picture go gave back both (with a trial budget of 48 MB: 48 MB of raster data, 50 MB under CoreAnimation). So the approved budget is the memory the cache answers for, and the pictures' own bytes are half of it. Counted at their own bytes alone, the 256 MB of this Mac was never reached in 100 pages and nothing changed (526 MB before, 524 MB after).
+- **The newest picture is never dropped,** even alone over the budget, and a view keeps the picture it shows, so nothing on screen goes blank.
+- **The page column needed no change:** with the pages one below the other the rows do not keep pictures of their own once off screen (the same trial budget gave 219 MB there and 213 MB with one page at a time).
+- **Thumbnails and page pictures share the one pool.** They did not fight in the read below: no picture was made more often than before.
+
+**The 100-page read (Mac dev build, 16 GB, so a budget of 256 MB; the synthetic 300-page PDF, a fresh library each run, Document Tools open with the page thumbnails showing; pages 1 to 100 as the Next arrow goes, 200 ms a page, then back ten pages; a temporary hook and a render tally in the clean copy only, never in the tree; memory is `phys_footprint` 40 s after launch).**
+
+| | Before (count only) | After |
+|---|---|---|
+| Pages one below the other: memory at the end | 526 MB | **385 MB** (130 MB raster data, 133 MB CoreAnimation; the cache: 131 pictures costing 254 MB of 256 MB) |
+| CPU for the read to page 100 | 11.64 s | 11.73 s |
+| CPU for the ten pages back | 1.29 s | 1.29 s |
+| Pictures made (thumbnails; page pictures) | 102 made by 103 renders; 101 by 101 | the same: 102 by 103; 101 by 101 |
+| One page at a time, memory at the end | 517 MB | not run again with the final budget (with the trial budget of 48 MB: 213 MB, the ten pages back 1.03 s against 1.02 s, no picture made twice) |
+
+The one thumbnail made twice is there before and after: two requests for the same picture at the same moment both miss (not changed here). Before the cache existed in this form a long read grew without end up to the count; after, it stops at the budget: about 265 MB over the 120 MB the app holds on opening.
+
+| Check | Result |
+|---|---|
+| `ThumbnailCacheTests` (8), first against the cache with the count only | **Red: 6 issues** in the three tests of the bound; the other five passed. |
+| `ThumbnailCacheTests` with the bound, and again after a picture was counted at twice its bytes | **8 passed** both times. |
+| What is on screen always shows (PM's condition 1) | Unit: a picture larger than the whole budget stays as the only tenant. In the app: 400 % zoom with a trial budget of 20 MB, smaller than one picture (2374 × 3072, costing 55 MB): the page is drawn sharp (`zoom-look.png` in the drafts), each picture was made once, and the CPU is flat from 10 s (2.45 s, 2.47 s at 40 s): no redraw loop. Moving from page 1 to 3 kept the zoom at 400 %. |
+| No thrash with the thumbnails showing (condition 2) | The table above: the same renders before and after. |
+| Going back ten pages (condition 3) | 1.29 s of CPU before and after. On a 4 GB phone the budget is 128 MB, about five screens of pages: going back further than that draws pages again; not measured on a device. |
+| Full unit suite, clean copy, at `88c0536` with this change | **2,816 tests passed** on the first run (the 2,808 before and these 8), no warning. |
+| Mac app built from the clean copy, hooks removed | **Built**, no warning. |
+| App and UI tests built for the iPad simulator | **Built** (`TEST BUILD SUCCEEDED`), no warning. |
+| Not run | Any UI test, and anything on a simulator or a device: the memory warning on iOS is compiled for iOS and not exercised. A device's own figures (a phone's page pictures are about 13 MB each at 3x). One page at a time with the final budget. The other caches (`NightImageCache` has its own bound; `FilePictureCache` was not looked at). |
+
 ## 2026-12-11 — Documents scroll: a document's pages lie one below the other (Claude, feature engineer 2, PM team)
 
 The owner, after a two-page scan on the iPad: "pages does not show one below other so user can scroll down to other page". Only notebooks scrolled; a document showed one page and turned by a sideways swipe or the arrows. **A document of two or more pages now uses the notebook's page column, on by default; Display has a switch, Continuous Scrolling, that gives one page at a time back.**
