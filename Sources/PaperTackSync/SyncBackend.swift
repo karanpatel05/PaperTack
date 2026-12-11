@@ -86,8 +86,8 @@ enum SyncEngineCallback {
 /// - A save is answered "zone not found". A device with edits waiting sends
 ///   before it reads; making the zone again there would put part of a
 ///   library back into iCloud after Delete iCloud Data.
-struct JustTurnedOn: Sendable, Equatable {
-    enum MissingZone: Sendable, Equatable {
+public struct JustTurnedOn: Sendable, Equatable {
+    public enum MissingZone: Sendable, Equatable {
         /// Not made yet: make it and carry on.
         case notMadeYet
         /// PaperTack's data was removed from iCloud.
@@ -123,10 +123,29 @@ struct JustTurnedOn: Sendable, Equatable {
     var whenASaveFindsNoZone: MissingZone { missingZone }
 }
 
+extension JustTurnedOn.MissingZone {
+    /// The zone for original files is not there when one is to be uploaded.
+    ///
+    /// That zone is made by the first upload into it. So for a device that
+    /// has just turned sync on, and for a library that has had no file
+    /// before, "not there" is "not made yet". For a device that has synced
+    /// it can also mean that PaperTack's data was removed from iCloud: then
+    /// the library zone is gone as well, and the file must not be put back.
+    /// `libraryZoneExists` is asked only when the answer depends on it.
+    static func whenTheZoneForOriginalsIsMissing(for device: JustTurnedOn.MissingZone,
+                                                 libraryZoneExists: @Sendable () async throws -> Bool) async rethrows -> JustTurnedOn.MissingZone {
+        guard device == .iCloudDataWasDeleted else { return .notMadeYet }
+        return try await libraryZoneExists() ? .notMadeYet : .iCloudDataWasDeleted
+    }
+}
+
 /// Moves original files to and from iCloud, one at a time, by their SHA-256.
 public protocol BlobTransport: Sendable {
     func exists(_ sha256: String) async throws -> Bool
-    func upload(_ sha256: String, from fileURL: URL, byteCount: Int64) async throws
+    /// `ifTheZoneIsMissing` is what a missing zone means for this device now
+    /// (`SyncBackend.whenASaveFindsNoZone`). Throws `cloudDataDeleted`
+    /// rather than make the zone again after iCloud's data was removed.
+    func upload(_ sha256: String, from fileURL: URL, byteCount: Int64, ifTheZoneIsMissing: JustTurnedOn.MissingZone) async throws
     /// A temporary file holding the bytes, or nil if iCloud does not have
     /// them. The caller verifies the hash; this only fetches.
     func download(_ sha256: String) async throws -> URL?
@@ -138,6 +157,8 @@ public enum BlobTransportError: Error, Equatable, Sendable {
     case quotaExceeded
     /// Network, account or service trouble: stop this pass and try later.
     case unavailable
+    /// PaperTack's data was removed from iCloud; nothing was uploaded.
+    case cloudDataDeleted
     case other(String)
 }
 
@@ -157,6 +178,10 @@ public protocol SyncBackend: Sendable {
     func localChangesQueued() async
     /// Send and fetch now, and return when both have finished.
     func syncNow() async throws
+    /// What it means for this device, now, that a save finds no zone
+    /// (`JustTurnedOn`). The backend reads its own saves this way; this is
+    /// for the original files, which it does not send itself.
+    func whenASaveFindsNoZone() async -> JustTurnedOn.MissingZone
     /// Forget how far fetching had got and read everything again.
     func refetchEverything() async throws
     /// Removes PaperTack's records and files from iCloud. Local documents

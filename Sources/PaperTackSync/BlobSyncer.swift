@@ -29,8 +29,11 @@ public actor BlobSyncer {
     }
 
     /// Uploads every original iCloud does not have yet. Records that point
-    /// at them are held back until this confirms each one.
-    public func uploadPending(progress: (@Sendable (Pass) async -> Void)? = nil) async -> Pass {
+    /// at them are held back until this confirms each one. `ifTheZoneIsMissing`
+    /// is what a missing zone means for this device now (`JustTurnedOn`); a
+    /// pass that finds iCloud's data was removed stops with `cloudDataDeleted`.
+    public func uploadPending(ifTheZoneIsMissing device: JustTurnedOn.MissingZone = .notMadeYet,
+                              progress: (@Sendable (Pass) async -> Void)? = nil) async -> Pass {
         var pass = Pass()
         guard !isUploading else { return pass }
         isUploading = true
@@ -48,7 +51,8 @@ public actor BlobSyncer {
                         // Another device uploaded the same bytes, or an
                         // earlier attempt finished without our hearing so.
                     } else if let fileURL = upload.fileURL {
-                        try await transport.upload(id.sha256, from: fileURL, byteCount: upload.record.byteCount)
+                        try await transport.upload(id.sha256, from: fileURL, byteCount: upload.record.byteCount,
+                                                   ifTheZoneIsMissing: device)
                     } else {
                         try? await store.syncAssetFailed(id, message: "missing")
                         pass.failed += 1
@@ -140,6 +144,7 @@ public actor BlobSyncer {
         switch error {
         case .quotaExceeded: "quota"
         case .unavailable: "unavailable"
+        case .cloudDataDeleted: "cloudDataDeleted"
         case .other(let detail): detail
         }
     }

@@ -148,6 +148,68 @@ import PaperTackCore
         #expect(try await mac.store.items(in: .all).count == 2)
     }
 
+    /// The files as well. A device that has synced, with a document waiting,
+    /// does not put its file back after Delete iCloud Data: both zones stay
+    /// absent and its reader is told why sync is off.
+    @Test func aDeviceThatHasSyncedDoesNotPutAFileBackAfterDeleteICloudData() async throws {
+        let cloud = FakeCloud()
+        let pad = try await TestDevice.syncing("iPad", cloud: cloud)
+        let mac = try await TestDevice.syncing("Mac", cloud: cloud)
+        try await pad.makeDocument("Shared")
+        await pad.syncNow()
+        await mac.syncNow()
+        #expect(cloud.blobCount(account: "account-A") == 1 && cloud.originalsZoneExists)
+
+        // The Mac imports a document without syncing; the iPad's reader
+        // chooses Delete iCloud Data.
+        try await mac.makeDocument("Imported while away")
+        try await pad.sync.deleteCloudData()
+        #expect(!cloud.zoneExists && !cloud.originalsZoneExists)
+
+        await mac.syncNow()
+        #expect(cloud.blobCount(account: "account-A") == 0, "a file is back in iCloud after Delete iCloud Data")
+        #expect(cloud.recordCount(account: "account-A") == 0)
+        #expect(!cloud.zoneExists && !cloud.originalsZoneExists, "a zone was made again")
+        #expect(!mac.sync.isEnabled && mac.sync.failure == .cloudDataDeleted)
+        #expect(await mac.backend.isStopped)
+        #expect(cloud.refusedCalls == [])
+        #expect(try await mac.store.items(in: .all).count == 2)
+
+        // Its reader turns sync on: everything goes up, files included.
+        try await mac.sync.setEnabled(true)
+        await mac.syncNow()
+        #expect(mac.sync.isEnabled && mac.sync.status == .upToDate)
+        #expect(cloud.recordCount(account: "account-A") == 6 && cloud.blobCount(account: "account-A") == 2)
+    }
+
+    /// The zone for files is made by the first upload into it, also on a
+    /// device that has synced for a long time with notebooks only.
+    @Test func theFirstFileOfALibraryThatHasSyncedStillGoesUp() async throws {
+        let cloud = FakeCloud()
+        let mac = try await TestDevice.syncing("Mac", cloud: cloud)
+        try await mac.makeNotebook("Only notebooks so far")
+        await mac.syncNow()
+        #expect(cloud.zoneExists && !cloud.originalsZoneExists)
+
+        try await mac.makeDocument("The first file")
+        await mac.syncNow()
+        #expect(mac.sync.isEnabled && mac.sync.status == .upToDate)
+        #expect(cloud.originalsZoneExists && cloud.blobCount(account: "account-A") == 1)
+        #expect(cloud.recordCount(account: "account-A") == 5)
+    }
+
+    /// The deciding function for the files' zone: made, unless a device
+    /// that has synced finds the library zone gone too.
+    @Test func theZoneForFilesIsMadeUnlessASyncedDeviceFindsTheLibraryZoneGoneToo() async {
+        typealias Missing = JustTurnedOn.MissingZone
+        let justTurnedOn = await Missing.whenTheZoneForOriginalsIsMissing(for: .notMadeYet) { false }
+        let firstFile = await Missing.whenTheZoneForOriginalsIsMissing(for: .iCloudDataWasDeleted) { true }
+        let dataRemoved = await Missing.whenTheZoneForOriginalsIsMissing(for: .iCloudDataWasDeleted) { false }
+        #expect(justTurnedOn == .notMadeYet)
+        #expect(firstFile == .notMadeYet)
+        #expect(dataRemoved == .iCloudDataWasDeleted)
+    }
+
     /// The definition itself, at its edges: it ends when the first read has
     /// finished and the zone has been seen, in either order, and both ways
     /// of finding the zone missing are read from it and never disagree.

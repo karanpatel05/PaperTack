@@ -28,6 +28,8 @@ final class FakeCloud: @unchecked Sendable {
         /// The library zone. Made by the first device that turns sync on,
         /// gone after a wipe until a device makes it again.
         var zoneExists = false
+        /// The zone for original files: made by the first upload into it.
+        var originalsZoneExists = false
         var wipes = 0
         /// The value of `wipes` at the last `purge`, if there was one.
         var lastPurge: Int?
@@ -106,6 +108,8 @@ final class FakeCloud: @unchecked Sendable {
     enum Failure: Error { case offline, connectionLost, zoneNotFound }
 
     var zoneExists: Bool { lock.withLock { current?.zoneExists ?? false } }
+    var originalsZoneExists: Bool { lock.withLock { current?.originalsZoneExists ?? false } }
+    func makeOriginalsZone() { lock.withLock { current?.originalsZoneExists = true } }
     func makeZone() { lock.withLock { current?.zoneExists = true } }
 
     func send(_ changes: [SyncOutgoing]) throws -> LibraryStore.SyncSendResult {
@@ -198,6 +202,7 @@ final class FakeCloud: @unchecked Sendable {
             data.lastChange.removeAll()
             data.blobs.removeAll()
             data.zoneExists = false
+            data.originalsZoneExists = false
             data.wipes += 1
         }
     }
@@ -227,6 +232,8 @@ final class FakeCloud: @unchecked Sendable {
         try lock.withLock {
             guard _isOnline, let data = current else { throw BlobTransportError.unavailable }
             guard !_quotaExceeded else { throw BlobTransportError.quotaExceeded }
+            // CloudKit answers a save into a zone that is not there "zone not found".
+            guard data.originalsZoneExists else { throw Failure.zoneNotFound }
             data.blobs[sha] = bytes
             _blobUploads += 1
         }
@@ -254,8 +261,17 @@ struct FakeBlobTransport: BlobTransport {
 
     func exists(_ sha256: String) async throws -> Bool { try cloud.blobExists(sha256) }
 
-    func upload(_ sha256: String, from fileURL: URL, byteCount: Int64) async throws {
-        try cloud.putBlob(sha256, try Data(contentsOf: fileURL))
+    func upload(_ sha256: String, from fileURL: URL, byteCount: Int64, ifTheZoneIsMissing device: JustTurnedOn.MissingZone) async throws {
+        let bytes = try Data(contentsOf: fileURL)
+        do {
+            try cloud.putBlob(sha256, bytes)
+        } catch FakeCloud.Failure.zoneNotFound {
+            // As the real transport does, by the same deciding function.
+            let meaning = await JustTurnedOn.MissingZone.whenTheZoneForOriginalsIsMissing(for: device) { cloud.zoneExists }
+            if meaning == .iCloudDataWasDeleted { throw BlobTransportError.cloudDataDeleted }
+            cloud.makeOriginalsZone()
+            try cloud.putBlob(sha256, bytes)
+        }
     }
 
     func download(_ sha256: String) async throws -> URL? {
@@ -407,6 +423,8 @@ actor FakeBackend: SyncBackend {
         if toldOfDeletion { return }
         try await push()
     }
+
+    func whenASaveFindsNoZone() async -> JustTurnedOn.MissingZone { beginning.whenASaveFindsNoZone }
 
     func refetchEverything() async throws {
         guard mayAwaitTheEngine("refetchEverything") else { return }

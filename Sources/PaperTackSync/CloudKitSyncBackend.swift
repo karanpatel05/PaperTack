@@ -129,6 +129,10 @@ public actor CloudKitSyncBackend: SyncBackend, CKSyncEngineDelegate {
         try await engine.fetchChanges()
     }
 
+    public func whenASaveFindsNoZone() async -> JustTurnedOn.MissingZone {
+        beginning.whenASaveFindsNoZone
+    }
+
     public func refetchEverything() async throws {
         guard let events else { return }
         // Reading everything again starts the engine with no saved position,

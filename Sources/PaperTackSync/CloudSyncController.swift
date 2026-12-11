@@ -356,6 +356,13 @@ public final class CloudSyncController {
         await evaluateAccount()
         guard isRunning else { return }
         await runTransfersAndWait()
+        // An upload may have found that iCloud's data was deleted: sync is
+        // stopped for it before anything is sent.
+        await finishHandedOverWork()
+        guard isRunning else {
+            await refresh()
+            return
+        }
         do {
             try await backend.syncNow()
             // That pass may have learned that the account changed or that
@@ -416,7 +423,13 @@ public final class CloudSyncController {
 
     private func transferPass() async {
         guard let blobSyncer, let backend else { return }
-        let uploaded = await blobSyncer.uploadPending()
+        let uploaded = await blobSyncer.uploadPending(ifTheZoneIsMissing: await backend.whenASaveFindsNoZone())
+        if uploaded.stopped == .cloudDataDeleted {
+            // Handed over like the backend's own report: this pass can be
+            // running in a task that was started inside a backend event.
+            outsideTheEvent { await $0.cloudDataWasDeleted() }
+            return
+        }
         if uploaded.completed > 0 {
             // Records that were waiting for these files can go now.
             await backend.localChangesQueued()

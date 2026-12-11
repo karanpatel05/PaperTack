@@ -1,3 +1,21 @@
+## 2026-12-11 — Sync: a device that has synced does not put a file back either (Claude, core engineer 2, PM team)
+
+The PM's ruling that "1d" covers the original files in version 1. **How it is cut:** its own commit, straight after the records' commit `7a02eeb`, because it lives in the upload path (the transport of originals, the syncer and the controller) and not where the backend reads its own saves.
+
+**The fault, from reading; not seen as such.** The zone for originals is made by the first upload into it, and uploads run before records are sent. After Delete iCloud Data on another device, a device that had synced and had a new document waiting made that zone again and uploaded the file before its record was answered "zone not found".
+
+**The change.** An upload that finds no zone for originals is given what a missing zone means for this device (`SyncBackend.whenASaveFindsNoZone`, read from `JustTurnedOn`). One function decides, `JustTurnedOn.MissingZone.whenTheZoneForOriginalsIsMissing`, used by `CloudKitBlobTransport` and by the tests' pretend transport: a device that has just turned sync on makes the zone; a device that has synced asks whether the library zone exists (one request, only on this path): it does, so this is the library's first file and the zone is made; it does not, so iCloud's data was removed, nothing is uploaded and the upload ends with `BlobTransportError.cloudDataDeleted`. The controller then does what it does for the backend's own report (handed over outside the event), and Sync Now waits for that stop before it sends. The pretend cloud has a zone for originals: made by the first upload, gone after a wipe.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter PaperTackSyncTests`, first try (Mac, 17:47:30 to 17:48:06) | Did not compile: the deciding function's closure had to be `@Sendable` (my new test called it from the main actor). No test ran. |
+| The same, **before** (17:53:11 to 17:53:40): a copy of `7a02eeb` with the wiring and the deciding function holding the behaviour as it was (the zone is always made) | **Failed, as it should: 89 tests in 11 suites, 3 issues in 2 tests**: the synced device with a document waiting uploaded its file (one original in iCloud, the files' zone made again) before its record turned sync off; and the deciding function's own test. |
+| The same on the tree as committed (17:53:51 to 17:54:00, a copy of `7a02eeb` with the seven files) | **Pass: 89 tests in 11 suites**, no warning. |
+
+**Not run for this commit:** the sync lab against real iCloud. The CloudKit transport's part (the request for the library zone, the error it ends with) is reached by no unit test; the lab's check (a library that has synced, a notebook, a rename and a document with a file waiting, Delete iCloud Data from another library, then it comes back: both zones must stay absent and the reader be told) follows at QA's word and gets its own entry. The whole suite; any UI test; an iOS build; a simulator; the app by hand; a real device.
+
+**Left open, with the PM:** a device that had synced only notebooks and comes back after iCloud's data was deleted and sync was turned on again elsewhere finds a library zone and makes the files' zone. That is the "zone made again" case, which needs the marker the PM has set for after version 1 unless two real devices show the silence.
+
 ## 2026-12-11 — Sync: a device that has synced does not make the zone again (Claude, core engineer 2, PM team)
 
 The PM's ruling "1d" (reading 2 as the PM wanted it), the records' half. The original files are the next commit.

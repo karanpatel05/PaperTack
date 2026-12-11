@@ -41,10 +41,18 @@ struct CloudKitBlobTransport: BlobTransport {
         }
     }
 
-    func upload(_ sha256: String, from fileURL: URL, byteCount: Int64) async throws {
+    func upload(_ sha256: String, from fileURL: URL, byteCount: Int64, ifTheZoneIsMissing device: JustTurnedOn.MissingZone) async throws {
         do {
             try await save(sha256, from: fileURL, byteCount: byteCount)
         } catch let error as CKError where error.code == .zoneNotFound || error.code == .userDeletedZone {
+            let meaning: JustTurnedOn.MissingZone
+            do {
+                meaning = try await JustTurnedOn.MissingZone.whenTheZoneForOriginalsIsMissing(for: device) { try await libraryZoneExists() }
+            } catch {
+                throw Self.translate(error)
+            }
+            // Not made again after iCloud's data was removed.
+            if meaning == .iCloudDataWasDeleted { throw BlobTransportError.cloudDataDeleted }
             do {
                 _ = try await database.modifyRecordZones(saving: [CKRecordZone(zoneID: CloudSchema.originalsZone)], deleting: [])
                 try await save(sha256, from: fileURL, byteCount: byteCount)
@@ -53,6 +61,15 @@ struct CloudKitBlobTransport: BlobTransport {
             }
         } catch {
             throw Self.translate(error)
+        }
+    }
+
+    private func libraryZoneExists() async throws -> Bool {
+        do {
+            _ = try await database.recordZone(for: CloudSchema.libraryZone)
+            return true
+        } catch let error as CKError where error.code == .zoneNotFound || error.code == .userDeletedZone {
+            return false
         }
     }
 
