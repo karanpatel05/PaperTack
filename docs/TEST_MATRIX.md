@@ -1,3 +1,17 @@
+## 2026-12-11 — AI tests: the deadline tests' limits are what their claims need, not two seconds (Claude, core engineer 2, PM team)
+
+Tests only (`Tests/PaperTackAITests/OnDeviceAITests.swift`); no engine change. The deadline and watchdog tests held their claims to two or three seconds by the clock. With QA (3)'s scripted suites running beside them, `aRequestWithNoAnswerIsGivenUpAtItsDeadline` (:167) and `aCallerCancelledBeforeTheRequestBeginsIsNotKept` (:246) each took 4.9 s (2026-12-11), and both failed the same way once in the engineer's own unit run at 03:27, on a nearly idle Mac just after a model run was stopped. The engine did what they check; the clock's limit was the fault. The PM: a test that fails only when other suites run beside it should not have a two-second limit.
+
+**The change:** each claim is that the caller is not kept waiting for the request, so each limit is now well under the time the stand-in request itself would take, which is made a minute: twenty seconds, in the five places that had two or three. The request that is still writing now writes for 3.6 s against an idle limit of 3 s, in steps of 0.3 s, so that it still outlasts the idle limit and a slow machine does not read a step as silence.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests\|DocumentAssistantTests"` on the tree as committed (Mac, 04:29) | **Pass: 151 tests in 15 suites and 20 in 3, no warning.** `OnDeviceAITests` takes 7.1 s (about 4.5 s before: the request that is still writing now writes for longer). |
+
+**Not run:** the tests under load, which is where they failed: the wider limits are reasoned, not measured. The whole suite; any UI test; a model run (nothing here touches the model or the engine).
+
+**Known and left:** a limit by the clock is still a limit: on a machine slower than twenty seconds to schedule a task these tests would fail again.
+
 ## 2026-12-11 — Key details: a total that says how many things is a total; local short forms of currencies (Claude, core engineer 2, PM team)
 
 The PM's order after QA (3)'s round on `836d0dd`: nine real totals whose label also says how many things ("Total (3 items) 64.20", "Total for 2 units") showed no Total, seven of them since 2026-12-07 and two more since `836d0dd`: a right row lost each time. **After this commit key details is frozen for version 1** (PM): no further change unless QA or a real device finds a wrong value.

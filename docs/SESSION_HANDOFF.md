@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — AI tests: the deadline tests' limits are what their claims need (core engineer 2, PM team, 2026-12-11). COMMITTED in the commit that carries this line; not pushed; files free. Tests only.** `OnDeviceAITests`' deadline and watchdog tests no longer hold a claim to two or three seconds by the clock: two of them took 4.9 s with other suites running beside them (QA 3).
+
 **Claude released — key details: a total that says how many things is a total; local short forms of currencies (core engineer 2, PM team, 2026-12-11; the PM's order after QA (3)'s round on `836d0dd`). COMMITTED in the commit that carries this line; not pushed; files free.** `PageLines.saysHowManyAfterTheTotal` and `countWords`: a count word after the total's word with a whole figure of its own no longer bars the Total ("Total (3 items) 64.20"). `currencyMarks` gets JD, KD, BD, LD, QR, RO, Tk, NIS, din, лв. **Key details is frozen for version 1 after this round (PM): no further change unless QA or a real device finds a wrong value.**
 
 **Claude released — key details: a date tied to a discount or a penalty is not the due date (core engineer 2, PM team, 2026-12-11; the PM's order after QA (3)'s scripted case). COMMITTED in the commit that carries this line; not pushed; files free.** `PageLines.isTiedToAnOfferOrAPenalty` (with `offerWords`, `penaltyWords`) bars the Due date and the Date for a date tied to a discount, an early-payment offer or a penalty on its own line. QA (3) measures it in one round with the commit that follows.

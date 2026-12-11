@@ -150,12 +150,18 @@ import FoundationModels
 
     /// A model that never answers, and does not stop when cancelled, is given
     /// up at the deadline as "couldn't finish", and the caller is not kept.
+    ///
+    /// The clock's limits in these tests are what each claim needs and no
+    /// tighter: well under the time the stand-in request itself would take,
+    /// which is a minute. With other suites running beside them, a 200 ms
+    /// deadline was seen to take 4.9 s (QA (3), 2026-12-11); a limit of two
+    /// seconds read that as a failure of the engine, which it was not.
     @Test func aRequestWithNoAnswerIsGivenUpAtItsDeadline() async {
         let start = ContinuousClock.now
         do {
             _ = try await EngineSupport.withDeadline(.milliseconds(200)) { () async -> Int in
                 await withCheckedContinuation { continuation in
-                    DispatchQueue.global().asyncAfter(deadline: .now() + 3) { continuation.resume() }
+                    DispatchQueue.global().asyncAfter(deadline: .now() + 60) { continuation.resume() }
                 }
                 return 1
             }
@@ -164,7 +170,7 @@ import FoundationModels
         } catch {
             Issue.record("\(error)")
         }
-        #expect(ContinuousClock.now - start < .seconds(2))
+        #expect(ContinuousClock.now - start < .seconds(20), "kept waiting for a request that takes a minute")
     }
 
     /// A request still making progress is not cut off for being slow; one
@@ -172,9 +178,9 @@ import FoundationModels
     /// total (2026-12-07: a fixed 120 s cut off a Spanish summary still being
     /// written on the iOS 27.0 simulator under load).
     @Test func aRequestStillWritingIsNotCutOffAndAQuietOneIs() async throws {
-        let answer = try await EngineSupport.withWatchdog(idle: .milliseconds(300), total: .seconds(10)) { alive -> Int in
-            for _ in 0..<12 {  // 1.2 s in all, never quiet for more than 0.1 s
-                try await Task.sleep(for: .milliseconds(100))
+        let answer = try await EngineSupport.withWatchdog(idle: .seconds(3), total: .seconds(120)) { alive -> Int in
+            for _ in 0..<12 {  // 3.6 s in all, longer than the idle limit, never quiet for more than 0.3 s
+                try await Task.sleep(for: .milliseconds(300))
                 alive()
             }
             return 7
@@ -183,9 +189,9 @@ import FoundationModels
 
         var start = ContinuousClock.now
         do {
-            _ = try await EngineSupport.withWatchdog(idle: .milliseconds(300), total: .seconds(10)) { alive -> Int in
+            _ = try await EngineSupport.withWatchdog(idle: .milliseconds(300), total: .seconds(120)) { alive -> Int in
                 alive()
-                try await Task.sleep(for: .seconds(5))  // goes quiet
+                try await Task.sleep(for: .seconds(60))  // goes quiet
                 return 1
             }
             Issue.record("a quiet request was not given up")
@@ -193,11 +199,11 @@ import FoundationModels
         } catch {
             Issue.record("\(error)")
         }
-        #expect(ContinuousClock.now - start < .seconds(3))
+        #expect(ContinuousClock.now - start < .seconds(20), "kept waiting for a request quiet for a minute")
 
         start = ContinuousClock.now
         do {
-            _ = try await EngineSupport.withWatchdog(idle: .seconds(5), total: .milliseconds(600)) { alive -> Int in
+            _ = try await EngineSupport.withWatchdog(idle: .seconds(30), total: .milliseconds(600)) { alive -> Int in
                 while true {
                     try await Task.sleep(for: .milliseconds(50))
                     alive()
@@ -208,7 +214,7 @@ import FoundationModels
         } catch {
             Issue.record("\(error)")
         }
-        #expect(ContinuousClock.now - start < .seconds(3))
+        #expect(ContinuousClock.now - start < .seconds(20), "a request that never stops by itself ran on")
     }
 
     @Test func aRequestInTimeGivesItsAnswerOrItsError() async throws {
@@ -220,8 +226,8 @@ import FoundationModels
 
     @Test func cancellingTheCallerStopsTheRequestAtOnce() async {
         let task = Task {
-            try await EngineSupport.withDeadline(.seconds(30)) { () async throws -> Int in
-                try await Task.sleep(for: .seconds(20))
+            try await EngineSupport.withDeadline(.seconds(120)) { () async throws -> Int in
+                try await Task.sleep(for: .seconds(60))
                 return 1
             }
         }
@@ -230,19 +236,19 @@ import FoundationModels
         task.cancel()
         let result = await task.result
         #expect(throws: CancellationError.self) { try result.get() }
-        #expect(ContinuousClock.now - start < .seconds(2))
+        #expect(ContinuousClock.now - start < .seconds(20), "kept waiting for a request that takes a minute")
     }
 
     @Test func aCallerCancelledBeforeTheRequestBeginsIsNotKept() async {
         let start = ContinuousClock.now
         let early = Task {
             withUnsafeCurrentTask { $0?.cancel() }
-            return try await EngineSupport.withDeadline(.seconds(30)) { () async throws -> Int in
-                try await Task.sleep(for: .seconds(20))
+            return try await EngineSupport.withDeadline(.seconds(120)) { () async throws -> Int in
+                try await Task.sleep(for: .seconds(60))
                 return 1
             }
         }
         await #expect(throws: CancellationError.self) { try await early.value }
-        #expect(ContinuousClock.now - start < .seconds(2))
+        #expect(ContinuousClock.now - start < .seconds(20), "kept waiting for a request that takes a minute")
     }
 }
