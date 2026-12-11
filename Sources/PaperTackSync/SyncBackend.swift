@@ -42,6 +42,26 @@ public enum SyncBackendEvent: Sendable {
     case recovered
 }
 
+/// Doing what stops or restarts the sync engine when the engine itself asked
+/// for it.
+///
+/// CKSyncEngine reports through delegate callbacks and waits for each one to
+/// return. CloudKit ends the app when one of the engine's own async calls
+/// (`cancelOperations`, `sendChanges`, `fetchChanges`) is awaited from a task
+/// that is inside a callback: "Cannot await a call into CKSyncEngine from
+/// within a delegate callback" (met against real iCloud on 2026-12-11). It
+/// tells by a mark on the task, a task-local, and a plain `Task` started
+/// inside the callback carries the mark along. Only a detached task is
+/// outside.
+enum SyncEngineCallback {
+    /// Starts `work` outside the callback this is called from, and returns
+    /// at once.
+    @discardableResult
+    static func handOver(_ work: @escaping @Sendable () async -> Void) -> Task<Void, Never> {
+        Task.detached { await work() }
+    }
+}
+
 /// Moves original files to and from iCloud, one at a time, by their SHA-256.
 public protocol BlobTransport: Sendable {
     func exists(_ sha256: String) async throws -> Bool

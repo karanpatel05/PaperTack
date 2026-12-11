@@ -26,6 +26,8 @@ final class FakeCloud: @unchecked Sendable {
         var serial = 0
         var blobs: [String: Data] = [:]
         var wipes = 0
+        /// The value of `wipes` at the last `purge`, if there was one.
+        var lastPurge: Int?
     }
 
     private let lock = NSLock()
@@ -38,6 +40,7 @@ final class FakeCloud: @unchecked Sendable {
     private var _acceptLimit: Int?
     private var _saveCount = 0
     private var _blobUploads = 0
+    private var _refused: [String] = []
 
     var isOnline: Bool {
         get { lock.withLock { _isOnline } }
@@ -61,6 +64,12 @@ final class FakeCloud: @unchecked Sendable {
     }
 
     var savedRecordCount: Int { lock.withLock { _saveCount } }
+
+    /// Calls a backend refused because they were awaited from inside one of
+    /// its own events (`FakeBackend.insideEvent`). The real engine does not
+    /// refuse: it ends the app.
+    var refusedCalls: [String] { lock.withLock { _refused } }
+    func noteRefused(_ call: String) { lock.withLock { _refused.append(call) } }
     var blobUploadCount: Int { lock.withLock { _blobUploads } }
 
     func signIn(_ account: String?) {
@@ -86,6 +95,7 @@ final class FakeCloud: @unchecked Sendable {
     }
 
     var wipeCount: Int { lock.withLock { current?.wipes ?? 0 } }
+    var lastPurge: Int? { lock.withLock { current?.lastPurge } }
 
     private static func tagData(_ tag: Int) -> Data { Data(String(tag).utf8) }
     private static func tag(_ data: Data?) -> Int? { data.flatMap { Int(String(decoding: $0, as: UTF8.self)) } }
@@ -182,6 +192,18 @@ final class FakeCloud: @unchecked Sendable {
         }
     }
 
+    /// The person deletes PaperTack's data in iCloud's own settings. After
+    /// the app's Delete iCloud Data (`wipe`) a save simply makes the zone
+    /// again; after this the server refuses a save from a device that has
+    /// not heard of it, and says why (CloudKit: `userDeletedZone`).
+    func purge() {
+        wipe()
+        lock.withLock {
+            guard let data = current else { return }
+            data.lastPurge = data.wipes
+        }
+    }
+
     // MARK: Originals
 
     func blobExists(_ sha: String) throws -> Bool {
@@ -249,6 +271,34 @@ actor FakeBackend: SyncBackend {
     private var token = 0
     private var seenWipes = 0
     private var isRunning = false
+    /// This pass told the controller that iCloud's data was deleted. Nothing
+    /// more is sent or fetched in it: the real backend's Sync Now sends
+    /// nothing after its fetch either.
+    private var toldOfDeletion = false
+    /// How many times a fetch that meets a deletion says so. CloudKit can say
+    /// it twice in one fetch: among the database's changes, and again as the
+    /// library zone's own fetch error.
+    var deletionSignals = 1
+    private var account: String?
+    /// A full refetch handed over by the fetch that found it was needed.
+    private var refetch: Task<Void, Never>?
+
+    /// True inside the delivery of an event.
+    ///
+    /// CloudKit runs every delegate callback of its sync engine with a mark
+    /// on the task, and ends the app when one of the engine's own async calls
+    /// is awaited under that mark: "Cannot await a call into CKSyncEngine
+    /// from within a delegate callback" (met against real iCloud on
+    /// 2026-12-11; its stack shows `TaskLocal.withValue` around the
+    /// callback). The real backend tells the controller things from inside
+    /// those callbacks, and its `stop`, `syncNow`, `refetchEverything` and
+    /// `deleteAllCloudData` all await the engine. So here every event is
+    /// delivered under a mark of the same kind, and those four refuse to run
+    /// under it. A task-local, like CloudKit's: a plain `Task` started inside
+    /// an event carries the mark with it, a detached one does not. A refusal
+    /// is written down (`FakeCloud.refusedCalls`) rather than ending the
+    /// test run.
+    @TaskLocal static var insideEvent = false
     /// The next answer from the server never arrives: the app was killed
     /// after the upload left and before the reply was recorded.
     var loseNextAnswer = false
@@ -262,6 +312,46 @@ actor FakeBackend: SyncBackend {
     }
 
     func setLoseNextAnswer(_ value: Bool) { loseNextAnswer = value }
+    func setDeletionSignals(_ count: Int) { deletionSignals = count }
+    var isStopped: Bool { !isRunning }
+
+    private func emit(_ event: SyncBackendEvent) async {
+        guard let events else { return }
+        await Self.$insideEvent.withValue(true) { await events(event) }
+    }
+
+    /// False, and written down, when the real backend's version of `call`
+    /// would have awaited the engine from inside one of its callbacks.
+    private func mayAwaitTheEngine(_ call: String) -> Bool {
+        guard Self.insideEvent else { return true }
+        cloud.noteRefused(call)
+        return false
+    }
+
+    /// The engine fetches by itself, as it does when a push arrives, without
+    /// sending first.
+    func engineFetches() async throws {
+        guard isRunning else { return }
+        try await pull()
+        await finishRefetch()
+    }
+
+    /// The pretend engine finishes a refetch before the call that caused it
+    /// returns, so a test need not wait for it.
+    private func finishRefetch() async {
+        while let task = refetch {
+            refetch = nil
+            await task.value
+        }
+    }
+
+    /// The engine notices by itself that the device's iCloud account is not
+    /// the one it started with, and says so, as CKSyncEngine does with its
+    /// account-change event.
+    func engineNoticesTheAccount() async {
+        guard isRunning, cloud.accountState.accountID != account else { return }
+        await emit(.accountChanged)
+    }
     func setFetchOrder(_ order: [Set<SyncRecordType>]?) { fetchOrder = order }
 
     func accountState() async -> CloudAccountState { cloud.accountState }
@@ -269,6 +359,8 @@ actor FakeBackend: SyncBackend {
     func start(events: @escaping @Sendable (SyncBackendEvent) async -> Void) async throws {
         self.events = events
         isRunning = true
+        toldOfDeletion = false
+        account = cloud.accountState.accountID
         if let saved = try await store.syncMeta(SyncMetaKey.engineState),
            let parts = Optional(String(decoding: saved, as: UTF8.self).split(separator: ",")), parts.count == 2 {
             token = Int(parts[0]) ?? 0
@@ -280,6 +372,7 @@ actor FakeBackend: SyncBackend {
     }
 
     func stop() async {
+        guard mayAwaitTheEngine("stop") else { return }
         isRunning = false
         try? await store.syncAbandonBatch()
     }
@@ -287,20 +380,25 @@ actor FakeBackend: SyncBackend {
     func localChangesQueued() async {}
 
     func syncNow() async throws {
-        guard isRunning else { return }
-        await events?(.activity(isTransferring: true))
-        defer { Task { await events?(.activity(isTransferring: false)) } }
+        guard mayAwaitTheEngine("syncNow"), isRunning else { return }
+        await emit(.activity(isTransferring: true))
+        defer { Task.detached { await self.emit(.activity(isTransferring: false)) } }
         try await push()
+        if toldOfDeletion { return }
         try await pull()
+        await finishRefetch()
+        if toldOfDeletion { return }
         try await push()
     }
 
     func refetchEverything() async throws {
+        guard mayAwaitTheEngine("refetchEverything") else { return }
         token = 0
         try await pull()
     }
 
     func deleteAllCloudData() async throws {
+        guard mayAwaitTheEngine("deleteAllCloudData") else { return }
         cloud.wipe()
         try await store.syncSetMeta(SyncMetaKey.engineState, nil)
     }
@@ -313,6 +411,15 @@ actor FakeBackend: SyncBackend {
         while true {
             let batch = try await store.syncNextBatch(limit: 50)
             guard !batch.changes.isEmpty else { return }
+            if let purge = cloud.lastPurge, purge > seenWipes {
+                // The save is refused: the person deleted the data in
+                // iCloud's settings. Nothing is stored there.
+                try await store.syncAbandonBatch()
+                seenWipes = cloud.wipeCount
+                toldOfDeletion = true
+                await emit(.failure(.cloudDataDeleted))
+                return
+            }
             let result = try cloud.send(batch.changes)
             if loseNextAnswer {
                 loseNextAnswer = false
@@ -320,12 +427,12 @@ actor FakeBackend: SyncBackend {
             }
             let report = try await store.syncHandleSendResult(result)
             if result.failed.contains(where: { $0.message == "quota" }) {
-                await events?(.failure(.quotaExceeded))
+                await emit(.failure(.quotaExceeded))
             } else if !result.saved.isEmpty || !result.deleted.isEmpty {
-                await events?(.recovered)
+                await emit(.recovered)
             }
-            await events?(.sent)
-            if report.changed > 0 { await events?(.applied(report)) }
+            await emit(.sent)
+            if report.changed > 0 { await emit(.applied(report)) }
             if report.needsFullRefetch { token = 0 }
             let progressed = !(result.saved.isEmpty && result.deleted.isEmpty && result.conflicts.isEmpty && result.missing.isEmpty)
             guard progressed else { return }
@@ -339,7 +446,8 @@ actor FakeBackend: SyncBackend {
             let fetched = try cloud.changes(since: token, only: types)
             if fetched.wipes > seenWipes {
                 seenWipes = fetched.wipes
-                await events?(.failure(.cloudDataDeleted))
+                toldOfDeletion = true
+                for _ in 0..<deletionSignals { await emit(.failure(.cloudDataDeleted)) }
                 return
             }
             newToken = fetched.token
@@ -348,13 +456,19 @@ actor FakeBackend: SyncBackend {
                 token = 0
                 try await saveToken()
                 fetchOrder = nil
-                return try await pull()
+                // As the real backend does it: reading everything again
+                // restarts the engine, so it is handed over from inside the
+                // engine's last callback of this fetch, by the same function.
+                refetch = Self.$insideEvent.withValue(true) {
+                    SyncEngineCallback.handOver { try? await self.refetchEverything() }
+                }
+                return
             }
-            await events?(.applied(report))
+            await emit(.applied(report))
         }
         token = newToken
         try await saveToken()
-        await events?(.fetchCompleted)
+        await emit(.fetchCompleted)
     }
 }
 

@@ -259,7 +259,7 @@ public actor CloudKitSyncBackend: SyncBackend, CKSyncEngineDelegate {
             if mustRefetch {
                 // Outside this callback: restarting cancels the engine, and
                 // the engine is waiting for this to return.
-                Task { try? await self.refetchEverything() }
+                SyncEngineCallback.handOver { try? await self.refetchEverything() }
             } else {
                 await emit(.fetchCompleted)
             }

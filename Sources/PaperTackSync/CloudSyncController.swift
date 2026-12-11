@@ -60,6 +60,9 @@ public final class CloudSyncController {
     private var changeDebounce: Task<Void, Never>?
     private var pathMonitor: NWPathMonitor?
     private var accountObserver: (any NSObjectProtocol)?
+    /// What an event asked for that stops or restarts the backend, running
+    /// outside that event (`outsideTheEvent`).
+    private var handedOver: Task<Void, Never>?
 
     public init(store: LibraryStore, backend: (any SyncBackend)?, monitorsNetwork: Bool = true) {
         self.store = store
@@ -262,24 +265,53 @@ public final class CloudSyncController {
             await noteIfSettled()
             runTransfers()
         case .accountChanged:
-            await evaluateAccount()
+            outsideTheEvent { await $0.evaluateAccount() }
         case .recovered:
             if failure != .cloudDataDeleted { failure = nil }
             await refresh()
         case .failure(.cloudDataDeleted):
-            // Someone removed PaperTack's data from iCloud. That was a
-            // decision about iCloud, not about this device: the library
-            // stays, sync goes off, and turning it back on uploads again.
-            await stopBackend()
-            try? await store.syncSetEnabled(false)
-            try? await store.syncResetCloudKnowledge()
-            isEnabled = false
-            snapshot.isEnabled = false
-            failure = .cloudDataDeleted
-            await refresh()
+            outsideTheEvent { await $0.cloudDataWasDeleted() }
         case .failure(let other):
             failure = other
             await refresh()
+        }
+    }
+
+    /// Someone removed PaperTack's data from iCloud. That was a decision
+    /// about iCloud, not about this device: the library stays, sync goes
+    /// off, and turning it back on uploads again.
+    private func cloudDataWasDeleted() async {
+        await stopBackend()
+        try? await store.syncSetEnabled(false)
+        try? await store.syncResetCloudKnowledge()
+        isEnabled = false
+        snapshot.isEnabled = false
+        failure = .cloudDataDeleted
+        await refresh()
+    }
+
+    /// Does what stops or restarts the backend once the event that asked for
+    /// it has returned, never inside it.
+    ///
+    /// The real backend reports from inside CKSyncEngine's delegate
+    /// callbacks, and stopping it awaits the engine, which CloudKit forbids
+    /// there (`SyncEngineCallback`). One at a time, in the order they were
+    /// asked for.
+    private func outsideTheEvent(_ work: @escaping @MainActor @Sendable (CloudSyncController) async -> Void) {
+        let earlier = handedOver
+        handedOver = SyncEngineCallback.handOver { [weak self] in
+            await earlier?.value
+            guard let self else { return }
+            await work(self)
+        }
+    }
+
+    /// Returns when everything events have handed over is done. Never call
+    /// it from inside an event: it waits for the backend to stop.
+    private func finishHandedOverWork() async {
+        while let task = handedOver {
+            await task.value
+            if handedOver == task { handedOver = nil }
         }
     }
 
@@ -326,12 +358,19 @@ public final class CloudSyncController {
         await runTransfersAndWait()
         do {
             try await backend.syncNow()
+            // That pass may have learned that the account changed or that
+            // iCloud's data was deleted. Sync is stopped for it before
+            // anything more is sent.
+            await finishHandedOverWork()
             // Whatever the fetch brought may need its originals, and merging
             // may have left something to send.
             await runTransfersAndWait()
-            if (try? await store.syncCounts().pendingChanges) ?? 0 > 0 { try await backend.syncNow() }
+            if isRunning, (try? await store.syncCounts().pendingChanges) ?? 0 > 0 { try await backend.syncNow() }
         } catch {
-            if snapshot.isOnline { failure = failure ?? .other("syncNow") }
+            // A pass cut short because sync was stopped under it (the
+            // account changed, iCloud's data was deleted) did not fail.
+            await finishHandedOverWork()
+            if isRunning, snapshot.isOnline { failure = failure ?? .other("syncNow") }
         }
         await refresh()
         await noteIfSettled()
@@ -342,6 +381,7 @@ public final class CloudSyncController {
         await evaluateAccount()
         guard isRunning else { return }
         try? await backend?.syncNow()
+        await finishHandedOverWork()
         await refresh()
     }
 
