@@ -1,3 +1,21 @@
+## 2026-12-11 — Sync: a device that has synced does not make the zone again (Claude, core engineer 2, PM team)
+
+The PM's ruling "1d" (reading 2 as the PM wanted it), the records' half. The original files are the next commit.
+
+**The fault, from reading the code and from the race measured in the lab the same day; not seen as such.** A device with edits waiting sends before it reads. If PaperTack's data was deleted from iCloud meanwhile on another device, its save is answered "zone not found", and the backend made the zone again and sent: part of a library back in iCloud after Delete iCloud Data.
+
+**The change.** That answer is now read from the same fact as a reported deletion, `JustTurnedOn` in `SyncBackend.swift`, so the two cannot disagree about one device: a device that has just turned sync on makes the zone, as before; a device that has synced takes it that iCloud's data was deleted, stops, tells the reader and keeps everything.
+
+**The definition is tightened.** In the PM's wording it ended "when the first read after sync was turned on has finished". With that, the new tests passed and two older ones failed for a real reason: a device whose first read had finished but whose zone had never been made (it had had nothing to send) took its first save's "zone not found" for a deletion. Now it ends when the first read has finished **and** the library zone has been seen in iCloud (made by this device, saved into or read from), in either order. The real backend notes the zone at a saved zone, a saved or deleted record, fetched records and a fetched change naming the zone. The lab's figures say the engine's first read can finish before its own "make the zone" has gone out.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter PaperTackSyncTests`, **before** (Mac, 17:41:32 to 17:41:40): a copy of `4f811ee` with the new tests | **Failed, as it should: 86 tests in 11 suites, 5 issues in 3 tests**: a synced device with an edit waiting made the zone again and iCloud held records; the edge for a save; the definition's test. |
+| The same with the fix in its first form, the PM's wording (17:41:48 to 17:41:56) | **Failed: 86 tests, 6 issues in 2 older tests**, `aFullICloudKeepsEverythingQueuedAndSaysSo` and `aLocalCopyIsNeverFreedUnlessICloudReallyHasIt`: sync turned itself off on the first save of a device whose zone had not been made yet. This is what tightened the definition. |
+| The same on the tree as committed, the definition tightened and its own test rewritten for both orders (17:46:41 to 17:47:05, a copy of `4f811ee` with the four files) | **Pass: 86 tests in 11 suites**, no warning. |
+
+**Not run for this commit:** the sync lab against real iCloud. The real backend's part is reached by no unit test; the lab's check (a library that has synced, two changes and a file waiting, Delete iCloud Data from another library, then it sends: both zones must stay absent and the reader be told) follows at QA's word in one build with `4f811ee` and the originals, and gets its own entry. The whole suite; any UI test; an iOS build; a simulator; the app by hand; a real device.
+
 ## 2026-12-11 — Sync: turned on after Delete iCloud Data, sync stays on (Claude, core engineer 2, PM team)
 
 The PM's ruling "1b" on the sync lab's findings of the same day (the entry below this one has the lab's figures).

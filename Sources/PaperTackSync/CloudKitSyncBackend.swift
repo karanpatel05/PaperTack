@@ -246,12 +246,15 @@ public actor CloudKitSyncBackend: SyncBackend, CKSyncEngineDelegate {
                     Self.log.notice("library zone was deleted on the server")
                     await emit(.failure(.cloudDataDeleted))
                 }
+            } else if changes.modifications.contains(where: { $0.zoneID == CloudSchema.libraryZone }) {
+                beginning.theZoneIsThere()
             }
 
         case .fetchedRecordZoneChanges(let changes):
             await apply(changes)
 
         case .sentDatabaseChanges(let sent):
+            if sent.savedZones.contains(where: { $0.zoneID == CloudSchema.libraryZone }) { beginning.theZoneIsThere() }
             for failure in sent.failedZoneSaves {
                 Self.log.error("zone save failed: \(failure.error.code.rawValue)")
                 if failure.error.code == .quotaExceeded { await emit(.failure(.quotaExceeded)) }
@@ -298,6 +301,7 @@ public actor CloudKitSyncBackend: SyncBackend, CKSyncEngineDelegate {
         let modifications = changes.modifications.compactMap { CloudRecordMapper.incoming(from: $0.record) }
         let deletions = changes.deletions.compactMap { CloudSchema.key($0.recordID) }
         guard !modifications.isEmpty || !deletions.isEmpty else { return }
+        beginning.theZoneIsThere()
         do {
             let report = try await store.syncApply(modifications: modifications, deletions: deletions)
             if report.needsFullRefetch { mustRefetch = true }
@@ -320,6 +324,7 @@ public actor CloudKitSyncBackend: SyncBackend, CKSyncEngineDelegate {
 
         result.saved = sent.savedRecords.compactMap { CloudRecordMapper.incoming(from: $0) }
         result.deleted = sent.deletedRecordIDs.compactMap { CloudSchema.key($0) }
+        if !result.saved.isEmpty || !result.deleted.isEmpty { beginning.theZoneIsThere() }
 
         func classify(_ key: SyncRecordKey, _ error: CKError, isDelete: Bool) {
             switch error.code {

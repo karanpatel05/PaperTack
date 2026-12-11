@@ -446,6 +446,7 @@ actor FakeBackend: SyncBackend {
                 case .notMadeYet:
                     // The real backend makes the zone and sends again.
                     cloud.makeZone()
+                    beginning.theZoneIsThere()
                     continue
                 case .iCloudDataWasDeleted:
                     seenWipes = cloud.wipeCount
@@ -458,6 +459,7 @@ actor FakeBackend: SyncBackend {
                 loseNextAnswer = false
                 throw FakeCloud.Failure.connectionLost
             }
+            beginning.theZoneIsThere()
             let report = try await store.syncHandleSendResult(result)
             if result.failed.contains(where: { $0.message == "quota" }) {
                 await emit(.failure(.quotaExceeded))
@@ -508,6 +510,7 @@ actor FakeBackend: SyncBackend {
         token = newToken
         try await saveToken()
         beginning.firstReadFinished()
+        if cloud.zoneExists { beginning.theZoneIsThere() }
         await emit(.fetchCompleted)
     }
 }

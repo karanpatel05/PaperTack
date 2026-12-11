@@ -66,12 +66,17 @@ enum SyncEngineCallback {
 ///
 /// From the moment syncing starts with no saved place in iCloud's changes
 /// (sync was just turned on, or everything the server had confirmed was
-/// forgotten) until the first read after that has finished. Such a device
-/// has nothing in iCloud that it believes in. So when it finds the library
-/// zone missing, the zone is simply not made yet and is this device's to
-/// make. A device past that point has synced: for it a missing zone means
-/// someone removed PaperTack's data from iCloud, and it stops, says so and
-/// keeps everything.
+/// forgotten) until the first read after that has finished and the library
+/// zone has been seen in iCloud, made by this device or found there. Such a
+/// device has nothing in iCloud that it believes in. So when it finds the
+/// library zone missing, the zone is simply not made yet and is this
+/// device's to make. A device past that point has synced: for it a missing
+/// zone means someone removed PaperTack's data from iCloud, and it stops,
+/// says so and keeps everything.
+///
+/// Both halves are needed. The engine's first read can finish before its
+/// own "make the zone" has gone out (they race; seen 2026-12-11), and a
+/// save sent in that gap finds no zone although nothing was deleted.
 ///
 /// The zone can be found missing in two ways, and both are read from this
 /// one fact so they cannot disagree about the same device:
@@ -89,14 +94,24 @@ struct JustTurnedOn: Sendable, Equatable {
         case iCloudDataWasDeleted
     }
 
-    private(set) var isUnderWay: Bool
+    private var firstReadIsDone: Bool
+    private var zoneWasSeen: Bool
+
+    var isUnderWay: Bool { !(firstReadIsDone && zoneWasSeen) }
 
     init(startedWithASavedPosition: Bool) {
-        isUnderWay = !startedWithASavedPosition
+        firstReadIsDone = startedWithASavedPosition
+        zoneWasSeen = startedWithASavedPosition
     }
 
     mutating func firstReadFinished() {
-        isUnderWay = false
+        firstReadIsDone = true
+    }
+
+    /// The library zone is in iCloud: this device made it, saved into it or
+    /// read from it.
+    mutating func theZoneIsThere() {
+        zoneWasSeen = true
     }
 
     private var missingZone: MissingZone { isUnderWay ? .notMadeYet : .iCloudDataWasDeleted }
@@ -105,7 +120,7 @@ struct JustTurnedOn: Sendable, Equatable {
     var whenTheZoneIsReportedDeleted: MissingZone { missingZone }
 
     /// A save was answered "zone not found".
-    var whenASaveFindsNoZone: MissingZone { .notMadeYet }
+    var whenASaveFindsNoZone: MissingZone { missingZone }
 }
 
 /// Moves original files to and from iCloud, one at a time, by their SHA-256.
