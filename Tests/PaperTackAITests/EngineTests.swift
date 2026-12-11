@@ -410,7 +410,8 @@ import PaperTackCore
         for fixture in invoices {
             var given = fixture.expected
             given[.merchant] = given.removeValue(forKey: .supplier)
-            given[.supplier] = "Someone Else"
+            let customer = try #require(fixture.notTheSeller.first, "\(fixture.lines[0]) names its customer")
+            given[.supplier] = customer
             let details = try #require(try await read(fixture.lines, language: fixture.language, kind: .receipt, given), "\(fixture.lines[0])")
             #expect(details.kind == .invoice, "\(fixture.lines[0])")
             #expect(details.values[.merchant] == nil, "\(fixture.lines[0])")
@@ -688,12 +689,21 @@ import PaperTackCore
                 #expect(details?.values[.supplier]?.text != customer, "\(sender): the customer is never shown")
                 #expect(details?.values[.total] != nil, "the other rows stay")
             }
-            // Both the same, the merchant missing, or the merchant not on
-            // the page: the supplier it gives is shown.
-            for given in [[DetailField.merchant: sender, .supplier: sender], [.supplier: sender],
-                          [.merchant: "Somebody Else Ltd", .supplier: sender]] {
+            // The same name twice, or one name alone: it is shown.
+            for given in [[DetailField.merchant: sender, .supplier: sender], [.supplier: sender], [.merchant: sender]] {
                 let details = try #require(try await read(fixture.lines, language: fixture.language, kind: .invoice, given), "\(sender)")
                 #expect(details.values[.supplier]?.text == sender, "\(sender): \(given)")
+            }
+            // A second name that is not on the page settles nothing: the
+            // model named two parties, and the one left may be either. Only
+            // a sender's line still shows the sender.
+            for given in [[DetailField.merchant: "Somebody Else Ltd", .supplier: sender], [.merchant: sender, .supplier: "Somebody Else Ltd"],
+                          [.merchant: "Somebody Else Ltd", .supplier: customer]] {
+                let details = try await read(fixture.lines, language: fixture.language, kind: .invoice,
+                                             given.merging([.total: fixture.expected[.total] ?? ""]) { a, _ in a })
+                let named = given.values.contains(sender)
+                #expect(details?.values[.supplier]?.text == (settled && named ? sender : nil), "\(sender): \(given)")
+                #expect(details?.values[.total] != nil, "the other rows stay")
             }
         }
         // The merchant on a customer's line is ruled out and the model's
@@ -708,6 +718,40 @@ import PaperTackCore
         let receipt = try #require(try await read(["BAYSIDE BIKE REPAIR", "Brake cable 14.00", "Total 14.00", "Shimano"], kind: .receipt,
                                                   [.merchant: "BAYSIDE BIKE REPAIR", .supplier: "Shimano"]))
         #expect(receipt.values[.merchant]?.text == "BAYSIDE BIKE REPAIR")
+    }
+
+    /// A receipt's Merchant is the shop the model names, and never a name
+    /// left over from two: on a Portuguese invoice Apple's model misspelt
+    /// the sender, called the paper a receipt, and its other name, the
+    /// customer, was shown as the Merchant (2026-12-10).
+    @Test func theMerchantIsNeverALeftoverName() async throws {
+        let lines = ["Canalizações Ferreira, Lda", "Av. da Liberdade 120, 4000-123 Porto", "Fatura FT 2026/118", "Data: 14-04-2026",
+                     "Exmo. Sr. António Marques", "Reparação de fuga de água      220,00", "Total a pagar                  270,60 €"]
+        let said: [DetailField: String] = [.merchant: "Canalçãoçãs Ferreira, Lda", .supplier: "Exmo. Sr. António Marques", .total: "270.60"]
+        for kind in [DetailKind.receipt, .invoice] {
+            let details = try #require(try await read(lines, language: "en", kind: kind, said), "\(kind)")
+            #expect(details.values[.merchant] == nil, "called \(kind): \(details.values[.merchant]?.text ?? "")")
+            #expect(details.values[.supplier] == nil, "called \(kind): \(details.values[.supplier]?.text ?? "")")
+            #expect(details.values[.total] != nil, "the other rows stay")
+        }
+        // The shop the model names is shown beside any second name the page
+        // does not explain: a cashier, a brand, a customer under no label.
+        let shop = ["BAYSIDE BIKE REPAIR", "Served by Jordan Lee", "Brake cable 14.00", "Total 14.00"]
+        let receipt = try #require(try await read(shop, kind: .receipt, [.merchant: "BAYSIDE BIKE REPAIR", .supplier: "Jordan Lee"]))
+        #expect(receipt.values[.merchant]?.text == "BAYSIDE BIKE REPAIR")
+        // Never that second name in the shop's place, even when the shop's
+        // own name is not on the page.
+        let other = try #require(try await read(shop, kind: .receipt, [.merchant: "Bayside Cycles Ltd", .supplier: "Jordan Lee", .total: "14.00"]))
+        #expect(other.values[.merchant] == nil)
+        // One name alone, under either field, is the shop as before.
+        for given in [[DetailField.merchant: "BAYSIDE BIKE REPAIR"], [.supplier: "BAYSIDE BIKE REPAIR"]] {
+            let details = try #require(try await read(shop, kind: .receipt, given))
+            #expect(details.values[.merchant]?.text == "BAYSIDE BIKE REPAIR", "\(given)")
+        }
+        // A customer's line settles it: the other name is the shop.
+        let settled = ["Sold to: Maya Okafor", "BAYSIDE BIKE REPAIR", "Total 14.00"]
+        let details = try #require(try await read(settled, kind: .receipt, [.merchant: "Maya Okafor", .supplier: "BAYSIDE BIKE REPAIR"]))
+        #expect(details.values[.merchant]?.text == "BAYSIDE BIKE REPAIR")
     }
 
     /// A name on a sender's line is the Supplier, whichever field the model

@@ -64,12 +64,12 @@ public struct KeyDetailReader: Sendable {
         let kind = Self.kind(given, on: pages)
         var values: [DetailField: KeyDetails.Value] = [:]
         for raw in read where raw.kind == given {
-            // An invoice's two parties are told apart by the page, not by
-            // which field the model put each under.
-            if kind.fields.contains(.supplier), values[.supplier] == nil {
-                values[.supplier] = Self.supplier(in: raw.values, on: pages, language: language)
+            // The sender is told apart from the customer by the page, not
+            // by which field the model put each under.
+            for field in [DetailField.supplier, .merchant] where kind.fields.contains(field) && values[field] == nil {
+                values[field] = Self.sender(for: field, in: raw.values, on: pages, language: language)
             }
-            for field in kind.fields where values[field] == nil && field != .supplier {
+            for field in kind.fields where values[field] == nil && field != .supplier && field != .merchant {
                 for value in Self.candidates(for: field, in: raw.values) {
                     if let found = Self.find(value, field: field, on: pages, language: language) {
                         values[field] = found
@@ -169,30 +169,42 @@ public struct KeyDetailReader: Sendable {
         }
     }
 
-    /// The Supplier, from the two names the model gives. Apple's model
-    /// nearly always names both of an invoice's parties, one as its
-    /// "merchant" and one as its "supplier": on 44 invoices the merchant was
-    /// the sender on 39, and on 4 it was the customer (a tradesman billing a
-    /// bakery, a bookshop, a surgery; 2026-12-10). Neither field can be
-    /// trusted alone, so the page decides:
-    /// - a name on a customer's line is never the supplier, and the other
-    ///   name then is;
-    /// - a name on a sender's line ("From:", "Vendedor:", "Emisor:") is;
+    /// The paper's sender, for the Supplier of an invoice or the Merchant of
+    /// a receipt, from the names the model gives. Apple's model nearly
+    /// always names both of an invoice's parties, one as its "merchant" and
+    /// one as its "supplier": on 44 invoices the merchant was the sender on
+    /// 39 and the customer on 4 (a tradesman billing a bakery, a bookshop, a
+    /// surgery; 2026-12-10). Neither field can be trusted alone, so:
     /// - one name alone, or the same name twice, is shown as it always was;
-    /// - two different names with nothing on the page to tell them apart
-    ///   give no Supplier row. A wrong one shown is worse than none.
-    static func supplier(in given: [DetailField: String], on pages: [DocumentText.Page], language: Locale) -> KeyDetails.Value? {
+    /// - of two, a name on a sender's line ("From:", "Emisor:",
+    ///   "Fournisseur :") is the sender;
+    /// - of two, when one is on a customer's line the other is the sender;
+    /// - two names with nothing on the page to settle it give no Supplier.
+    ///   That includes a second name that is not on the page at all: on a
+    ///   Portuguese invoice the model misspelt the sender, and the name left
+    ///   over was the customer's.
+    /// A receipt is one party's paper, and there the model's merchant was
+    /// the shop on 32 of 32: unsettled, the Merchant is the model's
+    /// merchant, and never its supplier.
+    /// A wrong name shown is worse than none.
+    static func sender(for field: DetailField, in given: [DetailField: String], on pages: [DocumentText.Page],
+                       language: Locale) -> KeyDetails.Value? {
+        // A card's line is no party's name (the model gave one as a
+        // supplier): it does not count as a second name.
         var names: [String] = []
-        for name in candidates(for: .supplier, in: given)
-        where !names.contains(where: { DetailMatching.foldedText($0) == DetailMatching.foldedText(name) }) {
+        for name in [given[.merchant], given[.supplier]].compactMap({ $0 })
+        where !DetailMatching.isACardLine(name) && !names.contains(where: { DetailMatching.foldedText($0) == DetailMatching.foldedText(name) }) {
             names.append(name)
         }
-        // On the page, and no customer's line or card's line: `find` says.
-        let free = names.compactMap { name in find(name, field: .supplier, on: pages, language: language).map { (name: name, value: $0) } }
-        if let sender = free.first(where: { candidate in pages.contains { DetailMatching.isOnASendersLine(candidate.name, on: $0) } }) {
-            return sender.value
+        func shown(_ name: String) -> KeyDetails.Value? { find(name, field: field, on: pages, language: language) }
+        guard names.count == 2 else { return names.first.flatMap(shown) }
+        if let sender = names.first(where: { name in pages.contains { DetailMatching.isOnASendersLine(name, on: $0) } }), let value = shown(sender) {
+            return value
         }
-        return free.count == 1 ? free[0].value : nil
+        let customers = names.filter { name in pages.contains { DetailMatching.isOnACustomersLine(name, on: $0) } }
+        if customers.count == 1, let other = names.first(where: { $0 != customers[0] }) { return shown(other) }
+        // Unsettled: no Supplier; a receipt keeps the shop the model named.
+        return field == .merchant ? given[.merchant].flatMap { names.contains($0) ? shown($0) : nil } : nil
     }
 
     /// What the model gave that may be `field`: its own answer first, then

@@ -728,6 +728,17 @@ enum DetailMatching {
         }
     }
 
+    /// Whether the page writes `value` on a customer's line, as `find`
+    /// judges it for a shop's or a supplier's name.
+    static func isOnACustomersLine(_ value: String, on page: DocumentText.Page) -> Bool {
+        let search = page.layout.searchText
+        guard let query = PageSearchQuery(EngineSupport.tidy(value)) else { return false }
+        let lines = PageLines(layout: page.layout, search: search)
+        return search.ranges(of: query, options: [.wholeWords]).contains { range in
+            isBilledTo(range, in: search.folded, sellerOnly: true) || lines.isOnACustomersLine(range)
+        }
+    }
+
     /// A person's title between a label and a name: "Client : M. Luc
     /// Tremblay", "Bill to Mrs Dana Whitfield", "Cliente: Sra. Ana Ruiz".
     private static let title = #"(?:^|[\s:])(?:m|mr|mrs|ms|miss|mme|mlle|monsieur|madame|dr|dra|sr|sra|srta|don|dona)\.?$"#

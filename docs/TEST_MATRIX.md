@@ -1,3 +1,23 @@
+## 2026-12-10 — Key details: neither the Merchant nor the Supplier is a name left over from two (Claude, core engineer 2, PM team)
+
+The PM's decision after the other-languages measure. `d3e25fe` made the Supplier wait for the page to settle which of the model's two names is the sender, but a name could still be shown when it was simply the only one of the two left on the page: on a Portuguese invoice of the engineer's Apple's model misspelt the sender ("Canalçãoçãs Ferreira, Lda"), called the paper a receipt, and the customer was shown as the Merchant. One rule now serves both rows (`KeyDetailReader.sender(for:in:on:language:)`, with `DetailMatching.isOnACustomersLine(_:on:)`); no prompt change, no API change for the screens.
+
+- One name alone, or the same name twice, is shown as before. A card's line is no name and does not count as one of two.
+- Of two names: one on a sender's line is the sender; when one is on a customer's line, the other is.
+- Otherwise an invoice shows **no Supplier**, and a receipt shows **the shop the model named and never its other name**. A second name that is not on the page settles nothing.
+- The five invoices of `tillDetails` now name their customers (`notTheSeller`), so the harness counts a customer shown on them too. A comment of `d3e25fe` that listed "Vendedor:" among the sender's lines is corrected.
+
+| Check | Result |
+|---|---|
+| Tests first: `CustomerLineTests` and `InvoiceOrReceiptTests` on the engine before (`d3e25fe`'s `KeyDetailReader.swift` and `DetailMatching.swift` put in the copy; Mac, 18:07) | **Two tests fail, 13 issues**: `theMerchantIsNeverALeftoverName` (3: the Portuguese shape shows the customer as the Merchant, and as the Supplier when the paper is called an invoice; a receipt's shop replaced by a second name) and the changed cases of `theSupplierIsShownOnlyWhenThePageSettlesIt` (10). The other 17 tests of the two suites pass there. |
+| `./scripts/test.sh --filter "PaperTackAITests|KeyDetailsTests|DocumentAssistantTests"` on the tree as committed (a copy of `d3e25fe` plus this commit's five files; Mac, 18:08) | **Pass: 130 tests in 14 suites and 18 in 3, no warning.** |
+| What the model gives on receipts, from the run at `d3e25fe` (32 receipts printed) | Its merchant is the shop on 32 of 32; a second, different name on the page on 5, each time the customer or a till's customer text. So a receipt's Merchant loses nothing by never taking the second name. |
+| Apple's model on the Mac, `PAPERTACK_AI_EVAL=1 ./scripts/test.sh --filter "AIEvaluationTests/keyDetails"`, 78 papers (nothing booted; 18:09 to 18:35, the model slow), against the run at `d3e25fe` | **One right Supplier dropped; nothing else moves.** "Kestrel Web Studio" among the variants shows no Supplier: the page reads "Bill to: Marlow & Finch Ltd" and the model wrote the customer as "Marlowe & Finch Ltd", so its second name is not on the page and nothing settles which party the first is. Variants 53/55 (54 before). Every other set and paper as at `d3e25fe`. Recall 97% (421/435), precision 99% (421/424), wrong 0 in every field, a customer shown as the merchant or the supplier 0, kind right 76 of 78. |
+
+**Not run:** the eight other-language papers with Apple's model on this tree (they join the restricted-form commit; their Portuguese invoice is this commit's unit test); the whole suite; any UI test; an iOS build or a simulator; the app. QA (3) measures with unseen papers.
+
+**Known and left, told to the PM:** the Supplier lost above could be kept by one more rule: when the page names a customer on a line of its own, a name that is not on that line is not the customer.
+
 ## 2026-12-10 — The website brought in line with the app: on-device AI, templates, Document Tools, Free and Pro (Claude, release docs writer, PM team)
 
 Owner, through the PM: "Can you update info on PaperTack website". Website files only (`website/index.html`, `website/support.html`); the legal pages are untouched. Every claim was checked against the code, the docs or the committed App Store screenshots. The list with sources went to the PM.

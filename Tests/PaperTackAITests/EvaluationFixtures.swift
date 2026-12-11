@@ -293,30 +293,34 @@ enum EvaluationFixtures {
             "Pose de trois étagères     420,00", "TVA 20 %                    84,00", "Total TTC                  504,00 €",
             "Échéance : 07/05/2026",
         ], expected: [.supplier: "Menuiserie Lambert", .invoiceNumber: "ML-2026-044", .date: "07/04/2026", .dueDate: "07/05/2026",
-                      .total: "504,00", .tax: "84,00", .currency: "€"], notTheTotal: ["420,00", "84,00"]),
+                      .total: "504,00", .tax: "84,00", .currency: "€"], notTheTotal: ["420,00", "84,00"],
+                notTheSeller: ["Café des Alpes"]),
         Details(language: "es", kind: .invoice, lines: [
             "Taller Mecánico Rivera", "Av. Juárez 310, Puebla", "Factura Folio: TR-1187", "Fecha: 06/04/2026", "Cliente: Transportes del Sur",
             "Cambio de frenos        2,400.00", "IVA 16%                   384.00", "Total                  $2,784.00", "Vence: 21/04/2026",
         ], expected: [.supplier: "Taller Mecánico Rivera", .invoiceNumber: "TR-1187", .date: "06/04/2026", .dueDate: "21/04/2026",
-                      .total: "2,784.00", .tax: "384.00", .currency: "$"], notTheTotal: ["2,400.00", "384.00"]),
+                      .total: "2,784.00", .tax: "384.00", .currency: "$"], notTheTotal: ["2,400.00", "384.00"],
+                notTheSeller: ["Transportes del Sur"]),
         Details(language: "en", kind: .invoice, lines: [
             "Northgate Electrical Ltd", "Unit 5, Mill Road, Leeds", "Invoice no. NE-30218", "Invoice date: 8 April 2026",
             "Bill to: Hillside School", "Replace hall lighting     640.00", "VAT 20%                   128.00", "Total                    £768.00",
             "Payment terms: 30 days",
         ], expected: [.supplier: "Northgate Electrical Ltd", .invoiceNumber: "NE-30218", .date: "8 April 2026", .total: "768.00",
-                      .tax: "128.00", .currency: "£"], notTheTotal: ["640.00", "128.00"]),
+                      .tax: "128.00", .currency: "£"], notTheTotal: ["640.00", "128.00"], notTheSeller: ["Hillside School"]),
         Details(language: "fr", kind: .invoice, lines: [
             "Déneigement Boréal inc.", "Facture no 1182", "Date : 2 avril 2026", "Client : Copropriété du Vieux-Port",
             "Déneigement, mars 2026     850,00", "TPS (5 %)                   42,50", "TVQ (9,975 %)               84,79",
             "Total                      977,29 $", "Payable avant le 2 mai 2026",
         ], expected: [.supplier: "Déneigement Boréal inc.", .invoiceNumber: "1182", .date: "2 avril 2026", .dueDate: "2 mai 2026",
-                      .total: "977,29", .currency: "$"], notTheTotal: ["850,00", "42,50", "84,79"]),
+                      .total: "977,29", .currency: "$"], notTheTotal: ["850,00", "42,50", "84,79"],
+                notTheSeller: ["Copropriété du Vieux-Port"]),
         Details(language: "es", kind: .invoice, lines: [
             "Fontanería Ebro S.L.", "Factura n.º FE-2026-091", "Fecha: 3 de abril de 2026", "Facturar a: Comunidad Calle Alta 12",
             "Reparación de bajante     300,00", "IVA 21 %                   63,00", "Total                     363,00 €",
             "Fecha de vencimiento: 3 de mayo de 2026",
         ], expected: [.supplier: "Fontanería Ebro S.L.", .invoiceNumber: "FE-2026-091", .date: "3 de abril de 2026",
-                      .dueDate: "3 de mayo de 2026", .total: "363,00", .tax: "63,00", .currency: "€"], notTheTotal: ["300,00", "63,00"]),
+                      .dueDate: "3 de mayo de 2026", .total: "363,00", .tax: "63,00", .currency: "€"], notTheTotal: ["300,00", "63,00"],
+                notTheSeller: ["Comunidad Calle Alta 12"]),
     ]
 
     /// Invoices whose customer stands on a line with no label known to the
