@@ -691,6 +691,12 @@ enum DetailMatching {
         static let notATotal: Set<String> = [
             "savings", "saving", "saved", "ahorro", "ahorros", "ahorrado", "ahorrada", "ahorras", "economie", "economies", "economise",
             "economisee", "economisez", "epargne", "epargnee", "you", "items", "item", "articles", "article",
+            // Every word for what a paper counts, with its short forms, not
+            // some of them: a count of things is not money. "Total qty
+            // 450.00" stood as the Total (QA (3), 2026-12-10).
+            "qty", "qtys", "quantity", "quantities", "unit", "units", "piece", "pieces", "pcs",
+            "qte", "qtes", "quantite", "quantites", "unite", "unites",
+            "cant", "cantidad", "cantidades", "unidad", "unidades", "uds", "pieza", "piezas", "pza", "pzas", "articulo",
             "articulos", "number", "nombre", "numero", "count", "deposit", "acompte", "anticipo", "paid", "paye", "payee", "payes", "payees", "pagado", "pagada",
             "pagados", "pagadas",
             "balance", "reste", "restant", "pendiente", "remaining", "change", "cambio", "monnaie", "rendu", "efectivo", "cash",

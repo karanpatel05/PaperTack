@@ -1,3 +1,21 @@
+## 2026-12-11 — Key details: a count of things is not a total (Claude, core engineer 2, PM team)
+
+The PM's order after QA (3)'s scripted probe of `22b1e50`: of twelve words that are no currency, put where a currency would stand before an amount, eleven showed no Total and "Total qty 450.00" did, when the model gave that amount as the total.
+
+**Was it there before the row rule?** "items", "item", "articles", "article", "number" and "count" have been among the words that make an amount no total since `9028ff7` (2026-12-07), the commit that also made every total an amount written as money. So "Total items: 12" was covered before `f433ab9`, twice over. "qty", "quantity" and "units" were never among those words: "Total qty 3" was not shown only because "3" is not written as money, and "Total qty 3.00" was. An older hole, not `f433ab9`'s.
+
+**The change** (`DetailMatching.PageLines.notATotal`): every word for what a paper counts makes an amount no total, in English, French and Spanish, with its usual short forms, by kind and not from QA's line: qty, quantity, unit(s), piece(s), pcs; qté, quantité(s), unité(s); cant., cantidad(es), unidad(es), uds., pieza(s), pza(s), artículo.
+
+| Check | Result |
+|---|---|
+| Tests first: `aCountOfThingsIsNoTotal` on the engine at `3e95831`, `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests\|DocumentAssistantTests"` (Mac, 00:52) | **Fails, 1 issue** (148 tests in 15 suites; the 20 in 3 other suites pass): 7 of 22 count lines are shown as the Total ("Total qty 450.00", "Total quantity 12.00", "Total units 12.00", "Total qty 3.00", "Quantité totale 12,00", "Cantidad total 12,00", "Total unidades 12,00"). The other 15 show none already: the word was among those that are no total, or is not a word the row rule knows. "Total items: 12" and "Total qty 3" show no Total there, not being written as money. |
+| The same filter with the change, on the tree as committed (Mac, 00:53) | **Pass: 148 tests in 15 suites and 20 in 3, no warning.** None of the 22 lines is shown as the Total; the total on its own line beside a count's ("Qty 3", then "Total 45.00") is shown; of the 273 rows under a label in the fixtures' own answers, none is lost; the 44 totals with a currency's letters before the amount are all shown. |
+| Apple's model on the Mac, `PAPERTACK_AI_EVAL=1 ./scripts/test.sh --filter "AIEvaluationTests/keyDetails"`, 93 papers (nothing booted; 00:53 to 01:44, slow: 50 minutes), against the run at `3e95831` | **Identical: each of the 233 lines of the log is the same but for its timing.** Recall 94% (480/512), precision 99% (480/485); a pre-tax amount or the tax shown as the total 0; a customer shown as the merchant or the supplier 0. None of these papers has a count where a total's label is, so nothing changes on them; the change is measured by the test above and by QA's probe. |
+
+**Not run:** the whole suite; any UI test; an iOS build or a simulator; the app. **QA (3) measures it in one round with `3e95831`.**
+
+**Known and left:** a count printed on the total's own line shows no Total: "TOTAL (3 items) 45.00" since 2026-12-07, and now "Total 3 units 45.00" too. A count word with a figure of its own could be told from one that labels the amount; not built.
+
 ## 2026-12-11 — Key details: three more signs of an invoice, tickets that stay receipts, and a misspelt customer (Claude, core engineer 2, PM team)
 
 The PM's commit B, held until the row rule and its fix (`f433ab9`, `22b1e50`) were through QA (3).

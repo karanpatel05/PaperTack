@@ -877,6 +877,42 @@ import PaperTackCore
         #expect(dated.values[.total] != nil)
     }
 
+    /// A count of things is not money. "Total qty 450.00" was shown as the
+    /// Total when the model gave it (QA (3)'s scripted probe, 2026-12-10),
+    /// though "Total items" was not: "items" and "articles" were among the
+    /// words that make an amount no total since 2026-12-07, "qty",
+    /// "quantity", "units" and "pieces" were not. Now every word for what a
+    /// paper counts is, in the three languages, with its usual short forms.
+    @Test func aCountOfThingsIsNoTotal() async throws {
+        let counts: [(String, String)] = [
+            ("en", "Total qty 450.00"), ("en", "Total quantity 12.00"), ("en", "Total units 12.00"), ("en", "Total pieces 12.00"),
+            ("en", "Total pcs 12.00"), ("en", "Total items 12.00"), ("en", "Total articles 12.00"), ("en", "Total qty 3.00"),
+            ("fr", "Quantité totale 12,00"), ("fr", "Total qté 12,00"), ("fr", "Total unités 12,00"), ("fr", "Total pièces 12,00"),
+            ("fr", "Total articles 12,00"), ("fr", "Total quantités 12,00"),
+            ("es", "Cantidad total 12,00"), ("es", "Total cant. 12,00"), ("es", "Total unidades 12,00"), ("es", "Total uds. 12,00"),
+            ("es", "Total piezas 12,00"), ("es", "Total pzas 12,00"), ("es", "Total artículos 12,00"), ("es", "Total cantidades 12,00"),
+        ]
+        var shown: [String] = []
+        for (language, line) in counts {
+            let amount = String(line.split(separator: " ").last ?? "")
+            let details = try #require(try await read(["KIOSCO EL SOL", line], app: language, kind: .receipt,
+                                                      [.merchant: "KIOSCO EL SOL", .total: amount]), "\(line)")
+            if details.values[.total] != nil { shown.append(line) }
+        }
+        print("COUNTS | \(counts.count) lines | shown as the Total \(shown.count): \(shown)")
+        #expect(shown.isEmpty, "\(shown)")
+        // A count not written as money was never a total (the PM's two lines).
+        for (line, amount) in [("Total items: 12", "12"), ("Total qty 3", "3")] {
+            let details = try #require(try await read(["KIOSCO EL SOL", line], app: "en", kind: .receipt,
+                                                      [.merchant: "KIOSCO EL SOL", .total: amount]), "\(line)")
+            #expect(details.values[.total] == nil, "\(line): \(details.values[.total]?.text ?? "")")
+        }
+        // The total on its own line beside a count's is still the total.
+        let slip = ["KIOSCO EL SOL", "Qty 3", "Total 45.00"]
+        let details = try #require(try await read(slip, app: "en", kind: .receipt, [.merchant: "KIOSCO EL SOL", .total: "45.00"]))
+        #expect(details.values[.total]?.text.contains("45.00") == true)
+    }
+
     /// Two closed kinds of words more, after QA (3)'s unseen papers
     /// (2026-12-10): forms of the paying, including and issuing verbs the
     /// lists already had ("Total charged", "Includes GST of", "Emitido
