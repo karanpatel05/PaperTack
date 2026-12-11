@@ -43,7 +43,7 @@ iCloud entitlement, never creates a `CKContainer`, and Settings says sync is not
 **In the developer portal (or Xcode → Signing & Capabilities), once:**
 
 1. Certificates, Identifiers & Profiles → Identifiers → **iCloud Containers** → add `iCloud.<bundle id>`. With the
-   current local identity that is `iCloud.com.karanpatel.papertack.dev48u7v37436`. Container IDs cannot be deleted
+   bundle ID chosen on 2026-12-11 (set in the git-ignored `Config/Signing.local.xcconfig`), that is `iCloud.` followed by that bundle ID. Container IDs cannot be deleted
    or renamed, so use the real bundle ID before doing this for a release.
 2. On the **App ID** for the bundle ID, enable **iCloud** (CloudKit, with that container ticked) and **Push
    Notifications**. iOS and macOS share the bundle ID, so this is one App ID.

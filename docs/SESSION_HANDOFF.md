@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — `docs/APPLE_SETUP.md` §2's identity line (release docs writer, PM team, 2026-12-11; handed over by the Deployment session). COMMITTED in the commit that carries this line, not pushed; files free.** The old development identifier is gone. The line names no value from the signing file: the container is `iCloud.` followed by the bundle ID set in the git-ignored `Config/Signing.local.xcconfig`.
+
 **Deployment session released — the clean bundle ID, signed Release archives, Debug builds on the owner's iPhone and iPad (2026-12-11, owner's word; recorded by the release docs writer for the PM). Nothing of its own uncommitted except one `docs/APPLE_SETUP.md` §2 line and the staged root `PaperTack-iOS.entitlements`.**
 - **Identity.** The clean bundle identifier (owner: "Switch to clean ID"), the paid team and the three iCloud lines are set in the git-ignored `Config/Signing.local.xcconfig`, and the project was regenerated.
 - **Archives.** Mac and iOS Release archives (iOS at `d39d50e`) pass `codesign --verify --strict --deep`, with CloudKit and the container in their entitlements. They are development-signed, not uploaded, and have the boundary off.
