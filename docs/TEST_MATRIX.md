@@ -15,7 +15,7 @@ All of this is in the git-ignored `Config/Signing.local.xcconfig`, and the proje
 |---|---|
 | Mac Release archive, in Xcode's archive folder | **`codesign --verify --strict --deep` passed.** Its entitlements carry CloudKit and the container named after the bundle identifier. Built before `d39d50e` (exact commit not recorded), with the tree's uncommitted files of that moment. |
 | iOS Release archive, in Xcode's archive folder | **`codesign --verify --strict --deep` passed**, with the same CloudKit entitlements. Built at `d39d50e` with the tree's uncommitted files of that moment. |
-| What the archives show | Both are signed for development, and nothing was uploaded. **The Free and Pro boundary is off in them** (no product IDs yet), so they prove signing, not a release. |
+| What the archives show | Both are signed for development, and nothing was uploaded. **The Free and Pro boundary should be off in them, which was inferred, not checked in the archives:** `Subscriptions.plist` has no product IDs at `d39d50e` and hasn't changed since `c989c17`. The archives also took the tree's uncommitted files of that moment, which weren't recorded. Either way they prove signing, not a release. |
 | Signed Debug build on the owner's iPhone | **Installed, at `d39d50e`.** Not launched by the session. |
 | Signed Debug build on the owner's iPad | **Installed, at `e11bc34`** (with the handwriting debug hook). Not launched by the session. |
 
