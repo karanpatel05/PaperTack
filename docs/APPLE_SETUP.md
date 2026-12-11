@@ -95,7 +95,7 @@ build with the three lines above. The two-device checklist is in TEST_MATRIX.
   |---|---|---|
   | Monthly | $0.99 | Apple's equivalent of US $0.99 |
   | Annual | $7.99 | Apple's equivalent of US $7.99 |
-  | Introductory offer | not decided (owner) | not decided (owner) |
+  | Introductory offer | A free one-week trial for new subscribers (owner, 2026-12-10) | The same free week |
 
   **Setting it in App Store Connect.** Do this for each of the two subscriptions (Apple's help: [Manage pricing for auto-renewable subscriptions](https://developer.apple.com/help/app-store-connect/manage-subscriptions/manage-pricing-for-auto-renewable-subscriptions/), read 2026-12-10):
   1. Apps → PaperTack → **Subscriptions** in the sidebar → the subscription group → the subscription.
@@ -109,7 +109,27 @@ build with the three lines above. The two-device checklist is in TEST_MATRIX.
   - A price decrease applies to existing subscribers automatically.
   - A price increase above Apple's thresholds needs their consent ([Auto-renewable subscription price increase thresholds](https://developer.apple.com/help/app-store-connect/reference/in-app-purchases-and-subscriptions/auto-renewable-subscription-price-increase-thresholds/)).
 
-  The brief's optional first annual term at US$19.99 / CA$26.99 is now dearer than the $7.99 regular year, so it can't be used as written. In each country or region a subscription can carry only one introductory offer at a time. The app's paywall advertises a free week only if that offer is a **free, one-week trial** (`docs/PRO_SUBSCRIPTIONS.md`). The local test file has one, and it is the only kind of offer the app describes.
+  **The introductory offer: a free week** (owner, 2026-12-10: "also free trial for a week").
+  - Both plans start with one free week for new subscribers, in every storefront. The PM took "a week" as applying to both plans; the owner can narrow it to one.
+  - The brief's US$19.99 first year is dropped for good.
+  - **The app already describes exactly this offer.** The paywall says "Start 7-day free trial" and "7 days free, then …" only when App Store Connect has a free one-week introductory offer and StoreKit says the person is eligible (`SubscriptionStore`: `hasSevenDayTrial`, `isEligibleForIntroOffer`; `docs/PRO_SUBSCRIPTIONS.md`). The local StoreKit test file has the same free `P1W` offer on both plans.
+
+  **Setting up the free week in App Store Connect.** Do this for each of the two subscriptions (Apple's help: [Set up introductory offers for auto-renewable subscriptions](https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-up-introductory-offers-for-auto-renewable-subscriptions), read 2026-12-10):
+  1. Apps → PaperTack → **Subscriptions** → the subscription group → the subscription.
+  2. Under **Subscription Prices**, open the subscription's pricing and choose **Set up Introductory Offer**.
+  3. **Countries or regions:** choose every one, so the offer matches the app's availability (section 7). Click **Next**.
+  4. **Start and end dates:**
+     - Start today to begin at once.
+     - If an end date is asked for, choose one well ahead, and set up the next offer before it passes. Each storefront can hold one current and one future introductory offer.
+
+     Click **Next**.
+  5. **Offer type:** **Free**. **Duration:** **1 Week**. Click **Next**, then **Confirm**.
+
+  An introductory offer can't be edited once it exists: to change one, delete it and set it up again. A new offer that overlaps an existing one replaces it.
+
+  **Who gets it.** Apple lets each customer "redeem one introductory offer per subscription group" ([Apple: auto-renewable subscriptions](https://developer.apple.com/app-store/subscriptions/)). Monthly and yearly are in one group, so a person gets the free week once, on either plan. The app asks StoreKit (`isEligibleForIntroOffer`) and shows the trial only when it applies.
+
+  **What the paywall must show** (same page): how long the free trial lasts, and the full renewal price, shown clearly. The app shows "7 days free, then [price]".
 
 - Localize the subscription display names and descriptions in English, French and Spanish.
 - Create Sandbox testers. For StoreKit local testing, a `.storekit` file will be added in M5.
@@ -298,7 +318,7 @@ Checked against Apple's and Google's own pages on 2026-12-10. Each item says wha
    - **A US state regulations message** (a "Do Not Sell or Share" link for 26 US states) is optional in Google's help, which leaves the legal need to you ([Google](https://support.google.com/admob/answer/10862202)). Ask the lawyer.
 
 9. **Storefronts with their own rules that need nothing from you.**
-   - **South Korea:** since 14 February 2025, a customer whose free trial or discounted offer turns into the full price must agree again within 30 days. The App Store asks them ([Apple news](https://developer.apple.com/news/?id=bo1b122z)).
+   - **South Korea:** since 14 February 2025, a customer whose free trial or discounted offer turns into the full price must agree again within 30 days. The App Store asks them ([Apple news](https://developer.apple.com/news/?id=bo1b122z)). PaperTack's free week is such an offer (section 3), so expect some Korean trials to end without this consent.
    - **Russia:** since 1 April 2026, purchases and renewals work only from an Apple Account balance, and a subscription ends if Apple can't bill ([Apple support](https://support.apple.com/en-us/126891)). Free users there keep seeing ads (item 2).
    - **Vietnam's licence** applies to games, so not to PaperTack.
    - **Japan:** nothing needed for In-App Purchase. Apple collects consumption tax on sales by developers outside Japan.

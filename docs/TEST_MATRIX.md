@@ -1,3 +1,40 @@
+## 2026-12-10 — A free one-week trial on both plans: docs and website (Claude, release docs writer, PM team)
+
+Owner, 2026-12-10, through the PM: "also free trial for a week". The PM took "a week" as applying to both plans; the owner can narrow it to one. Docs and website only; no code.
+
+**Already true in the app:**
+- The paywall's "Start 7-day free trial" and "7 days free, then …" appear only for a free one-week introductory offer when StoreKit says the person is eligible (`SubscriptionStore.hasSevenDayTrial`, `isEligibleForIntroOffer`).
+- `Tests/Fixtures/PaperTack.storekit` has a free `P1W` offer on both plans.
+
+**Changes:**
+- `docs/APPLE_SETUP.md` §3:
+  - the offer row is now a free one-week trial for new subscribers, in every storefront;
+  - the paragraph is rewritten, and the $19.99 first year dropped;
+  - the App Store Connect steps for the offer on each subscription: Set up Introductory Offer, every country or region, start today, an end date well ahead if asked, Free, 1 Week, Confirm. Also: the offer can't be edited once made, and a storefront holds one current and one future offer;
+  - Apple's eligibility rule, one introductory offer per subscription group, and what the paywall must show.
+
+  §7's South Korea note now points at it.
+- `docs/RELEASE_CHECKLIST.md`, `docs/PRODUCT_SPEC.md` and `docs/PRO_SUBSCRIPTIONS.md`: the offer is decided, on both plans; the owner can narrow it to one.
+- **Website:**
+  - `website/index.html`: the Pro card says new subscribers get one week free, then the price, and that cancelling at least 24 hours before the week ends means no charge. A new FAQ, "Is there a free trial?".
+  - `website/terms.html`: the "Free trial" paragraph says what is decided. Apple's conditions stay: the App Store shows the length and the price first, and you cancel at least 24 hours before the end.
+  - `website/support.html`: "How does the free trial work, and how do I cancel it?".
+
+  The legal pages stay drafts. The page sources were first brought up to `9589be9` and `6da55b3`, the PM's support email and owner's name.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| The page build reproduces HEAD's privacy, terms and support pages before editing | **Passed**, after the PM's two edits were taken into the sources. Privacy is unchanged by this slice. |
+| Links to sections on all four pages (script) | **Passed.** |
+
+**Not run:**
+- Anything in App Store Connect. Apple's help didn't say whether every country can be chosen at once, or whether an end date is required; the steps say so.
+- The pages in the browser pane: text only, in existing styles.
+
+**Left out of the website on purpose:** whether someone who cancels during the free week keeps Pro until it ends. Not confirmed; Apple may end access when a trial is cancelled.
+
 ## 2026-12-10 — The sheet audits: what each flag was; room below the sheets' help line; three UI test fixes (Claude, feature engineer 2, PM team)
 
 `AppUITests/testAnnotationSheetsAccessibilityAudit` and `testVisibleAnnotationStyleContrast` failed on the iPad Pro 13-inch (iOS 27.0) with 25 to 33 flags, on builds before and after the editor's own tools column. **One change in the app:** the form of the shape and stamp sheets (one view, `ShapeAnnotationSheet.swift`) keeps 16 points below its last line. The PM's limits: a flag is passed over only on the element or the place that makes it false, with the evidence; no kind of check is switched off; "text may be clipped" stays a failure until explained.
