@@ -20,7 +20,7 @@ Owner, 2026-12-10, through the PM: PaperTack is **not sold in the EU and EEA, th
 ```html
       <section id="controller">
         <h2>Who is responsible for your data</h2>
-        <p>For the personal data described in this policy, the party responsible (in European law, the “controller”) is Karan Patel. We never receive your documents; the personal data that reaches anyone other than you is the ad data Google collects in the free iPhone and iPad app, and what Apple holds for iCloud and the App Store.</p>
+        <p>For the personal data described in this policy, the party responsible (in European law, the “controller”) is Krishna Desai. We never receive your documents; the personal data that reaches anyone other than you is the ad data Google collects in the free iPhone and iPad app, and what Apple holds for iCloud and the App Store.</p>
         <p><span class="ph">[[OWNER: with your lawyer, state Google’s role for the ad data (for example, an independent controller) and Apple’s for iCloud and purchases]]</span></p>
         <p><span class="ph">[[OWNER: with your lawyer, decide whether a representative in the EU and in the UK is required, and if so give their names and addresses]]</span></p>
       </section>
