@@ -1,6 +1,6 @@
 # Release checklist
 
-The first public release is iOS, iPadOS and macOS together, in English, French and Spanish (English where a device uses another language), in every country or region the App Store serves (owner, 2026-12-10: "Every country"; what that asks of the owner: `docs/APPLE_SETUP.md`, "Selling in every country"). **Release is blocked** until every item below is checked with evidence in TEST_MATRIX.md. Uploading to TestFlight or submitting to the App Store needs your explicit authorization.
+The first public release is iOS, iPadOS and macOS together, in English, French and Spanish (English where a device uses another language), in every country or region the App Store serves except the European Economic Area, the United Kingdom and Switzerland (owner, 2026-12-10; what that asks of the owner: `docs/APPLE_SETUP.md`, section 7). **Release is blocked** until every item below is checked with evidence in TEST_MATRIX.md. Uploading to TestFlight or submitting to the App Store needs your explicit authorization.
 
 ## Blockers
 
@@ -24,8 +24,9 @@ The first public release is iOS, iPadOS and macOS together, in English, French a
 - [ ] M5 subscriptions: purchase, restore, renewal, expiry, refund/revocation, grace period. Local StoreKit tests plus sandbox. Results kept separate from live App Store checks.
   - **Local StoreKit tests, Mac app: passed on 2026-12-04** (TEST_MATRIX "Subscriptions against the local StoreKit store"; scheme `PaperTack-MacSubscriptions`, no simulator). Covered: purchase with the free week, cancellation, expiry, refund (Apple's revocation), an ordinary renewal, Ask to Buy, a failed purchase, restore with nothing in memory, and billing retry with and without grace. Every Pro feature unlocks and locks again with the subscription, and Pro shows no ads. The fixture carries the owner's US prices ($0.99 a month, $7.99 a year).
   - **Not proven locally:** the iOS app's run of the same tests (compiled only, this time; the shared iPhone runs iOS 26.5, where these tests have failed before); recovering from a billing issue (the local store was unreliable); Family Sharing revocation (no local equivalent).
-  - **Needs the owner:** sandbox and TestFlight checks need the real products, sandbox testers and agreements in App Store Connect. `Subscriptions.plist` stays empty, so purchasing stays off. Prices outside the US are decided (owner, 2026-12-10): Apple's equivalent of the US $0.99 / $7.99, set from the US base price in App Store Connect (`docs/APPLE_SETUP.md` §3). The introductory offer is decided (owner, 2026-12-10, "also free trial for a week"): a free one-week trial for new subscribers on both plans, in every storefront. The PM took "a week" as both plans; the owner can narrow it to one. It is exactly what the app describes, and it is set up as in `docs/APPLE_SETUP.md` section 3.
+  - **Needs the owner:** sandbox and TestFlight checks need the real products, sandbox testers and agreements in App Store Connect. `Subscriptions.plist` stays empty, so purchasing stays off. Prices outside the US are decided (owner, 2026-12-10): Apple's equivalent of the US $0.99 / $7.99, set from the US base price in App Store Connect (`docs/APPLE_SETUP.md` §3). The introductory offer is decided (owner, 2026-12-10, "also free trial for a week"): a free one-week trial for new subscribers on both plans, in every storefront where the app is sold. The PM took "a week" as both plans; the owner can narrow it to one. It is exactly what the app describes, and it is set up as in `docs/APPLE_SETUP.md` section 3.
 - [ ] Support, privacy and terms URLs exist and are linked from the paywall and Settings
+  - **The privacy and terms pages carry standard wording the owner chose on 2026-12-10, and no lawyer has reviewed them.** The owner knows it is not legal advice. A lawyer's read is required before the EEA, the UK or Switzerland are added. The European sections taken off the privacy page are kept in `docs/PRIVACY_EUROPE_UK_SECTIONS.md`.
 - [ ] French and Spanish reviewed by native speakers. Long French strings checked for truncation on iPhone SE-size screens.
 - [ ] Accessibility audit: VoiceOver labels, Dynamic Type, contrast, keyboard navigation (iPad and Mac)
 - [ ] On-device AI (owner, 2026-12-04) checked on an Apple Intelligence device: iPhone 15 Pro or later, or an M-series iPad or Mac, on iOS or macOS 26, with Apple Intelligence on. Summarize and Ask (documents and recordings), Key Details (with Add to Calendar and Add to Contacts), and smart names. Also Translate Page with a language download, and names in Find & Redact, which need no Apple Intelligence. In French and Spanish documents too.
@@ -62,22 +63,22 @@ The first public release is iOS, iPadOS and macOS together, in English, French a
 - [ ] App Privacy answers updated for the ads. Google's SDK collects data for third-party advertising and, when tracking is allowed, tracks: declare what Google's current "data disclosure" guidance for the Google Mobile Ads SDK lists (device ID, advertising data, product interaction, diagnostics, coarse location) and answer "Data Used to Track You" for the iOS app. The Mac app has no ad SDK. The shared `PrivacyInfo.xcprivacy` stays `NSPrivacyTracking` false because the Mac does not track; Google's SDK carries its own manifest. Confirm the aggregate privacy report in Xcode's archive.
 - [ ] Third-party dependency and license list: Google Mobile Ads SDK 13.13.0 and Google User Messaging Platform 3.1.0 (iOS app only; Google's terms). Otherwise Apple frameworks and system SQLite only.
 
-### Selling in every country (owner, 2026-12-10; `docs/APPLE_SETUP.md` §7)
+### Selling outside Europe (owner, 2026-12-10; `docs/APPLE_SETUP.md` §7)
 
-- [ ] App Store Connect availability set to all countries or regions. Afterwards, each storefront's status checked under App Availability → Manage.
-- [ ] Both subscriptions' availability set to all countries or regions, so nobody sees ads where Pro can't be bought.
-- [ ] EU trader status declared under Business → Agreements → Compliance → Digital Services Act. A trader's address, phone and email are verified, and they become public on EU product pages. Without a status the app is removed from the EU App Store.
+- [ ] App Store Connect availability set to every country or region except the EEA, the UK and Switzerland (the 31 storefronts listed in `docs/APPLE_SETUP.md` §7). Afterwards, each storefront's status checked under App Availability → Manage.
+- [ ] Both subscriptions' availability set to the same countries or regions as the app. Where Pro isn't on sale, the app shows no ads (`650d959`), so a gap costs sales, not fairness.
+- [ ] **Before the EU is added, not for this launch:** EU trader status declared under Business → Agreements → Compliance → Digital Services Act. A trader's address, phone and email are verified and become public on EU product pages.
 - [ ] China mainland: the ICP Filing Number and the China compliance declarations (the AI-content one included) completed, or China mainland left out of availability. Existing apps: by 31 January 2027.
 - [ ] Export compliance decided with an adviser for each app:
   - the Mac app likely `ITSAppUsesNonExemptEncryption` `NO`;
-  - the iOS app links Google's encryption code, so possibly a French (ANSSI) declaration, `YES` and Apple's compliance code;
+  - the iOS app links Google's encryption code, so possibly `YES`. A French (ANSSI) declaration is needed only once France is added;
   - possibly a US year-end self-classification report (due 1 February).
 
   The keys are then in both `Info.plist`s.
 - [ ] Tax: the Paid Apps Agreement, the US tax form and banking done. For storefronts outside Apple's tax-collection list (Exhibit B of Schedule 2), including Brazil, a tax adviser asked, or those storefronts left out.
 - [ ] Age rating complete, with the two new questions answered by 12 January 2027.
-- [ ] AdMob's **European regulations** message published (Privacy & messaging; English with French and Spanish, targeted at the EEA, the UK and Switzerland, with the privacy policy URL). The app already shows it through Google's User Messaging Platform (`GoogleAds.swift`); unpublished, ads in those countries are limited. Whether to publish a US state regulations message: the lawyer.
-- [ ] The privacy policy's sections for Europe and the UK completed by the lawyer (`website/privacy.html`, `[[OWNER: …]]` placeholders).
+- [ ] **Before the EEA, the UK or Switzerland are added, not for this launch:** AdMob's **European regulations** message published (Privacy & messaging; English with French and Spanish, targeted at those countries, with the privacy policy URL). The app already shows it through Google's User Messaging Platform (`GoogleAds.swift`). Whether to publish a US state regulations message: the lawyer, when there is one.
+- [ ] **Before the EEA, the UK or Switzerland are added:** the privacy policy's European sections (`docs/PRIVACY_EUROPE_UK_SECTIONS.md`) completed by a lawyer and put back on the page.
 
 ## Known limitations to disclose or fix
 

@@ -1,3 +1,51 @@
+## 2026-12-10 — Not sold in the EEA, the UK or Switzerland at launch; the legal pages without boxes (Claude, release docs writer, PM team)
+
+Owner, 2026-12-10, through the PM:
+- PaperTack is not sold in the EU and EEA, the UK or Switzerland at launch.
+- The six Europe and UK items come off the privacy page and are kept.
+- The other eight lawyer items get standard wording.
+- The owner knows standard wording is not legal advice and that nobody qualified has checked it.
+
+Docs and website only.
+
+**Changes:**
+- The page sources were first brought up to `1ebc80e` (address, effective date, "in the app", Texas law).
+- **`website/privacy.html`:**
+  - The Europe and UK material is out: the two boxes under "Who is responsible", "Your rights in Europe and the UK", "Legal bases for the ads", "Transfers outside your country" and "How to complain". It is saved whole in the new `docs/PRIVACY_EUROPE_UK_SECTIONS.md`.
+  - The introduction says PaperTack isn't offered in the EEA, the UK or Switzerland, and "Who is responsible" is one plain sentence.
+  - The Google consent bullet says "Where the law of the place you're in requires consent".
+  - The five general boxes are filled: crash reports; the US opt-out, from what the app does; children (not directed to children under 13); other places' rights, including how Google's personalised ads work and how to turn them off; and the third-party statement Apple's guideline 5.1.1 asks for.
+  - The draft banner is off and the noindex line stays. 24 placeholders are now 0.
+- **`website/terms.html`:** the EULA and liability-cap boxes go, keeping the text. A removed feature now promises nothing beyond Apple's own process. The draft banner is off and the noindex line stays.
+- **`docs/RELEASE_CHECKLIST.md`:**
+  - the launch markets;
+  - a note that the legal pages carry the owner's standard wording, not reviewed by a lawyer, which a lawyer must read before Europe and the UK are added;
+  - the owner block is renamed "Selling outside Europe": the trader declaration, the AdMob European message and the European privacy sections become "before those markets are added", and the export item no longer needs the French declaration for this launch.
+- **`docs/APPLE_SETUP.md` §7:**
+  - the availability names the 31 storefronts to leave out, which leaves 144 of 175;
+  - the trader declaration and the AdMob message are needed before those markets are added;
+  - with France left out, the French declaration is needed only once France is added;
+  - item 2 and the Russia line are corrected for `650d959`: no ads where Pro isn't on sale;
+  - the trial steps now choose the app's own countries.
+- `docs/PRODUCT_SPEC.md` (launch markets, trial scope) and `docs/DEVICE_TEST_SCRIPTS.md` (consent-form expectations) are in line.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| The page build reproduces HEAD's privacy, terms and support pages before editing | **Passed**, after `1ebc80e` was taken in. |
+| `[[OWNER` in `privacy.html` and `terms.html` | **0.** |
+| Links to sections on all four pages (script) | **Passed.** |
+| Wording on the four pages that says or implies sold everywhere | **None.** The privacy page names the three exceptions. |
+
+**Not run:**
+- An HTML validator.
+- The pages in the browser pane: text only, plus sections removed.
+
+**Not changed, other sessions' files:**
+- `docs/VERSION_2_FEATURES.md` ("sold in every country").
+- A `docs/PRO_SUBSCRIPTIONS.md` line on when ads followed Pro's sale ("when the app went on sale in every country").
+
 ## 2026-12-10 — A free one-week trial on both plans: docs and website (Claude, release docs writer, PM team)
 
 Owner, 2026-12-10, through the PM: "also free trial for a week". The PM took "a week" as applying to both plans; the owner can narrow it to one. Docs and website only; no code.

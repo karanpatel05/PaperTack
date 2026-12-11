@@ -110,14 +110,14 @@ build with the three lines above. The two-device checklist is in TEST_MATRIX.
   - A price increase above Apple's thresholds needs their consent ([Auto-renewable subscription price increase thresholds](https://developer.apple.com/help/app-store-connect/reference/in-app-purchases-and-subscriptions/auto-renewable-subscription-price-increase-thresholds/)).
 
   **The introductory offer: a free week** (owner, 2026-12-10: "also free trial for a week").
-  - Both plans start with one free week for new subscribers, in every storefront. The PM took "a week" as applying to both plans; the owner can narrow it to one.
+  - Both plans start with one free week for new subscribers, in every storefront where the app is sold. The PM took "a week" as applying to both plans; the owner can narrow it to one.
   - The brief's US$19.99 first year is dropped for good.
   - **The app already describes exactly this offer.** The paywall says "Start 7-day free trial" and "7 days free, then …" only when App Store Connect has a free one-week introductory offer and StoreKit says the person is eligible (`SubscriptionStore`: `hasSevenDayTrial`, `isEligibleForIntroOffer`; `docs/PRO_SUBSCRIPTIONS.md`). The local StoreKit test file has the same free `P1W` offer on both plans.
 
   **Setting up the free week in App Store Connect.** Do this for each of the two subscriptions (Apple's help: [Set up introductory offers for auto-renewable subscriptions](https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-up-introductory-offers-for-auto-renewable-subscriptions), read 2026-12-10):
   1. Apps → PaperTack → **Subscriptions** → the subscription group → the subscription.
   2. Under **Subscription Prices**, open the subscription's pricing and choose **Set up Introductory Offer**.
-  3. **Countries or regions:** choose every one, so the offer matches the app's availability (section 7). Click **Next**.
+  3. **Countries or regions:** choose the same ones as the app (section 7). Click **Next**.
   4. **Start and end dates:**
      - Start today to begin at once.
      - If an end date is asked for, choose one well ahead, and set up the next offer before it passes. Each storefront can hold one current and one future introductory offer.
@@ -246,22 +246,24 @@ Skip this unless you also want people to download the Mac app from your website.
    ```
 5. **The sandbox container.** A Developer ID build and the App Store build with the same bundle ID share one sandbox container, and so one library on that Mac.
 
-## 7. Selling in every country
+## 7. Selling in every country except Europe
 
-Owner, 2026-12-10: "Every country". The app is offered in every country or region the App Store serves. It is in English, French and Spanish, and in English where a device uses another language.
+Owner, 2026-12-10: "Every country", then the same night: **not the EU and EEA, the UK or Switzerland at launch**. The app is offered in every other country or region the App Store serves. It is in English, French and Spanish, and in English where a device uses another language.
 
 Checked against Apple's and Google's own pages on 2026-12-10. Each item says what to do and what happens if it isn't done. Where a storefront needs paperwork you don't have, leave that storefront out: the rest are unaffected.
 
-1. **Availability: all countries or regions.**
-   - **Do:** in App Store Connect, go to Apps → PaperTack → Pricing and Availability → App Availability → Set Up Availability → **All Countries or Regions** → Next → Confirm. This needs the Account Holder, Admin or App Manager role, and must be done before submitting for review. "All" also covers any new country Apple adds; Apple's help counts 175 ([Manage availability](https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/manage-availability-for-your-app-on-the-app-store)). Afterwards, check each storefront's status under App Availability → Manage: a storefront can refuse an app for legal or regulatory reasons.
+1. **Availability: every country or region except 31 in Europe.**
+   - **Do:** in App Store Connect, go to Apps → PaperTack → Pricing and Availability → App Availability → Set Up Availability. Choose the countries or regions yourself rather than **All Countries or Regions**. This needs the Account Holder, Admin or App Manager role, and must be done before submitting for review ([Manage availability](https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/manage-availability-for-your-app-on-the-app-store)).
+   - **Leave out the 27 EU countries (Austria, Belgium, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Finland, France, Germany, Greece, Hungary, Ireland, Italy, Latvia, Lithuania, Luxembourg, Malta, Netherlands, Poland, Portugal, Romania, Slovakia, Slovenia, Spain and Sweden), Iceland and Norway (the rest of the EEA; Liechtenstein has no storefront of its own in Apple's list), the United Kingdom and Switzerland: 31 storefronts.** That leaves 144 of Apple's 175. Check the names against the list in App Store Connect.
+   - **Note:** "All Countries or Regions" also covers new countries Apple adds. With your own selection, check after Apple adds one. Afterwards, check each storefront's status under App Availability → Manage: a storefront can refuse an app for legal or regulatory reasons.
    - **If not done:** the app isn't on those storefronts.
 
 2. **Subscriptions: availability is set separately.**
-   - **Do:** give each of the two subscriptions all 175 countries or regions ([subscription availability](https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-availability-for-an-auto-renewable-subscription/)). Apple doesn't say whether a subscription follows countries it adds later, so check after Apple adds one. Only the Account Holder can remove a country from a subscription.
-   - **If not done:** where Pro isn't offered, nobody can buy it. The app still shows ads to free users there, because it decides who sees ads from its own settings, not from what the App Store offers in that country (`Ads.seesAds`, `SubscriptionStore.configuration.canPurchase`).
+   - **Do:** give each of the two subscriptions the same countries or regions as the app ([subscription availability](https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-availability-for-an-auto-renewable-subscription/)). Apple doesn't say whether a subscription follows countries it adds later, so check after Apple adds one. Only the Account Holder can remove a country from a subscription.
+   - **If not done:** where Pro isn't offered, nobody can buy it. The app then shows no ads there either: since `650d959`, no ad is requested until the App Store has offered Pro's plans in that run of the app (`Ads.seesAds`, `ProOffer`).
 
-3. **European Union: trader status (Digital Services Act).**
-   - **Do:** go to Business → Agreements → Compliance → Digital Services Act; this needs the Account Holder or Admin. Decide, with a lawyer if needed, whether you are a trader ([Apple: DSA trader requirements](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements)). Apple's factors include earning from a paid or ad-sponsored app and being registered for VAT; an app with ads and subscriptions fits them.
+3. **European Union: trader status (Digital Services Act). Needed before the EU is added, not for this launch.**
+   - **Do, when the EU is added:** go to Business → Agreements → Compliance → Digital Services Act; this needs the Account Holder or Admin. Decide, with a lawyer if needed, whether you are a trader ([Apple: DSA trader requirements](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements)). Apple's factors include earning from a paid or ad-sponsored app and being registered for VAT; an app with ads and subscriptions fits them.
    - **What a trader gives:**
      - an individual: an address or P.O. box, a phone number and an email, "for display on your App Store product pages" in all 27 EU countries;
      - an organisation: the address on its D-U-N-S record is shown, plus a phone number and an email;
@@ -270,7 +272,7 @@ Checked against Apple's and Google's own pages on 2026-12-10. Each item says wha
      Apple checks the email and phone with codes and asks for a document proving the name and address.
    - **Before you choose a trader address:** as an individual, your address and phone number become public on every EU product page. Consider a business address or a P.O. box.
    - **A non-trader** is shown to EU customers as one whose consumer-protection rights don't apply.
-   - **If not done:** since 17 February 2025, Apple removes apps with no status from the App Store in the EU ([Apple news, 18 Feb 2025](https://developer.apple.com/news/?id=6agg0lja)).
+   - **If not done:** since 17 February 2025, Apple removes apps with no status from the App Store in the EU ([Apple news, 18 Feb 2025](https://developer.apple.com/news/?id=6agg0lja)). While the EU storefronts are left out (item 1), it doesn't arise.
 
 4. **China mainland: ICP filing and compliance declarations.** All of this is on the App Compliance page ([China mainland compliance](https://developer.apple.com/help/app-store-connect/manage-compliance-information/view-china-mainland-compliance-information)).
    - **Do:** two things.
@@ -293,7 +295,8 @@ Checked against Apple's and Google's own pages on 2026-12-10. Each item says wha
      - proprietary algorithms also need a CCATS.
    - **So the two apps may differ:**
      - **The Mac app** has no ad SDK and appears to use only the OS's encryption: `ITSAppUsesNonExemptEncryption` = `NO`.
-     - **The iOS app** may count as "standard, not in the OS". That means `YES` plus the `ITSEncryptionExportComplianceCode` Apple issues once it accepts the French declaration ([ITSAppUsesNonExemptEncryption](https://developer.apple.com/documentation/bundleresources/information-property-list/itsappusesnonexemptencryption)).
+     - **The iOS app** may count as "standard, not in the OS", which means `YES` ([ITSAppUsesNonExemptEncryption](https://developer.apple.com/documentation/bundleresources/information-property-list/itsappusesnonexemptencryption)).
+   - **With France left out (item 1):** Apple's table asks for the French declaration only for the French store, so this launch needs none. The `YES`/`NO` answer and the US filing below are still for the adviser. When France is added, the iOS app needs the declaration, and `ITSEncryptionExportComplianceCode` from Apple once it is accepted.
    - **Possibly also a US filing:** a year-end self-classification report to the US Bureau of Industry and Security, due 1 February ([BIS](https://www.bis.gov/learn-support/encryption-controls/annual-self-classification)).
    - **Do:** decide both questions with an export-compliance adviser or lawyer before the first upload. Then add the key to each app's `Info.plist`; section 6a covers the Mac.
    - **If not done:** builds show "Missing Compliance" and can't go to TestFlight or App Review. A wrong answer is the developer's liability, and Apple says so.
@@ -312,16 +315,18 @@ Checked against Apple's and Google's own pages on 2026-12-10. Each item says wha
    - **Do:** complete the age-rating questions, including the two new ones (Shared Location; Dating and Relationships). Apple requires them of all apps by 12 January 2027; in Brazil they map to ratings A16 and A18 ([Apple news](https://developer.apple.com/news/?id=yxkh08us)).
    - **If not done:** a storefront with no age rating shows the app as not available there.
 
-8. **AdMob: the European regulations message.**
-   - **Do:** in AdMob, go to Privacy & messaging → Create message → **European regulations**. Choose PaperTack and the languages: English as the default, with French and Spanish as additional languages to match the app. Turn on the "Do not consent" choice, target "Countries subject to GDPR (EEA, UK, and Switzerland)", add the privacy policy URL, and Publish ([Google](https://support.google.com/admob/answer/10113207)). The app already shows the message through Google's User Messaging Platform (`Apps/iOS/Sources/GoogleAds.swift`); there is nothing to show until it is published.
-   - **If not done:** in the EEA, the UK and Switzerland, ads without consent are "limited ads". Only traffic from a Google-certified consent tool can get personalised ads (since 16 January 2024 in the EEA and UK, 31 July 2024 in Switzerland) ([Google](https://support.google.com/admob/answer/13554116)).
+8. **AdMob: the European regulations message. Needed before the EEA, the UK or Switzerland are added, not for this launch.**
+   - **Do, when they are added:** in AdMob, go to Privacy & messaging → Create message → **European regulations**. Choose PaperTack and the languages: English as the default, with French and Spanish as additional languages to match the app. Turn on the "Do not consent" choice, target "Countries subject to GDPR (EEA, UK, and Switzerland)", add the privacy policy URL, and Publish ([Google](https://support.google.com/admob/answer/10113207)). The app already shows the message through Google's User Messaging Platform (`Apps/iOS/Sources/GoogleAds.swift`); there is nothing to show until it is published.
+   - **Meanwhile:** someone using the free app while in those countries, a traveller for example, gets Google's consent rules there. Without a published message, ads without consent are "limited ads". Only traffic from a Google-certified consent tool can get personalised ads (since 16 January 2024 in the EEA and UK, 31 July 2024 in Switzerland) ([Google](https://support.google.com/admob/answer/13554116)).
    - **A US state regulations message** (a "Do Not Sell or Share" link for 26 US states) is optional in Google's help, which leaves the legal need to you ([Google](https://support.google.com/admob/answer/10862202)). Ask the lawyer.
 
 9. **Storefronts with their own rules that need nothing from you.**
    - **South Korea:** since 14 February 2025, a customer whose free trial or discounted offer turns into the full price must agree again within 30 days. The App Store asks them ([Apple news](https://developer.apple.com/news/?id=bo1b122z)). PaperTack's free week is such an offer (section 3), so expect some Korean trials to end without this consent.
-   - **Russia:** since 1 April 2026, purchases and renewals work only from an Apple Account balance, and a subscription ends if Apple can't bill ([Apple support](https://support.apple.com/en-us/126891)). Free users there keep seeing ads (item 2).
+   - **Russia:** since 1 April 2026, purchases and renewals work only from an Apple Account balance, and a subscription ends if Apple can't bill ([Apple support](https://support.apple.com/en-us/126891)). Where the plans aren't offered, the app shows no ads (item 2).
    - **Vietnam's licence** applies to games, so not to PaperTack.
    - **Japan:** nothing needed for In-App Purchase. Apple collects consumption tax on sales by developers outside Japan.
    - **India, Indonesia and Türkiye:** no Apple page found asking non-game apps for anything extra.
 
-10. **The privacy policy.** Apple requires a privacy policy URL for every app; it can be localised by language, not by region. `website/privacy.html` now has draft sections for readers in Europe and the UK. The lawyer's choices are left as `[[OWNER: …]]` placeholders.
+10. **The privacy policy.** Apple requires a privacy policy URL for every app; it can be localised by language, not by region.
+    - `website/privacy.html` carries standard wording the owner chose on 2026-12-10, with no lawyer's review, and says PaperTack isn't offered in the EEA, the UK or Switzerland.
+    - The European sections are kept in `docs/PRIVACY_EUROPE_UK_SECTIONS.md`, to be reviewed by a lawyer and put back before those markets are added.
