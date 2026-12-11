@@ -26,6 +26,11 @@ The first public release is iOS, iPadOS and macOS together, in English, French a
   - **Not proven locally:** the iOS app's run of the same tests (compiled only, this time; the shared iPhone runs iOS 26.5, where these tests have failed before); recovering from a billing issue (the local store was unreliable); Family Sharing revocation (no local equivalent).
   - **Needs the owner:** sandbox and TestFlight checks need the real products, sandbox testers and agreements in App Store Connect. `Subscriptions.plist` stays empty, so purchasing stays off. Prices outside the US are decided (owner, 2026-12-10): Apple's equivalent of the US $0.99 / $7.99, set from the US base price in App Store Connect (`docs/APPLE_SETUP.md` §3). The introductory offer is decided (owner, 2026-12-10, "also free trial for a week"): a free one-week trial for new subscribers on both plans, in every storefront where the app is sold. The PM took "a week" as both plans; the owner can narrow it to one. It is exactly what the app describes, and it is set up as in `docs/APPLE_SETUP.md` section 3.
 - [ ] Support, privacy and terms URLs exist and are linked from the paywall and Settings
+- [ ] **`Subscriptions.plist` has the two real product IDs and the Privacy, Terms and Support URLs, put in together.** IDs without the URLs lock every Pro feature with nothing to buy; an empty list ships every Pro feature free, unmarked and without ads (`docs/APPLE_SETUP.md` §4). Then **the Free and Pro boundary checked in a Release build:**
+  - a free user is refused each Pro feature with the paywall;
+  - free exports carry the mark;
+  - ads show only where Pro is on sale;
+  - a sandbox purchase unlocks everything and removes ads.
   - **The privacy and terms pages carry standard wording the owner chose on 2026-12-10, and no lawyer has reviewed them.** The owner knows it is not legal advice. A lawyer's read is required before the EEA, the UK or Switzerland are added. The European sections taken off the privacy page are kept in `docs/PRIVACY_EUROPE_UK_SECTIONS.md`.
 - [ ] French and Spanish reviewed by native speakers. Long French strings checked for truncation on iPhone SE-size screens.
 - [ ] Accessibility audit: VoiceOver labels, Dynamic Type, contrast, keyboard navigation (iPad and Mac)

@@ -66,19 +66,29 @@ iPhone and iPad open Settings from the library's ⋯ menu; the Mac uses the stan
 - **About:** version and build, and the statement that documents are processed on the device and their contents are never used for ads or tracking. (It said "no ads and no tracking" until the free version got ads on 2026-11-29.) Update it when sync ships.
 - Not shown until real: iCloud sync status (M2), Pro plan / Restore Purchases / Manage Subscription (M5), and support/privacy/terms links (release-blocked until the pages exist).
 
-## Free and Pro (to be built in M5)
+## Free and Pro (built; enforced once `Subscriptions.plist` has the product IDs)
 
 Pro is one subscription covering iPhone, iPad and Mac (universal purchase). Prices are configured in App Store Connect and never hard-coded. The paywall displays prices supplied by StoreKit.
 
-| Free | Pro |
+- **What Pro unlocks.** `Sources/PaperTackUI/ProFeature.swift` is the one list of what Pro unlocks; everything else is free. The details, and how the boundary is switched on, are in `docs/PRO_SUBSCRIPTIONS.md`.
+- **When the boundary applies.** It holds only once `Sources/PaperTackUI/Resources/Subscriptions.plist` has the product IDs. With the list empty, every feature is open, no export carries the mark and no ads show.
+
+| Free | Pro (the `ProFeature` case) |
 |---|---|
-| Unlimited local scans and imports | Everything in Free |
-| Crop, rotate, basic filters | Batch OCR and searchable PDF |
-| PDF/JPEG/PNG export, no watermark | TXT and basic DOCX export |
-| All three interface languages | Advanced PDF tools |
-| 3 notebooks (a configurable product assumption) | Unlimited notebooks |
-| | Additional annotation tools |
-| | iCloud sync |
+| Unlimited scans and imports, the file library, ZIP | Everything in Free, with no ads |
+| Crop, rotate, filters | More than three notebooks (`notebooks`) |
+| Reading: find, select and copy text, links, Go to Page, bookmarks, print, night mode, Read Aloud | Text recognition and search in scans and handwriting (`textRecognition`) |
+| Pen, highlighter, eraser and lasso | Searchable PDF, plain text and Word export (`textExport`) |
+| PDF, JPEG and PNG export, with a small PaperTack mark | Exports without the mark (`removeWatermark`) |
+| Up to three notebooks; one made from a template counts as one of the three | Password-protected PDFs (`passwordExport`) |
+| The Templates gallery (twelve ready-made notebooks) | Merge, split and extract pages (`pageTools`) |
+| Smart names and Translate Page, on the device | Shapes, stamps and text markup (`markup`) |
+| iCloud sync | Saving and placing signatures (`signature`) |
+| Backups (Export All Documents, Automatic Backup), Wi-Fi Transfer, the web browser, Record Audio and Play with Notes | Saving a filled PDF form (`forms`) |
+| All three interface languages | Compress and Redact, including names in Find & Redact (`compress`, `redact`) |
+| Ads on iPhone and iPad (on the Mac, a Pro card instead), only where the App Store offers Pro | Key Details, Summarize and Ask This Document, with Apple Intelligence (`keyDetails`, `summarize`, `askDocument`) |
+
+New subscribers start with a free week (below).
 
 Launch prices, set by the owner on 2026-12-02: **US $0.99 per month or $7.99 per year.** These replace the brief's proposals ($3.99 and $24.99). **Every other country or region (owner, 2026-12-10, "pricing in all countires will be USD equivalent"):** the US prices are the base, and each other storefront takes Apple's equivalent of them; the brief's CA$5.49 and CA$34.99 are dropped. **Introductory offer (owner, 2026-12-10, "also free trial for a week"):** a free one-week trial for new subscribers on both plans, in every storefront where the app is sold. The PM took "a week" as both plans, and the owner can narrow it to one. The brief's US$19.99 / CA$26.99 first year is dropped. The app advertises the free week only when App Store Connect has a free one-week introductory offer and StoreKit says the customer is eligible (`docs/PRO_SUBSCRIPTIONS.md`). Apple allows one introductory offer per customer per subscription group. The app shows only the prices and offers StoreKit actually returns for the customer, and it never works out a discount or a "per month" figure from them. There is no lifetime or weekly plan.
 

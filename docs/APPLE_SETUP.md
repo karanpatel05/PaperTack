@@ -132,6 +132,11 @@ build with the three lines above. The two-device checklist is in TEST_MATRIX.
   **What the paywall must show** (same page): how long the free trial lasts, and the full renewal price, shown clearly. The app shows "7 days free, then [price]".
 
 - Localize the subscription display names and descriptions in English, French and Spanish.
+- **Keep the iPhone and iPad app off Apple silicon Macs.** There is a native Mac app, and the iPad build would show ads on a Mac.
+  - The setting is under Pricing and Availability → "iPhone and iPad Apps on Apple Silicon Mac" → "Make this app available" ([Apple](https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/manage-availability-of-iphone-and-ipad-apps-on-macs-with-apple-silicon)).
+  - Apple's help says that with a macOS app under the same bundle ID you "won't have the option to offer the iOS app", and the macOS app replaces it on the Mac App Store. So once the Mac app is in the same record, the choice is made for you.
+  - Until then, for example if the iOS app goes live first, make sure "Make this app available" is cleared.
+  - Apple's page doesn't say whether the box starts ticked; check it.
 - Create Sandbox testers. For StoreKit local testing, a `.storekit` file will be added in M5.
 - Paid Apps agreement, tax and banking: done by you in App Store Connect.
 
@@ -151,7 +156,7 @@ These are real URLs you host. The app won't ship placeholder links:
   - privacy policy: https://karanpatel05.github.io/PaperTack/privacy.html
   - terms of use: https://karanpatel05.github.io/PaperTack/terms.html
   - support: https://karanpatel05.github.io/PaperTack/support.html
-- The privacy, terms and support pages are still **drafts**. They carry a visible draft notice, a `noindex` line and `[[OWNER: …]]` placeholders until the lawyer has reviewed them. Only then do their URLs go into:
+- The privacy, terms and support pages carry standard wording the owner chose on 2026-12-10, with no draft notices or placeholders left; they still have a `noindex` line. No lawyer has reviewed them (`docs/RELEASE_CHECKLIST.md`). Their URLs go into:
   - `Sources/PaperTackUI/Resources/Subscriptions.plist` (`PrivacyURL`, `TermsURL`, `SupportURL`; the app accepts only `https` addresses);
   - App Store Connect (Privacy Policy URL, Support URL, Marketing URL).
 - **`app-ads.txt` can't be served from this site.** AdMob reads it from the root of the developer website's domain, `https://<domain>/app-ads.txt`. That domain comes from the website named in the App Store listing (Google: https://support.google.com/admob/answer/9363762). A project site at `karanpatel05.github.io/PaperTack/` is a subpath, not a domain root. Two ways to provide it:
@@ -159,6 +164,12 @@ These are real URLs you host. The app won't ship placeholder links:
   - a custom domain for the site, with `app-ads.txt` at its root.
 
   Either way, the file holds the line AdMob shows for the account's publisher ID. Publish it before linking the App Store listing in AdMob, which crawls the file within about a day.
+
+### Turning on purchases and the Free/Pro boundary
+
+- **The boundary is off in every build until `Sources/PaperTackUI/Resources/Subscriptions.plist` has the product IDs** (`SubscriptionStore.enforcesProBoundary`, `allows(_:)`). Shipped with the list empty, every free reader has every Pro feature, no export carries the PaperTack mark, and no ads show.
+- **The trap beside it.** With product IDs but no Privacy and Terms URLs, the boundary is on but nothing can be bought (`SubscriptionConfiguration.canPurchase` needs both URLs). Every Pro feature is locked for everyone, with no way to unlock it.
+- **So the IDs and the URLs go in together.** Add the two real product IDs and the three `https` addresses (`PrivacyURL`, `TermsURL` and `SupportURL`, as listed above) in one change. Then check the boundary in a Release build (`docs/RELEASE_CHECKLIST.md`).
 
 ## 5. Release-time declarations
 

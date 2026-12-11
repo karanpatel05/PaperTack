@@ -1,3 +1,44 @@
+## 2026-12-11 — The docs brought in line with the Free and Pro code (Claude, release docs writer, PM team)
+
+Asked by the PM after the owner's check of the Free and Pro separation. Docs only; the website's Free and Pro lists wait for the owner's product decisions.
+
+**Read in the code first:**
+- `ProFeature.swift`, including `keyDetails`, `summarize` and `askDocument`.
+- `SubscriptionStore.enforcesProBoundary` and `allows(_:)`: the boundary is off with no product IDs. `canPurchase` needs the product IDs plus the Privacy and Terms URLs.
+- `Watermark.freeExportMark`: no mark while removal is allowed.
+- `ExportSheet` turns `includesRecognizedText` off without `textExport`, and `TransferServer` asks `entitlements.searchable`. `LibraryBackup`, `BulkExportSheet` and Export All / Automatic Backup keep the default `true`.
+- `LibraryModel.createNotebook(from:)`: a template notebook counts toward the three.
+- `650d959`: ads only where Pro is on sale.
+
+**Changes:**
+- **`docs/PRODUCT_SPEC.md`:** "Free and Pro (to be built in M5)" is now "built; enforced once `Subscriptions.plist` has the product IDs". The table is rebuilt from `ProFeature`:
+  - iCloud sync moves to Free;
+  - free exports carry the mark;
+  - templates, smart names, Translate Page, Read Aloud, backups, Wi-Fi Transfer, the browser and recordings are added;
+  - ads only where Pro is on sale;
+  - the Pro rows name each `ProFeature` case, the AI three included;
+  - a note on the free week.
+- **`docs/PRO_SUBSCRIPTIONS.md`:**
+  - the Free list adds template notebooks counting toward three, the Templates gallery, smart names and Translate Page;
+  - the Pro list adds `keyDetails`, `summarize` and `askDocument`;
+  - "Existing searchable originals and backups remain exportable" now says what each export does with recognised text after Pro lapses.
+- **`docs/APPLE_SETUP.md`:**
+  - §4, "Turning on purchases and the Free/Pro boundary": an empty list means every Pro feature is free, unmarked and without ads; IDs without the URLs lock everything with nothing to buy; so they go in together. The hosting bullet no longer calls the pages drafts.
+  - §3: keep the iPhone and iPad app off Apple silicon Macs. That covers Apple's setting, and that with a Mac app in the same record the iOS app can't be offered there. Checked against Apple's help, read 2026-12-11.
+- **`docs/RELEASE_CHECKLIST.md`:** a new blocker. `Subscriptions.plist` gets the product IDs and the URLs together, then the boundary is checked in a Release build: refusals and the paywall, the free mark, ads only where Pro is on sale, and a sandbox purchase unlocking everything.
+
+**Found and reported to the PM, not changed:** Export All Documents, Automatic Backup and exporting several items at once still write a scan's recognised text after Pro lapses. The single-document export sheet and Wi-Fi Transfer don't. This is a boundary question for the owner or the engineers.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| `git diff --stat` | **The four docs only.** `APPLE_SETUP.md` was committed as HEAD plus these lines, so another session's uncommitted bundle-ID lines stay out. |
+
+**Not run:**
+- Anything in App Store Connect.
+- A Release build: that check is the new blocker, for the owner and QA.
+
 ## 2026-12-11 — Key details: money handed over is not the total (Claude, core engineer 2, PM team)
 
 The PM's question on the freeze of key details, whose one exception is a wrong value shown: a receipt reads "Total 34.50", "Amount received 50.00", "Change 15.50"; when the model names 50.00 as the total, is 50.00 shown? **It was.** "Cash 50.00" and "Cash tendered 50.00" were never shown, their labels carrying no word a total is labelled with; "Amount received" carries one, "Amount", and "received" was a known label word that did not bar a total, as "paid", "cash" and "change" do.
