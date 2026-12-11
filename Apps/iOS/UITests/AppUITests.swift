@@ -386,12 +386,25 @@ final class AppUITests: XCTestCase {
             // On iPad the dialog's Cancel is not reliably reachable from a
             // test, so this side checks the other path: saving closes the
             // export sheet. The phone checks closing without saving.
+            // The dialog is the system's, in a process of its own, and takes
+            // its time: on a 13-inch iPad its Save button existed while the
+            // dialog was still an empty sheet, nine seconds after the tap, and
+            // a tap on it then was lost (QA, 2026-12-10). Wait for the name
+            // field, where the dialog shows one, and for Save to stop moving.
+            _ = app.descendants(matching: .any)["DOCPicker.filenameTextField"].waitForExistence(timeout: 10)
+            XCTAssertNotNil(dialogSave.settledFrame(timeout: 10), "the save dialog's Save never came to rest")
             dialogSave.tap()
             // A run before this one may have left the same file in On My
             // iPad. The system then asks whether to replace it, and the save
             // waits for the answer (seen 2026-11-21).
             let replace = app.buttons["Replace"]
             if replace.waitForExistence(timeout: 3) { replace.tap() }
+            // Still up, its Save in reach and nothing asked: the tap was lost
+            // on a dialog that had not finished appearing. Once more.
+            if !save.waitForNonExistence(timeout: 6), dialogSave.exists, dialogSave.isHittable, !replace.exists {
+                dialogSave.tap()
+                if replace.waitForExistence(timeout: 3) { replace.tap() }
+            }
             XCTAssertTrue(save.waitForNonExistence(timeout: 20), "saving did not close the export sheet")
             return
         }
@@ -1557,6 +1570,89 @@ final class AppUITests: XCTestCase {
         app.terminate()
     }
 
+    /// Xcode's audit of a sheet, less the flags a measurement has shown to be
+    /// false. On a 13-inch iPad with iOS 27.0 both audit tests below failed,
+    /// on builds before and after the editor's own tools column (QA,
+    /// 2026-12-10: 25 flags and 13). Each was looked at in the audit's own
+    /// picture of its element. No kind of check is switched off: a flag is
+    /// passed over only on the element, or the place, named here.
+    ///
+    /// **Contrast**
+    /// - A button in the sheet's bar (Cancel, Add, Done): the app's violet
+    ///   `7545F8` on the system's glass `FAFAF8` is 5.07:1, measured on the
+    ///   picture; 4.5:1 is asked.
+    /// - An element whose top is above the bar's bottom edge: a row the
+    ///   form has scrolled part-way under the bar ("Line", "Arrow", "Star"
+    ///   cut by the bar's corner) or the bar's own edge. Half of the picture
+    ///   the audit measures is the bar.
+    /// - An element that runs below the sheet's scrolling area: the row cut
+    ///   by the sheet's lower edge. Its picture is ten points of sheet and
+    ///   thirty of the dimmed editor.
+    /// - An element that cannot be touched: it is behind the sheet, in the
+    ///   dimmed editor.
+    ///
+    /// **Dynamic Type** ("the font size of this element cannot be changed")
+    /// - The sheet's own words named in `grows`, and its kind buttons:
+    ///   `testAnnotationSheetTextGrowsWithTheTextSize` measures every one of
+    ///   them taller at a larger text size.
+    /// - A button in the sheet's bar: the system's bar buttons keep one size
+    ///   and are shown large on a long press at the accessibility sizes.
+    ///
+    /// **Text that may be clipped:** nothing is passed over.
+    ///
+    /// **A flag that names no element** is never passed over: it has no
+    /// picture and no frame, so nothing ties it to a place. On the 13-inch
+    /// iPad (iOS 27.0) the shape and stamp sheets still fail on such flags,
+    /// and their number changes between two audits of an unchanged sheet.
+    /// What is known (2026-12-10):
+    /// - It is not the editor behind the sheet: with no sheet open the
+    ///   editor has no text-clipped flag, and the audit does not look behind
+    ///   a sheet.
+    /// - With the form at its end the audit names an element for two of
+    ///   them: "text clipped" and "font sizes unsupported" on the help line
+    ///   under Style. Both are wrong there: the line is whole in the picture
+    ///   at L, XXXL, AccessibilityXL and AccessibilityXXXL (and in French at
+    ///   L and XXXL), its height grows with the text (52, 64.5, 180.5, 231
+    ///   points), and its bottom is exactly the form's lower edge. With the
+    ///   form at its top that line is off screen, which may be why the audit
+    ///   has no element for it.
+    ///
+    /// Every flag, passed over or not, is written to
+    /// `/tmp/pn-audit/<name>.txt` with its element.
+    private func auditSheet(_ app: XCUIApplication, for types: XCUIAccessibilityAuditType, barButton: String,
+                            grows: Set<String> = [], name: String) throws {
+        let bar = app.buttons[barButton].frame
+        // The sheet's form or list (the editor's own lists are named).
+        let scrolling = app.collectionViews.matching(
+            NSPredicate(format: "label != %@ AND label != %@", "Sidebar", "Pages")).firstMatch
+        let area = scrolling.exists ? scrolling.frame : CGRect.null
+        var lines = ["bar button \(barButton) \(bar), scrolling area \(area)"]
+        defer {
+            let folder = URL(fileURLWithPath: "/tmp/pn-audit")
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try? lines.joined(separator: "\n").write(to: folder.appendingPathComponent("\(name).txt"), atomically: true, encoding: .utf8)
+        }
+        try app.performAccessibilityAudit(for: types) { issue in
+            guard let element = issue.element else {
+                lines.append("FAILS, no element: \(issue.compactDescription) | \(issue.detailedDescription)")
+                return false
+            }
+            let frame = element.frame
+            let inBar = frame.midY < bar.maxY + 4
+            var reason: String?
+            if issue.auditType == .contrast {
+                if !element.isHittable { reason = "behind the sheet" }
+                else if frame.minY < bar.maxY + 4 { reason = "in or under the sheet's bar" }
+                else if !area.isNull, frame.maxY > area.maxY + 1 { reason = "cut by the sheet's lower edge" }
+            } else if issue.auditType == .dynamicType {
+                if element.elementType == .button, inBar { reason = "a bar button of the system's" }
+                else if grows.contains(element.label) || element.identifier.contains("-kind-") { reason = "measured to grow" }
+            }
+            lines.append("\(reason.map { "passed over (\($0))" } ?? "FAILS"): \(issue.compactDescription) | “\(element.label)” \(element.identifier) type \(element.elementType.rawValue) \(frame)")
+            return reason != nil
+        }
+    }
+
     func testAnnotationSheetsAccessibilityAudit() throws {
         continueAfterFailure = true
         let app = launch(["-PaperTackDebugOpenItem", "Markup target"],
@@ -1576,8 +1672,130 @@ final class AppUITests: XCTestCase {
             add(shot)
             // Automated audit is complementary to, not a substitute for,
             // navigating and listening with VoiceOver on real hardware.
-            try app.performAccessibilityAudit(for: [.contrast, .textClipped, .dynamicType])
+            try auditSheet(app, for: [.contrast, .textClipped, .dynamicType], barButton: close,
+                           grows: Self.annotationSheetWords, name: "sheets-\(entry)")
             app.buttons[close].tap()
+        }
+        app.terminate()
+    }
+
+    /// The words of the shape and stamp sheets that Xcode's Dynamic Type
+    /// audit says cannot change size on iOS 27.0, and that
+    /// `testAnnotationSheetTextGrowsWithTheTextSize` measures growing.
+    private static let annotationSheetWords: Set<String> = [
+        "Position",
+        "Drag on the page to place your shape, or use the position controls.",
+        "Drag on the page to place your stamp, or use the position controls.",
+        "Rectangle", "Ellipse", "Line", "Arrow", "Checkmark", "Cross", "Star",
+    ]
+
+    /// The shape and stamp sheets' text follows the reader's text size.
+    /// Measured, because Xcode's Dynamic Type audit says of every text in
+    /// them that its size cannot be changed (iOS 27.0), and `auditSheet`
+    /// passes that flag over only for what is measured here:
+    /// - "Position" and the hint line are taller at the largest ordinary
+    ///   size than at the default;
+    /// - each kind button (Rectangle, Line, Checkmark, …) is at least 44
+    ///   points tall whatever its text, so its growth shows at an
+    ///   accessibility size, where it is taller than at the default.
+    ///
+    /// The bar's Cancel, Add and Done are the system's bar buttons, which
+    /// keep one size in every app; they are not measured.
+    func testAnnotationSheetTextGrowsWithTheTextSize() throws {
+        let sheets: [(entry: String, cancel: String, hint: String, kinds: [String])] = [
+            ("editor-shapes", "shape-cancel", "Drag on the page to place your shape, or use the position controls.",
+             ["shape-kind-rectangle", "shape-kind-ellipse", "shape-kind-line", "shape-kind-arrow"]),
+            ("editor-stamps", "stamp-cancel", "Drag on the page to place your stamp, or use the position controls.",
+             ["stamp-kind-checkmark", "stamp-kind-cross", "stamp-kind-star"]),
+        ]
+        var heights: [String: [String: CGFloat]] = [:]
+        for size in ["L", "XXXL", "AccessibilityXL"] {
+            let app = launch(["-PaperTackDebugOpenItem", "Markup target",
+                              "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"],
+                             libraryPath: "/tmp/papertack-text-markup-library")
+            XCTAssertTrue(app.buttons["editor-panels"].waitForExistence(timeout: 15))
+            var seen: [String: CGFloat] = [:]
+            for sheet in sheets {
+                revealEditorTool(app, identifier: sheet.entry)
+                app.buttons[sheet.entry].tap()
+                XCTAssertTrue(app.buttons[sheet.cancel].waitForExistence(timeout: 10), "\(size): \(sheet.entry) did not open")
+                for text in ["Position", sheet.hint] {
+                    let label = app.staticTexts[text]
+                    if label.waitForExistence(timeout: 3) { seen["\(sheet.entry) “\(text)”"] = label.frame.height }
+                }
+                for id in sheet.kinds {
+                    let button = app.buttons[id]
+                    if button.waitForExistence(timeout: 3) { seen[id] = button.frame.height }
+                }
+                app.buttons[sheet.cancel].tap()
+                XCTAssertTrue(app.buttons[sheet.cancel].waitForNonExistence(timeout: 10))
+            }
+            heights[size] = seen
+            app.terminate()
+        }
+        let normal = heights["L"] ?? [:], largest = heights["XXXL"] ?? [:], accessibility = heights["AccessibilityXL"] ?? [:]
+        var notes: [String] = []
+        for sheet in sheets {
+            for text in ["Position", sheet.hint] {
+                let key = "\(sheet.entry) “\(text)”"
+                let small = normal[key] ?? 0, big = largest[key] ?? 0
+                notes.append("\(key): \(small) at L, \(big) at XXXL")
+                XCTAssertGreaterThan(small, 0, "\(key) is not on the sheet at the default size")
+                XCTAssertGreaterThan(big, small * 1.2, "\(key) is \(small) points tall at the default size and \(big) at XXXL: it does not follow the text size")
+            }
+            for id in sheet.kinds {
+                let small = normal[id] ?? 0, big = accessibility[id] ?? 0
+                notes.append("\(id): \(small) at L, \(big) at AccessibilityXL")
+                XCTAssertGreaterThan(small, 0, "\(id) is not on the sheet at the default size")
+                XCTAssertGreaterThan(big, small * 1.2, "\(id) is \(small) points tall at the default size and \(big) at AccessibilityXL: its name does not follow the text size")
+            }
+        }
+        let folder = URL(fileURLWithPath: "/tmp/pn-audit")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? notes.joined(separator: "\n").write(to: folder.appendingPathComponent("growth.txt"), atomically: true, encoding: .utf8)
+    }
+
+    /// The help line that ends the shape and stamp sheets has room below it
+    /// when the form is at its end. It ended exactly on the sheet's lower
+    /// edge (13-inch iPad, 2026-12-10: its bottom 0.0 points above the
+    /// form's, at every text size), whole but with nothing under it, and
+    /// Xcode's audit called it clipped.
+    func testAnnotationSheetHelpLineHasRoomBelowIt() throws {
+        let app = launch(["-PaperTackDebugOpenItem", "Markup target"], libraryPath: "/tmp/papertack-text-markup-library")
+        XCTAssertTrue(app.buttons["editor-panels"].waitForExistence(timeout: 15))
+        for (entry, prefix, help) in [("editor-shapes", "shape", "Shapes are saved as ink"),
+                                      ("editor-stamps", "stamp", "Symbol stamps are saved as ink")] {
+            revealEditorTool(app, identifier: entry)
+            app.buttons[entry].tap()
+            let cancel = app.buttons["\(prefix)-cancel"]
+            XCTAssertTrue(cancel.waitForExistence(timeout: 10), "\(entry) did not open")
+            let form = app.collectionViews.matching(
+                NSPredicate(format: "label != %@ AND label != %@", "Sidebar", "Pages")).firstMatch
+            XCTAssertTrue(form.exists)
+            for _ in 0..<6 {
+                // A held flick from the form's margin, off its controls.
+                let start = app.coordinate(withNormalizedOffset: .zero).withOffset(
+                    CGVector(dx: form.frame.minX + 8, dy: form.frame.maxY - 60))
+                start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -400)),
+                            withVelocity: 900, thenHoldForDuration: 0.3)
+            }
+            sleep(1)
+            let line = form.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", help)).firstMatch
+            XCTAssertTrue(line.waitForExistence(timeout: 5), "\(prefix): the help line is not at the form's end")
+            let room = form.frame.maxY - line.frame.maxY
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "\(prefix)-form-at-its-end: help line \(line.frame), form \(form.frame)"
+            shot.lifetime = .keepAlways
+            add(shot)
+            let folder = URL(fileURLWithPath: "/tmp/pn-audit")
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try? app.screenshot().pngRepresentation.write(to: folder.appendingPathComponent("room-\(prefix).png"))
+            try? "help line \(line.frame), form \(form.frame), room \(room)".write(
+                to: folder.appendingPathComponent("room-\(prefix).txt"), atomically: true, encoding: .utf8)
+            XCTAssertGreaterThanOrEqual(room, 12, "\(prefix): the help line ends \(room) points above the sheet's lower edge")
+            XCTAssertGreaterThan(line.frame.minY, cancel.frame.maxY, "\(prefix): the help line starts under the sheet's bar")
+            cancel.tap()
+            XCTAssertTrue(cancel.waitForNonExistence(timeout: 10))
         }
         app.terminate()
     }
@@ -1794,7 +2012,7 @@ final class AppUITests: XCTestCase {
             shot.lifetime = .keepAlways
             add(shot)
             // Separate diagnostic: the initial-viewport audit remains unchanged.
-            try app.performAccessibilityAudit(for: [.contrast, .textClipped])
+            try auditSheet(app, for: [.contrast, .textClipped], barButton: "\(prefix)-cancel", name: "style-\(prefix)")
             app.buttons["\(prefix)-cancel"].tap()
         }
         app.terminate()
@@ -2130,6 +2348,17 @@ extension AppUITests {
         app.buttons["notebook-create"].tap()
         XCTAssertTrue(app.buttons["studio-tool-pen"].waitForExistence(timeout: 15))
         let documents = app.cells.containing(.staticText, identifier: "All Documents").firstMatch
+        // Held upright the app's sidebar folds while Document Tools are open
+        // beside the notebook (2026-12-10), a moment after it opens; leaving
+        // the notebook brings the sidebar back. Where there is room for both
+        // the sidebar stays, and the tap goes to it with the notebook open.
+        var folded = false
+        for _ in 0..<20 where !folded {
+            folded = !(documents.exists && documents.isHittable)
+            if !folded { usleep(100_000) }
+        }
+        if folded { app.buttons["editor-back"].tap() }
+        XCTAssertTrue(documents.waitForExistence(timeout: 5), "no sidebar after leaving the notebook")
         documents.tap()
         XCTAssertTrue(app.buttons["Crop target, 1 page"].waitForExistence(timeout: 10))
         XCTAssertTrue(documents.isSelected)

@@ -1,3 +1,42 @@
+## 2026-12-10 — The sheet audits: what each flag was; room below the sheets' help line; three UI test fixes (Claude, feature engineer 2, PM team)
+
+`AppUITests/testAnnotationSheetsAccessibilityAudit` and `testVisibleAnnotationStyleContrast` failed on the iPad Pro 13-inch (iOS 27.0) with 25 to 33 flags, on builds before and after the editor's own tools column. **One change in the app:** the form of the shape and stamp sheets (one view, `ShapeAnnotationSheet.swift`) keeps 16 points below its last line. The PM's limits: a flag is passed over only on the element or the place that makes it false, with the evidence; no kind of check is switched off; "text may be clipped" stays a failure until explained.
+
+**What is passed over now, and why** (`auditSheet` in `AppUITests.swift`; every flag of a run is written to `/tmp/pn-audit/<name>.txt`):
+
+| Flag | Passed over only for | Evidence |
+|---|---|---|
+| Contrast | A button in the sheet's bar (Cancel, Add, Done), and anything whose top is above the bar's lower edge | The app's violet `7545F8` on the bar's `FAFAF8` measures 5.07:1 on the audit's picture; 4.5:1 is asked. Rows under the bar ("Line", "Arrow", "Star") are measured on a picture that is half bar. |
+| Contrast | An element that runs below the sheet's scrolling area | "Style" at y 1007 to 1047 where the area ends at 1018: its picture is ten points of sheet and thirty of the dimmed editor. |
+| Contrast | An element that cannot be touched | It is behind the sheet. |
+| Dynamic Type ("font size cannot be changed") | "Position", the two hint lines, and the kind buttons (`shape-kind-*`, `stamp-kind-*`) | Measured by the new `testAnnotationSheetTextGrowsWithTheTextSize`: "Position" 20.5 points at L and 26.5 at XXXL; each hint 33 and 64.5; each kind button 44 at L and 74.5 at AccessibilityXL. |
+| Dynamic Type | A button in the sheet's bar | The system's bar buttons keep one size in every app. |
+| Text clipped | Nothing | |
+| Any flag that names no element | Nothing | It has no picture and no frame. |
+
+**What still fails, and what is known about it.** On the 13-inch (iOS 27.0), six runs on 2026-12-10, the last with the helper and the app as committed:
+- `testAnnotationSheetsAccessibilityAudit`: in each of the shape and stamp sheets one "Text clipped" and one "Dynamic Type font sizes are unsupported", both naming no element. None in the comments and manage-markup sheets.
+- `testVisibleAnnotationStyleContrast`: in each sheet one "Text clipped" and one "Contrast failed", both naming no element.
+- **The audit is not steady:** the same unchanged sheet audited twice in a row gave one such flag and then two.
+- **It is not the editor behind the sheet.** With no sheet open the editor has no text-clipped flag at all, and with a sheet open its own flags are gone: the audit does not look behind a sheet.
+- **With the form at its end the audit names an element for two of them:** "Text clipped" and "Dynamic Type font sizes are unsupported" on the help line under Style ("Shapes are saved as ink and included in exports…"). **Both are wrong there, read from pictures:** the line is whole at L, XXXL, AccessibilityXL and AccessibilityXXXL in English and at L and XXXL in French; its height grows with the text (52, 64.5, 180.5, 231 points; French 52, 90); its bottom is exactly the form's lower edge each time, with no room below it. With the form at its top that line is off screen, which may be why the audit names no element for it. That last step is a likely reading, not shown.
+- **One try at the cause, by the PM's word: room below that line.** It ended exactly on the sheet's lower edge, so the form now keeps 16 points below it (read from the frame and from the picture). **The flags did not go:** in the last run each of the shape and stamp sheets still has one element-less "Text clipped" and one "Dynamic Type font sizes are unsupported" in the first test, and one "Text clipped" in the second, with one "Contrast failed" in the stamp sheet. The room stays, because the line deserved it. Nothing more is tried; no rule passes an element-less flag over; whether the two tests are marked as known failures on the iOS 27 iPad is the PM's to decide.
+- The element-less "Contrast failed" shows only with the Style section on screen, in the shape sheet in one run and in the stamp sheet in the next. Not looked into further.
+- QA, iPhone 17 Pro (iOS 26.5), the tests as they were before this commit: the contrast test passes; the audit test fails on 18 Dynamic Type flags and no other kind. Not rerun there with this helper.
+
+| Check | Result |
+|---|---|
+| `testAnnotationSheetTextGrowsWithTheTextSize`, iPad Pro 13-inch, iOS 27.0 | **Passed** (run of 12:00, at `8e46b7d`; the test is unchanged since). |
+| The two audit tests with the helper and the app as committed, same iPad (run of 19:57) | **Both fail, on the element-less flags listed above and no others.** Before: 25 and 13 flags (QA at `122b326`), 33 in QA's sweep at `4bfe229`. |
+| New `testAnnotationSheetHelpLineHasRoomBelowIt`, same iPad | **Failed first, as it should:** the help line ended 0.0 points above the form's lower edge in both sheets. **Passes with the change: 16.0 points in both** (help line at y 950 to 1002, the form ends at 1018). A first way of giving the room (padding on the footer) left the measure at 0.0 and was dropped for a margin at the end of the form. |
+| `testNotesSidebarCreatesAndReopensOnlyNotebooks`, same iPad | **Passed** (42.7 s). It failed in QA's sweep at `4bfe229`: with a notebook open and Document Tools beside it the sidebar is folded on a 13-inch held upright (since `47a68c1`), and the test tapped the sidebar. It now waits up to two seconds for the fold and leaves the notebook first where the sidebar has folded. |
+| `testExportSaveOpensTheSaveDialogAndClosingItKeepsTheExport`, same iPad, alone | **Passed** (30.4 s). It failed alone there (QA, 18:05): the system's save dialog showed its Save button nine seconds after the tap while it was still an empty sheet, and the tap was lost. The test now waits for the dialog's name field and for Save to stop moving, and taps once more only if the dialog is still up six seconds later with Save in reach and no Replace prompt. |
+| New `DocumentToolsOpenUITests/testClosingDocumentToolsOnTheLastPageKeepsItTimeAfterTime`, same iPad, alone (run of 14:15) | **Passed: twenty rounds of closing and opening the panel on page 3 of 3, the page moved in none.** Written for QA's one failure in eight of `DocumentUtilitiesUITests/testClosingAndOpeningThePanelKeepsThePage` inside a 45-minute run. The fault has not shown again in anything QA or I ran. **Closed as not reproduced (PM); the test stays.** |
+| The app and the UI tests built for the iPad simulator after the last edit | **Built**, no warning from these files. |
+| `./scripts/test.sh` (clean copy at `6da55b3` with this commit, Mac) | **Passed: 2,780 tests, no warnings.** |
+| `./scripts/build-mac-app.sh` (the sheet is shared with the Mac) | **Built**, no warnings. |
+| Not run | These tests on an 11-inch iPad, an iPad mini or a phone with this commit. The whole of `AppUITests`. The sheet on the Mac was built, not looked at: the room below the help line there was not seen. |
+
 ## 2026-12-10 — Key details: a row is shown only under a label made of words we know (Claude, core engineer 2, PM team)
 
 The PM's decision, the first release being sold in every country. The checks that keep a wrong row out are word lists in English, French and Spanish; on a paper in another language a value found on the page can sit under a label they do not read. Two designs were measured first on the engineer's 78 en, fr and es papers and 8 foreign ones, in a unit run with no model:

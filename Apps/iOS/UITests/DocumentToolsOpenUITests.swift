@@ -45,6 +45,17 @@ import PaperTackStore
             ], assets: [asset])
             if name == "Signed Lease" { try await store.setReadOnly(true, for: item.id) }
         }
+        // Three pages, for the page that must stay put while the panel comes and goes.
+        let long = UIGraphicsPDFRenderer(bounds: bounds).pdfData { context in
+            for number in 1...3 {
+                context.beginPage()
+                ("Page \(number)" as NSString).draw(at: CGPoint(x: 72, y: 72), withAttributes: [.font: UIFont.systemFont(ofSize: 28)])
+            }
+        }
+        let asset = try store.assets.store(long, kind: .pdf, originalFilename: "Long Report.pdf")
+        _ = try await store.createItem(kind: .document, name: "Long Report", pages: (0..<3).map {
+            .init(sourceSize: bounds.size, content: .pdfPage(asset.id, index: $0))
+        }, assets: [asset])
         try? FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
         return directory
     }
@@ -266,6 +277,59 @@ import PaperTackStore
             + seconds.map { String(format: "%.1f", $0) }.joined(separator: ", ")
         try? line.write(to: pictures.appendingPathComponent("ready.txt"), atomically: true, encoding: .utf8)
         XCTAssertLessThan(seconds.max() ?? 99, 10, line)
+    }
+
+    /// Closing Document Tools on the last page, and opening them again,
+    /// keeps the last page, time after time. QA (2026-12-10, 13-inch iPad
+    /// upright) saw `DocumentUtilitiesUITests/testClosingAndOpeningThePanelKeepsThePage`
+    /// fail once in eight: on page 3 of 3 the panel closed and the reader was
+    /// on page 2. Since the sidebar folds while the panel is open, closing
+    /// the panel there changes the page's width twice at once (the column
+    /// goes, the sidebar returns). Twenty rounds in one launch, so that a
+    /// fault that shows one time in eight shows in one run.
+    func testClosingDocumentToolsOnTheLastPageKeepsItTimeAfterTime() async throws {
+        guard isPad else { throw XCTSkip("The panel sits beside the page only on an iPad.") }
+        try await upright()
+        let directory = try await library()
+        let app = open("Long Report", in: directory)
+        defer { app.terminate() }
+        let toggle = app.buttons["editor-panels"], panel = app.scrollViews["pdf-tools-list"]
+        let page = app.images["document-page-image"]
+        XCTAssertTrue(page.waitForExistence(timeout: 30), "the document did not open")
+        if !panel.waitForExistence(timeout: 5) { toggle.tap() }
+        XCTAssertTrue(panel.waitForExistence(timeout: 5))
+        let last = "Page 3 of 3"
+        func choosesLastPage() {
+            let thumbnail = app.buttons["page-thumbnail-3"]
+            XCTAssertTrue(thumbnail.waitForExistence(timeout: 5))
+            thumbnail.tap()
+            for _ in 0..<40 where page.label != last { usleep(100_000) }
+        }
+        /// What the page reads once it has had time to move: a refit that
+        /// moves the reader does so within a second.
+        func settled() -> String {
+            var label = page.label
+            for _ in 0..<15 { usleep(100_000); label = page.label; if label != last { break } }
+            return label
+        }
+        choosesLastPage()
+        XCTAssertEqual(page.label, last, "the last page was not chosen")
+        var wrong: [String] = []
+        for round in 1...20 {
+            toggle.tap()
+            XCTAssertTrue(panel.waitForNonExistence(timeout: 5), "round \(round): the panel did not close")
+            let closed = settled()
+            if closed != last { wrong.append("round \(round), closing: \(closed)") }
+            toggle.tap()
+            XCTAssertTrue(panel.waitForExistence(timeout: 5), "round \(round): the panel did not open")
+            let opened = settled()
+            if opened != last, closed == last { wrong.append("round \(round), opening: \(opened)") }
+            if opened != last { choosesLastPage() }
+        }
+        let width = app.windows.firstMatch.frame.width
+        let line = "window \(width): 20 rounds on the last page, moved in \(wrong.count): \(wrong.joined(separator: "; "))"
+        try? line.write(to: pictures.appendingPathComponent("last-page.txt"), atomically: true, encoding: .utf8)
+        XCTAssertEqual(wrong, [], line)
     }
 
     /// A held flick on a bar: the finger moves from the first instant, so it

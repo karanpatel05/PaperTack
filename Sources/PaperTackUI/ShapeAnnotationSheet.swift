@@ -102,6 +102,9 @@ struct ShapeAnnotationSheet: View {
                       .fixedSize(horizontal: false, vertical: true) }
             }
             .formStyle(.grouped)
+            // The form ends on its help line, which ended exactly on the
+            // sheet's lower edge: room below it.
+            .contentMargins(.bottom, 16, for: .scrollContent)
             .scrollContentBackground(.hidden)
             .background(EditorChrome.secondaryBackground)
             .disabled(saving)
