@@ -19,7 +19,7 @@ These are features those two apps are known for, and PaperTack has them, so they
 1. **Nothing leaves the device without the reader choosing it.** No PaperTack account and no PaperTack server. A feature that needs our own server is out unless the owner changes this rule.
 2. **Flashcards and study sets do not come back.** The owner removed them on 2026-12-04.
 3. **An AI feature shows nothing it cannot stand behind.** A wrong value shown is a blocker; a right value left out is acceptable. Each one is measured with Apple's model on papers the engineer has never seen before it ships.
-4. **Three platforms, three languages.** iPhone, iPad and Mac together, in English, French and Spanish, sold in every country.
+4. **Three platforms, three languages.** iPhone, iPad and Mac together, in English, French and Spanish, sold in every country except the European Economic Area, the UK and Switzerland for now (owner, 2026-12-10).
 5. **Free or Pro is the owner's call** for each feature. The suggestions below follow the split already in place: on-device AI that reads a whole document is Pro; everyday tools are Free.
 
 ## The candidates
