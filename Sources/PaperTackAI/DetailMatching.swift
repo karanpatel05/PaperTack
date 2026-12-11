@@ -297,6 +297,10 @@ enum DetailMatching {
             marks.formUnion(PageLines.words(foldedText(symbol)).filter { $0.contains(where: \.isLetter) })
         }
         marks.formUnion(["rmb", "fr", "sfr", "dhs", "dh", "tl", "lei", "zl", "nt", "tsh", "ush"])
+        // More of them, where the system gives a region only a code or a
+        // sign in its own script (QA (3), 2026-12-10): the dinars and the
+        // riyals, the taka, the shekel, the lev.
+        marks.formUnion(["jd", "kd", "bd", "ld", "qr", "ro", "tk", "nis", "din", "лв"])
         return marks
     }()
 
@@ -702,7 +706,9 @@ enum DetailMatching {
         /// with a tip the page shows as paid ("Tip 4.00" above "Total with
         /// tip 28.00").
         func isNotATotal(_ words: [String]) -> Bool {
-            if words.contains(where: Self.notATotal.contains) { return true }
+            // A total that also says how many things it is for is a total.
+            let barring = Self.saysHowManyAfterTheTotal(words) ? words.filter { !Self.countWords.contains($0) } : words
+            if barring.contains(where: Self.notATotal.contains) { return true }
             if words.contains(where: Self.tips.contains), !tipIsPaid { return true }
             let after: Set<String> = ["after", "apres", "despues", "tras", "con", "with", "avec", "net", "neto", "nette"]
             return words.contains(where: Self.discounts.contains) && !words.contains(where: after.contains)
@@ -722,6 +728,31 @@ enum DetailMatching {
                     && DetailMatching.regex(Self.money, in: lines[index].text).last != nil
             }
             return own.count == 1 && !own[0].element.contains(where: suggested.contains)
+        }
+
+        /// The words for what a paper counts, as find folds them. They are
+        /// among `notATotal`: a count of things is not money.
+        static let countWords: Set<String> = [
+            "items", "item", "articles", "article", "articulos", "articulo", "qty", "qtys", "quantity", "quantities", "unit", "units", "piece",
+            "pieces", "pcs", "qte", "qtes", "quantite", "quantites", "unite", "unites", "cant", "cantidad", "cantidades", "unidad", "unidades",
+            "uds", "pieza", "piezas", "pza", "pzas",
+        ]
+
+        /// Whether a label says how many things its total is for: after the
+        /// total's word, every count word has a whole figure of its own
+        /// beside it ("Total (3 items)", "TOTAL 3 ARTICLES", "Total for 2
+        /// units", "Order total (2 pcs)"). The amount is then the money and
+        /// not the count. Not "Total items 12.00", where no figure stands
+        /// beside the count, nor an item's row ("Qty 2  Unit 15.00  Total
+        /// 30.00"), whose count stands before the total's word.
+        static func saysHowManyAfterTheTotal(_ words: [String]) -> Bool {
+            guard let total = words.firstIndex(where: { ["total", "totale", "importe", "montant"].contains($0) }) else { return false }
+            let counts = words.indices.filter { countWords.contains(words[$0]) }
+            guard !counts.isEmpty else { return false }
+            func isAFigure(_ index: Int) -> Bool {
+                words.indices.contains(index) && (1...3).contains(words[index].count) && words[index].allSatisfy(\.isNumber)
+            }
+            return counts.allSatisfy { $0 > total && (isAFigure($0 - 1) || isAFigure($0 + 1)) }
         }
 
         static let notATotal: Set<String> = [

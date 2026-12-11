@@ -974,6 +974,59 @@ import PaperTackCore
         #expect(details.values[.total]?.text.contains("45.00") == true)
     }
 
+    /// A total that also says how many things it is for is a total: the
+    /// count's own figure stands in the label, after the total's word, so
+    /// the amount is the money and not the count. QA (3), 2026-12-11: nine
+    /// such lines showed no Total, seven of them since 2026-12-07. A count
+    /// with no figure of its own still labels the amount as a count, and an
+    /// item's row, whose count stands before the total's word, is not the
+    /// paper's total.
+    @Test func aTotalThatSaysHowManyThingsIsATotal() async throws {
+        let totals: [(String, String, String)] = [
+            ("en", "Total (3 items) 64.20", "64.20"), ("en", "TOTAL 3 ITEMS 64.20", "64.20"), ("en", "Order total (2 pcs) 64.20", "64.20"),
+            ("en", "Total for 2 units 64.20", "64.20"), ("en", "Total items: 3   $64.20", "64.20"),
+            ("fr", "Total, 3 articles 64,20", "64,20"), ("fr", "TOTAL 3 ARTICLES 64,20", "64,20"), ("fr", "Total (3 articles) 64,20 €", "64,20"),
+            ("es", "Total 2 artículos 64,20", "64,20"), ("es", "Total (2 unidades) 64,20", "64,20"), ("es", "TOTAL 3 PZAS $64.20", "64.20"),
+        ]
+        var lost: [String] = []
+        for (language, line, amount) in totals {
+            let details = try await read(["KIOSCO EL SOL", line], app: language, kind: .receipt, [.merchant: "KIOSCO EL SOL", .total: amount])
+            if details?.values[.total]?.text.contains(amount) != true { lost.append(line) }
+        }
+        print("TOTALS WITH A COUNT | \(totals.count) lines | lost \(lost.count): \(lost)")
+        #expect(lost.isEmpty, "\(lost)")
+        // Still no total: a count with no figure of its own, a count before
+        // the total's word, and an item's row.
+        for (line, amount) in [("Total items 12.00", "12.00"), ("Total qty 450.00", "450.00"), ("Items total 64.20", "64.20"),
+                               ("3 items total 64.20", "64.20"), ("Service charge Qty 2 Total 30.00", "30.00"),
+                               ("Qty 2   Unit 15.00   Total 30.00", "30.00")] {
+            let details = try #require(try await read(["KIOSCO EL SOL", line], app: "en", kind: .receipt,
+                                                      [.merchant: "KIOSCO EL SOL", .total: amount]), "\(line)")
+            #expect(details.values[.total] == nil, "\(line): \(details.values[.total]?.text ?? "")")
+        }
+    }
+
+    /// Local short forms of currencies that the system's lists do not have
+    /// (QA (3), 2026-12-10: the dinars, the riyals, the taka, the shekel,
+    /// the lev). They are let through only right before the amount: the
+    /// same letters anywhere else in a label are a word nobody knows, and
+    /// the row is not shown.
+    @Test func localShortFormsAreCurrenciesOnlyRightBeforeTheAmount() async throws {
+        var lost: [String] = [], through: [String] = []
+        for form in ["JD", "KD", "BD", "LD", "QR", "RO", "Tk", "NIS", "din", "лв"] {
+            let before = try await read(["KIOSCO EL SOL", "Total \(form) 45.50"], app: "en", kind: .receipt,
+                                        [.merchant: "KIOSCO EL SOL", .total: "45.50"])
+            if before?.values[.total]?.text.contains("45.50") != true { lost.append(form) }
+            for line in ["\(form) total 45.50", "Total \(form) due 45.50"] {
+                let elsewhere = try await read(["KIOSCO EL SOL", line], app: "en", kind: .receipt, [.merchant: "KIOSCO EL SOL", .total: "45.50"])
+                if elsewhere?.values[.total] != nil { through.append(line) }
+            }
+        }
+        print("LOCAL SHORT FORMS | lost \(lost.count): \(lost) | let through as a label's word \(through.count): \(through)")
+        #expect(lost.isEmpty, "\(lost)")
+        #expect(through.isEmpty, "\(through)")
+    }
+
     /// Two closed kinds of words more, after QA (3)'s unseen papers
     /// (2026-12-10): forms of the paying, including and issuing verbs the
     /// lists already had ("Total charged", "Includes GST of", "Emitido

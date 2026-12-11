@@ -1,3 +1,22 @@
+## 2026-12-11 — Key details: a total that says how many things is a total; local short forms of currencies (Claude, core engineer 2, PM team)
+
+The PM's order after QA (3)'s round on `836d0dd`: nine real totals whose label also says how many things ("Total (3 items) 64.20", "Total for 2 units") showed no Total, seven of them since 2026-12-07 and two more since `836d0dd`: a right row lost each time. **After this commit key details is frozen for version 1** (PM): no further change unless QA or a real device finds a wrong value.
+
+**The change** (`DetailMatching.PageLines.saysHowManyAfterTheTotal`, `countWords`, `isNotATotal`; `DetailMatching.currencyMarks`; no prompt change):
+
+1. A count word no longer bars the total when it stands after the total's word with a whole figure of its own beside it: the amount is then the money and not the count. Still no total: a count with no figure of its own ("Total items 12.00", "Total qty 450.00"), a count before the total's word ("3 items total"), an item's row ("Qty 2  Unit 15.00  Total 30.00").
+2. Riding with it, as entries in the list only (PM): ten local short forms of currencies the system's lists do not have, which QA found lost before an amount on `22b1e50`: JD, KD, BD, LD, QR, RO, Tk, NIS, din, лв. Like every entry they are let through only right before the amount. "E£" is not among them: it needs the sign rule widened.
+
+| Check | Result |
+|---|---|
+| Tests first: the two new tests on the engine at `4e20358`, `./scripts/test.sh --filter "PaperTackAITests\|KeyDetailsTests\|DocumentAssistantTests"` (Mac, 03:40) | **Fail, 2 issues** (151 tests in 15 suites; the 20 in 3 other suites pass). `aTotalThatSaysHowManyThingsIsATotal`: 11 of 11 totals with a count of their own show no Total. `localShortFormsAreCurrenciesOnlyRightBeforeTheAmount`: 10 of 10 short forms lose their Total. |
+| The same filter with the change, on the tree as committed (Mac, 03:40 to 03:41) | **Pass: 151 tests in 15 suites and 20 in 3, no warning.** All 11 totals with a count are shown; the six lines that must show none do (no figure beside the count, the count before the total's word, an item's row). **The 22 count lines of `836d0dd`'s test still show no Total: "COUNTS \| 22 lines \| shown as the Total 0".** All 10 short forms show their Total right before the amount, and none of the 20 lines that carry the same letters elsewhere in the label ("QR total 45.50", "Total QR due 45.50") shows one. The 44 currency lines of `22b1e50` lose none; the 273 fixture rows lose none. |
+| Apple's model on the Mac, `PAPERTACK_AI_EVAL=1 ./scripts/test.sh --filter "AIEvaluationTests/keyDetails"`, 93 papers (nothing booted; 03:41 to 04:29, slow: 47 minutes), against the run at `4e20358` | **Identical: each of the 233 lines of the log is the same but for its timing.** Recall 94% (480/512), precision 99% (480/485); a pre-tax amount or the tax shown as the total 0; a customer shown as the merchant or the supplier 0. None of these papers prints a count on its total's line or a local short form, so the change is measured by the tests above and by QA. |
+
+**Not run:** the whole suite; any UI test; an iOS build or a simulator; the app. **QA (3)'s round on this commit and `4e20358` waits for QA** (its session ended on 2026-12-11; PM).
+
+**Known and left:** a count before the total's word on the total's line ("3 ARTICLES  TOTAL 64,20") still shows no Total: an item's row reads the same way. "E£" and other signs with a country's letters beside a pound, yen or euro sign are not let through.
+
 ## 2026-12-11 — Key details: a date tied to a discount or a penalty is not the due date (Claude, core engineer 2, PM team)
 
 The PM's order: of QA (3)'s open notes this is the only one that can show a wrong value. QA's scripted case on `323928d`: "2% discount if you pay by 04/20/2026" gave that date as the Due date when the model named it, since "pay by" names a due date.
