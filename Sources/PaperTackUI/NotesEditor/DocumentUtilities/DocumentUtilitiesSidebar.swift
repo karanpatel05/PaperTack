@@ -917,6 +917,7 @@ struct DisplaySettingsPopover: View {
     /// Nil where fitting the width is what "fit" already does (a phone).
     var fitWidth: (() -> Void)?
     let close: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         // As tall as what is in it where there is room (a popover on iPad
@@ -952,7 +953,13 @@ struct DisplaySettingsPopover: View {
                     .init(value: $0, title: Double($0).formatted(.percent.precision(.fractionLength(0))),
                           id: "display-zoom-\(Int(($0 * 100).rounded()))")
                 }, selection: $zoom)
-                HStack(spacing: 8) {
+                // Side by side; one under the other at the accessibility text
+                // sizes, where half the panel is a column of three or four
+                // letters ("Wid / th", "larg / eur", "anc / ho" on the 13-inch
+                // iPad at the largest size, 2026-12-11).
+                let fitButtons = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+                fitButtons {
                     fitButton(L10n.zoomToFit, symbol: "arrow.up.left.and.down.right.magnifyingglass", id: "display-fit-page") { zoom = 1 }
                     if let fitWidth {
                         fitButton(L10n.displayFitWidth, symbol: "arrow.left.and.right", id: "display-fit-width", action: fitWidth)

@@ -166,20 +166,38 @@ import PaperTackStore
         XCTAssertNil(remembered, "the page being read changed during the first opening, with nobody scrolling")
     }
 
-    /// The switch's words stay whole at the largest text size, in English,
-    /// French and Spanish. Read from the picture (`WordsOnScreen`): no audit
-    /// sees a word broken in the middle. QA 3, 13-inch iPad, 2026-12-11:
-    /// "Continuo / us / Scrolling", "Défilemen / t continu", "Desplaza /
-    /// miento / continuo", beside the symbol and the switch.
-    func testTheSwitchKeepsItsWordsWholeAtTheLargestTextSize() async throws {
+    /// Every word of the Display panel stays whole at the largest text size,
+    /// in English, French and Spanish. Read from pictures of the panel
+    /// (`WordsOnScreen`): no audit sees a word broken in the middle. QA 3 and
+    /// the first runs of this test, 13-inch iPad, 2026-12-11: "Continuo / us /
+    /// Scrolling", "Wid / th", "larg / eur", "anc / ho", "Visualizacio / n".
+    func testTheDisplayPanelKeepsItsWordsWholeAtTheLargestTextSize() async throws {
         let directory = try await library()
-        let words = [
-            "en": ["Continuous Scrolling",
-                   "Shows a document’s pages one below the other. Turn it off to see one page at a time and swipe to turn it."],
-            "fr": ["Défilement continu",
-                   "Affiche les pages d’un document l’une sous l’autre. Désactivez-le pour voir une page à la fois et balayer pour la tourner."],
-            "es": ["Vista continua",
-                   "Muestra las páginas de un documento una debajo de otra. Desactívalo para ver una página cada vez y deslizar para pasarla."],
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        // The panel's words, top to bottom. Fit to Width and Two Pages are an iPad's.
+        let everywhere = [
+            "en": ["Display", "Zoom", "Zoom to Fit", "Reading", "Night Mode",
+                   "Shows pages light on dark. The document and anything exported or printed from it stay as they are.",
+                   "Continuous Scrolling",
+                   "Shows a document’s pages one below the other. Turn it off to see one page at a time and swipe to turn it.",
+                   "Markup", "Draw with Finger", "When off, only Apple Pencil draws and a finger scrolls the page."],
+            "fr": ["Affichage", "Zoom", "Ajuster à la fenêtre", "Lecture", "Mode nuit",
+                   "Affiche les pages en clair sur fond sombre. Le document et ce qui en est exporté ou imprimé restent inchangés.",
+                   "Défilement continu",
+                   "Affiche les pages d’un document l’une sous l’autre. Désactivez-le pour voir une page à la fois et balayer pour la tourner.",
+                   "Annoter", "Dessiner avec le doigt", "Désactivé, seul l’Apple Pencil dessine et le doigt fait défiler la page."],
+            "es": ["Pantalla", "Zoom", "Ajustar a la ventana", "Lectura", "Modo nocturno",
+                   "Muestra las páginas en claro sobre fondo oscuro. El documento y lo que se exporte o imprima de él no cambian.",
+                   "Vista continua",
+                   "Muestra las páginas de un documento una debajo de otra. Desactívalo para ver una página cada vez y deslizar para pasarla.",
+                   "Anotar", "Dibujar con el dedo", "Si está desactivado, solo dibuja el Apple Pencil y el dedo desplaza la página."],
+        ]
+        let onAnIPad = [
+            "en": ["Fit to Width", "Two Pages", "Shows a document two pages side by side. A wide page is shown on its own."],
+            "fr": ["Ajuster à la largeur", "Deux pages",
+                   "Affiche un document deux pages côte à côte. Une page en largeur est affichée seule."],
+            "es": ["Ajustar al ancho", "Dos páginas",
+                   "Muestra un documento con dos páginas una al lado de la otra. Una página apaisada se muestra sola."],
         ]
         for language in ["en", "fr", "es"] {
             let app = open("Long Report", in: directory, language: language,
@@ -193,37 +211,38 @@ import PaperTackStore
             }
             settings.tap()
             XCTAssertTrue(app.buttons["studio-settings-done"].waitForExistence(timeout: 5), "\(language): Display settings did not open")
-            XCTAssertTrue(app.switches["display-continuous-scrolling"].waitForExistence(timeout: 5),
-                          "\(language): no Continuous Scrolling switch in Display settings")
-            // The panel a screenful at a time: at this size it scrolls, and a
-            // word cut by the panel's edge in one picture is whole in the next.
-            // A word broken in the middle is whole in none.
+            // The panel a screenful at a time, to its end: at this size it
+            // scrolls, and a word cut by the panel's edge in one picture is
+            // whole in the next. A word broken in the middle is whole in none.
             var read: [String] = []
             let panel = app.scrollViews["display-settings-scroll"].firstMatch
-            // As many screenfuls as it takes for the switch, which sits under
-            // its words, to pass the panel's top: a phone's half-height sheet
-            // shows only a few lines at a time (eight short steps stopped in
-            // the middle of the row there, 2026-12-11).
+            let last = app.switches["studio-finger-drawing"]
             var still = 0
-            for step in 0..<40 {
+            for step in 0..<60 {
                 read += try WordsOnScreen.lines(in: app.screenshot().image)
                 let shot = XCTAttachment(screenshot: app.screenshot())
                 shot.name = "display-\(language)-\(step)"; shot.lifetime = .keepAlways; add(shot)
                 guard panel.exists else { break }
-                let before = app.switches["display-continuous-scrolling"].frame
-                if before.maxY < panel.frame.minY { break } // the row has gone by
+                let before = last.frame
+                // From the middle of the panel's width. Not from its leading
+                // edge: at this size each switch sits there, under its words,
+                // and a drag that starts on a switch moves the switch, not the
+                // panel (seen in a phone's pictures, 2026-12-11: two flicks
+                // running started on Night Mode's switch and the reading
+                // stopped). Nor from either edge of a phone's screen, where a
+                // drag is the system's.
                 let start = app.coordinate(withNormalizedOffset: .zero).withOffset(
-                    CGVector(dx: panel.frame.minX + 6, dy: panel.frame.minY + panel.frame.height * 0.8))
+                    CGVector(dx: panel.frame.midX, dy: panel.frame.minY + panel.frame.height * 0.8))
                 start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -panel.frame.height * 0.45)),
                             withVelocity: 900, thenHoldForDuration: 0.3)
                 usleep(600_000)
                 // Nothing moved twice running: the end of the panel. Once is
-                // not enough: one flick in a few does not take (iPhone, fr,
-                // 2026-12-11: the reading stopped two screenfuls in).
-                still = app.switches["display-continuous-scrolling"].frame == before ? still + 1 : 0
+                // not enough: one flick in a few does not take.
+                still = last.frame == before ? still + 1 : 0
                 if still >= 2 { break }
             }
-            let missing = (words[language] ?? []).flatMap { WordsOnScreen.notWhole($0, in: read) }
+            let words = (everywhere[language] ?? []) + (isPad ? onAnIPad[language] ?? [] : [])
+            let missing = words.flatMap { WordsOnScreen.notWhole($0, in: read) }
             XCTAssertTrue(missing.isEmpty, "\(language): not whole on one line: \(missing). Read: \(read)")
             app.terminate()
         }
