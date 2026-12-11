@@ -370,6 +370,9 @@ These aren't on the checklist yet, but are worth a line in the same entry:
 - **Face ID:** turning on the app lock shows the Face ID prompt; the lock hides the library when you come back.
 - **Save to Photos:** the first save asks only to add photos.
 - **Local network:** the first Wi-Fi Transfer asks for local network access; a computer on the same Wi-Fi can connect with the code.
+- **The Shape and Stamp sheets at large text (iPad).** Open a document, open Document Tools and choose **Shape**, then **Stamp**. Do it once with the text size at its largest ordinary step and once at the largest accessibility size (Settings → Accessibility → Display & Text Size → Larger Text). Scroll each sheet to its end.
+  - *Expected:* every word is whole, nothing is cut by the sheet's bar or its lower edge, and nothing is too faint to read.
+  - The Simulator can't settle this: on iPadOS 27.0 Xcode's accessibility audit raises flags there that name no place on the screen (TEST_MATRIX, 2026-12-10, "The sheet audits").
 - **Translate Page on the device (iOS 18 or later).** The Simulator can't show this: it reports every language pair as unsupported (TEST_MATRIX, QA, 2026-12-04). The Mac app (macOS 15 or later) can show it too.
   1. Open a document with English text, open the title menu and choose **Translate Page**.
      *Expected:* PaperTack's own Translate Page screen, with From set to English (detected) and To set to your language, or French if that is English. Never Apple's own translation sheet.

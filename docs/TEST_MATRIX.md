@@ -1,3 +1,23 @@
+## 2026-12-10 — The sheet audits: element-less flags as an expected failure (Claude, feature engineer 2, PM team)
+
+Follows "The sheet audits" of the same day (`b567b66`). There `AppUITests/testAnnotationSheetsAccessibilityAudit` and `testVisibleAnnotationStyleContrast` were left failing on the iPad Pro 13-inch (iPadOS 27.0 simulator) on flags that name no element, still there with 16 points of room given below the sheets' help line. **The PM's decision:** a test that always fails hides the day it fails for a real reason, and a flag with no element cannot be located or fixed. So such a flag is recorded as an expected failure, which shows in every report; it is not dropped. This is the one exception to "a flag is passed over only on the element or place that makes it false", made on purpose.
+
+- `auditSheet`: a flag that names no element is collected, and if there are any the helper records one failure inside `XCTExpectFailure`, not strict, so a run in which the audit raises none passes. The reason says what is known: the iPadOS 27.0 simulator, about two a sheet, a different count on an unchanged sheet audited twice, the text whole in the pictures at four text sizes, 16 points of room below the help line.
+- A flag that names an element fails the test, as before. The narrow exclusions and their evidence are unchanged.
+- `docs/DEVICE_TEST_SCRIPTS.md`, "Extra checks while you have the device": the Shape and Stamp sheets on a real iPad at the largest ordinary text size and the largest accessibility size, scrolled to their end: nothing cut, nothing too faint. That is the check the simulator's audit cannot give.
+
+**Two small things from QA's round on the ads commit (`650d959`), in the same commit:**
+- **The UI-test build is silent again.** Since `AdsUITests` imports StoreKitTest, the build printed one warning from Apple's own header (`SKTestTransaction.h:34`, 'SKPaymentTransactionState' is deprecated). `project.yml` now passes `-Xcc -Wno-deprecated-declarations` for the UI test target only: deprecations in imported C headers are off there; Swift's own deprecation warnings are not. The two subscription test targets print the same warning and always did; they are left as they were.
+- **The ads tests' reason for skipping says what was seen.** QA, iPhone 18 Pro (iOS 27.0): on that simulator's first boot 3 passed, 3 skipped and the full-screen ad test failed (Google's consent stayed "waiting"); on the second run 5 passed and 2 skipped, none failed, the banner and the full-screen ad among the passes. So the local test store's plans never reach the app on iOS 26.5 and fail to in some launches on an iOS 27 iPhone. The reason's wording now says so; the tests' checks are unchanged.
+
+| Check | Result |
+|---|---|
+| The two audit tests, iPad Pro 13-inch, iPadOS 27.0 (run of 22:39) | **Both pass, each with its expected failure recorded.** In that run the audit raised, with no element: in the first test one "Text clipped" and one "Dynamic Type font sizes are unsupported" in each of the shape and stamp sheets; in the second one "Text clipped" in each. No flag that names an element was left over. Before this change both tests failed on those same flags (`b567b66`). |
+| The app and the UI tests built for the iPad simulator | **Built, and silent:** Apple's StoreKitTest header warning is gone, and no other warning came. |
+| `./scripts/test.sh` (clean copy at `04dc256` with this commit and the Key Details sentence that follows it) | **Passed: 2,782 tests, no warnings.** |
+| `AdsUITests` after the reworded reason | **Built; not run again.** Only the words of the skip's reason and a comment changed. |
+| Not run | The two tests on a phone or another iPad with this change. On the iPhone 17 Pro (iOS 26.5) QA saw 18 Dynamic Type flags that name elements before `b567b66`; whether the helper's exclusions cover them there has not been run. |
+
 ## 2026-12-10 — Not sold in the EEA, the UK or Switzerland at launch; the legal pages without boxes (Claude, release docs writer, PM team)
 
 Owner, 2026-12-10, through the PM:

@@ -1600,11 +1600,15 @@ final class AppUITests: XCTestCase {
     ///
     /// **Text that may be clipped:** nothing is passed over.
     ///
-    /// **A flag that names no element** is never passed over: it has no
-    /// picture and no frame, so nothing ties it to a place. On the 13-inch
-    /// iPad (iOS 27.0) the shape and stamp sheets still fail on such flags,
-    /// and their number changes between two audits of an unchanged sheet.
-    /// What is known (2026-12-10):
+    /// **A flag that names no element** has no picture and no frame, so
+    /// nothing ties it to a place, and it cannot be looked at or fixed. It
+    /// is not passed over in silence and not left to fail the test for
+    /// good: it is recorded as an expected failure (the PM's decision,
+    /// 2026-12-10, the one exception to "no kind of flag is let through"),
+    /// which shows in every report. A flag that names an element fails the
+    /// test as before. On the 13-inch iPad (iOS 27.0) the shape and stamp
+    /// sheets raise such flags, and their number changes between two audits
+    /// of an unchanged sheet. What is known (2026-12-10):
     /// - It is not the editor behind the sheet: with no sheet open the
     ///   editor has no text-clipped flag, and the audit does not look behind
     ///   a sheet.
@@ -1615,7 +1619,8 @@ final class AppUITests: XCTestCase {
     ///   L and XXXL), its height grows with the text (52, 64.5, 180.5, 231
     ///   points), and its bottom is exactly the form's lower edge. With the
     ///   form at its top that line is off screen, which may be why the audit
-    ///   has no element for it.
+    ///   has no element for it. Giving the line 16 points of room below
+    ///   did not take the flags away.
     ///
     /// Every flag, passed over or not, is written to
     /// `/tmp/pn-audit/<name>.txt` with its element.
@@ -1632,10 +1637,12 @@ final class AppUITests: XCTestCase {
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try? lines.joined(separator: "\n").write(to: folder.appendingPathComponent("\(name).txt"), atomically: true, encoding: .utf8)
         }
+        var withNoElement: [String] = []
         try app.performAccessibilityAudit(for: types) { issue in
             guard let element = issue.element else {
-                lines.append("FAILS, no element: \(issue.compactDescription) | \(issue.detailedDescription)")
-                return false
+                lines.append("EXPECTED FAILURE, no element: \(issue.compactDescription) | \(issue.detailedDescription)")
+                withNoElement.append(issue.compactDescription)
+                return true
             }
             let frame = element.frame
             let inBar = frame.midY < bar.maxY + 4
@@ -1651,7 +1658,18 @@ final class AppUITests: XCTestCase {
             lines.append("\(reason.map { "passed over (\($0))" } ?? "FAILS"): \(issue.compactDescription) | “\(element.label)” \(element.identifier) type \(element.elementType.rawValue) \(frame)")
             return reason != nil
         }
+        if !withNoElement.isEmpty {
+            // Not strict: a run in which the audit raises none passes.
+            let options = XCTExpectedFailure.Options()
+            options.isStrict = false
+            XCTExpectFailure(Self.flagsWithNoElement, options: options) {
+                XCTFail("\(name): the audit raised \(withNoElement.count) flags that name no element: \(withNoElement.sorted().joined(separator: "; "))")
+            }
+        }
     }
+
+    /// Why a flag that names no element is an expected failure (`auditSheet`).
+    private static let flagsWithNoElement = "Xcode's accessibility audit raises flags that name no element in the shape and stamp sheets on the iPadOS 27.0 simulator: about two a sheet, and a different count on an unchanged sheet audited twice. Nothing ties them to a place. The pictures show the sheets' text whole at four text sizes, and the help line that ends the form has 16 points of room below it. docs/TEST_MATRIX.md, 2026-12-10, \"The sheet audits\". A real iPad is checked by hand: docs/DEVICE_TEST_SCRIPTS.md, \"Extra checks\"."
 
     func testAnnotationSheetsAccessibilityAudit() throws {
         continueAfterFailure = true

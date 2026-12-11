@@ -28,10 +28,10 @@ import StoreKitTest
 
     /// Apple's local test store for the app under test, with nothing bought.
     /// Kept for the length of the test. Its plans reach the app under a UI
-    /// test on iOS 27.0 (2026-12-10, iPad Pro 13-inch). On iOS 26.5 from
-    /// `xcodebuild` they do not, a fault Apple knows of: the session is made
-    /// without an error and the app still loads no plan
-    /// (`plansReachedTheApp`, `requireAdSlot`).
+    /// test on iOS 27.0 (2026-12-10: every launch on the iPad Pro 13-inch,
+    /// most on an iPhone 18 Pro). On iOS 26.5 from `xcodebuild` they never
+    /// do, a fault Apple knows of: the session is made without an error and
+    /// the app still loads no plan (`plansReachedTheApp`, `requireAdSlot`).
     private func localStore() throws {
         let fixture = try XCTUnwrap(Bundle(for: AdsUITests.self).url(forResource: "PaperTack", withExtension: "storekit"),
                                     "the StoreKit test file is not in the UI test bundle")
@@ -47,7 +47,7 @@ import StoreKitTest
         store = session
     }
 
-    private static let noPlans = "Apple's local test store's plans did not reach the app on this simulator (seen on iOS 26.5 from xcodebuild, a fault Apple knows of). Without Pro's plans no ad shows, which is the rule: this test proves nothing here. Run it on an iOS 27 simulator."
+    private static let noPlans = "Apple's local test store's plans did not reach the app in this launch. That is every launch on iOS 26.5 from xcodebuild (a fault Apple knows of) and some launches on an iOS 27 iPhone simulator (QA, 2026-12-10). Without Pro's plans no ad shows, which is the rule: this test proves nothing here. Run it again, on an iOS 27 simulator."
 
     /// Whether Pro's plans reached the app, read from the app itself:
     /// Profile offers Upgrade only with plans loaded. With none it says so

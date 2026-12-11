@@ -104,6 +104,12 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: PaperTack-iOS
         TARGETED_DEVICE_FAMILY: "1,2"
+        # Apple's own StoreKitTest header uses a type Apple has deprecated
+        # (SKTestTransaction.h, SKPaymentTransactionState), and importing it
+        # (`AdsUITests`) printed that as a warning in this target's build.
+        # This silences deprecations in imported C headers only; Swift's own
+        # deprecation warnings for this target's code are unaffected.
+        OTHER_SWIFT_FLAGS: "$(inherited) -Xcc -Wno-deprecated-declarations"
   PaperTack-SubscriptionTests:
     type: bundle.unit-test
     platform: iOS
