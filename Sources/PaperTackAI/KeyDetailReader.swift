@@ -22,8 +22,9 @@ public struct KeyDetails: Hashable, Sendable {
     /// than English, French or Spanish. Key Details is checked for those
     /// three: on such a paper a row is shown only where its label is made of
     /// words they share, so rows may be missing, and `values` may be empty.
-    /// The screen says so. It is a hint and may be wrong; no row depends on
-    /// it. Never set for a business card.
+    /// The screen says so. It is a hint and may be wrong. One row depends
+    /// on it: the Date's label is held to known words only on such a paper
+    /// (PM, 2026-12-10). Never set for a business card.
     public var seemsToBeInAnotherLanguage = false
 
     /// The same as the Details screen's own type, to fill it in: each value
@@ -70,6 +71,10 @@ public struct KeyDetailReader: Sendable {
         // device is sure of it; the model is still asked in `language`.
         let paper = PaperLanguage.read(pages)
         let written = PaperLanguage.locale(for: paper, asked: language)
+        // Whether the paper seems to be in another language than the three
+        // the checks are written for: the screen says so, and a Date's
+        // label is then held to words known here.
+        let foreign = PaperLanguage.seemsOther(pages)
         // The model calls some invoices receipts, and a till's receipt an
         // invoice when it prints "Invoice #"; the page's own words say.
         let kind = Self.kind(given, on: pages)
@@ -82,14 +87,14 @@ public struct KeyDetailReader: Sendable {
             }
             for field in kind.fields where values[field] == nil && field != .supplier && field != .merchant {
                 for value in Self.candidates(for: field, in: raw.values) {
-                    if let found = Self.find(value, field: field, on: pages, language: written) {
+                    if let found = Self.find(value, field: field, on: pages, language: written, foreign: foreign) {
                         values[field] = found
                         break
                     }
                 }
             }
         }
-        if kind != .businessCard, PaperLanguage.seemsOther(pages) {
+        if kind != .businessCard, foreign {
             return KeyDetails(kind: kind, values: values, seemsToBeInAnotherLanguage: true)
         }
         return values.isEmpty ? nil : KeyDetails(kind: kind, values: values)
@@ -245,9 +250,11 @@ public struct KeyDetailReader: Sendable {
     /// `value` for `field` on one of `pages`, the first page that has it,
     /// with the page's own writing of it and its boxes there; nil when no
     /// page has it.
-    static func find(_ value: String, field: DetailField, on pages: [DocumentText.Page], language: Locale) -> KeyDetails.Value? {
+    static func find(_ value: String, field: DetailField, on pages: [DocumentText.Page], language: Locale,
+                     foreign: Bool = true) -> KeyDetails.Value? {
         for page in pages {
-            guard let found = DetailMatching.find(value, field: field, on: page, language: language, withCurrency: true) else { continue }
+            guard let found = DetailMatching.find(value, field: field, on: page, language: language, withCurrency: true, foreign: foreign)
+            else { continue }
             let boxes = page.layout.boxes(for: found.range)
             guard !boxes.isEmpty else { continue }
             return KeyDetails.Value(text: found.text, citation: page.citation, boxes: boxes)

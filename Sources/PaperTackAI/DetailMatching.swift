@@ -33,8 +33,13 @@ enum DetailMatching {
     ///
     /// `withCurrency` takes an amount with the currency the page prints
     /// right beside it ("$12.56", "2,75 €"), as the reader shows it.
+    ///
+    /// `foreign` says the paper seems to be in another language than
+    /// English, French or Spanish (`PaperLanguage.seemsOther`): only then
+    /// is a Date's label held to known words. A caller that does not say is
+    /// held to the stricter rule.
     static func find(_ value: String, field: DetailField, on page: DocumentText.Page, language: Locale,
-                     withCurrency: Bool = false) -> Found? {
+                     withCurrency: Bool = false, foreign: Bool = true) -> Found? {
         let search = page.layout.searchText
         let folded = search.folded
         let lines = PageLines(layout: page.layout, search: search)
@@ -73,7 +78,7 @@ enum DetailMatching {
         var unlabelled: [Range<Int>] = []
         for candidate in candidates {
             guard let shaped = shaped(candidate, field: field, in: folded, language: language, value: value, dates: dates) else { continue }
-            if lines.labelFits(field, before: shaped),
+            if lines.labelFits(field, before: shaped, foreign: foreign),
                // Where the page's lines can't be read: the words just before.
                !(field == .total && lines.lines.isEmpty && isBeforeTax(shaped, in: folded)) {
                 found = shaped
@@ -84,7 +89,7 @@ enum DetailMatching {
         if field == .total { found = lines.total(found, given: unlabelled, in: folded, language: language) }
         // A total the page's own lines put forward is held to the same rule
         // as one the model gave: a label made of words known here.
-        if field == .total, let total = found, !lines.labelIsKnown(before: total) { found = nil }
+        if field == .total, let total = found, !lines.labelIsKnown(before: total, amount: true) { found = nil }
         if withCurrency, isAmount, let amount = found { found = withItsCurrency(amount, in: folded, line: lines.span(of: amount)) }
         return found.map { Found(range: $0, text: originalText(of: $0, in: page.layout, search: search)) }
     }
@@ -176,7 +181,13 @@ enum DetailMatching {
     // MARK: - Known label words
 
     /// The rows whose checks are word lists: shown only under a label made
-    /// of words known here.
+    /// of words known here. A Total, a Tax, an Invoice number and a Due
+    /// date on every paper: their labels are a closed class. A Date only on
+    /// a paper that seems to be in another language (`find`'s `foreign`):
+    /// in our own three languages a date's label is an open class ("Dropped
+    /// off", "Entrada", "Date du don"), and QA (3)'s unseen papers lost
+    /// right dates to it (2026-12-10); the hint flagged 10 of its 10 foreign
+    /// papers and 1 of its 96 others.
     static let guardedFields: Set<DetailField> = [.total, .tax, .date, .dueDate, .invoiceNumber]
 
     /// The words a label may be made of, in English, French and Spanish, as
@@ -243,12 +254,58 @@ enum DetailMatching {
             // Asking to be paid.
             "please", "kindly", "thank", "thanks", "you", "veuillez", "merci", "prie", "prions", "svp", "favor", "rogamos", "sirvase",
             "gracias",
+            // Forms of the paying and issuing verbs above (what was
+            // charged or is owed, when a paper was issued, in each gender
+            // and number), and the words that say when it is to be paid:
+            // "Total charged", "Amount now due", "Emitido el". Closed
+            // kinds, after QA (3)'s unseen papers (2026-12-10). The forms
+            // of "include" are `PageLines.inclusion`'s.
+            "pays", "paying", "charged", "charging", "bills", "invoices", "invoicing", "owe", "owes", "issues", "issuing",
+            "payes", "payees", "facturee", "facturees", "dus", "dues", "emises",
+            "pagados", "pagadas", "facturada", "facturados", "facturadas", "cobrado", "cobrada", "cobrados", "cobradas", "adeudado",
+            "adeudada", "emitido", "emitidos", "emitidas", "expedidos", "expedidas",
+            "now", "today", "maintenant", "aujourd", "hui", "jour", "ahora", "hoy", "dia",
+            // "Of which": English and Spanish for the French "dont".
+            "which", "cual", "cuales",
             // Currencies.
             "dollar", "dollars", "euro", "euros", "pound", "pounds", "sterling", "peso", "pesos", "franc", "francs", "livre", "livres",
             "libra", "libras", "dolar", "dolares", "cad", "usd", "eur", "gbp", "mxn", "chf", "aud",
         ])
         return words
     }()
+
+    /// A currency's letters as a page writes them before an amount, cut
+    /// into words as a label is: every currency code in common use ("usd",
+    /// "cop", "xof"), every region's own currency symbol ("bs", the "s" of
+    /// "S/", "rd$", "q", "rm", "kr"), and the symbols English, French and
+    /// Spanish regions give a foreign currency ("us$", "ca$", "mx$"). Built
+    /// from the system's lists, not paper by paper: of the 60 codes and
+    /// signs QA (3) found lost before an amount (2026-12-10) they give 53.
+    /// Then the few short forms people write that the system has under
+    /// another ("RMB", "Fr.", "Dhs", "TL"). They are not label words:
+    /// `labelIsKnown` lets them through only right before an amount, and
+    /// the rest of the label must still be words known here.
+    static let currencyMarks: Set<String> = {
+        let codes = Locale.commonISOCurrencyCodes
+        var symbols = Locale.availableIdentifiers.compactMap { Locale(identifier: $0).currencySymbol }
+        for identifier in ["en_US", "en_CA", "en_GB", "en_AU", "fr_FR", "fr_CA", "es_ES", "es_MX", "es_US"] {
+            let locale = NSLocale(localeIdentifier: identifier)
+            symbols += codes.compactMap { locale.displayName(forKey: .currencySymbol, value: $0) }
+        }
+        var marks = Set(codes.map { $0.lowercased() })
+        for symbol in symbols {
+            marks.formUnion(PageLines.words(foldedText(symbol)).filter { $0.contains(where: \.isLetter) })
+        }
+        marks.formUnion(["rmb", "fr", "sfr", "dhs", "dh", "tl", "lei", "zl", "nt", "tsh", "ush"])
+        return marks
+    }()
+
+    /// Whether a label's word is a currency's letters: one of
+    /// `currencyMarks`, or a dollar sign with a country's letters on either
+    /// side of it, whichever country ("CAD$", "AU$", "S$", "$CA").
+    static func isACurrencyMark(_ word: String) -> Bool {
+        currencyMarks.contains(word) || word.range(of: #"^(?:[a-z]{1,3}\$|\$[a-z]{1,3})$"#, options: .regularExpression) != nil
+    }
 
     // MARK: - Labels
 
@@ -449,14 +506,28 @@ enum DetailMatching {
         /// mars 2026" is labelled "le". Figures, percentages and signs are
         /// not words. A value that starts its line has no such label and
         /// passes: a date under a shop's address must not be lost.
-        func labelIsKnown(before range: Range<Int>) -> Bool {
+        ///
+        /// Right before an `amount`, a currency's letters are no label
+        /// word either: "TOTAL Bs 38.00", "Total US$ 15.00", "Total S/
+        /// 25.00" and "Total COP $ 45.000,00" are labelled "Total". QA (3),
+        /// 2026-12-10: for 60 of 79 currencies such a total was not shown.
+        /// One code and one sign at most, and only at the label's end.
+        func labelIsKnown(before range: Range<Int>, amount: Bool = false) -> Bool {
             guard let line = lines.last(where: { $0.start <= range.lowerBound }) else { return true }
             var before = DetailMatching.substring(line.text, 0..<(range.lowerBound - line.start))
-            if let amount = DetailMatching.regex(Self.money, in: before).last {
-                before = (before as NSString).substring(from: amount.range.location + amount.range.length)
+            if let earlier = DetailMatching.regex(Self.money, in: before).last {
+                before = (before as NSString).substring(from: earlier.range.location + earlier.range.length)
             }
             if let comma = before.lastIndex(of: ",") { before = String(before[before.index(after: comma)...]) }
-            return Self.words(before).allSatisfy { word in
+            var words = Self.words(before)
+            if amount {
+                var marks = 0
+                while let last = words.last, marks < 2 {
+                    if DetailMatching.isACurrencyMark(last) { marks += 1 } else if last.contains(where: \.isLetter) { break }
+                    words.removeLast()
+                }
+            }
+            return words.allSatisfy { word in
                 !word.contains(where: \.isLetter) || DetailMatching.knownLabelWords.contains(word)
             }
         }
@@ -533,7 +604,10 @@ enum DetailMatching {
         static let federalTaxes: Set<String> = ["gst", "tps"]
         static let provincialTaxes: Set<String> = ["pst", "qst", "rst", "tvq", "tvp"]
         static let inclusion: Set<String> = ["inc", "incl", "including", "inclusive", "included", "con", "comprise", "compris", "incluido",
-                                             "incluida", "ttc", "with"]
+                                             "incluida", "ttc", "with",
+                                             // The verb's other forms ("Includes GST of 1.91", "Total includes VAT").
+                                             "include", "includes", "inclus", "incluse", "incluses", "inclut", "incluant", "comprises",
+                                             "comprend", "comprenant", "incluidos", "incluidas", "incluye", "incluyen", "incluyendo"]
 
         /// A tax's own amount, not a total with tax in it: "Total VAT",
         /// "Total TVA", unlike "Total con IVA" or "Total incl. tax".
@@ -588,7 +662,8 @@ enum DetailMatching {
         static let notATotal: Set<String> = [
             "savings", "saving", "saved", "ahorro", "ahorros", "ahorrado", "ahorrada", "ahorras", "economie", "economies", "economise",
             "economisee", "economisez", "epargne", "epargnee", "you", "items", "item", "articles", "article",
-            "articulos", "number", "nombre", "numero", "count", "deposit", "acompte", "anticipo", "paid", "paye", "payee", "pagado",
+            "articulos", "number", "nombre", "numero", "count", "deposit", "acompte", "anticipo", "paid", "paye", "payee", "payes", "payees", "pagado", "pagada",
+            "pagados", "pagadas",
             "balance", "reste", "restant", "pendiente", "remaining", "change", "cambio", "monnaie", "rendu", "efectivo", "cash",
         ]
 
@@ -701,14 +776,17 @@ enum DetailMatching {
         /// a tax or a due date needs its own words before it; a date may not
         /// be labelled as the due date. Other fields, and a page whose lines
         /// cannot be read, are not checked.
-        func labelFits(_ field: DetailField, before range: Range<Int>) -> Bool {
+        func labelFits(_ field: DetailField, before range: Range<Int>, foreign: Bool = true) -> Bool {
             guard !lines.isEmpty, let words = label(before: range) else { return true }
             // The checks below are word lists in English, French and Spanish.
             // A label that carries a word they do not know cannot be vouched
             // for, so its row is not shown ("Totale imponibile", "Fällig
             // am", "Kundennummer": PM, 2026-12-10, the first release being
-            // sold in every country).
-            if DetailMatching.guardedFields.contains(field), !labelIsKnown(before: range) { return false }
+            // sold in every country). A Date is held to that only on a
+            // paper that seems `foreign`; on our own it is read as it was
+            // before the rule.
+            let held = field == .date ? foreign : DetailMatching.guardedFields.contains(field)
+            if held, !labelIsKnown(before: range, amount: field == .total || field == .tax) { return false }
             switch field {
             case .total:
                 // "Balance due" is the total on an invoice that has no other

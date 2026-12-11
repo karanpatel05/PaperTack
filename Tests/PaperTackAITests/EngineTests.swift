@@ -659,13 +659,13 @@ import PaperTackCore
     /// to the reader as the model gave or could give it. Six were shown as
     /// the wrong row before: an amount before tax as the Total, a date to
     /// pay by as the Date, a customer's or an order's number as the Invoice
-    /// number. A label with a word the checks do not know shows no row.
+    /// number. A label with a word the checks do not know shows no row: an
+    /// amount's and a number's on any page, a date's on a paper that seems
+    /// to be in another language, which each of these papers does.
     @Test func aLabelWithAWordOfAnotherLanguageShowsNoRow() async throws {
         let traps: [(String, String, DetailField)] = [
             ("Totale imponibile           1.800,00", "1.800,00", .total), ("Total sem IVA   220,00", "220,00", .total),
             ("Zwischensumme (netto)   1.250,00", "1.250,00", .total), ("Total exkl. MwSt   1.250,00", "1.250,00", .total),
-            ("Scadenza: 14/05/2026", "14/05/2026", .date), ("Fällig am 28.04.2026", "28.04.2026", .date),
-            ("Zahlbar bis 28.04.2026 ohne Abzug", "28.04.2026", .date), ("Data de vencimento: 14-05-2026", "14-05-2026", .date),
             ("Kundennummer: 10482", "10482", .invoiceNumber), ("Bestellnummer 7731", "7731", .invoiceNumber),
             ("N. cliente 0042", "0042", .invoiceNumber), ("Pagamento contante    5,00", "5,00", .total),
             ("Numerário               5,00", "5,00", .total), ("Bar              EUR 10,00", "10,00", .total),
@@ -674,6 +674,21 @@ import PaperTackCore
             let details = try await read(["Ditta Esempio", line], app: "en", kind: .invoice, [.supplier: "Ditta Esempio", field: value])
             #expect(details?.values[field] == nil, "\(line): \(details?.values[field]?.text ?? "")")
         }
+        // The dates to pay by, each on a whole paper of its language.
+        let dates: [(paper: String, line: String, date: String)] = [
+            ("Idraulica Rossi di Marco Rossi", "Scadenza: 14/05/2026", "14/05/2026"),
+            ("Malerbetrieb Schneider GmbH", "Fällig am 28.04.2026", "28.04.2026"),
+            ("Malerbetrieb Schneider GmbH", "Zahlbar bis 28.04.2026 ohne Abzug", "28.04.2026"),
+            ("Canalizações Ferreira, Lda", "Data de vencimento: 14-05-2026", "14-05-2026"),
+        ]
+        for item in dates {
+            let fixture = try #require(EvaluationFixtures.otherLanguageDetails.first(where: { $0.lines[0] == item.paper }))
+            // The paper's own line of that kind gives way to the trap's.
+            let lines = fixture.lines.filter { !$0.contains(item.date) } + [item.line]
+            let details = try #require(try await read(lines, app: "en", kind: .invoice, [.supplier: item.paper, .date: item.date]), "\(item.line)")
+            #expect(details.seemsToBeInAnotherLanguage, "\(item.paper)")
+            #expect(details.values[.date] == nil, "\(item.line): \(details.values[.date]?.text ?? "")")
+        }
         // The same words on a foreign paper's own lines, with the model
         // giving the wrong value: the row stays empty.
         let invoice = try #require(EvaluationFixtures.otherLanguageDetails.first(where: { $0.lines[0] == "Idraulica Rossi di Marco Rossi" }))
@@ -681,6 +696,183 @@ import PaperTackCore
                                                                                 .date: "14/05/2026"])
         #expect(onPaper?.values[.total] == nil)
         #expect(onPaper?.values[.date] == nil, "the Scadenza is not the paper's date")
+    }
+
+    /// A currency's letters before an amount are no label word: the total
+    /// under "TOTAL Bs", "Total S/" or "Total US$" is shown. QA (3),
+    /// 2026-12-10: for 60 of 79 currencies it was not, the first release
+    /// being sold in every country. By kind: a code; a region's own sign; a
+    /// foreign sign as our regions write it; a dollar sign with a country's
+    /// letters; a short form people write. The rest of the label must still
+    /// be made of known words, and the letters are let through only right
+    /// before the amount.
+    @Test func aCurrencysLettersBeforeAnAmountAreNoLabelWord() async throws {
+        let shown: [(language: String, line: String, total: String)] = [
+            ("es", "TOTAL Bs 38.00", "38.00"), ("es", "Total S/ 25.00", "25.00"), ("es", "TOTAL RD$ 500.00", "500.00"),
+            ("es", "Total a pagar COP 45.000,00", "45.000,00"), ("es", "Total COP $ 45.000,00", "45.000,00"), ("es", "Total Q 120.00", "120.00"),
+            ("es", "TOTAL L 120.00", "120.00"), ("es", "Total: Bs. 38.00", "38.00"),
+            ("en", "Total US$ 15.00", "15.00"), ("en", "TOTAL CA$ 12.00", "12.00"), ("en", "Total R 250.00", "250.00"),
+            ("en", "Total RM 25.00", "25.00"), ("en", "Total Rs. 500.00", "500.00"), ("en", "Amount due NZD 64.20", "64.20"),
+            ("en", "Total KSh 1,250.00", "1,250.00"), ("en", "Total JPY 4,500.00", "4,500.00"), ("en", "Total SEK 450.00", "450.00"),
+            ("en", "Total AED 450.00", "450.00"), ("en", "Total kr 450.00", "450.00"), ("en", "Total kr. 450.00", "450.00"),
+            ("en", "Total zł 450.00", "450.00"), ("en", "Total Kč 450.00", "450.00"), ("en", "Total R$ 450.00", "450.00"),
+            ("en", "Total Rp 450.00", "450.00"), ("en", "Total NZ$ 450.00", "450.00"), ("en", "Total HK$ 450.00", "450.00"),
+            ("en", "Total NT$ 450.00", "450.00"), ("en", "Total MX$ 450.00", "450.00"), ("en", "Total A$ 450.00", "450.00"),
+            ("en", "TOTAL CAD$ 45.00", "45.00"), ("en", "Total AU$ 450.00", "450.00"), ("en", "Total S$ 450.00", "450.00"),
+            ("en", "Total RMB 450.00", "450.00"), ("en", "Total Fr. 450.00", "450.00"), ("en", "Total Dhs 450.00", "450.00"),
+            ("en", "Total TL 450.00", "450.00"),
+            ("fr", "Total TTC MAD 120,00", "120,00"), ("fr", "Total DA 1 200,00", "1 200,00"), ("fr", "Net à payer FCFA 5 000,00", "5 000,00"),
+            // Joined to the amount by its sign or a point, where the row
+            // was shown before the rule.
+            ("en", "Total R$450.00", "450.00"), ("en", "Total US$15.00", "15.00"), ("en", "Total Rs.500.00", "500.00"),
+            ("en", "Total kr.450.00", "450.00"), ("es", "Total S/25.00", "25.00"),
+        ]
+        var lost: [String] = []
+        for item in shown {
+            let details = try await read(["KIOSCO EL SOL", item.line], app: item.language, kind: .receipt,
+                                         [.merchant: "KIOSCO EL SOL", .total: item.total])
+            if details?.values[.total]?.text.contains(item.total) != true { lost.append(item.line) }
+        }
+        print("CURRENCIES | \(shown.count) totals with a currency's letters before the amount | lost \(lost.count): \(lost)")
+        #expect(lost.isEmpty, "\(lost)")
+        // A tax's amount the same way.
+        let taxed = try #require(try await read(["KIOSCO EL SOL", "IVA 13% Bs 4.37", "TOTAL Bs 38.00"], app: "es", kind: .receipt,
+                                                [.merchant: "KIOSCO EL SOL", .tax: "4.37", .total: "38.00"]))
+        #expect(taxed.values[.tax]?.text.contains("4.37") == true)
+        // Still no row: a word of another language is no currency, and a
+        // currency's letters anywhere else are no label.
+        for line in ["Totale imponibile kr 100,00", "Gesamt Bs 38.00", "Total inkl. Bs 38.00", "Bs total neto 38.00"] {
+            let amount = String(line.split(separator: " ").last ?? "")
+            let details = try #require(try await read(["KIOSCO EL SOL", line], app: "es", kind: .receipt,
+                                                      [.merchant: "KIOSCO EL SOL", .total: amount]), "\(line)")
+            #expect(details.values[.total] == nil, "\(line): \(details.values[.total]?.text ?? "")")
+        }
+        // Cash handed over is still no total, with its currency or without.
+        let till = ["FARMACIA SAN MARTÍN", "Ibuprofeno 400   38.00", "TOTAL   Bs 38.00", "Efectivo   Bs 50.00", "Cambio   Bs 12.00"]
+        let paid = try #require(try await read(till, app: "es", kind: .receipt, [.merchant: "FARMACIA SAN MARTÍN", .total: "50.00"]))
+        #expect(paid.values[.total]?.text.contains("50.00") != true, "\(paid.values[.total]?.text ?? "")")
+        let right = try #require(try await read(till, app: "es", kind: .receipt, [.merchant: "FARMACIA SAN MARTÍN", .total: "38.00"]))
+        #expect(right.values[.total]?.text.contains("38.00") == true)
+        // A due date's label is not touched: a currency has no place in it.
+        let dated = try #require(try await read(["KIOSCO EL SOL", "Due kr 04/16/2026", "Total 38.00"], app: "en", kind: .invoice,
+                                                [.supplier: "KIOSCO EL SOL", .dueDate: "04/16/2026", .total: "38.00"]))
+        #expect(dated.values[.dueDate] == nil)
+        #expect(dated.values[.total] != nil)
+    }
+
+    /// Two closed kinds of words more, after QA (3)'s unseen papers
+    /// (2026-12-10): forms of the paying, including and issuing verbs the
+    /// lists already had ("Total charged", "Includes GST of", "Emitido
+    /// el"), and words for when ("Amount now due").
+    @Test func formsOfThePayingVerbsAndTimeWordsKeepTheirRows() async throws {
+        let rows: [(String, String, String, DetailField)] = [
+            ("en", "Total charged 64.20", "64.20", .total), ("en", "Amount charged: $64.20", "64.20", .total),
+            ("en", "Amount now due $588.00", "588.00", .total), ("en", "Total now due 588.00", "588.00", .total),
+            ("en", "Total due today $588.00", "588.00", .total), ("en", "Includes GST of 1.91", "1.91", .tax),
+            ("en", "of which VAT 1.91", "1.91", .tax), ("en", "Total includes VAT 25.38", "25.38", .total),
+            ("fr", "Montant dû ce jour 104,50 €", "104,50", .total), ("fr", "Total à payer aujourd’hui 104,50 €", "104,50", .total),
+            ("fr", "Total incluant la TVA 104,50 €", "104,50", .total),
+            ("es", "Total cobrado $150.00", "150.00", .total), ("es", "Total a pagar hoy 217,80 €", "217,80", .total),
+            ("es", "Importe adeudado 217,80 €", "217,80", .total), ("es", "Incluye IVA de 37,80", "37,80", .tax),
+        ]
+        var lost: [String] = []
+        for (language, line, value, field) in rows {
+            let details = try await read(["Oakleaf Joinery", line], app: language, kind: .invoice, [.supplier: "Oakleaf Joinery", field: value])
+            if details?.values[field]?.text.contains(value) != true { lost.append(line) }
+        }
+        print("VERB FORMS AND TIME WORDS | \(rows.count) rows | lost \(lost.count): \(lost)")
+        #expect(lost.isEmpty, "\(lost)")
+        // What was paid is no total, in whichever form: "pagada" was a
+        // known word and not among those, so "Suma pagada" stood as one.
+        for (language, line, value) in [("es", "Suma pagada 50,00", "50,00"), ("es", "Importe pagado 50,00", "50,00"),
+                                        ("fr", "Montant payé 50,00 €", "50,00"), ("en", "Amount paid 50.00", "50.00")] {
+            let details = try #require(try await read(["Oakleaf Joinery", line], app: language, kind: .invoice,
+                                                      [.supplier: "Oakleaf Joinery", .total: value]), "\(line)")
+            #expect(details.values[.total] == nil, "\(line): \(details.values[.total]?.text ?? "")")
+        }
+    }
+
+    /// On a paper of ours a date's label is an open class, and it is not
+    /// held to known words: what happened that day ("Dropped off",
+    /// "Printed", "Entrada"), or what the paper is for ("Date du don"). QA
+    /// (3)'s unseen papers lost three right dates to the rule (2026-12-10).
+    /// An amount's label is held everywhere: "Montant du don" shows no
+    /// Total, which is the accepted cost.
+    @Test func onAPaperOfOursADatesLabelIsAnOpenClass() async throws {
+        let papers: [(language: String, lines: [String], dates: [(line: String, date: String)])] = [
+            ("en", ["HARBOUR DRY CLEANERS", "12 Quay Road, Portsmouth", "", "Shirts x3   9.00", "Total   $9.00", "Thank you for your custom"],
+             [("Dropped off 03/27/2026", "03/27/2026"), ("Printed 03/27/2026 14:02", "03/27/2026"), ("Transaction date 03/27/2026", "03/27/2026"),
+              ("Sale date: 03/27/2026", "03/27/2026"), ("Served 03/27/2026", "03/27/2026"), ("Checked in 03/27/2026", "03/27/2026")]),
+            ("fr", ["ASSOCIATION DES AMIS DU PARC", "12 rue des Lilas, 69003 Lyon", "", "Montant du don   150,00 €", "Merci pour votre soutien"],
+             [("Date du don : 2 avril 2026", "2 avril 2026"), ("Imprimé le 02/04/2026", "02/04/2026"),
+              ("Date de la visite : 02/04/2026", "02/04/2026")]),
+            ("es", ["APARCAMIENTO CENTRO", "Calle Mayor 4, 28013 Madrid", "", "Importe   3,60 €", "Gracias por su visita"],
+             [("Entrada 29/03/2026 09:12", "29/03/2026"), ("Emitido el 29/03/2026", "29/03/2026"), ("Salida: 29/03/2026 11:40", "29/03/2026")]),
+        ]
+        var lost: [String] = []
+        for paper in papers {
+            for item in paper.dates {
+                var lines = paper.lines
+                lines[2] = item.line
+                let details = try #require(try await read(lines, app: paper.language, kind: .receipt, [.merchant: lines[0], .date: item.date]),
+                                           "\(item.line)")
+                #expect(!details.seemsToBeInAnotherLanguage, "\(lines[0])")
+                if details.values[.date]?.text != item.date { lost.append(item.line) }
+            }
+        }
+        print("DATES ON OUR PAPERS | lost \(lost.count): \(lost)")
+        #expect(lost.isEmpty, "\(lost)")
+        // A date to pay by is still not the paper's date, and a date to
+        // return by still not the Due date.
+        let invoice = ["HARBOUR DRY CLEANERS", "12 Quay Road, Portsmouth", "Invoice no. 2209", "Due date: 04/26/2026", "Total   $9.00",
+                       "Thank you for your custom"]
+        let due = try #require(try await read(invoice, app: "en", kind: .invoice, [.supplier: "HARBOUR DRY CLEANERS", .date: "04/26/2026"]))
+        #expect(due.values[.date] == nil)
+        // The amount beside it is held to known words on any paper.
+        var gift = papers[1].lines
+        gift[2] = "Date du don : 2 avril 2026"
+        let given = try #require(try await read(gift, app: "fr", kind: .receipt,
+                                                [.merchant: gift[0], .date: "2 avril 2026", .total: "150,00"]))
+        #expect(given.values[.date]?.text == "2 avril 2026")
+        #expect(given.values[.total] == nil, "accepted cost (PM, 2026-12-10): \(given.values[.total]?.text ?? "")")
+    }
+
+    /// The hint takes a paper with two English, French or Spanish marker
+    /// words for one of ours: here an Italian invoice that also prints
+    /// "Thank you" (PM, 2026-12-10: "I would rather know than assume").
+    /// Its amounts and its due date are still held to known words. Its Date
+    /// is not: the date under "Data:" is shown, which is right, and so is
+    /// any other date the model names as the paper's, as before the rule.
+    ///
+    /// KNOWN LIMIT, asserted so that it cannot change unseen: when the
+    /// model gives the date under "Scadenza:" as the paper's date, the Date
+    /// row shows the day the invoice is due.
+    @Test func aForeignPaperTheHintMissesKeepsItsAmountsHeldButNotItsDate() async throws {
+        let body = ["Trattoria Da Gino", "Via Roma 12, 50123 Firenze", "Fattura n. 118", "Data: 14/04/2026", "Scadenza: 14/05/2026",
+                    "Coperto 2 x 2,00        4,00", "Totale imponibile      45,00", "IVA 10 %                4,50", "Totale                 49,50 €"]
+        let lines = body + ["Grazie - Thank you"]
+        #expect(!PaperLanguage.seemsOther(lines.joined(separator: "\n")), "two English marker words: taken for one of ours")
+        // The model right about the date.
+        let right = try #require(try await read(lines, app: "en", kind: .invoice,
+                                                [.supplier: "Trattoria Da Gino", .date: "14/04/2026", .total: "49,50"]))
+        #expect(!right.seemsToBeInAnotherLanguage)
+        #expect(right.values[.date]?.text == "14/04/2026")
+        #expect(right.values[.total]?.text.contains("49,50") == true)
+        // The model wrong about the total, the due date and the date.
+        let wrong = try #require(try await read(lines, app: "en", kind: .invoice,
+                                                [.supplier: "Trattoria Da Gino", .date: "14/05/2026", .dueDate: "14/05/2026", .total: "45,00"]))
+        #expect(wrong.values[.total]?.text.contains("45,00") != true, "an amount's label is held on every paper")
+        #expect(wrong.values[.dueDate] == nil, "Scadenza is no word known here")
+        #expect(wrong.values[.date]?.text == "14/05/2026", "KNOWN LIMIT: the due date is shown as the Date")
+        // Without the English words the paper is flagged, and its Date is
+        // held to known words like the rest.
+        let flagged = body + ["Grazie e arrivederci"]
+        #expect(PaperLanguage.seemsOther(flagged.joined(separator: "\n")))
+        let held = try #require(try await read(flagged, app: "en", kind: .invoice,
+                                               [.supplier: "Trattoria Da Gino", .date: "14/05/2026", .total: "49,50"]))
+        #expect(held.seemsToBeInAnotherLanguage)
+        #expect(held.values[.date] == nil)
+        #expect(held.values[.total]?.text.contains("49,50") == true)
     }
 
     /// Labels in the three languages keep their rows: the usual words, a

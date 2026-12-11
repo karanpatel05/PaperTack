@@ -28,10 +28,16 @@ enum PaperLanguage {
     /// Whether a paper seems to be in another language than the three the
     /// checks are written for: most of its letters are in another script, or
     /// the device reads it as another language with a chance of one half and
-    /// it carries fewer than two of `markers`. It only chooses whether the
-    /// screen says so; it never removes a row. The device's reading alone
-    /// would not do even for that: it takes a short English till receipt (a
-    /// shop's name in capitals, an address, a few items) for Indonesian.
+    /// it carries fewer than two of `markers`. It chooses whether the
+    /// screen says so, and one thing more: on such a paper a Date's label
+    /// is held to known words, as its amounts and numbers are on every
+    /// paper (PM, 2026-12-10, on QA (3)'s unseen papers: 10 of 10 foreign
+    /// ones flagged, 1 of 96 others). The device's reading alone would not
+    /// do: it takes a short English till receipt (a shop's name in
+    /// capitals, an address, a few items) for Indonesian. And two marker
+    /// words make any paper one of ours: an Italian invoice that also
+    /// prints "Thank you" is not flagged, and its Date is then read as
+    /// before the rule.
     static func seemsOther(_ text: String) -> Bool {
         let letters = text.unicodeScalars.filter { CharacterSet.letters.contains($0) }
         guard !letters.isEmpty else { return false }
