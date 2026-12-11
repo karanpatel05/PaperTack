@@ -1,3 +1,37 @@
+## 2026-12-11 — Deployment: the clean bundle ID, signed Release archives, Debug builds on the owner's iPhone and iPad (Deployment session; recorded by the release docs writer, PM team)
+
+The Deployment session did this work on 11 December, on the owner's word. It did not write it here at the time, because this file and the handoff carried another session's uncommitted edits. The release docs writer recorded it on 2026-12-11 from the session's summary, through the PM.
+
+**Identity** (owner: "Switch to clean ID"):
+- The bundle identifier is now the clean one, without the `dev…` ending.
+- The team is the paid developer team.
+- The three iCloud lines are set.
+
+All of this is in the git-ignored `Config/Signing.local.xcconfig`, and the project was regenerated (`xcodegen generate`). Its values are not copied here.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| Mac Release archive, in Xcode's archive folder | **`codesign --verify --strict --deep` passed.** Its entitlements carry CloudKit and the container named after the bundle identifier. Built before `d39d50e` (exact commit not recorded), with the tree's uncommitted files of that moment. |
+| iOS Release archive, in Xcode's archive folder | **`codesign --verify --strict --deep` passed**, with the same CloudKit entitlements. Built at `d39d50e` with the tree's uncommitted files of that moment. |
+| What the archives show | Both are signed for development, and nothing was uploaded. **The Free and Pro boundary is off in them** (no product IDs yet), so they prove signing, not a release. |
+| Signed Debug build on the owner's iPhone | **Installed, at `d39d50e`.** Not launched by the session. |
+| Signed Debug build on the owner's iPad | **Installed, at `e11bc34`** (with the handwriting debug hook). Not launched by the session. |
+
+**Side effects on the owner's Apple account, known to the owner:**
+- three devices registered on the team: this Mac, the iPhone and the iPad;
+- Xcode-managed development profiles for the Mac and iOS apps.
+
+**Not run:**
+- No CloudKit call from any build.
+- No simulator, no test and no upload.
+- No on-device UI test. The owner allowed one on the iPad, but it went unused: `HandwritingUITests` builds its library in the test runner's own process, so it can't work on a device.
+
+**Tree state:**
+- `Apps/iOS/Info.plist` was restored to HEAD on the owner's word, after Xcode had re-sorted it and changed the supported orientations.
+- A root `PaperTack-iOS.entitlements`, which Xcode created, is **staged in the shared index and waits for the owner's ruling.** Nobody commits or unstages it.
+
 ## 2026-12-11 — Handwriting: a debug build writes what each look read (Claude, core engineer 2, PM team)
 
 The owner's choice, "Debug hook in the app", for the open question of `4bfe229`: does Vision on a real iPad (iPadOS 27.0.1) miss plain writing at one picture size and read it at another, as the iPadOS 27.0 simulator did?

@@ -58,6 +58,15 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Deployment session released — the clean bundle ID, signed Release archives, Debug builds on the owner's iPhone and iPad (2026-12-11, owner's word; recorded by the release docs writer for the PM). Nothing of its own uncommitted except one `docs/APPLE_SETUP.md` §2 line and the staged root `PaperTack-iOS.entitlements`.**
+- **Identity.** The clean bundle identifier (owner: "Switch to clean ID"), the paid team and the three iCloud lines are set in the git-ignored `Config/Signing.local.xcconfig`, and the project was regenerated.
+- **Archives.** Mac and iOS Release archives (iOS at `d39d50e`) pass `codesign --verify --strict --deep`, with CloudKit and the container in their entitlements. They are development-signed, not uploaded, and have the boundary off.
+- **Devices.** Debug builds are installed on the owner's iPhone (`d39d50e`) and iPad (`e11bc34`). Three devices and Xcode-managed development profiles were added to the team.
+- **Not run:** CloudKit calls, simulators, tests, uploads, on-device UI tests.
+- **The staged `PaperTack-iOS.entitlements` waits for the owner's ruling. Nobody commits or unstages it.**
+
+Details: TEST_MATRIX "Deployment: the clean bundle ID".
+
 **Claude released — handwriting: a debug build writes what each look read (core engineer 2, PM team, 2026-12-11; the owner's choice "Debug hook in the app", via the PM). COMMITTED in the commit that carries this line; not pushed; files free.** In DEBUG builds only, every handwriting recognition appends one line to `Library/Caches/PaperTackDebug/handwriting-looks.log` in the app's own data container (the time, the pen strokes, each look's size and what it read, the look used); compiled out of Release; `recognize` returns what it did. **For the Deployment session: fetch that file from the device's app data container with `devicectl device copy from` after the owner writes "hello" at the three sizes of `docs/DEVICE_TEST_SCRIPTS.md` Script 2, step 9.**
 
 **Claude released — device test scripts: what only two real devices can show of sync (core engineer 2, PM team, 2026-12-11; the PM's order for the owner's item "test icloud sync"). COMMITTED in the commit that carries this line; not pushed; file free. Docs only.** `docs/DEVICE_TEST_SCRIPTS.md` Script 3 gains steps 9 to 14. **In hand, same engineer: a test bundle hosted in the signed Mac app that runs two libraries against real iCloud (Development); it will add one target and one scheme to `project.yml` (the Deployment session has been told and does not object) and nothing else there.**
