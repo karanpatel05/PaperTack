@@ -77,6 +77,9 @@ public struct HandwritingRecognizer: Sendable {
         let recognizer = TextRecognizer(languages: languages)
         self.recognizer = recognizer
         read = { image, priority in try await recognizer.recognizeOnADedicatedThread(image, priority: priority) }
+        #if DEBUG
+        debugLog = Self.debugLogInContainer
+        #endif
     }
 
     /// For tests: `read` stands in for Vision, so what the recognizer does
@@ -85,7 +88,75 @@ public struct HandwritingRecognizer: Sendable {
          read: @escaping @Sendable (CGImage, TextRecognizer.Priority) async throws -> [RecognizedLine]) {
         recognizer = TextRecognizer(languages: languages)
         self.read = read
+        #if DEBUG
+        debugLog = nil
+        #endif
     }
+
+    #if DEBUG
+    // MARK: - What each look read (DEBUG builds only)
+
+    /// DEBUG builds only; none of this is compiled into a Release build.
+    ///
+    /// Every reading appends one line to a file: the time, how many pen
+    /// strokes, then each look in the order tried, with its size in pixels a
+    /// point and what it read or that it read nothing, and which look's
+    /// words were used. It is how a real iPad answers whether Vision there
+    /// misses writing at one size and reads it at another, as the iPadOS
+    /// 27.0 simulator did (the owner, 2026-12-11: "Debug hook in the app").
+    ///
+    /// **The file holds what the reader wrote.** That is why it exists only
+    /// in DEBUG builds, for test devices, and is written nowhere but the
+    /// app's own data container: `Library/Caches/PaperTackDebug/
+    /// handwriting-looks.log`, which `devicectl device copy from` can fetch
+    /// and which no backup carries. Nil where the app has no container of
+    /// its own (a Mac build with no sandbox): nothing is written there.
+    static var debugLogInContainer: URL? {
+        #if os(macOS)
+        guard ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil else { return nil }
+        #endif
+        return FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("PaperTackDebug", isDirectory: true)
+            .appendingPathComponent("handwriting-looks.log")
+    }
+
+    /// Where this recognizer's lines go; nil writes none.
+    private let debugLog: URL?
+
+    /// For tests: a stand-in for Vision, and a file for the lines.
+    init(languages: [String] = TextRecognizer.preferredLanguages, debugLog: URL?,
+         read: @escaping @Sendable (CGImage, TextRecognizer.Priority) async throws -> [RecognizedLine]) {
+        recognizer = TextRecognizer(languages: languages)
+        self.read = read
+        self.debugLog = debugLog
+    }
+
+    private static let debugLock = NSLock()
+
+    /// A look's size as the line writes it: "3", "2", "4".
+    static func debugName(_ size: CGFloat) -> String {
+        size == size.rounded() ? String(Int(size)) : String(Double(size))
+    }
+
+    /// One line for one reading. `used` is the size of the look whose words
+    /// were returned, nil when none was.
+    private func debugNote(strokes: Int, looked: [String], used: CGFloat?) {
+        guard let debugLog else { return }
+        let line = ([ISO8601DateFormatter().string(from: Date()), "strokes \(strokes)"] + looked
+            + ["used: " + (used.map { "look \(Self.debugName($0)) px/pt" } ?? "none")]).joined(separator: " | ")
+        Self.debugLock.lock()
+        defer { Self.debugLock.unlock() }
+        try? FileManager.default.createDirectory(at: debugLog.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let data = Data((line + "\n").utf8)
+        if let handle = try? FileHandle(forWritingTo: debugLog) {
+            defer { try? handle.close() }
+            _ = try? handle.seekToEnd()
+            try? handle.write(contentsOf: data)
+        } else {
+            try? data.write(to: debugLog, options: .atomic)
+        }
+    }
+    #endif
 
     /// The strokes that are writing: pen ink. A highlighter's mark is colour
     /// laid over the page, not letters.
@@ -151,14 +222,51 @@ public struct HandwritingRecognizer: Sendable {
         // A large selection comes out the same picture at two sizes asked
         // for, within `maximumSide`: not looked at twice.
         var seen: [CGSize] = []
+        #if DEBUG
+        // What each look read, for `debugNote`: nothing here changes what
+        // is returned.
+        let pen = Self.writing(in: strokes).count
+        var looked: [String] = []
+        #endif
         for size in Self.looks {
-            guard let picture = Self.picture(of: strokes, pixelsPerPoint: size) else { return [] }
+            guard let picture = Self.picture(of: strokes, pixelsPerPoint: size) else {
+                #if DEBUG
+                debugNote(strokes: pen, looked: looked + ["no writing to draw"], used: nil)
+                #endif
+                return []
+            }
             let pixels = CGSize(width: picture.image.width, height: picture.image.height)
-            guard !seen.contains(pixels) else { continue }
+            guard !seen.contains(pixels) else {
+                #if DEBUG
+                looked.append("look \(Self.debugName(size)) px/pt: the same picture as an earlier look, not read again")
+                #endif
+                continue
+            }
             seen.append(pixels)
-            let lines = Self.lines(try await read(picture.image, priority), covers: picture.covers)
-            if !lines.isEmpty { return lines }
+            let answer: [RecognizedLine]
+            do {
+                answer = try await read(picture.image, priority)
+            } catch {
+                #if DEBUG
+                debugNote(strokes: pen, looked: looked + ["look \(Self.debugName(size)) px/pt: failed, \(error)"], used: nil)
+                #endif
+                throw error
+            }
+            let lines = Self.lines(answer, covers: picture.covers)
+            #if DEBUG
+            looked.append("look \(Self.debugName(size)) px/pt: " + (lines.isEmpty ? "nothing (Vision gave \(answer.count))"
+                : lines.map { "\"" + $0.text.replacingOccurrences(of: "\n", with: " ") + "\"" }.joined(separator: " / ")))
+            #endif
+            if !lines.isEmpty {
+                #if DEBUG
+                debugNote(strokes: pen, looked: looked, used: size)
+                #endif
+                return lines
+            }
         }
+        #if DEBUG
+        debugNote(strokes: pen, looked: looked, used: nil)
+        #endif
         return []
     }
 

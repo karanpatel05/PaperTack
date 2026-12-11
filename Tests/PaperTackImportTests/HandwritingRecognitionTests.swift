@@ -121,7 +121,66 @@ import PaperTackTestSupport
         var recognizer: HandwritingRecognizer {
             HandwritingRecognizer { [self] image, _ in look(at: image) }
         }
+
+        #if DEBUG
+        /// The same, writing what each look read to `log`.
+        func recognizer(writingTo log: URL) -> HandwritingRecognizer {
+            HandwritingRecognizer(debugLog: log) { [self] image, _ in look(at: image) }
+        }
+        #endif
     }
+
+    #if DEBUG
+    /// DEBUG builds write one line per reading, saying what each look read
+    /// and which was used (the owner, 2026-12-11: "Debug hook in the app",
+    /// for the iPad on iPadOS 27). The line says what happened, and what is
+    /// returned is what it was without the file.
+    @Test func aDebugBuildWritesWhatEachLookRead() async throws {
+        let log = FileManager.default.temporaryDirectory
+            .appendingPathComponent("handwriting-looks-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("PaperTackDebug/handwriting-looks.log")
+        defer { try? FileManager.default.removeItem(at: log.deletingLastPathComponent().deletingLastPathComponent()) }
+        let strokes = try Self.ink("hello")
+        // After the time: the strokes, each look tried, the look used.
+        func lines() throws -> [[String]] {
+            try String(contentsOf: log, encoding: .utf8).split(separator: "\n").map { line in
+                Array(line.components(separatedBy: " | ").dropFirst())
+            }
+        }
+        // The first look reads.
+        let first = try await Looks([[Self.line("hello")]]).recognizer(writingTo: log).recognize(strokes)
+        #expect(Self.texts(first) == ["hello"])
+        // The first reads nothing, the second reads.
+        let second = try await Looks([[], [Self.line("hello")]]).recognizer(writingTo: log).recognize(strokes)
+        #expect(Self.texts(second) == ["hello"])
+        // All three read nothing.
+        let none = try await Looks([]).recognizer(writingTo: log).recognize(strokes)
+        #expect(none.isEmpty)
+        // A blank answer is nothing too, and the line says Vision gave one.
+        let blank = try await Looks([[Self.line("   ")], [Self.line("hello")]]).recognizer(writingTo: log).recognize(strokes)
+        #expect(Self.texts(blank) == ["hello"])
+        // Nothing to draw: no look at all.
+        let empty = try await Looks([]).recognizer(writingTo: log).recognize([])
+        #expect(empty.isEmpty)
+
+        let written = try lines()
+        let pen = "strokes \(HandwritingRecognizer.writing(in: strokes).count)"
+        #expect(written.count == 5)
+        #expect(written[0] == [pen, "look 3 px/pt: \"hello\"", "used: look 3 px/pt"])
+        #expect(written[1] == [pen, "look 3 px/pt: nothing (Vision gave 0)", "look 2 px/pt: \"hello\"", "used: look 2 px/pt"])
+        #expect(written[2] == [pen, "look 3 px/pt: nothing (Vision gave 0)", "look 2 px/pt: nothing (Vision gave 0)",
+                               "look 4 px/pt: nothing (Vision gave 0)", "used: none"])
+        #expect(written[3] == [pen, "look 3 px/pt: nothing (Vision gave 1)", "look 2 px/pt: \"hello\"", "used: look 2 px/pt"])
+        #expect(written[4] == ["strokes 0", "no writing to draw", "used: none"])
+        // Each line starts with its time.
+        let raw = try String(contentsOf: log, encoding: .utf8)
+        #expect(raw.split(separator: "\n").allSatisfy { ISO8601DateFormatter().date(from: String($0.prefix(20))) != nil })
+        // With no file named, none is written: the tests' other recognizers,
+        // and a Mac build with no sandbox.
+        #expect(try await Looks([[Self.line("hello")]]).recognizer.recognize(strokes).count == 1)
+        #expect(try lines().count == 5)
+    }
+    #endif
 
     static func line(_ text: String, confidence: Double = 1) -> RecognizedLine {
         RecognizedLine(text: text, box: .exact(x: 0.2, y: 0.25, width: 0.6, height: 0.5), confidence: confidence, words: [])

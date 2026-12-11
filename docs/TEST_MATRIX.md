@@ -1,3 +1,17 @@
+## 2026-12-11 — Handwriting: a debug build writes what each look read (Claude, core engineer 2, PM team)
+
+The owner's choice, "Debug hook in the app", for the open question of `4bfe229`: does Vision on a real iPad (iPadOS 27.0.1) miss plain writing at one picture size and read it at another, as the iPadOS 27.0 simulator did?
+
+**The change** (`Sources/PaperTackRender/HandwritingRecognizer.swift`, inside `#if DEBUG`; nothing of it is compiled into a Release build): every handwriting recognition appends one line to `Library/Caches/PaperTackDebug/handwriting-looks.log` in the app's own data container: the time, the number of pen strokes, each look in the order tried with its size in pixels a point (3, 2, 4) and what it read or "nothing", and which look's words were used. Always on in DEBUG. Both callers write: Convert to Text and the automatic pass that makes handwriting searchable. The file holds what the reader wrote: it is for test devices, sits in Caches (no backup carries it), and a Mac build with no sandbox writes nothing. What `recognize` returns is unchanged.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter "Handwriting"` on the tree as committed (a copy of `d39d50e` with the two files; Mac, 12:03) | **Pass: 11 tests in 3 suites, 14 in 2 and 26 in 3, no warning.** The new test, `aDebugBuildWritesWhatEachLookRead`, reads five times with the recogniser's stand-in and finds five lines that say what happened: the first look read; the first read nothing and the second read; all three read nothing; a blank answer counted as nothing, with what Vision gave; no strokes, no look. A recognizer with no file named writes none. The run before it (12:02) did not compile: a missing `try` in the new test. |
+
+**No run of the test before the change:** it needs the hook's own initializer to compile.
+
+**Not run:** the hook in the app, on a simulator or on a device: the line's path in a real data container and fetching it with `devicectl device copy from` are untried. The whole suite; any UI test; an iOS build. A Release build was not made: that the hook is absent from it rests on `#if DEBUG`.
+
 ## 2026-12-11 — Device test scripts: what only two real devices can show of sync (Claude, core engineer 2, PM team)
 
 Docs only (`docs/DEVICE_TEST_SCRIPTS.md`, Script 3, steps 9 to 14): a push with the app open, in the background and not running; a slow network with an upload cut short; signing out with changes waiting, and a different account; a full iCloud. The expected status words are quoted from `en.lproj/Localizable.strings`.
