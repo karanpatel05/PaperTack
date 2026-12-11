@@ -175,3 +175,13 @@ The app's French and Spanish are not regional. For the screenshots the region wa
 | `mac/fr/08-ask.png` | 1440 × 900 | 106 KB |
 | `mac/fr/09-key-details.png` | 1440 × 900 | 115 KB |
 | `mac/fr/10-translate.png` | 1440 × 900 | 130 KB |
+
+## Listing pictures (`listing/`, 2026-12-11)
+
+Owner, 2026-12-11: listing pictures for iOS, iPadOS and macOS. `scripts/make-listing-pictures.py` composes them from the plain screenshots above: a caption, a note where the screen needs PaperTack Pro or Apple Intelligence, and the screenshot itself. Nothing inside a screenshot is redrawn.
+
+- `listing/iphone-6.9/` 1320 × 2868 (the whole screen in a plain outline), `listing/ipad-13/` 2064 × 2752 and `listing/mac/` 2880 × 1800 (the screen runs off the bottom edge, which also leaves out the iPad's resize handle and the Mac sidebar's sync row). 89 files: 10 per language for the iPhone and the iPad, 9 for the Mac plus Translate in English and French.
+- The Mac pictures enlarge the 1440 × 900 captures by 1.64, so they are slightly soft.
+- The French and Spanish captions have had no native speaker's read.
+- Upload order, the store text and the App Store Connect steps: `docs/APP_STORE_LISTING.md`.
+- Regenerate: `python3 scripts/make-listing-pictures.py` (needs Pillow).
