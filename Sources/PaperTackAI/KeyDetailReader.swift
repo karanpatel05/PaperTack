@@ -59,6 +59,10 @@ public struct KeyDetailReader: Sendable {
         guard let given = read.compactMap(\.kind).first else { return nil }
         let shown = Set(first.map(\.label))
         let pages = document.pages.filter { shown.contains($0.number) }
+        // What the pages write is read in the paper's language where the
+        // device is sure of it; the model is still asked in `language`.
+        let paper = PaperLanguage.read(pages)
+        let written = PaperLanguage.locale(for: paper, asked: language)
         // The model calls some invoices receipts, and a till's receipt an
         // invoice when it prints "Invoice #"; the page's own words say.
         let kind = Self.kind(given, on: pages)
@@ -67,11 +71,11 @@ public struct KeyDetailReader: Sendable {
             // The sender is told apart from the customer by the page, not
             // by which field the model put each under.
             for field in [DetailField.supplier, .merchant] where kind.fields.contains(field) && values[field] == nil {
-                values[field] = Self.sender(for: field, in: raw.values, on: pages, language: language)
+                values[field] = Self.sender(for: field, in: raw.values, on: pages, language: written)
             }
             for field in kind.fields where values[field] == nil && field != .supplier && field != .merchant {
                 for value in Self.candidates(for: field, in: raw.values) {
-                    if let found = Self.find(value, field: field, on: pages, language: language) {
+                    if let found = Self.find(value, field: field, on: pages, language: written) {
                         values[field] = found
                         break
                     }

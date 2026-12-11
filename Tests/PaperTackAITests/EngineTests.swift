@@ -625,6 +625,73 @@ import PaperTackCore
     }
 }
 
+/// A page's amounts are read in the paper's language, not the app's.
+@Suite struct PaperLanguageTests {
+    static let all = EvaluationFixtures.details + EvaluationFixtures.heldOutDetails + EvaluationFixtures.variantDetails
+        + EvaluationFixtures.trapDetails + EvaluationFixtures.dateDetails + EvaluationFixtures.canadaDetails + EvaluationFixtures.refusedDetails
+        + EvaluationFixtures.tillDetails + EvaluationFixtures.customerDetails + EvaluationFixtures.plainCustomerDetails
+
+    private func read(_ lines: [String], app: String, kind: DetailKind, _ values: [DetailField: String]) async throws -> KeyDetails? {
+        let model = FakeLanguageModel()
+        model.onDetails = { _ in ModelDetails(kind: kind, values: values) }
+        return try await KeyDetailReader(model: model).read(EvaluationFixtures.document([lines]), language: Locale(identifier: app))
+    }
+
+    /// "1.234" is 1234 on a Spanish invoice. Read the English way it is
+    /// smaller than "950,00", and the model's "Total materiales" stood as
+    /// the Total though a larger total follows it.
+    @Test func aWholeAmountIsReadInThePapersLanguage() async throws {
+        let lines = ["Muebles Ortega S.L.", "Calle del Carmen 8, Sevilla", "Factura n.º 2026-118", "Fecha: 12 de abril de 2026",
+                     "Cliente: Hotel La Giralda", "Total materiales 950,00 €", "Mano de obra 284 €", "Total factura 1.234 €",
+                     "Gracias por su confianza. Pago por transferencia bancaria."]
+        #expect(PaperLanguage.read(lines.joined(separator: "\n")).top == "es")
+        for app in ["en", "en_US", "fr", "es", "es_ES"] {
+            let details = try #require(try await read(lines, app: app, kind: .invoice, [.supplier: "Muebles Ortega S.L.", .total: "950,00"]),
+                                       "the app in \(app)")
+            #expect(details.values[.total] == nil, "the app in \(app): \(details.values[.total]?.text ?? "")")
+        }
+        // The page's own total is shown when the model gives it.
+        let details = try #require(try await read(lines, app: "en", kind: .invoice, [.supplier: "Muebles Ortega S.L.", .total: "1.234"]))
+        #expect(details.values[.total]?.text == "1.234 €")
+    }
+
+    @Test func theLanguageAPageIsReadIn() {
+        func locale(_ top: String?, _ chance: Double, asked: String) -> String {
+            PaperLanguage.locale(for: PaperLanguage.Reading(top: top, chance: chance, checkedShare: 0), asked: Locale(identifier: asked)).identifier
+        }
+        #expect(locale("fr", 0.9, asked: "en") == "fr")
+        #expect(locale("es", 0.6, asked: "fr") == "es")
+        // The same language: the locale asked for stays, with its region.
+        #expect(locale("en", 0.9, asked: "en_US") == "en_US")
+        #expect(locale("es", 0.9, asked: "es_MX") == "es_MX")
+        // Not sure, cannot tell, or a language the checks are not written
+        // for: the language asked for, as before.
+        #expect(locale("fr", 0.4, asked: "en") == "en")
+        #expect(locale(nil, 0, asked: "en") == "en")
+        #expect(locale("de", 0.95, asked: "en") == "en")
+    }
+
+    /// Over every fixture in English, French and Spanish: read as its own
+    /// language asks, the page is read in that language, so nothing changes
+    /// for them; and what the device makes of each is printed.
+    @Test func everyFixtureIsReadInItsOwnLanguage() {
+        var unsure = 0
+        for fixture in Self.all {
+            let reading = PaperLanguage.read(fixture.lines.joined(separator: "\n"))
+            let asked = Locale(identifier: fixture.language)
+            let own = asked.language.languageCode?.identifier
+            #expect(PaperLanguage.locale(for: reading, asked: asked).identifier == asked.identifier,
+                    "\(fixture.lines.prefix(2)): read as \(reading.top ?? "none") \(reading.chance)")
+            if reading.top != own || reading.chance < PaperLanguage.sure {
+                unsure += 1
+                print("PAPER LANGUAGE | \(fixture.language) \(fixture.kind.rawValue) | top \(reading.top ?? "none") "
+                      + "\(String(format: "%.2f", reading.chance)) | en+fr+es \(String(format: "%.2f", reading.checkedShare)) | \(fixture.lines.prefix(2))")
+            }
+        }
+        print("PAPER LANGUAGE | \(Self.all.count) fixtures in en, fr and es | not told as their own language with a chance of 0.5: \(unsure)")
+    }
+}
+
 /// A name the page puts on a customer's line is never shown as the Merchant
 /// or the Supplier; when that is all the model gives, the row is left out.
 /// QA (3), 2026-12-10: an invoice headed FACTURA showed its "Receptor:" as
