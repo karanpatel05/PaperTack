@@ -1,3 +1,29 @@
+## 2026-12-11 — The owner's Free and Pro decisions written into the docs (Claude, release docs writer, PM team)
+
+Owner, 2026-12-11, through the PM:
+- stamps, measuring, editing a PDF's text or pictures, saving your own stickers and reading handwriting stay Pro;
+- the older Extract Details becomes Pro;
+- backups (Export All Documents, Automatic Backup) keep a scan's recognised text and carry no mark, for anyone, lapsed or not;
+- Add Pages from a PDF file stays free, and Merge in the library is Pro.
+
+The PM's call: filling the blanks on a flat form stays Pro. Docs only. This is the first part; the website and the bulk-export line follow the feature engineer's commit and paywall wording.
+
+**Read in the code first:**
+- `DocumentModel` gates shapes, stamps, saving and placing stickers, text markup, `editText`, `editPicture` and measuring with `.markup`.
+- `FieldFillOverlay` and `PDFFormSheet` use `.forms`.
+- Add Pages from a file (`insertPages`) has no Pro check.
+- Split, extract and the library's merge use `.pageTools`.
+- Backups build options with no mark and `includesRecognizedText: true`.
+
+**Changes:**
+- `docs/PRO_SUBSCRIPTIONS.md`:
+  - the Pro list's `markup`, `textRecognition`, `forms` and `keyDetails` say what each covers;
+  - a "Decided by the owner on 2026-12-11" block;
+  - the lapse lines: backups keep recognised text and carry no mark, as decided; bulk export is an export and is being fixed.
+- `docs/PRODUCT_SPEC.md`: the Free and Pro rows (Add Pages from a PDF, markup, forms, backups, Extract Details) and the same decisions, dated.
+
+**Not run:** nothing to run; docs only.
+
 ## 2026-12-11 — The docs brought in line with the Free and Pro code (Claude, release docs writer, PM team)
 
 Asked by the PM after the owner's check of the Free and Pro separation. Docs only; the website's Free and Pro lists wait for the owner's product decisions.
