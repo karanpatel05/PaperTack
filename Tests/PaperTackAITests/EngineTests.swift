@@ -671,6 +671,67 @@ import PaperTackCore
         #expect(details.values[.dueDate]?.text == "04/20/2026")
     }
 
+    /// A date tied to a discount, an early-payment offer or a penalty is
+    /// not the day the invoice is due (PM, 2026-12-11; QA (3)'s scripted
+    /// case: "2% discount if you pay by 04/20/2026" was shown as the Due
+    /// date when the model named it). When that date is all the model
+    /// gives, there is no Due date row. Before the date, a word of any of
+    /// the three kinds ties it; after the date only an offer does ("Pay by
+    /// 04/20/2026 and save 2%"): "due 04/30/2026, a late fee applies after
+    /// that" is still the day it is due.
+    @Test func aDateTiedToADiscountOrAPenaltyIsNotTheDueDate() async throws {
+        let tied: [(language: String, line: String, date: String)] = [
+            ("en_US", "2% discount if you pay by 04/20/2026", "04/20/2026"),
+            ("en_US", "Discount of 2% for payment by 04/20/2026", "04/20/2026"),
+            ("en_US", "Pay by 04/20/2026 and save 2%", "04/20/2026"),
+            ("en_US", "Pay by 04/20/2026 for 2% off", "04/20/2026"),
+            ("en_US", "2% off if you pay by 04/20/2026", "04/20/2026"),
+            ("en_US", "Early payment by 04/20/2026: 2% off", "04/20/2026"),
+            ("en_US", "Late fee on any payment after 05/20/2026", "05/20/2026"),
+            ("en_US", "Interest on payment after 05/20/2026", "05/20/2026"),
+            ("fr", "Remise de 2 % pour tout paiement avant le 20/04/2026", "20/04/2026"),
+            ("fr", "Escompte de 2 % pour paiement avant le 20/04/2026", "20/04/2026"),
+            ("fr", "À régler avant le 20/04/2026 pour bénéficier de 2 % d’escompte", "20/04/2026"),
+            ("fr", "Pénalités de retard pour tout paiement après le 30/04/2026", "30/04/2026"),
+            ("es", "Descuento del 2 % por pago antes del 20/04/2026", "20/04/2026"),
+            ("es", "Pagar antes del 20/04/2026 para obtener un descuento del 2 %", "20/04/2026"),
+            ("es", "Pago anticipado antes del 20/04/2026: 2 % de descuento", "20/04/2026"),
+            ("es", "Recargo del 5 % por pago después del 30/04/2026", "30/04/2026"),
+            // No word of a due date here: these were the paper's Date.
+            ("en_US", "Early booking discount until 04/20/2026", "04/20/2026"),
+            ("fr", "Remise fidélité valable jusqu’au 20/04/2026", "20/04/2026"),
+        ]
+        var shown: [String] = []
+        for item in tied {
+            let lines = ["Oakleaf Joinery", "Invoice no. NE-30218", "Total $410.00", item.line]
+            // As the Due date, and as the paper's date.
+            for field in [DetailField.dueDate, .date] {
+                let details = try #require(try await read(lines, language: item.language, kind: .invoice,
+                                                          [.supplier: "Oakleaf Joinery", field: item.date, .total: "410.00"]), "\(item.line)")
+                if details.values[field] != nil { shown.append("\(item.line) as \(field.rawValue)") }
+                #expect(details.values[.total] != nil, "the other rows stay")
+            }
+        }
+        print("OFFERS AND PENALTIES | \(tied.count) lines, each as the Due date and as the Date | shown \(shown.count): \(shown)")
+        #expect(shown.isEmpty, "\(shown)")
+        // The day it is due is still shown: with a penalty named after it on
+        // its line, and with an offer on another line.
+        let due: [(language: String, lines: [String], date: String)] = [
+            ("en_US", ["Payment due by 04/30/2026; a late fee of 1.5% applies after that date"], "04/30/2026"),
+            ("fr", ["Échéance : 30/04/2026 (pénalités de retard au-delà)"], "30/04/2026"),
+            ("es", ["Vencimiento: 30/04/2026. Recargo por mora del 5 %"], "30/04/2026"),
+            ("en_US", ["2% discount if you pay by 04/20/2026", "Due date: 05/20/2026"], "05/20/2026"),
+            ("fr", ["Escompte de 2 % pour paiement avant le 20/04/2026", "Date d’échéance : 20/05/2026"], "20/05/2026"),
+            ("es", ["Descuento del 2 % por pago antes del 20/04/2026", "Fecha de vencimiento: 20/05/2026"], "20/05/2026"),
+        ]
+        for item in due {
+            let lines = ["Oakleaf Joinery", "Invoice no. NE-30218", "Total $410.00"] + item.lines
+            let details = try #require(try await read(lines, language: item.language, kind: .invoice,
+                                                      [.supplier: "Oakleaf Joinery", .dueDate: item.date]), "\(item.lines)")
+            #expect(details.values[.dueDate]?.text == item.date, "\(item.lines)")
+        }
+    }
+
     /// "Please pay by …" and "Pay before …" name the due date; how to pay
     /// does not.
     @Test func payByNamesTheDueDate() async throws {

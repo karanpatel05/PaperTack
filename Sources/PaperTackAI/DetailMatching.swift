@@ -588,6 +588,42 @@ enum DetailMatching {
             return last.count >= 2 && last[last.count - 2] == "pay" && ["by", "before"].contains(last[last.count - 1])
         }
 
+        /// Words that tie a date to a discount or to an offer for paying
+        /// early, as find folds them.
+        static let offerWords: Set<String> = discounts.union([
+            "escompte", "escomptes", "rebate", "rebates", "save", "saves", "saving", "savings", "early", "prompt",
+            "anticipe", "anticipee", "economisez", "economie", "economies",
+            "anticipado", "anticipada", "pronto", "ahorre", "ahorra", "ahorro", "bonificacion",
+        ])
+        /// Words that tie a date to a penalty for paying late.
+        static let penaltyWords: Set<String> = [
+            "late", "penalty", "penalties", "interest", "surcharge",
+            "penalite", "penalites", "retard", "interets", "majoration",
+            "recargo", "recargos", "mora", "demora", "multa", "penalizacion", "interes", "intereses",
+        ]
+
+        /// Whether the date at `range` is tied to a discount, an offer for
+        /// paying early or a penalty, and so is not the day the paper is
+        /// due. Before the date, a word of any of the three kinds ties it
+        /// ("2% discount if you pay by 04/20/2026", "Late fee on any
+        /// payment after 05/20/2026"). After the date on its line only an
+        /// offer does ("Pay by 04/20/2026 and save 2%"): "Payment due by
+        /// 04/30/2026; a late fee applies after that date" names the day
+        /// it is due. Only the date's own line is read: a date that starts
+        /// its line under a loyalty card's ("Carte fidélité n° 300418",
+        /// "Socio Club Ahorro: 77120") is the paper's date.
+        func isTiedToAnOfferOrAPenalty(_ range: Range<Int>) -> Bool {
+            if ownWords(before: range).contains(where: { Self.offerWords.contains($0) || Self.penaltyWords.contains($0) }) { return true }
+            guard let line = lines.last(where: { $0.start <= range.lowerBound }) else { return false }
+            // "2% off", before the date or after it: "off" alone is no
+            // offer's word ("Dropped off 03/27/2026").
+            if line.text.range(of: #"\d ?% ?off\b"#, options: .regularExpression) != nil { return true }
+            let text = line.text as NSString
+            let end = range.upperBound - line.start
+            guard end >= 0, end <= text.length else { return false }
+            return Self.words(text.substring(from: end)).contains(where: Self.offerWords.contains)
+        }
+
         /// Words for sending goods back, as find folds them: a date beside
         /// one is a date to return or exchange by.
         static let returnWords: Set<String> = ["return", "returns", "refund", "refunds", "exchange", "exchanges", "retour", "retours", "echange",
@@ -859,10 +895,15 @@ enum DetailMatching {
                 // the Due date).
                 // "Please pay by 04/20/2026" names it too (QA (3),
                 // 2026-12-10: such an invoice showed no Due date).
+                // Nor is a date tied to a discount, an early-payment offer or
+                // a penalty ("2% discount if you pay by 04/20/2026"; QA (3)
+                // and the PM, 2026-12-11).
                 return (words.contains { DetailMatching.labels[field]?.contains($0) ?? false } || Self.saysPayBy(words))
                     && !words.contains(where: Self.returnWords.contains)
+                    && !isTiedToAnOfferOrAPenalty(range)
             case .date:
                 return !words.contains { DetailMatching.labels[.dueDate]?.contains($0) ?? false } && !Self.saysPayBy(words)
+                    && !isTiedToAnOfferOrAPenalty(range)
             case .merchant, .supplier:
                 // A name anywhere on a line that a customer label opens is
                 // the customer's or beside it, never the shop's or the
