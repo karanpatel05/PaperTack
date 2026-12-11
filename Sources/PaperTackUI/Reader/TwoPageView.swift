@@ -52,6 +52,8 @@ enum TwoPageView {
 /// there is room for it.
 struct ReadingSection: View {
     var nightMode: Binding<Bool>?
+    /// Pages one below the other (`PageScrolling`), where the editor offers it: a document.
+    var continuousScrolling: Binding<Bool>? = nil
     var twoPages: Binding<Bool>?
     var coverAlone: Binding<Bool>?
 
@@ -60,6 +62,10 @@ struct ReadingSection: View {
             if let nightMode {
                 PanelToggleRow(title: L10n.nightMode, systemImage: "moon", isOn: nightMode,
                                id: "display-night-mode", detail: L10n.nightModeDetail)
+            }
+            if let continuousScrolling {
+                PanelToggleRow(title: L10n.continuousScrolling, systemImage: "arrow.up.and.down", isOn: continuousScrolling,
+                               id: "display-continuous-scrolling", detail: L10n.continuousScrollingDetail)
             }
             if let twoPages {
                 PanelToggleRow(title: L10n.twoPages, systemImage: "book", isOn: twoPages,

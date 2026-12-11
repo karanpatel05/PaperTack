@@ -30,6 +30,7 @@ enum DocumentUtilitiesStorage {
         for key in all { defaults.removeObject(forKey: key) }
         NightMode.resetForThrowawayLibrary(defaults)
         TwoPageView.resetForThrowawayLibrary(defaults)
+        PageScrolling.resetForThrowawayLibrary(defaults)
     }()
 }
 
@@ -908,6 +909,8 @@ struct DisplaySettingsPopover: View {
     @Binding var fingerDrawing: Bool
     /// Night mode, where the editor offers it.
     var nightMode: Binding<Bool>?
+    /// Pages one below the other, for a document (`PageScrolling`).
+    var continuousScrolling: Binding<Bool>? = nil
     /// Two-page view and its cover option, where there is room for them.
     var twoPages: Binding<Bool>?
     var coverAlone: Binding<Bool>?
@@ -956,8 +959,9 @@ struct DisplaySettingsPopover: View {
                     }
                 }
             }
-            if nightMode != nil || twoPages != nil {
-                ReadingSection(nightMode: nightMode, twoPages: twoPages, coverAlone: coverAlone)
+            if nightMode != nil || twoPages != nil || continuousScrolling != nil {
+                ReadingSection(nightMode: nightMode, continuousScrolling: continuousScrolling,
+                               twoPages: twoPages, coverAlone: coverAlone)
             }
             #if os(iOS)
             PanelSection(title: L10n.markup) {

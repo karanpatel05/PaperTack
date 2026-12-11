@@ -1038,6 +1038,8 @@
 "drawer.collapse" = "Make Smaller";
 
 /* Two-page view (Claude, 2026-11-14) */
+"display.continuousScrolling" = "Continuous Scrolling";
+"display.continuousScrolling.detail" = "Shows a document’s pages one below the other. Turn it off to see one page at a time and swipe to turn it.";
 "display.twoPages" = "Two Pages";
 "display.twoPages.detail" = "Shows a document two pages side by side. A wide page is shown on its own.";
 "display.twoPages.cover" = "Cover Page Alone";

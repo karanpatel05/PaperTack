@@ -19,9 +19,9 @@ import PaperTackStore
     /// Three pages whose first lines are "First page", "Second page" and
     /// "Third page" (18-point Helvetica from x = 72, baseline 140 points down
     /// a 612 × 792 page), and a picture on the first page.
-    private func openReport(language: String = "en") async throws -> (XCUIApplication, LibraryStore, PageID) {
+    private func openReport(language: String = "en", onePageAtATime: Bool = false) async throws -> (XCUIApplication, LibraryStore, PageID) {
         let (directory, store, _, first) = try await makeReport()
-        return (launch(directory, language: language), store, first)
+        return (launch(directory, language: language, onePageAtATime: onePageAtATime), store, first)
     }
 
     /// The library `openReport` opens: its folder, the store, the document
@@ -44,10 +44,13 @@ import PaperTackStore
     }
 
     /// The app, opened on the report in `directory`.
-    private func launch(_ directory: URL, language: String = "en") -> XCUIApplication {
+    /// `onePageAtATime` turns continuous scrolling off (on by default since
+    /// 2026-12-11), for the test that turns a page by a flick.
+    private func launch(_ directory: URL, language: String = "en", onePageAtATime: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
                                "-PaperTackDebugOpenItem", "Report", "-AppleLanguages", "(\(language))"]
+            + (onePageAtATime ? ["-reader.continuousScrolling", "NO"] : [])
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.images["document-page-image"].waitForExistence(timeout: 15))
@@ -105,7 +108,9 @@ import PaperTackStore
     }
 
     func testReadOnlyPutsTheToolsAwayAndKeepsThePageAsItIs() async throws {
-        let (app, store, pageID) = try await openReport()
+        // One page at a time: this test turns the page by a flick
+        // (`testReadOnlyLocksWithThePagesOneBelowTheOther` has the scrolling).
+        let (app, store, pageID) = try await openReport(onePageAtATime: true)
         defer { app.terminate() }
         let page = app.images["document-page-image"]
         waitForPage(app, "Page 1 of 3")
@@ -182,6 +187,46 @@ import PaperTackStore
             stored = try await store.isReadOnly(item)
         }
         XCTAssertEqual(stored, readOnly, "the library does not hold what was chosen", file: file, line: line)
+    }
+
+    /// With the pages one below the other (the default since 2026-12-11) Read
+    /// Only locks the same way and reading goes on: the picture stays where
+    /// it is under a drag, and the reader still scrolls to the next page.
+    func testReadOnlyLocksWithThePagesOneBelowTheOther() async throws {
+        let (app, store, pageID) = try await openReport()
+        defer { app.terminate() }
+        waitForPage(app, "Page 1 of 3")
+        XCTAssertTrue(app.descendants(matching: .any)["movable-mark"].firstMatch.waitForExistence(timeout: 10),
+                      "the picture is not on the page")
+        let before = try await pictureTop(store, pageID)
+
+        menuItem(app, "Read Only")
+        XCTAssertTrue(readOnlyBar(app).waitForExistence(timeout: 5), "no sign that the document is read only")
+        XCTAssertFalse(app.buttons["studio-tool-select"].exists, "the tools stayed")
+        XCTAssertFalse(app.descendants(matching: .any)["movable-mark"].firstMatch.exists, "the picture can still be picked up")
+
+        // A drag that starts on the picture moves the column at most, never the picture.
+        dragPicture(app, on: app.images["document-page-image"].firstMatch)
+        let still = try await pictureTop(store, pageID)
+        XCTAssertEqual(still, before, accuracy: 0.5, "the picture moved")
+
+        // Reading goes on: a held flick up the page's blank paper reaches page 2.
+        // From the paper, as a reader would, and not from the column's left
+        // edge: read only, the app's sidebar is showing and lies over that
+        // edge, and a flick there scrolled the sidebar (13-inch, 2026-12-11).
+        let page = app.images["document-page-image"]
+        for _ in 0..<6 where page.firstMatch.label != "Page 2 of 3" {
+            let start = page.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.8))
+            start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -300)),
+                        withVelocity: 900, thenHoldForDuration: 0.3)
+            usleep(800_000)
+        }
+        waitForPage(app, "Page 2 of 3")
+        XCTAssertTrue(readOnlyBar(app).exists, "scrolling ended Read Only")
+        snap(app, "read-only-scrolled")
+
+        app.buttons["editor-allow-editing"].tap()
+        XCTAssertTrue(app.buttons["studio-tool-select"].waitForExistence(timeout: 5), "the tools did not come back")
     }
 
     /// Left read only, the document opens read only again after the app is

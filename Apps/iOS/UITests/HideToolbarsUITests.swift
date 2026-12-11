@@ -15,7 +15,9 @@ import PaperTackStore
             .write(to: folder.appendingPathComponent("\(isPad ? "ipad" : "iphone")-\(name).png"))
     }
 
-    private func openReport(language: String = "en",
+    /// `onePageAtATime` turns continuous scrolling off (on by default since
+    /// 2026-12-11), for the test that turns a page by a flick.
+    private func openReport(language: String = "en", onePageAtATime: Bool = false,
                             pages: [String] = ["First page", "Second page", "Third page"]) async throws -> XCUIApplication {
         let directory = URL(fileURLWithPath: "/tmp/papertack-chrome-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
@@ -28,6 +30,7 @@ import PaperTackStore
         let app = XCUIApplication()
         app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
                                "-PaperTackDebugOpenItem", "Report", "-AppleLanguages", "(\(language))"]
+            + (onePageAtATime ? ["-reader.continuousScrolling", "NO"] : [])
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.images["document-page-image"].waitForExistence(timeout: 15))
@@ -52,7 +55,8 @@ import PaperTackStore
     }
 
     func testHidingTheToolbarsLeavesThePageAndTheCornerButtonBringsThemBack() async throws {
-        let app = try await openReport()
+        // One page at a time: with the toolbars hidden this test turns the page by a flick.
+        let app = try await openReport(onePageAtATime: true)
         defer { app.terminate() }
         waitForPage(app, "Page 1 of 3")
         XCTAssertTrue(app.buttons["studio-tool-select"].exists, "no tools to hide")

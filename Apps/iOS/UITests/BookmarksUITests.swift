@@ -82,8 +82,10 @@ import PaperTackStore
         defer { app.terminate() }
         let pages = try await store.pages(of: item)
         waitForPage(app, "Page 1 of 3")
-        let ribbon = app.descendants(matching: .any).matching(identifier: "page-bookmark-ribbon").firstMatch
-        XCTAssertFalse(ribbon.exists)
+        // The ribbon on the page being read: with the pages one below the
+        // other, a marked page laid out beside it shows its own.
+        let ribbon = "page-bookmark-ribbon"
+        XCTAssertNil(app.onPageBeingRead(ribbon))
 
         // With nothing marked, the list says so and says what to do.
         chooseFromTitleMenu(app, "Bookmarks…")
@@ -95,19 +97,19 @@ import PaperTackStore
 
         // Mark page 1 from the title menu: the page shows its ribbon, and the library has it.
         chooseFromTitleMenu(app, "Add Bookmark")
-        XCTAssertTrue(ribbon.waitForExistence(timeout: 5), "the marked page shows no ribbon")
+        XCTAssertTrue(app.waitForPageBeingRead(toShow: ribbon), "the marked page shows no ribbon")
         var saved = try await waitForSaved(store, item, [""])
         XCTAssertEqual(saved.map(\.pageID), [pages[0].id])
 
         // Mark page 3 too. Page 2, in between, is not marked and shows no ribbon.
         goToPage(app, 3)
-        XCTAssertFalse(ribbon.exists, "an unmarked page shows a ribbon")
+        XCTAssertTrue(app.waitForPageBeingRead(toShow: ribbon, false), "an unmarked page shows a ribbon")
         chooseFromTitleMenu(app, "Add Bookmark")
-        XCTAssertTrue(ribbon.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.waitForPageBeingRead(toShow: ribbon))
         saved = try await waitForSaved(store, item, ["", ""])
         XCTAssertEqual(saved.map(\.pageID), [pages[0].id, pages[2].id])
         goToPage(app, 2)
-        XCTAssertFalse(ribbon.exists)
+        XCTAssertTrue(app.waitForPageBeingRead(toShow: ribbon, false), "the unmarked page in between shows a ribbon")
 
         // The list has both, in page order, each called by its page.
         chooseFromTitleMenu(app, "Bookmarks…")
@@ -138,13 +140,13 @@ import PaperTackStore
         second.tap()
         XCTAssertTrue(second.waitForNonExistence(timeout: 5), "the list stayed up after choosing a bookmark")
         waitForPage(app, "Page 3 of 3")
-        XCTAssertTrue(ribbon.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.waitForPageBeingRead(toShow: ribbon))
         snap(app, "ribbon")
 
         // The title menu now offers to take the mark off this page; taking
         // it off removes the ribbon and the row.
         chooseFromTitleMenu(app, "Remove Bookmark")
-        XCTAssertTrue(ribbon.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.waitForPageBeingRead(toShow: ribbon, false), "the ribbon stayed after its bookmark was removed")
         saved = try await waitForSaved(store, item, [""])
         XCTAssertEqual(saved.map(\.pageID), [pages[0].id])
 

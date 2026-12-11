@@ -58,11 +58,16 @@ import PaperTackStore
 
     private func waitForHighlights(_ app: XCUIApplication, _ count: String,
                                    file: StaticString = #filePath, line: UInt = #line) {
-        let highlights = app.descendants(matching: .any).matching(identifier: "find-highlights").firstMatch
+        // The highlights on the page being read: with a document's pages one
+        // below the other, each page laid out carries its own.
         let deadline = Date().addingTimeInterval(10)
-        while Date() < deadline, !(highlights.exists && highlights.value as? String == count) { usleep(100_000) }
-        XCTAssertEqual(highlights.exists ? (highlights.value as? String ?? "<no value>") : "<absent>", count,
-                       file: file, line: line)
+        var value = "<absent>"
+        while Date() < deadline {
+            value = app.onPageBeingRead("find-highlights").map { $0.value as? String ?? "<no value>" } ?? "<absent>"
+            if value == count { break }
+            usleep(100_000)
+        }
+        XCTAssertEqual(value, count, file: file, line: line)
     }
 
     func testFindCountsHitsStepsAcrossPagesAndCloses() async throws {

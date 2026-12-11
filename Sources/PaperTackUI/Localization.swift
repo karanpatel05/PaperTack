@@ -1163,6 +1163,8 @@ extension L10n {
 
 // Two-page view (Claude, 2026-11-14).
 extension L10n {
+    static var continuousScrolling: String { tr("display.continuousScrolling") }
+    static var continuousScrollingDetail: String { tr("display.continuousScrolling.detail") }
     static var twoPages: String { tr("display.twoPages") }
     static var twoPagesDetail: String { tr("display.twoPages.detail") }
     static var twoPagesCover: String { tr("display.twoPages.cover") }

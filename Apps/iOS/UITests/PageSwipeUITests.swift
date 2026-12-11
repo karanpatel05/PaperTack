@@ -32,7 +32,10 @@ import PaperTackStore
             _ = try await store.placeImage(staged, on: first.id, frame: CGRect(x: 360, y: 300, width: 140, height: 140))
         }
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+        // A swipe turns the page only with one page at a time: continuous
+        // scrolling, on by default since 2026-12-11, is turned off here.
+        app.launchArguments = ["-reader.continuousScrolling", "NO",
+                               "-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
                                "-PaperTackDebugOpenItem", "Report"]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30))

@@ -163,6 +163,8 @@ struct DocumentView: View {
     @AppStorage(NightMode.storageKey) private var isNightMode = false
     /// Two-page view: a document a spread at a time where there is room. A preference too.
     @AppStorage(TwoPageView.storageKey) private var isTwoPages = false
+    /// A document's pages one below the other, unless turned off under Display (`PageScrolling`).
+    @AppStorage(PageScrolling.storageKey) private var scrollsPages = true
     @AppStorage(TwoPageView.coverKey) private var isCoverAlone = false
     /// The reader's bookmarks in this document.
     @State private var bookmarks = ReaderBookmarks()
@@ -355,7 +357,10 @@ struct DocumentView: View {
                                onLeaveSelection: { isMarkingUp = false },
                                appendNotebookPage: isNotebook && !model.isReadOnly ? { appendContinuation(after: $0) } : nil,
                                canAppendNotebookPage: !isToolBusy && !textSession.isSelected, find: find,
-                               textSelection: textSelection, zoomWindowShown: $isShowingZoomWindow,
+                               textSelection: textSelection,
+                               continuousDocument: !isNotebook && PageScrolling.isContinuous(
+                                   isNotebook: false, pageCount: model.pages.count, wanted: scrollsPages, twoPages: false),
+                               zoomWindowShown: $isShowingZoomWindow,
                                measuring: $isMeasuring, fillingFields: $isFillingFields,
                                turnPage: isNotebook ? nil : { turnPage($0) })
                         // One point of padding keeps the scroll view from
@@ -379,6 +384,8 @@ struct DocumentView: View {
                                canAppendNotebookPage: !isToolBusy && !textSession.isSelected, find: find,
                                textSelection: textSelection,
                                twoPages: isTwoPages && !isNotebook, coverAlone: isCoverAlone,
+                               continuousDocument: !isNotebook && PageScrolling.isContinuous(
+                                   isNotebook: false, pageCount: model.pages.count, wanted: scrollsPages, twoPages: isTwoPages),
                                zoomWindowShown: $isShowingZoomWindow, measuring: $isMeasuring,
                                fillingFields: $isFillingFields, turnPage: isNotebook ? nil : { turnPage($0) })
                     }
@@ -2124,6 +2131,8 @@ struct DocumentView: View {
                 .help(L10n.displaySettings)
                 .popover(isPresented: $isShowingDisplaySettings, arrowEdge: .bottom) {
                     DisplaySettingsPopover(zoom: $zoom, fingerDrawing: $isFingerDrawing, nightMode: $isNightMode,
+                                           // A notebook always scrolls its pages.
+                                           continuousScrolling: isNotebook ? nil : $scrollsPages,
                                            // Two pages need the width: not on a phone, and a
                                            // notebook scrolls its pages in one column.
                                            twoPages: isCompact || isNotebook ? nil : $isTwoPages,
@@ -2843,6 +2852,9 @@ private struct PageViewer: View {
     /// side. Only where the editor asks for it (wide enough, a document).
     var twoPages = false
     var coverAlone = false
+    /// A document whose pages lie one below the other, as a notebook's do
+    /// (`PageScrolling`): on unless the reader turned it off under Display.
+    var continuousDocument = false
     /// Whether the zoom window is open; its strip's close button shuts it.
     var zoomWindowShown: Binding<Bool> = .constant(false)
     /// Whether measuring is on; the measure bar's Done turns it off.
@@ -2930,7 +2942,7 @@ private struct PageViewer: View {
     /// counter that asks for the current page to be brought back to centre.
     @State private var lastViewportWidth: CGFloat = 0
     @State private var recenterRequest = 0
-    private var isContinuous: Bool { model.item?.kind == .notebook }
+    private var isContinuous: Bool { model.item?.kind == .notebook || continuousDocument }
 
     var body: some View {
         GeometryReader { proxy in

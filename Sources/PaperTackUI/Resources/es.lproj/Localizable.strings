@@ -1038,6 +1038,8 @@
 "drawer.collapse" = "Reducir";
 
 /* Two-page view (Claude, 2026-11-14) */
+"display.continuousScrolling" = "Desplazamiento continuo";
+"display.continuousScrolling.detail" = "Muestra las páginas de un documento una debajo de otra. Desactívalo para ver una página cada vez y deslizar para pasarla.";
 "display.twoPages" = "Dos páginas";
 "display.twoPages.detail" = "Muestra un documento con dos páginas una al lado de la otra. Una página apaisada se muestra sola.";
 "display.twoPages.cover" = "Portada sola";
