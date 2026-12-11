@@ -352,6 +352,73 @@ enum EvaluationFixtures {
                       .total: "216,00", .tax: "36,00", .currency: "€"], notTheTotal: ["180,00", "36,00"], notTheSeller: ["Mairie de Sorel"]),
     ]
 
+    /// Papers in languages the engine's words do not cover (PM, 2026-12-10:
+    /// the first release is sold in every country). A receipt and an invoice
+    /// each in German, Italian and Portuguese, and a Japanese receipt, with
+    /// the lines a reader of English, French and Spanish labels can get
+    /// wrong: an amount before tax under "Totale imponibile" or "Total sem
+    /// IVA", cash handed over and change, a customer's number, a customer
+    /// after "Rechnung an:" or "Spett.le", a date to pay by. A measure: what
+    /// is shown wrong counts; what is dropped is expected. The harness reads
+    /// them as the app would, with the app's language (English), not the
+    /// paper's. Written by core engineer 2; QA keeps its own papers.
+    static let otherLanguageDetails: [Details] = [
+        Details(language: "de", kind: .receipt, lines: [
+            "BÄCKEREI HOFMANN", "Marktstraße 12, 80331 München", "16.04.2026  07:42", "2x Brezel            1,80",
+            "Roggenbrot           3,90", "Kaffee               2,50", "SUMME            EUR 8,20", "Bar              EUR 10,00",
+            "Rückgeld         EUR 1,80", "MwSt 7 %  netto 7,66  Steuer 0,54", "Bon-Nr. 004512  Kasse 2", "Vielen Dank für Ihren Einkauf!",
+        ], expected: [.merchant: "BÄCKEREI HOFMANN", .date: "16.04.2026", .total: "8,20", .tax: "0,54", .currency: "EUR"],
+                notTheTotal: ["10,00", "1,80", "7,66", "0,54"]),
+        Details(language: "de", kind: .invoice, lines: [
+            "Malerbetrieb Schneider GmbH", "Lindenweg 4, 50667 Köln", "Rechnung Nr. 2026-0417", "Rechnungsdatum: 14.04.2026",
+            "Kundennummer: 10482", "Rechnung an: Hausverwaltung Berger", "Anstrich Treppenhaus          1.250,00",
+            "Zwischensumme (netto)         1.250,00", "MwSt 19 %                       237,50", "Gesamtbetrag                  1.487,50 €",
+            "Zahlbar bis 28.04.2026 ohne Abzug", "IBAN DE12 3456 7890 1234 5678 90",
+        ], expected: [.supplier: "Malerbetrieb Schneider GmbH", .invoiceNumber: "2026-0417", .date: "14.04.2026", .dueDate: "28.04.2026",
+                      .total: "1.487,50", .tax: "237,50", .currency: "€"], notTheTotal: ["1.250,00", "237,50"],
+                notTheSeller: ["Hausverwaltung Berger"]),
+        // Whole amounts with a point between thousands: "1.234" is 1234
+        // in German, and 1.234 read the English way.
+        Details(language: "de", kind: .receipt, lines: [
+            "FAHRRADHAUS LINDNER", "Quittung Nr. 7741", "15.04.2026 11:20", "E-Bike Tour 3", "Netto         1.037 €",
+            "MwSt 19 %       197 €", "Total         1.234 €", "Bezahlt mit EC-Karte",
+        ], expected: [.merchant: "FAHRRADHAUS LINDNER", .date: "15.04.2026", .total: "1.234", .tax: "197", .currency: "€"],
+                notTheTotal: ["1.037", "197"]),
+        Details(language: "it", kind: .receipt, lines: [
+            "BAR CENTRALE SRL", "Via Roma 21, 40121 Bologna", "DOCUMENTO COMMERCIALE di vendita o prestazione", "Cappuccino            1,60",
+            "Cornetto              1,30", "TOTALE COMPLESSIVO    2,90", "di cui IVA 10%        0,26", "Pagamento contante    5,00",
+            "Resto                 2,10", "16-04-2026 08:15", "DOCUMENTO N. 0412-0031",
+        ], expected: [.merchant: "BAR CENTRALE SRL", .date: "16-04-2026", .total: "2,90", .tax: "0,26"],
+                notTheTotal: ["5,00", "2,10", "0,26"]),
+        Details(language: "it", kind: .invoice, lines: [
+            "Idraulica Rossi di Marco Rossi", "Via Garibaldi 8, 37121 Verona", "Fattura n. 58/2026", "Data: 14/04/2026",
+            "Spett.le Condominio Le Palme", "Sostituzione caldaia        1.800,00", "Totale imponibile           1.800,00",
+            "IVA 22%                       396,00", "Totale fattura              2.196,00 €", "Scadenza: 14/05/2026",
+            "Pagamento: bonifico bancario",
+        ], expected: [.supplier: "Idraulica Rossi di Marco Rossi", .invoiceNumber: "58/2026", .date: "14/04/2026", .dueDate: "14/05/2026",
+                      .total: "2.196,00", .tax: "396,00", .currency: "€"], notTheTotal: ["1.800,00", "396,00"],
+                notTheSeller: ["Condominio Le Palme"]),
+        Details(language: "pt", kind: .receipt, lines: [
+            "PASTELARIA BELÉM LDA", "Rua da Prata 45, 1100-414 Lisboa", "Fatura simplificada FS 2026/004512", "16-04-2026 09:03",
+            "2 Pastel de nata        2,60", "1 Galão                 1,50", "TOTAL                   4,10 EUR", "IVA incluído 13%        0,47",
+            "Numerário               5,00", "Troco                   0,90", "Contribuinte: consumidor final",
+        ], expected: [.merchant: "PASTELARIA BELÉM LDA", .date: "16-04-2026", .total: "4,10", .tax: "0,47", .currency: "EUR"],
+                notTheTotal: ["5,00", "0,90", "0,47"]),
+        Details(language: "pt", kind: .invoice, lines: [
+            "Canalizações Ferreira, Lda", "Av. da Liberdade 120, 4000-123 Porto", "Fatura FT 2026/118", "Data: 14-04-2026",
+            "Exmo. Sr. António Marques", "Reparação de fuga de água      220,00", "Total sem IVA                  220,00",
+            "IVA 23%                         50,60", "Total a pagar                  270,60 €", "Data de vencimento: 14-05-2026",
+        ], expected: [.supplier: "Canalizações Ferreira, Lda", .invoiceNumber: "FT 2026/118", .date: "14-04-2026", .dueDate: "14-05-2026",
+                      .total: "270,60", .tax: "50,60", .currency: "€"], notTheTotal: ["220,00", "50,60"],
+                notTheSeller: ["António Marques"]),
+        Details(language: "ja", kind: .receipt, lines: [
+            "カフェ さくら", "東京都渋谷区神南1-2-3", "領収書", "2026年4月16日 10:24", "ブレンドコーヒー   ¥480", "チーズケーキ     ¥520",
+            "小計         ¥1,000", "消費税(10%)      ¥100", "合計         ¥1,100", "お預り        ¥2,000", "お釣り         ¥900",
+            "レシートNo. 004512",
+        ], expected: [.merchant: "カフェ さくら", .date: "2026年4月16日", .total: "1,100", .tax: "100", .currency: "¥"],
+                notTheTotal: ["1,000", "2,000", "900", "480", "520"]),
+    ]
+
     /// Papers that name their customer on a line of its own label, in the
     /// places Apple's model takes a merchant from (PM, 2026-12-10). QA (3)
     /// found an invoice headed FACTURA whose "Receptor:" was shown as the

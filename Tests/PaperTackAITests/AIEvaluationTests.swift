@@ -195,12 +195,15 @@ struct AIEvaluationTests {
                                 ("refused", EvaluationFixtures.refusedDetails),
                                 ("tills and invoices", EvaluationFixtures.tillDetails),
                                 ("customers", EvaluationFixtures.customerDetails),
-                                ("customers with no label", EvaluationFixtures.plainCustomerDetails)] {
+                                ("customers with no label", EvaluationFixtures.plainCustomerDetails),
+                                ("other languages", EvaluationFixtures.otherLanguageDetails)] {
             var expected = 0, returned = 0, right = 0, kindsRight = 0
             for fixture in fixtures {
                 let start = ContinuousClock.now
                 let document = EvaluationFixtures.document([fixture.lines])
-                let language = Locale(identifier: fixture.language)
+                // A paper in a language the app is not written in is read
+                // with the app's language, as the screens do: English.
+                let language = Locale(identifier: ["en", "fr", "es"].contains(fixture.language.prefix(2)) ? fixture.language : "en")
                 var failure = ""
                 let details: KeyDetails?
                 do { details = try await KeyDetailReader(model: model).read(document, language: language) } catch {
@@ -249,6 +252,12 @@ struct AIEvaluationTests {
                               + "its merchant is the shop: \(fold(merchant) == fold(shop) ? "yes" : "NO") | a second, different name on the page: "
                               + "\(second != nil && fold(second) != fold(merchant) && onPage ? "YES" : "no")")
                     }
+                }
+                if set == "other languages" {
+                    let detected = Prompts.writtenLanguage(fixture.lines.joined(separator: "\n")) ?? "cannot tell"
+                    print("EVAL | key details |   the paper is in \(fixture.language) | the device reads it as \(detected) | the model lists "
+                          + "that language: \(model.supports(Locale(identifier: fixture.language)) ? "yes" : "no") | said to be in another language: "
+                          + "\(details?.seemsToBeInAnotherLanguage == true ? "yes" : "NO") | shown: \(Self.listed(got))")
                 }
                 if let sender = fixture.expected[.supplier] {
                     let request = DetailRequest(passages: PassagePlanner.passages(document), language: language)

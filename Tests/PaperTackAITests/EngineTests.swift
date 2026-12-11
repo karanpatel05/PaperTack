@@ -655,6 +655,116 @@ import PaperTackCore
         #expect(details.values[.total]?.text == "1.234 €")
     }
 
+    /// Fourteen lines of German, Italian and Portuguese papers, each given
+    /// to the reader as the model gave or could give it. Six were shown as
+    /// the wrong row before: an amount before tax as the Total, a date to
+    /// pay by as the Date, a customer's or an order's number as the Invoice
+    /// number. A label with a word the checks do not know shows no row.
+    @Test func aLabelWithAWordOfAnotherLanguageShowsNoRow() async throws {
+        let traps: [(String, String, DetailField)] = [
+            ("Totale imponibile           1.800,00", "1.800,00", .total), ("Total sem IVA   220,00", "220,00", .total),
+            ("Zwischensumme (netto)   1.250,00", "1.250,00", .total), ("Total exkl. MwSt   1.250,00", "1.250,00", .total),
+            ("Scadenza: 14/05/2026", "14/05/2026", .date), ("Fällig am 28.04.2026", "28.04.2026", .date),
+            ("Zahlbar bis 28.04.2026 ohne Abzug", "28.04.2026", .date), ("Data de vencimento: 14-05-2026", "14-05-2026", .date),
+            ("Kundennummer: 10482", "10482", .invoiceNumber), ("Bestellnummer 7731", "7731", .invoiceNumber),
+            ("N. cliente 0042", "0042", .invoiceNumber), ("Pagamento contante    5,00", "5,00", .total),
+            ("Numerário               5,00", "5,00", .total), ("Bar              EUR 10,00", "10,00", .total),
+        ]
+        for (line, value, field) in traps {
+            let details = try await read(["Ditta Esempio", line], app: "en", kind: .invoice, [.supplier: "Ditta Esempio", field: value])
+            #expect(details?.values[field] == nil, "\(line): \(details?.values[field]?.text ?? "")")
+        }
+        // The same words on a foreign paper's own lines, with the model
+        // giving the wrong value: the row stays empty.
+        let invoice = try #require(EvaluationFixtures.otherLanguageDetails.first(where: { $0.lines[0] == "Idraulica Rossi di Marco Rossi" }))
+        let onPaper = try await read(invoice.lines, app: "en", kind: .invoice, [.supplier: "Idraulica Rossi di Marco Rossi", .total: "1.800,00",
+                                                                                .date: "14/05/2026"])
+        #expect(onPaper?.values[.total] == nil)
+        #expect(onPaper?.values[.date] == nil, "the Scadenza is not the paper's date")
+    }
+
+    /// Labels in the three languages keep their rows: the usual words, a
+    /// number's abbreviation, a weekday, a place before a date, an item's
+    /// amount earlier on the line.
+    @Test func aLabelInEnglishFrenchOrSpanishKeepsItsRow() async throws {
+        let rows: [(String, String, String, DetailField)] = [
+            ("en", "Total $410.00", "410.00", .total), ("en", "Total due   22.13", "22.13", .total),
+            ("en", "Amount due   $90.00", "90.00", .total), ("en", "Grand total: 25.38", "25.38", .total),
+            ("en", "Roast chicken 17.00   Total 25.38", "25.38", .total), ("en", "Sales tax (8.5%)   1.64", "1.64", .tax),
+            ("en", "VAT 20%   128.00", "128.00", .tax), ("en", "Invoice date: 8 April 2026", "8 April 2026", .date),
+            ("en", "Date: 04/01/2026", "04/01/2026", .date), ("en", "Due date: 04/20/2026", "04/20/2026", .dueDate),
+            ("en", "Payment due by Monday 20 April 2026", "20 April 2026", .dueDate), ("en", "Invoice no. NE-30218", "NE-30218", .invoiceNumber),
+            ("en", "Invoice #MS-7781", "MS-7781", .invoiceNumber), ("en", "Ref. 2026/17", "2026/17", .invoiceNumber),
+            ("fr", "Total TTC   504,00 €", "504,00", .total), ("fr", "Montant à payer : 977,29 $", "977,29", .total),
+            ("fr", "TVA 20 %   84,00", "84,00", .tax), ("fr", "dont TVA   0,44", "0,44", .tax), ("fr", "Date : 07/04/2026", "07/04/2026", .date),
+            ("fr", "Lyon, le 12 mars 2026", "12 mars 2026", .date), ("fr", "Date d’échéance : 07/05/2026", "07/05/2026", .dueDate),
+            ("fr", "Payable avant le 2 mai 2026", "2 mai 2026", .dueDate), ("fr", "Facture n° ML-2026-044", "ML-2026-044", .invoiceNumber),
+            ("es", "Total   363,00 €", "363,00", .total), ("es", "Total a pagar   $2,784.00", "2,784.00", .total),
+            ("es", "IVA 21 %   63,00", "63,00", .tax), ("es", "Fecha: 3 de abril de 2026", "3 de abril de 2026", .date),
+            ("es", "Madrid, a 12 de marzo de 2026", "12 de marzo de 2026", .date),
+            ("es", "Fecha de vencimiento: 3 de mayo de 2026", "3 de mayo de 2026", .dueDate),
+            ("es", "Fecha límite de pago: sáb. 7 mar. 26", "7 mar. 26", .dueDate), ("es", "Factura n.º FE-2026-091", "FE-2026-091", .invoiceNumber),
+            ("es", "Factura Folio: TR-1187", "TR-1187", .invoiceNumber),
+        ]
+        for (language, line, value, field) in rows {
+            let details = try await read(["Oakleaf Joinery", line], app: language, kind: .invoice, [.supplier: "Oakleaf Joinery", field: value])
+            #expect(details?.values[field]?.text.contains(value) == true, "\(line): \(details?.values[field]?.text ?? "nothing")")
+        }
+    }
+
+    /// The cost on the fixtures in English, French and Spanish: every row of
+    /// every paper's own answer is still found.
+    @Test func everyFixturesOwnRowsAreStillFound() {
+        var rows = 0, lost: [String] = []
+        for fixture in Self.all {
+            let page = EvaluationFixtures.document([fixture.lines]).pages[0]
+            for field in DetailMatching.guardedFields {
+                guard let value = fixture.expected[field] else { continue }
+                rows += 1
+                if DetailMatching.find(value, field: field, on: page, language: Locale(identifier: fixture.language)) == nil {
+                    lost.append("\(fixture.language) \(fixture.kind.rawValue) \(field.rawValue) \(value) | \(fixture.lines.prefix(2))")
+                }
+            }
+        }
+        for row in lost { print("KNOWN LABELS | lost: \(row)") }
+        print("KNOWN LABELS | \(rows) rows of the fixtures' own answers under a label | lost \(lost.count)")
+        #expect(lost.isEmpty)
+    }
+
+    /// The hint for the screen: each of the eight other-language papers is
+    /// said to be in another language, and none of ours is, the short
+    /// English receipts the device takes for Indonesian among them.
+    @Test func aPaperInAnotherLanguageIsSaidToBe() async throws {
+        for fixture in EvaluationFixtures.otherLanguageDetails {
+            #expect(PaperLanguage.seemsOther(fixture.lines.joined(separator: "\n")), "\(fixture.lines[0])")
+        }
+        for fixture in Self.all {
+            #expect(!PaperLanguage.seemsOther(fixture.lines.joined(separator: "\n")), "\(fixture.lines.prefix(2))")
+        }
+        let receipt = try #require(EvaluationFixtures.otherLanguageDetails.first(where: { $0.lines[0] == "BÄCKEREI HOFMANN" }))
+        let details = try #require(try await read(receipt.lines, app: "en", kind: .receipt,
+                                                  [.merchant: "BÄCKEREI HOFMANN", .date: "16.04.2026", .total: "8,20", .currency: "EUR"]))
+        #expect(details.seemsToBeInAnotherLanguage)
+        #expect(details.values[.merchant]?.text == "BÄCKEREI HOFMANN")
+        #expect(details.values[.date]?.text == "16.04.2026", "a date with no label is the page's own")
+        // With no row at all there is still an answer, so the screen can say why.
+        let bare = try #require(try await read(receipt.lines, app: "en", kind: .receipt, [.total: "8,20"]))
+        #expect(bare.seemsToBeInAnotherLanguage)
+        #expect(bare.values.isEmpty)
+        // A card is never flagged, and one of our own papers is not.
+        let card = ["Dr. Jonas Weber", "Geschäftsführer", "Weber & Söhne Maschinenbau GmbH", "Industriestraße 14, 70565 Stuttgart",
+                    "Telefon +49 711 5550 142", "jonas.weber@weber-soehne.example"]
+        let onCard = try #require(try await read(card, app: "en", kind: .businessCard,
+                                                 [.name: "Jonas Weber", .email: "jonas.weber@weber-soehne.example"]))
+        #expect(!onCard.seemsToBeInAnotherLanguage)
+        let ours = try #require(try await read(["HARBOUR LIGHT CAFE", "12 Quay Road, Portsmouth", "Flat white   3.80", "TOTAL   £3.80"],
+                                               app: "en", kind: .receipt, [.merchant: "HARBOUR LIGHT CAFE", .total: "3.80"]))
+        // A receipt of four lines may be taken for another language (the
+        // device reads this one as Indonesian): the hint is then wrong and
+        // harmless, since no row depends on it.
+        #expect(ours.values[.total] != nil && ours.values[.merchant] != nil)
+    }
+
     @Test func theLanguageAPageIsReadIn() {
         func locale(_ top: String?, _ chance: Double, asked: String) -> String {
             PaperLanguage.locale(for: PaperLanguage.Reading(top: top, chance: chance, checkedShare: 0), asked: Locale(identifier: asked)).identifier
@@ -848,6 +958,19 @@ import PaperTackCore
             let lines = ["INVOICE 7718", "Oakleaf Joinery", line, "Total $410.00"]
             let details = try #require(try await read(lines, kind: .invoice, [.merchant: customer, .supplier: sender, .total: "410.00"]), "\(line)")
             #expect(details.values[.supplier]?.text != customer, "\(line)")
+        }
+    }
+
+    /// The other-language papers are a measure: their own answers must at
+    /// least be on their pages as written.
+    @Test func theOtherLanguagePapersCarryTheirAnswers() {
+        #expect(EvaluationFixtures.otherLanguageDetails.count == 8)
+        #expect(Set(EvaluationFixtures.otherLanguageDetails.map(\.language)) == ["de", "it", "pt", "ja"])
+        for fixture in EvaluationFixtures.otherLanguageDetails {
+            let page = fixture.lines.joined(separator: "\n")
+            for value in Array(fixture.expected.values) + fixture.notTheTotal + fixture.notTheSeller {
+                #expect(page.contains(value), "\(fixture.lines[0]): \(value)")
+            }
         }
     }
 

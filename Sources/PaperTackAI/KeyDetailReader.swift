@@ -18,6 +18,13 @@ public struct KeyDetails: Hashable, Sendable {
 
     public let kind: DetailKind
     public let values: [DetailField: Value]
+    /// True when a receipt or an invoice seems to be in another language
+    /// than English, French or Spanish. Key Details is checked for those
+    /// three: on such a paper a row is shown only where its label is made of
+    /// words they share, so rows may be missing, and `values` may be empty.
+    /// The screen says so. It is a hint and may be wrong; no row depends on
+    /// it. Never set for a business card.
+    public var seemsToBeInAnotherLanguage = false
 
     /// The same as the Details screen's own type, to fill it in: each value
     /// at full confidence, since it was found in the text, with its first box.
@@ -81,6 +88,9 @@ public struct KeyDetailReader: Sendable {
                     }
                 }
             }
+        }
+        if kind != .businessCard, PaperLanguage.seemsOther(pages) {
+            return KeyDetails(kind: kind, values: values, seemsToBeInAnotherLanguage: true)
         }
         return values.isEmpty ? nil : KeyDetails(kind: kind, values: values)
     }

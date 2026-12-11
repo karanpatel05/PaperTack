@@ -13,6 +13,42 @@ enum PaperLanguage {
     /// read in it and not in the language asked for.
     static let sure = 0.5
 
+    /// Common words of English, French and Spanish that the languages
+    /// nearest them (Italian, Portuguese, German, Dutch) do not write the
+    /// same way: two of them on a page and it is taken for one of ours.
+    static let markers: Set<String> = [
+        "the", "and", "for", "with", "thank", "you", "your", "tax", "due", "invoice", "receipt", "cash", "change", "card", "paid", "subtotal",
+        "amount", "bill", "customer", "street", "road", "price", "order", "please", "terms", "days", "balance", "sales", "date", "payment",
+        "les", "des", "et", "pour", "votre", "merci", "facture", "recu", "tva", "montant", "especes", "carte", "paye", "prix", "rue",
+        "echeance", "avant", "sous-total", "ttc", "tps", "tvq", "avec", "payer",
+        "los", "las", "y", "su", "gracias", "factura", "importe", "efectivo", "tarjeta", "pagado", "precio", "calle", "fecha",
+        "vencimiento", "pagar", "con", "numero", "cambio",
+    ]
+
+    /// Whether a paper seems to be in another language than the three the
+    /// checks are written for: most of its letters are in another script, or
+    /// the device reads it as another language with a chance of one half and
+    /// it carries fewer than two of `markers`. It only chooses whether the
+    /// screen says so; it never removes a row. The device's reading alone
+    /// would not do even for that: it takes a short English till receipt (a
+    /// shop's name in capitals, an address, a few items) for Indonesian.
+    static func seemsOther(_ text: String) -> Bool {
+        let letters = text.unicodeScalars.filter { CharacterSet.letters.contains($0) }
+        guard !letters.isEmpty else { return false }
+        let latin = letters.filter { $0.value < 0x250 || (0x1E00...0x1EFF).contains($0.value) }
+        if latin.count * 2 < letters.count { return true }
+        let cleaned = text.split(whereSeparator: \.isNewline).filter { $0.contains(where: \.isLetter) }
+            .map { $0.lowercased().filter { !$0.isNumber } }.joined(separator: "\n")
+        let reading = read(cleaned)
+        guard let top = reading.top, !checked.contains(top), reading.chance >= sure else { return false }
+        let words = Set(DetailMatching.foldedText(text).split(whereSeparator: { !($0.isLetter || $0 == "-") }).map(String.init))
+        return words.intersection(markers).count < 2
+    }
+
+    static func seemsOther(_ pages: [DocumentText.Page]) -> Bool {
+        seemsOther(pages.map(\.layout.text).joined(separator: "\n"))
+    }
+
     struct Reading: Equatable {
         /// The likeliest language's code ("fr"); nil when the device cannot
         /// tell at all.

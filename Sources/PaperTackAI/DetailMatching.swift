@@ -82,6 +82,9 @@ enum DetailMatching {
             unlabelled.append(shaped)
         }
         if field == .total { found = lines.total(found, given: unlabelled, in: folded, language: language) }
+        // A total the page's own lines put forward is held to the same rule
+        // as one the model gave: a label made of words known here.
+        if field == .total, let total = found, !lines.labelIsKnown(before: total) { found = nil }
         if withCurrency, isAmount, let amount = found { found = withItsCurrency(amount, in: folded, line: lines.span(of: amount)) }
         return found.map { Found(range: $0, text: originalText(of: $0, in: page.layout, search: search)) }
     }
@@ -169,6 +172,83 @@ enum DetailMatching {
         return ["subtotal", "sub-total", "sous-total", "ht", "h.t.", "base"].contains(last)
             || ["sub total", "sous total", "base imponible"].contains(lastTwo)
     }
+
+    // MARK: - Known label words
+
+    /// The rows whose checks are word lists: shown only under a label made
+    /// of words known here.
+    static let guardedFields: Set<DetailField> = [.total, .tax, .date, .dueDate, .invoiceNumber]
+
+    /// The words a label may be made of, in English, French and Spanish, as
+    /// find folds them. Built by kind of word, not paper by paper, so that a
+    /// count of rows lost on unseen papers means something:
+    /// 1. every word the reader's own checks already read on such lines:
+    ///    the labels of a total, a tax and a due date, the words for an
+    ///    amount before tax, an inclusion, a tip, a discount, a return, a
+    ///    number's holder, an invoice, a customer, a payer and a sender, and
+    ///    the months;
+    /// 2. what goes with a number: "n°", "no.", "ref.", "code";
+    /// 3. the weekdays, whole and short;
+    /// 4. the three languages' small words: articles, prepositions,
+    ///    conjunctions, possessives;
+    /// 5. the words of paying and of a paper's own kind that stand beside
+    ///    those labels: amount, balance, paid, net, service, shipping,
+    ///    deposit, cash, card, items, invoice, receipt, order, issued, and
+    ///    the currencies' names and codes.
+    /// A word of another language is in none of them, whatever it means.
+    static let knownLabelWords: Set<String> = {
+        var words = Set<String>()
+        for field in [DetailField.total, .tax, .dueDate] { words.formUnion(labels[field] ?? []) }
+        for set in [PageLines.dateLabels, PageLines.returnWords, PageLines.holderWords, PageLines.invoiceWords, PageLines.taxWords,
+                    PageLines.inclusion, PageLines.tips, PageLines.discounts, PageLines.notATotal, shortMonths] { words.formUnion(set) }
+        for label in customerLabels + payerLabels + senderLabels { words.formUnion(label.split(separator: " ").map(String.init)) }
+        words.formUnion(months.keys)
+        words.formUnion([
+            // Before tax, and the final amount, as the total's checks read them.
+            "subtotal", "sub-total", "sous-total", "ht", "hors", "sin", "excl", "excluding", "exclusive", "pretax", "pre-tax", "before", "base",
+            "imponible", "netto", "avant", "antes", "apres", "despues", "after", "ttc", "final", "grand", "overall", "general",
+            // With a number.
+            "n", "nº", "no", "nro", "num", "numero", "number", "ref", "reference", "referencia", "code", "codigo", "id", "serie", "series",
+            // Weekdays.
+            "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "mon", "tue", "tues", "wed", "thu", "thur", "thurs",
+            "fri", "sat", "sun", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche", "lun", "mer", "jeu", "ven", "sam",
+            "dim", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo", "mie", "jue", "vie", "sab", "dom",
+            // Small words: English.
+            "a", "an", "the", "of", "on", "in", "at", "by", "for", "to", "from", "with", "and", "or", "as", "is", "are", "be", "this", "that",
+            "these", "your", "our", "my", "per", "upon", "until", "within", "if", "not", "all",
+            // Small words: French.
+            "le", "la", "les", "l", "un", "une", "des", "du", "de", "d", "au", "aux", "en", "sur", "par", "pour", "avec", "sans", "et", "ou",
+            "est", "sont", "ce", "cette", "ces", "votre", "vos", "notre", "nos", "jusqu", "dans", "sous", "si", "ne", "pas", "tout", "toute",
+            "tous", "dont", "plus", "tard",
+            // Small words: Spanish.
+            "el", "los", "las", "una", "unos", "unas", "del", "al", "por", "para", "con", "y", "o", "e", "u", "es", "son", "este", "esta",
+            "estos", "su", "sus", "nuestro", "nuestra", "hasta", "dentro", "todo", "toda", "todos", "mas", "tardar",
+            // Paying.
+            "amount", "amounts", "montant", "importe", "sum", "suma", "balance", "solde", "saldo", "due", "owed", "owing", "pendiente",
+            "restant", "restante", "outstanding", "paid", "paye", "payee", "pagado", "pagada", "payment", "paiement", "pago", "pay", "payer",
+            "pagar", "regler", "reglement", "net", "nette", "neto", "neta", "gross", "brut", "brute", "bruto", "rate", "taux", "tasa", "tipo",
+            "taxable", "exempt", "exento", "exonere", "standard", "reduced", "reduit", "reducido", "state", "county", "city", "federal",
+            "provincial", "local", "sales", "service", "servicio", "charge", "charges", "cargo", "cargos", "fee", "fees", "frais", "shipping",
+            "delivery", "livraison", "envio", "entrega", "postage", "port", "handling", "deposit", "acompte", "anticipo", "arrhes", "credit",
+            "debit", "credito", "debito", "cash", "especes", "efectivo", "card", "carte", "tarjeta", "cheque", "check", "transfer", "virement",
+            "transferencia", "change", "rendu", "cambio", "tendered", "received", "recibido",
+            // A paper's own kind, and what it counts.
+            "invoice", "invoiced", "facture", "facturation", "factura", "facturacion", "bill", "billing", "statement", "releve", "extracto",
+            "estado", "receipt", "recu", "recibo", "ticket", "tique", "order", "commande", "pedido", "purchase", "achat", "compra", "item",
+            "items", "article", "articles", "articulo", "articulos", "qty", "quantity", "quantite", "cantidad", "units", "unidades",
+            // Dates, and how a paper says where and when it was made out.
+            "date", "dated", "fecha", "issue", "issued", "emission", "emise", "emis", "emision", "emitida", "expedicion", "deadline", "latest",
+            "fait", "faite", "etabli", "etablie", "signe", "signee", "done", "signed", "made", "out", "hecho", "hecha", "dado", "dada",
+            "firmado", "expedido", "expedida",
+            // Asking to be paid.
+            "please", "kindly", "thank", "thanks", "you", "veuillez", "merci", "prie", "prions", "svp", "favor", "rogamos", "sirvase",
+            "gracias",
+            // Currencies.
+            "dollar", "dollars", "euro", "euros", "pound", "pounds", "sterling", "peso", "pesos", "franc", "francs", "livre", "livres",
+            "libra", "libras", "dolar", "dolares", "cad", "usd", "eur", "gbp", "mxn", "chf", "aud",
+        ])
+        return words
+    }()
 
     // MARK: - Labels
 
@@ -360,6 +440,25 @@ enum DetailMatching {
             let labels = DetailMatching.customerLabels + DetailMatching.payerLabels
             return DetailMatching.starts(opening, withOneOf: labels)
                 || DetailMatching.ends(opening, withOneOf: labels) && Self.words(opening).count <= 5
+        }
+
+        /// Whether the label of the value at `range` is made only of words
+        /// known here. The label is what stands before the value on its own
+        /// line, after any earlier amount and after the last comma: "Roast
+        /// chicken 17.00  Total 25.38" is labelled "Total", and "Lyon, le 12
+        /// mars 2026" is labelled "le". Figures, percentages and signs are
+        /// not words. A value that starts its line has no such label and
+        /// passes: a date under a shop's address must not be lost.
+        func labelIsKnown(before range: Range<Int>) -> Bool {
+            guard let line = lines.last(where: { $0.start <= range.lowerBound }) else { return true }
+            var before = DetailMatching.substring(line.text, 0..<(range.lowerBound - line.start))
+            if let amount = DetailMatching.regex(Self.money, in: before).last {
+                before = (before as NSString).substring(from: amount.range.location + amount.range.length)
+            }
+            if let comma = before.lastIndex(of: ",") { before = String(before[before.index(after: comma)...]) }
+            return Self.words(before).allSatisfy { word in
+                !word.contains(where: \.isLetter) || DetailMatching.knownLabelWords.contains(word)
+            }
         }
 
         /// Whether a line of the page is only an invoice's name: "FACTURA",
@@ -604,6 +703,12 @@ enum DetailMatching {
         /// cannot be read, are not checked.
         func labelFits(_ field: DetailField, before range: Range<Int>) -> Bool {
             guard !lines.isEmpty, let words = label(before: range) else { return true }
+            // The checks below are word lists in English, French and Spanish.
+            // A label that carries a word they do not know cannot be vouched
+            // for, so its row is not shown ("Totale imponibile", "Fällig
+            // am", "Kundennummer": PM, 2026-12-10, the first release being
+            // sold in every country).
+            if DetailMatching.guardedFields.contains(field), !labelIsKnown(before: range) { return false }
             switch field {
             case .total:
                 // "Balance due" is the total on an invoice that has no other
