@@ -963,6 +963,7 @@
 "keyDetails.none" = "No se encontraron datos clave. Se leen en recibos, facturas y tarjetas de visita.";
 "keyDetails.noText" = "Este documento no tiene texto que leer. Reconocer texto, en Utilidades del documento, lee las páginas escaneadas.";
 "keyDetails.unsupportedLanguage" = "La IA del dispositivo aún no funciona en este idioma.";
+"keyDetails.otherLanguages" = "Los datos clave se comprueban con documentos en inglés, francés y español. En otros idiomas pueden faltar algunos.";
 "keyDetails.refused" = "El modelo del dispositivo se negó a leer este documento.";
 "keyDetails.failed" = "No se pudieron leer los datos clave.";
 "keyDetails.footer" = "Leído en este dispositivo por Apple Intelligence; cada valor se encontró en el texto del documento. Aun así puede cometer errores: elige un valor para comprobarlo en su página.";

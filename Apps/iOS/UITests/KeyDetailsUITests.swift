@@ -17,6 +17,26 @@ import PaperTackStore
 @MainActor final class KeyDetailsUITests: XCTestCase {
     private static let invoice = "Invoice 2041\nNorthwind Joinery\nDate: 15 January 2027\nTotal 120.00"
     private static let card = "Maya Okafor\nFieldstone Design\nmaya@example.com\n+1 555 0100"
+    /// A German receipt (core engineer 2's, 2026-12-10). The reader marks it
+    /// as seeming to be in another language, from the page's own text, and
+    /// the scripted model still gives a Total and a Date. No word of
+    /// English, French or Spanish on it: two of the reader's marker words
+    /// (date, tax, cash, merci, fecha…) would turn the mark off.
+    private static let germanReceipt = [
+        "BACKHAUS HOFMANN", "Marktplatz 12, 86150 Augsburg", "16.04.2026", "2x Brezel 1,80", "Roggenbrot 3,90",
+        "Kaffee 2,50", "TOTAL EUR 8,20", "Bar EUR 10,00", "Wechselgeld EUR 1,80",
+        "MwSt 7 % netto 7,66 Steuer 0,54", "Bon-Nr. 004512 Kasse 2", "Vielen Dank und auf Wiedersehen!",
+    ].joined(separator: "\n")
+    /// The same receipt with its date and total behind words the reader's
+    /// row rule does not know: an answer with the mark and no rows.
+    private static let germanReceiptWithNoRows = germanReceipt
+        .replacingOccurrences(of: "\n16.04.2026\n", with: "\nDatum: 16.04.2026\n")
+        .replacingOccurrences(of: "\nTOTAL EUR 8,20\n", with: "\nTotal inkl. MwSt EUR 8,20\n")
+    private static let otherLanguages = [
+        "en": "Key Details is checked for documents in English, French and Spanish. In other languages it may leave details out.",
+        "fr": "Les informations clés sont vérifiées pour les documents en anglais, en français et en espagnol. Dans d’autres langues, certaines peuvent manquer.",
+        "es": "Los datos clave se comprueban con documentos en inglés, francés y español. En otros idiomas pueden faltar algunos.",
+    ]
 
     private func library(_ documents: [String: String], pages: [String: [String]] = [:]) async throws -> URL {
         let directory = URL(fileURLWithPath: "/tmp/papertack-keydetails-\(UUID())")
@@ -64,6 +84,9 @@ import PaperTackStore
         let button = app.buttons[item].firstMatch
         // At the largest sizes the menu is taller than the screen and scrolls.
         if !button.waitForExistence(timeout: 5) {
+            // What was on screen, before a swipe moves or closes the menu.
+            snap(app, "menu-without-\(item)")
+            try? app.debugDescription.write(toFile: "/tmp/pn-key-details/menu-without-\(item).txt", atomically: true, encoding: .utf8)
             for _ in 0..<5 where !(button.exists && button.isHittable) { app.swipeUp() }
         }
         XCTAssertTrue(button.exists, "no \(item) in the title menu")
@@ -271,6 +294,81 @@ import PaperTackStore
             app.buttons["key-detail-bar-done"].tap()
             XCTAssertTrue(element("key-detail-highlight", in: app).waitForNonExistence(timeout: 5), "\(language): Done left the outline")
             app.terminate()
+        }
+    }
+
+    // MARK: - A paper that seems to be in another language (PM, 2026-12-10)
+
+    /// (The papers are named "Kassenbon": with the three-letter name "Bon"
+    /// the helper's tap on the title, 31 points wide, opened no menu on the
+    /// 13-inch iPad, 2026-12-10. Not explained; longer names open it.)
+    ///
+    /// The rows that were found stay, and one sentence says which languages
+    /// Key Details is checked for. An ordinary English paper gets no such
+    /// sentence. Rows are found by identifier: their words are the page's.
+    func testAPaperInAnotherLanguageKeepsItsRowsAndSaysWhatIsChecked() async throws {
+        let directory = try await library(["Kassenbon": Self.germanReceipt, "Invoice": Self.invoice])
+        do {
+            let app = open("Kassenbon", in: directory)
+            keyDetails("Kassenbon", in: app)
+            XCTAssertTrue(element("key-details-kind", in: app).waitForExistence(timeout: 20), "no details read from the German receipt")
+            XCTAssertTrue(element("key-detail-total", in: app).exists, "the Total row is missing")
+            XCTAssertTrue(element("key-detail-date", in: app).exists, "the Date row is missing")
+            let note = element("key-details-other-languages", in: app)
+            XCTAssertTrue(note.waitForExistence(timeout: 5), "nothing says which languages Key Details is checked for")
+            XCTAssertEqual(note.label, Self.otherLanguages["en"])
+            XCTAssertFalse(element("key-details-none", in: app).exists, "rows and \"nothing found\" together")
+            snap(app, "other-language-rows")
+            app.terminate()
+        }
+        let app = open("Invoice", in: directory)
+        defer { app.terminate() }
+        keyDetails("Invoice", in: app)
+        XCTAssertTrue(element("key-details-kind", in: app).waitForExistence(timeout: 20), "no details read from the invoice")
+        XCTAssertFalse(element("key-details-other-languages", in: app).exists, "an English invoice was told about other languages")
+    }
+
+    /// With the mark and no rows: "nothing found" and the sentence, and no
+    /// empty list under a kind.
+    func testAPaperInAnotherLanguageWithNothingFoundSaysWhatIsChecked() async throws {
+        let directory = try await library(["Kassenbon": Self.germanReceiptWithNoRows])
+        let app = open("Kassenbon", in: directory)
+        defer { app.terminate() }
+        keyDetails("Kassenbon", in: app)
+        XCTAssertTrue(element("key-details-none", in: app).waitForExistence(timeout: 20), "no word that nothing was found")
+        let note = element("key-details-other-languages", in: app)
+        XCTAssertTrue(note.waitForExistence(timeout: 5), "nothing says which languages Key Details is checked for")
+        XCTAssertEqual(note.label, Self.otherLanguages["en"])
+        XCTAssertFalse(element("key-details-kind", in: app).exists, "an empty list of details")
+        snap(app, "other-language-none")
+    }
+
+    /// The sentence is long: in French and Spanish, at the largest ordinary
+    /// size and the largest accessibility size, it is all there and Xcode's
+    /// audit finds none of the sheet's words cut. The pictures are kept
+    /// (`/tmp/pn-key-details/other-language-*`) for a look at the line breaks.
+    func testTheOtherLanguagesSentenceIsWholeInFrenchAndSpanishAtLargeSizes() async throws {
+        let directory = try await library(["Kassenbon": Self.germanReceipt])
+        for (language, item) in [("fr", "Informations clés"), ("es", "Datos clave")] {
+            for size in ["XXXL", "AccessibilityXXXL"] {
+                let app = open("Kassenbon", in: directory, language: language, size: "UICTContentSizeCategory\(size)")
+                keyDetails("Kassenbon", in: app, item: item)
+                XCTAssertTrue(element("key-details-kind", in: app).waitForExistence(timeout: 20), "\(language) \(size): no details read")
+                let note = element("key-details-other-languages", in: app)
+                for _ in 0..<6 where !(note.exists && note.isHittable) { app.swipeUp() }
+                XCTAssertTrue(note.exists, "\(language) \(size): the sentence is not on the sheet")
+                XCTAssertEqual(note.label, Self.otherLanguages[language], "\(language) \(size)")
+                var clipped: [String] = []
+                try app.performAccessibilityAudit(for: .textClipped) { issue in
+                    if let found = issue.element, found.identifier.hasPrefix("key-detail") {
+                        clipped.append("\(found.identifier) \(found.label)")
+                    }
+                    return true // the document behind is not this check's
+                }
+                XCTAssertEqual(clipped, [], "\(language) \(size): the sheet's words are cut off")
+                snap(app, "other-language-\(language)-\(size)")
+                app.terminate()
+            }
         }
     }
 }

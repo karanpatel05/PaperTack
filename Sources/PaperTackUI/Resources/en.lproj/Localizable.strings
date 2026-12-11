@@ -963,6 +963,7 @@
 "keyDetails.none" = "No key details found. They’re read from receipts, invoices and business cards.";
 "keyDetails.noText" = "There’s no text to read in this document. Recognize Text, in Document Utilities, reads scanned pages.";
 "keyDetails.unsupportedLanguage" = "On-device AI doesn’t work in this language yet.";
+"keyDetails.otherLanguages" = "Key Details is checked for documents in English, French and Spanish. In other languages it may leave details out.";
 "keyDetails.refused" = "The on-device model declined to read this document.";
 "keyDetails.failed" = "The key details couldn’t be read.";
 "keyDetails.footer" = "Read on this device by Apple Intelligence; each value was found in the document’s text. It can still make mistakes, so choose a value to check it on its page.";

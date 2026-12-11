@@ -1,3 +1,32 @@
+## 2026-12-10 — Key Details: a paper in another language (Claude, feature engineer 2, PM team)
+
+PM's item 3b, on core engineer 2's flag (`KeyDetails.seemsToBeInAnotherLanguage`, `f433ab9`): the reader marks a receipt or an invoice that seems not to be in English, French or Spanish. Key Details is checked for those three languages, and on such a paper rows may be missing. **The sheet now says so in one sentence.** It is information, not an error: the mark is a hint and can be wrong (a receipt of three or four lines in English can be marked), so the sentence reads sensibly over any paper, and no row is held back because of it.
+
+- **With rows:** the rows as before, then the sentence in a section of its own (`key-details-other-languages`).
+- **With the mark and no rows** (new: the reader now answers there, where it used to answer nothing): "No key details found…" and the sentence. Never an empty list under a kind. `KeyDetailsModel.State.noneInAnotherLanguage`; the mapping is `State.showing(_:)`.
+- **No mark:** nothing changes. Never for a business card (the reader does not set it).
+- The words, one new key `keyDetails.otherLanguages`:
+  - en: "Key Details is checked for documents in English, French and Spanish. In other languages it may leave details out."
+  - fr: "Les informations clés sont vérifiées pour les documents en anglais, en français et en espagnol. Dans d’autres langues, certaines peuvent manquer."
+  - es: "Los datos clave se comprueban con documentos en inglés, francés y español. En otros idiomas pueden faltar algunos."
+- The three strings files carry another session's uncommitted block (Playlists). This commit's strings are HEAD plus the one new line each; that block is untouched in the tree.
+
+| Check | Result |
+|---|---|
+| The two new unit tests on stubs, before the code (`KeyDetailsTests`) | **Failed as they should, 5 issues:** no note for a marked paper, an empty list for the mark with no rows, an answer for no rows and no mark. |
+| `./scripts/test.sh` with the code (clean copy at `04dc256` with this commit and `ca42c63`'s changes, Mac) | **Passed: 2,782 tests, no warnings** (`KeyDetailsTests` and `LocalizationTests` among them). **Not rerun at `db8e288`,** the head this is committed on: the commits in between are core engineer 2's change to the row rule (`22b1e50`) and docs, and the `KeyDetails` type the tests build is unchanged in them. |
+| `./scripts/build-mac-app.sh` | **Built**, no warnings. The sheet on the Mac was not looked at. |
+| The three new `KeyDetailsUITests`, iPad Pro 13-inch, iPadOS 27.0, the scripted model (`-PaperTackDebugAI fake`), at `db8e288` with this commit (run of 00:30) | **3 of 3 passed.** The first paper: the kind, a Total row and a Date row (found by identifier), the sentence, and no "nothing found"; an ordinary English invoice in the same test gets no sentence. The second paper: "No key details found…" and the sentence, and no kind with an empty list. French and Spanish at XXXL and AccessibilityXXXL: the sentence is on the sheet with all its words, and Xcode's audit finds none of the sheet's words cut. |
+| The seven older `KeyDetailsUITests`, same iPad, at `04dc256` with this code (run of 22:39) | **7 of 7 passed.** In that run the three new tests failed at their first step, for a reason of the test's own: see the note below. |
+| The sentence at AccessibilityXXXL, read from the pictures | **Whole.** Spanish: all six lines on the sheet, each broken between words. French: its first six lines, each broken between words; the last is below the sheet's edge and is reached by scrolling (the test compares every word of the sentence). The two XXXL pictures were kept and not read by eye. |
+| A phone, and the Mac's sheet by eye | **Not run.** The sheet is one view for all three; the tests do not depend on the device. |
+
+**The test papers** are core engineer 2's two German receipts (twelve lines; one gives a Total and a Date with the mark, the other the mark and no rows). The mark comes from the page's own text, not from the model, so the scripted model is enough to show it. On the 13-inch both behaved as core engineer 2 said they would from the code.
+
+**A note on the tests, for whoever names a test document next.** The papers were first named "Bon". The helper's tap on that title (a button 31 by 21 points) opened no menu on the 13-inch, so all three tests failed at their first step; the same helper opens the menu for "Invoice", "Card" and "Letter". Renamed "Kassenbon", they pass. Whether a person's tap on a three-letter title opens the menu is with QA (3) to probe.
+
+**Not tested:** Apple's own model on these papers (the scripted model stands in for it); a real receipt in another language on a device; the Mac's sheet by eye.
+
 ## 2026-12-10 — Key details: a currency is no label word, and a date's label is held only on a foreign paper (Claude, core engineer 2, PM team)
 
 The PM's fix for `f433ab9` (a row is shown only under a label made of words we know), after QA (3)'s round on papers the engineer had not seen. QA found no wrong value shown, and a cost the engineer's own sets had not shown: a currency's code or sign between "Total" and the amount lost the Total for 60 of 79 currencies (none before the rule); 18 of 42 common label lines showed no row (3 before); six right rows of 455 were lost on 96 English, French and Spanish papers, each to one label word. `f433ab9` was held for this commit.

@@ -1083,6 +1083,7 @@ extension L10n {
     static var keyDetailsNone: String { tr("keyDetails.none") }
     static var keyDetailsNoText: String { tr("keyDetails.noText") }
     static var keyDetailsUnsupportedLanguage: String { tr("keyDetails.unsupportedLanguage") }
+    static var keyDetailsOtherLanguages: String { tr("keyDetails.otherLanguages") }
     static var keyDetailsRefused: String { tr("keyDetails.refused") }
     static var keyDetailsFailed: String { tr("keyDetails.failed") }
     static var keyDetailsFooter: String { tr("keyDetails.footer") }

@@ -963,6 +963,7 @@
 "keyDetails.none" = "Aucune information clé trouvée. Elles sont lues sur les reçus, les factures et les cartes de visite.";
 "keyDetails.noText" = "Ce document ne contient aucun texte à lire. Reconnaître le texte, dans Utilitaires du document, lit les pages numérisées.";
 "keyDetails.unsupportedLanguage" = "L’IA sur l’appareil ne fonctionne pas encore dans cette langue.";
+"keyDetails.otherLanguages" = "Les informations clés sont vérifiées pour les documents en anglais, en français et en espagnol. Dans d’autres langues, certaines peuvent manquer.";
 "keyDetails.refused" = "Le modèle sur l’appareil a refusé de lire ce document.";
 "keyDetails.failed" = "Les informations clés n’ont pas pu être lues.";
 "keyDetails.footer" = "Lu sur cet appareil par Apple Intelligence ; chaque valeur a été trouvée dans le texte du document. Des erreurs restent possibles : choisissez une valeur pour la vérifier sur sa page.";

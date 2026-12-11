@@ -17,10 +17,34 @@ import SwiftUI
         /// Not a receipt, an invoice or a card, or nothing the model gave was
         /// in the text.
         case none
+        /// An answer with no detail to show, for a receipt or an invoice
+        /// that seems not to be in English, French or Spanish
+        /// (`KeyDetails.seemsToBeInAnotherLanguage`).
+        case noneInAnotherLanguage
         case noText
         case unsupportedLanguage
         case refused
         case failed
+
+        /// What the sheet shows for the reader's answer. A paper that seems
+        /// to be in another language keeps every row it has; with none, it
+        /// is "nothing found" and never an empty list.
+        static func showing(_ details: KeyDetails?) -> State {
+            guard let details else { return .none }
+            guard details.values.isEmpty else { return .found(details) }
+            return details.seemsToBeInAnotherLanguage ? .noneInAnotherLanguage : .none
+        }
+
+        /// Whether the sheet adds that Key Details is checked for English,
+        /// French and Spanish (PM, 2026-12-10). The reader's flag is a hint
+        /// and can be wrong, so this is information, not an error.
+        var notesOtherLanguages: Bool {
+            switch self {
+            case .found(let details): details.seemsToBeInAnotherLanguage
+            case .noneInAnotherLanguage: true
+            default: false
+            }
+        }
     }
 
     /// A value shown on its page.
@@ -80,7 +104,7 @@ import SwiftUI
             }
             let details = try await KeyDetailReader(model: model).read(text, language: Self.language)
             guard !Task.isCancelled else { return }
-            state = details.map(State.found) ?? .none
+            state = .showing(details)
         } catch is CancellationError {
             return
         } catch AIError.noText {
@@ -216,6 +240,9 @@ struct KeyDetailsSheet: View {
             foundSections(found)
         case .none:
             message(L10n.keyDetailsNone, id: "key-details-none")
+        case .noneInAnotherLanguage:
+            message(L10n.keyDetailsNone, id: "key-details-none")
+            message(L10n.keyDetailsOtherLanguages, id: "key-details-other-languages")
         case .noText:
             message(L10n.keyDetailsNoText, id: "key-details-no-text")
         case .unsupportedLanguage:
@@ -240,6 +267,11 @@ struct KeyDetailsSheet: View {
             Text(found.kind.keyDetailsTitle).accessibilityIdentifier("key-details-kind")
         } footer: {
             Text(L10n.keyDetailsFooter).sheetFooter()
+        }
+        // Information, not an error: the reader's mark is a hint and can be
+        // wrong, and no row was held back because of it.
+        if details.state.notesOtherLanguages {
+            message(L10n.keyDetailsOtherLanguages, id: "key-details-other-languages")
         }
         let contact = KeyDetailActions.contact(from: found)
         let event = KeyDetailActions.event(from: found, documentName: document.item?.name ?? "")

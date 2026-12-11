@@ -100,6 +100,43 @@ import Testing
         let others = ProFeature.allCases.filter { !ai.contains($0) }.map(\.isOffered)
         #expect(!others.contains(false))
     }
+
+    // MARK: - A paper that seems to be in another language (PM, 2026-12-10)
+
+    /// The reader's flag never hides a row, and an answer with the flag and
+    /// no rows is "nothing found" with the note, never an empty list.
+    @Test func whatTheSheetShowsForEachAnswer() {
+        typealias State = KeyDetailsModel.State
+        let rows: [DetailField: String] = [.total: "8,20", .date: "16.04.2026"]
+
+        #expect(State.showing(nil) == .none)
+        #expect(!State.showing(nil).notesOtherLanguages)
+
+        let plain = details(.receipt, rows)
+        #expect(State.showing(plain) == .found(plain))
+        #expect(!State.showing(plain).notesOtherLanguages, "an ordinary paper gets no note")
+
+        var other = details(.receipt, rows)
+        other.seemsToBeInAnotherLanguage = true
+        #expect(State.showing(other) == .found(other), "the flag hid the rows")
+        #expect(State.showing(other).notesOtherLanguages)
+
+        var bare = details(.receipt, [:])
+        bare.seemsToBeInAnotherLanguage = true
+        #expect(State.showing(bare) == .noneInAnotherLanguage, "an empty list of details")
+        #expect(State.showing(bare).notesOtherLanguages)
+
+        // No rows and no flag is no answer at all.
+        #expect(State.showing(details(.receipt, [:])) == .none)
+    }
+
+    @Test func onlyAnAnswerAboutThePaperNotesOtherLanguages() {
+        typealias State = KeyDetailsModel.State
+        for state in [State.idle, .reading, .none, .noText, .unsupportedLanguage, .refused, .failed] {
+            #expect(!state.notesOtherLanguages, "\(state)")
+        }
+        #expect(State.noneInAnotherLanguage.notesOtherLanguages)
+    }
 }
 
 /// The Mac's hand-off files: written to a folder of their own, and removed
