@@ -55,7 +55,8 @@ final class GoogleAds: NSObject, AdService {
         guard let units = AdUnits.resolve(appID: info["GADApplicationIdentifier"] as? String,
                                           banner: info["PaperTackAdMobBannerUnit"] as? String,
                                           interstitial: info["PaperTackAdMobInterstitialUnit"] as? String,
-                                          build: build) else { return }
+                                          build: build,
+                                          isiOSAppOnMac: ProcessInfo.processInfo.isiOSAppOnMac) else { return }
         Ads.service = GoogleAds(units: units, isLocked: isLocked)
     }
 

@@ -888,8 +888,29 @@ public final class LibraryModel {
         await mutate { try await $0.store.moveToRecentlyDeleted(ids) }
     }
 
+    /// The subscription service recovering asks. The app's own; replaced in tests.
+    var subscriptions: SubscriptionStore = .shared
+
+    /// Recovering a notebook counts against the free allowance, as making,
+    /// starting from a template and duplicating one do: with three notebooks
+    /// a free user could delete one, make another and recover the first.
+    /// Refused as a whole, with the paywall; the store recovers the items in
+    /// one transaction, so nothing is half recovered.
     func recover(_ ids: [ItemID]) async {
-        await mutate { try await $0.store.restore(ids) }
+        guard let env = environment else { return }
+        do {
+            let chosen = Set(ids)
+            let notebooks = try await env.store.items(in: .recentlyDeleted)
+                .filter { chosen.contains($0.id) && $0.item.kind == .notebook }.count
+            try await subscriptions.withNotebookAllowance(in: env.store, additional: notebooks) {
+                try await env.store.restore(ids)
+            }
+            session.didChange()
+        } catch let error as ProAccessError {
+            proPaywall = error.feature
+        } catch {
+            presentedError = .saveFailed()
+        }
     }
 
     func deletePermanently(_ ids: [ItemID]) async {

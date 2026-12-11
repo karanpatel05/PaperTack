@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Free and Pro separation: four gaps from the PM's audit (feature engineer 2, PM team, 2026-12-11). COMMITTED in the commit that carries this line, not pushed; files free.** (1) The bulk ZIP export's PDFs carry the recognised words only for Pro (`BulkExportModel.entitlements`, `pdfOptions`). (2) Recovering from Recently Deleted goes through the free notebook allowance, with the paywall, all or nothing (`LibraryModel.recover`). (3) No ad units in the iPad build on a Mac (`AdUnits.resolve(isiOSAppOnMac:)`, `GoogleAds.install`). (4) Compress asks for Pro where the copy is made (`CompressSheet.refusal`); merge and extract already did (`DocumentToolsSheet.create`). No paywall wording changed. **Still to come in this slice, after the owner's scan fault: Extract details as Pro, the paywall's lines, a "no ads" line.** Details: TEST_MATRIX "Free and Pro: four gaps".
+
 **Claude released — `docs/APPLE_SETUP.md` §2's identity line (release docs writer, PM team, 2026-12-11; handed over by the Deployment session). COMMITTED in the commit that carries this line, not pushed; files free.** The old development identifier is gone. The line names no value from the signing file: the container is `iCloud.` followed by the bundle ID set in the git-ignored `Config/Signing.local.xcconfig`.
 
 **Deployment session released — the clean bundle ID, signed Release archives, Debug builds on the owner's iPhone and iPad (2026-12-11, owner's word; recorded by the release docs writer for the PM). Nothing of its own uncommitted except one `docs/APPLE_SETUP.md` §2 line and the staged root `PaperTack-iOS.entitlements`.**

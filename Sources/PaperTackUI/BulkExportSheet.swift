@@ -42,6 +42,23 @@ final class BulkExportModel {
     /// Counts the runs, so one cancelled for a remake leaves the next alone.
     private var run = 0
 
+    /// What this user's archive may hold: the PaperTack mark for a free user,
+    /// and the recognised words only for Pro (`ProFeature.textExport`), as
+    /// the Export sheet and the Wi-Fi download decide them. Without it a
+    /// free user took searchable PDFs out in a ZIP (PM's audit, 2026-12-11).
+    /// Replaced in tests.
+    @ObservationIgnored var entitlements: @MainActor () -> (freeMark: Watermark?, searchable: Bool) = {
+        (Watermark.freeExportMark, SubscriptionStore.shared.allows(.textExport))
+    }
+
+    /// The options the archive's PDFs are made with for this user.
+    nonisolated static func pdfOptions(_ entitlements: (freeMark: Watermark?, searchable: Bool)) -> ExportOptions {
+        var options = ExportOptions(format: .pdf, paperSize: .original, pdfImageQuality: .balanced,
+                                    attribution: entitlements.freeMark)
+        options.includesRecognizedText = entitlements.searchable
+        return options
+    }
+
     init(session: LibrarySession) {
         self.session = session
     }
@@ -91,8 +108,7 @@ final class BulkExportModel {
                 if !SubscriptionStore.shared.hasLoaded { await SubscriptionStore.shared.refresh() }
                 // Cancelled while waiting: nothing is started, so nothing is left behind.
                 try Task.checkCancellation()
-                let pdfOptions = ExportOptions(format: .pdf, paperSize: .original, pdfImageQuality: .balanced,
-                                               attribution: Watermark.freeExportMark)
+                let pdfOptions = Self.pdfOptions(self.entitlements())
                 let output = try await env.exporter.exportArchive(entries, archiveName: archiveName,
                                                                   pdfOptions: pdfOptions, preset: preset) { progress in
                     Task { @MainActor in

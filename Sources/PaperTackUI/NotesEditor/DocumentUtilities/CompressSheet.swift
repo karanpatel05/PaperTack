@@ -27,6 +27,14 @@ struct CompressSheet: View {
     /// Whether the last copy made carries the PaperTack mark, which redraws
     /// every page: such a copy is never "the original size".
     @State private var lastCopyMarked = false
+    @State private var proFeature: ProFeature?
+
+    /// Compress is Pro. Asked where the copy is made and not only where this
+    /// opens: a subscription can lapse while the Mac's side panel still
+    /// shows it (PM's audit, 2026-12-11).
+    static func refusal(_ store: SubscriptionStore = .shared) -> ProFeature? {
+        store.allows(.compress) ? nil : .compress
+    }
 
     enum Phase {
         case choosing
@@ -56,6 +64,7 @@ struct CompressSheet: View {
             }
         }
         .toolPanelAppearance(isEmbedded: isEmbedded)
+        .proPaywall($proFeature)
     }
 
     private func close() { if let onClose { onClose() } else { dismiss() } }
@@ -254,6 +263,11 @@ struct CompressSheet: View {
                 // decided once entitlements have loaded.
                 if !SubscriptionStore.shared.hasLoaded { await SubscriptionStore.shared.refresh() }
                 try Task.checkCancellation()
+                if let refused = Self.refusal() {
+                    phase = .choosing
+                    proFeature = refused
+                    return
+                }
                 let freeMark = Watermark.freeExportMark
                 lastCopyMarked = freeMark != nil
                 let result = try await exporter.compress(itemName: loaded.name, pages: loaded.pages,

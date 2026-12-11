@@ -49,6 +49,41 @@ import PaperTackTestSupport
         return String(decoding: data, as: UTF8.self).split(separator: "\n").map(String.init)
     }
 
+    // MARK: - Free and Pro (PM's audit, 2026-12-11)
+
+    /// A searchable PDF is Pro (`ProFeature.textExport`). The archive's PDFs
+    /// are made as the Export sheet would make them for this user: a free
+    /// user's carry the PaperTack mark and no recognised words.
+    @Test func aFreeUsersArchiveHasNoRecognisedWordsAndCarriesTheMark() {
+        let free = BulkExportModel.pdfOptions((Watermark.freeExportMark(allowsRemoval: false), false))
+        #expect(free.format == .pdf && free.attribution != nil)
+        #expect(!free.includesRecognizedText, "a free user's ZIP held searchable PDFs")
+        let pro = BulkExportModel.pdfOptions((Watermark.freeExportMark(allowsRemoval: true), true))
+        #expect(pro.format == .pdf && pro.attribution == nil && pro.includesRecognizedText)
+    }
+
+    /// The model asks what this user may have each time it makes an archive,
+    /// and after the subscription store has answered.
+    @Test func theArchiveIsMadeWithWhatThisUserMayHave() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let a = root.appendingPathComponent("A.pdf")
+        try SyntheticDocuments.textPDF(pages: ["Alpha"]).write(to: a)
+        let session = try await readySession()
+        let library = LibraryModel(session: session)
+        await library.importFiles([a])
+        await library.reload()
+        let id = try #require(library.items.first { $0.item.name == "A" }?.id)
+
+        let model = BulkExportModel(session: session)
+        var asked = 0
+        model.entitlements = { asked += 1; return (nil, false) }
+        model.start([id], archiveName: "Asked")
+        try await settle { model.output != nil }
+        #expect(model.output != nil, "the export never became ready")
+        #expect(asked == 1, "the archive was made without asking what this user may have")
+        model.finish()
+    }
+
     @Test func archiveHoldsOnlyTheChosenDocuments_inSelectionOrder_skippingEmptyOnes() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let a = root.appendingPathComponent("A.pdf")

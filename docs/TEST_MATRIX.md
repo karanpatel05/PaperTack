@@ -1,3 +1,30 @@
+## 2026-12-11 — Free and Pro: four gaps from the PM's audit (Claude, feature engineer 2, PM team)
+
+The owner asked for a check of the Free and Pro separation; the PM had the code audited and sent four plain faults. **No paywall wording is changed here.** Three more items of the same slice follow in a later commit (Extract details as Pro, the paywall's lines, a "no ads" line).
+
+| Gap | Before | Now |
+|---|---|---|
+| **Bulk ZIP export** (`BulkExportSheet.swift`) | The archive's PDFs were made with options that never said whether the recognised words go in; the default is yes. A free user took searchable PDFs out in a ZIP, though a searchable PDF is Pro (`textExport`). | `BulkExportModel.entitlements` (the PaperTack mark for a free user, the recognised words only for Pro) and `pdfOptions(_:)`, as the Wi-Fi download has. |
+| **Recover and the notebook allowance** (`LibraryModel.recover`) | Recovering never asked: with three notebooks a free user deleted one, made another and recovered the first, four. | Recover counts the notebooks among the chosen items and goes through `withNotebookAllowance`, as making, duplicating and starting from a template do. Refused with the same paywall. The store recovers the chosen items in one transaction, so a refused recover of several items recovers none. |
+| **Ads on a Mac through the iPad build** (`AdPolicy.swift`, `GoogleAds.swift`) | Nothing looked at `ProcessInfo.isiOSAppOnMac`; the owner's rule is no ads on the Mac. | `AdUnits.resolve(..., isiOSAppOnMac:)` gives no units there, for every kind of build, so no ad service is installed and the SDK never starts. `GoogleAds.install` passes the process's own answer. |
+| **Pro asked where the work is done** | `CompressSheet` asked nowhere itself: the check was at the button that opens it. A subscription that lapsed while the Mac's side panel showed it could still compress. | `CompressSheet.refusal`, asked in `start` once the entitlements have loaded; the paywall in place of the copy. **Merge and extract needed no change:** the only place their work is done is `DocumentToolsSheet.create()` (`store.mergeItems`, `store.extractPages`) and its first line is the Pro check; `DocumentPagesSheet.openExtraction` is the screen's own. The bulk export's smaller sizes ask before the model is told (`BulkExportSheet.swift`, the size's `onChange`). |
+
+| Check | Result |
+|---|---|
+| The new unit tests on stubs, before the fixes (`BulkExportTests`, `RecoverAllowanceTests`, `AdPolicyTests`, `CompressGateTests`) | **Failed as they should, 10 issues:** a free user's options held the recognised words and the archive never asked what the user may have; a fourth notebook, half a recover gone through and no paywall; ad units on a Mac in all four kinds of build; compress not refused. |
+| `./scripts/test.sh` with the fixes (clean copy at `e11bc34` with this commit, Mac) | **Passed: 2,803 tests, no warnings.** The head it is committed on, `5146ca0`, differs from `e11bc34` by docs and the website only. |
+| The app and the UI tests built for the iPad simulator (for `GoogleAds.swift`) | **Built**, no warning from these files. |
+| `./scripts/build-mac-app.sh` | **Built**, no warnings. |
+
+**What the tests reach and what they do not.**
+- Bulk export: the options for a free and a Pro user, and that the model asks each time it makes an archive. The exporter leaving the words out when told to is covered where it always was (`TransferServerTests`, the export tests); no archive with a recognised scan was unzipped here.
+- Recover: through `LibraryModel` with a subscription service that has the boundary on and nothing bought (`LibraryModel.subscriptions`, the app's own by default).
+- Ads: the policy. **Not run: the iPad build on a Mac itself.**
+- Compress: the decision. **Not the wiring inside the sheet:** a lapse while the panel is open cannot be made in a unit test; it is by reading.
+- **No UI test with a free and a Pro reader was written:** for these four the unit tests reach the fault.
+
+**Asked by the PM, answered from the code (no change made): what a reader whose Pro has lapsed can do with Pro marks already on a page.** Pro is asked only where a mark is made (`addShape`, `placeSignature`, `placeStamp`, `addTextMarkup` and the like). After that a shape, a symbol stamp, a signature and a highlight are ordinary ink, a text stamp a text box, a picture stamp an image: anyone can move, resize, recolour, delete, link and export them. **Duplicate, paste and redo make new such marks with no check** (`DocumentModel.duplicateSelection`, `paste`, `placeCopies`). Nobody can change a mark's width; there is no such path. Whether to close duplicate and paste is the owner's and the PM's to decide.
+
 ## 2026-12-11 — Deployment: the clean bundle ID, signed Release archives, Debug builds on the owner's iPhone and iPad (Deployment session; recorded by the release docs writer, PM team)
 
 The Deployment session did this work on 11 December, on the owner's word. It did not write it here at the time, because this file and the handoff carried another session's uncommitted edits. The release docs writer recorded it on 2026-12-11 from the session's summary, through the PM.

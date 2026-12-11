@@ -129,7 +129,11 @@ public struct AdUnits: Equatable, Sendable {
     ///   Google's test units are used instead. `testUnits` asks for the test
     ///   units with whatever valid app ID the build has, and wins over
     ///   `liveUnits`. With neither and no units of the owner's, no ads, as before.
-    public static func resolve(appID: String?, banner: String?, interstitial: String?, build: Build) -> AdUnits? {
+    public static func resolve(appID: String?, banner: String?, interstitial: String?, build: Build,
+                               isiOSAppOnMac: Bool = false) -> AdUnits? {
+        // The Mac has no ads (owner). The iPhone and iPad build can run on an
+        // Apple silicon Mac: no units there, so the SDK is never started.
+        guard !isiOSAppOnMac else { return nil }
         guard let appID = clean(appID), isAppID(appID) else { return nil }
         let owners = ownersUnits(appID: appID, banner: banner, interstitial: interstitial)
         switch build {

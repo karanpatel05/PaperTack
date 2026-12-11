@@ -164,6 +164,24 @@ import Testing
         }
     }
 
+    // MARK: - No ads on a Mac (owner; PM's audit, 2026-12-11)
+
+    /// The iPhone and iPad build can run on an Apple silicon Mac
+    /// (`ProcessInfo.isiOSAppOnMac`). The Mac has no ads: no units there,
+    /// so the SDK is never started, whatever the build and its IDs.
+    @Test func theiPadBuildOnAMacRequestsNoAds() {
+        let owners = (app: "ca-app-pub-1111111111111111~2222222222", banner: "ca-app-pub-1111111111111111/3333333333",
+                      full: "ca-app-pub-1111111111111111/4444444444")
+        for build in [AdUnits.Build.release, .debug(testUnits: false, liveUnits: false),
+                      .debug(testUnits: true, liveUnits: false), .debug(testUnits: false, liveUnits: true)] {
+            #expect(AdUnits.resolve(appID: owners.app, banner: owners.banner, interstitial: owners.full,
+                                    build: build, isiOSAppOnMac: true) == nil, "\(build)")
+        }
+        // On an iPhone or iPad nothing changes.
+        #expect(AdUnits.resolve(appID: owners.app, banner: owners.banner, interstitial: owners.full,
+                                build: .release, isiOSAppOnMac: false) == AdUnits(banner: owners.banner, interstitial: owners.full))
+    }
+
     // MARK: - Debug builds never request live ads unless asked by name (PM, 2026-12-04)
 
     @Test func aDebugBuildWithTheOwnersUnitsUsesGooglesTestUnits() {
