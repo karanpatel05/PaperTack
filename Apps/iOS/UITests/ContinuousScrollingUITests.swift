@@ -24,10 +24,10 @@ import PaperTackStore
         return directory
     }
 
-    private func open(_ name: String, in directory: URL, extra: [String] = []) -> XCUIApplication {
+    private func open(_ name: String, in directory: URL, language: String = "en", extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
-                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                               "-AppleLanguages", "(\(language))", "-AppleLocale", "en_US",
                                "-PaperTackDebugOpenItem", name] + extra
         app.launch()
         XCTAssertTrue(app.images["document-page-image"].waitForExistence(timeout: 30), "\(name) did not open")
@@ -164,6 +164,69 @@ import PaperTackStore
         let store = try LibraryStore(directory: directory)
         let remembered = try await store.readingPosition(of: itemID)
         XCTAssertNil(remembered, "the page being read changed during the first opening, with nobody scrolling")
+    }
+
+    /// The switch's words stay whole at the largest text size, in English,
+    /// French and Spanish. Read from the picture (`WordsOnScreen`): no audit
+    /// sees a word broken in the middle. QA 3, 13-inch iPad, 2026-12-11:
+    /// "Continuo / us / Scrolling", "Défilemen / t continu", "Desplaza /
+    /// miento / continuo", beside the symbol and the switch.
+    func testTheSwitchKeepsItsWordsWholeAtTheLargestTextSize() async throws {
+        let directory = try await library()
+        let words = [
+            "en": ["Continuous Scrolling",
+                   "Shows a document’s pages one below the other. Turn it off to see one page at a time and swipe to turn it."],
+            "fr": ["Défilement continu",
+                   "Affiche les pages d’un document l’une sous l’autre. Désactivez-le pour voir une page à la fois et balayer pour la tourner."],
+            "es": ["Vista continua",
+                   "Muestra las páginas de un documento una debajo de otra. Desactívalo para ver una página cada vez y deslizar para pasarla."],
+        ]
+        for language in ["en", "fr", "es"] {
+            let app = open("Long Report", in: directory, language: language,
+                           extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+            let settings = app.buttons["studio-tool-settings"]
+            XCTAssertTrue(settings.waitForExistence(timeout: 10), "\(language): no Display settings button")
+            let bar = app.scrollViews["notebook-tool-bar"]
+            if bar.exists {
+                let reach = bar.frame.intersection(app.windows.firstMatch.frame).insetBy(dx: 10, dy: 0)
+                for _ in 0..<8 where settings.frame.midX > reach.maxX { bar.swipeLeft() }
+            }
+            settings.tap()
+            XCTAssertTrue(app.buttons["studio-settings-done"].waitForExistence(timeout: 5), "\(language): Display settings did not open")
+            XCTAssertTrue(app.switches["display-continuous-scrolling"].waitForExistence(timeout: 5),
+                          "\(language): no Continuous Scrolling switch in Display settings")
+            // The panel a screenful at a time: at this size it scrolls, and a
+            // word cut by the panel's edge in one picture is whole in the next.
+            // A word broken in the middle is whole in none.
+            var read: [String] = []
+            let panel = app.scrollViews["display-settings-scroll"].firstMatch
+            // As many screenfuls as it takes for the switch, which sits under
+            // its words, to pass the panel's top: a phone's half-height sheet
+            // shows only a few lines at a time (eight short steps stopped in
+            // the middle of the row there, 2026-12-11).
+            var still = 0
+            for step in 0..<40 {
+                read += try WordsOnScreen.lines(in: app.screenshot().image)
+                let shot = XCTAttachment(screenshot: app.screenshot())
+                shot.name = "display-\(language)-\(step)"; shot.lifetime = .keepAlways; add(shot)
+                guard panel.exists else { break }
+                let before = app.switches["display-continuous-scrolling"].frame
+                if before.maxY < panel.frame.minY { break } // the row has gone by
+                let start = app.coordinate(withNormalizedOffset: .zero).withOffset(
+                    CGVector(dx: panel.frame.minX + 6, dy: panel.frame.minY + panel.frame.height * 0.8))
+                start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -panel.frame.height * 0.45)),
+                            withVelocity: 900, thenHoldForDuration: 0.3)
+                usleep(600_000)
+                // Nothing moved twice running: the end of the panel. Once is
+                // not enough: one flick in a few does not take (iPhone, fr,
+                // 2026-12-11: the reading stopped two screenfuls in).
+                still = app.switches["display-continuous-scrolling"].frame == before ? still + 1 : 0
+                if still >= 2 { break }
+            }
+            let missing = (words[language] ?? []).flatMap { WordsOnScreen.notWhole($0, in: read) }
+            XCTAssertTrue(missing.isEmpty, "\(language): not whole on one line: \(missing). Read: \(read)")
+            app.terminate()
+        }
     }
 
     /// One page has nothing to scroll to: it is shown as it always was.

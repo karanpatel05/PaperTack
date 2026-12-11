@@ -528,24 +528,46 @@ struct PanelToggleRow: View {
     @Binding var isOn: Bool
     let id: String
     var detail: String?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        Toggle(isOn: $isOn) {
-            HStack(spacing: 10) {
-                Image(systemName: systemImage).frame(width: 24).foregroundStyle(EditorChrome.purple)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: title).font(.app(.subheadline))
-                    if let detail {
-                        Text(verbatim: detail).font(.app(.caption)).foregroundStyle(EditorChrome.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+        if dynamicTypeSize.isAccessibilitySize {
+            // At the accessibility sizes the words take the row's whole width
+            // and the switch sits under them. Beside the symbol and the
+            // switch they stood in a column of about ten letters, and
+            // "Continuous", "Défilement" and "document’s" broke in the middle
+            // (13-inch iPad, largest size, 2026-12-11). The switch keeps the
+            // row's name and identifier; the words above it are for the eye.
+            VStack(alignment: .leading, spacing: 8) {
+                words.accessibilityHidden(true)
+                Toggle(isOn: $isOn) { words }
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .accessibilityIdentifier(id)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        } else {
+            Toggle(isOn: $isOn) {
+                HStack(spacing: 10) {
+                    Image(systemName: systemImage).frame(width: 24).foregroundStyle(EditorChrome.purple)
+                        .accessibilityHidden(true)
+                    words
                 }
             }
+            .toggleStyle(.switch)
+            .frame(minHeight: 44)
+            .accessibilityIdentifier(id)
         }
-        .toggleStyle(.switch)
-        .frame(minHeight: 44)
-        .accessibilityIdentifier(id)
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: title).font(.app(.subheadline))
+            if let detail {
+                Text(verbatim: detail).font(.app(.caption)).foregroundStyle(EditorChrome.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 }
 
