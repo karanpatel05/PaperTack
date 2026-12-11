@@ -50,6 +50,7 @@ Follows "The sheet audits" of the same day (`b567b66`). There `AppUITests/testAn
 | `./scripts/test.sh` (clean copy at `04dc256` with this commit and the Key Details sentence that follows it) | **Passed: 2,782 tests, no warnings.** |
 | `AdsUITests` after the reworded reason | **Built; not run again.** Only the words of the skip's reason and a comment changed. |
 | Not run | The two tests on a phone or another iPad with this change. On the iPhone 17 Pro (iOS 26.5) QA saw 18 Dynamic Type flags that name elements before `b567b66`; whether the helper's exclusions cover them there has not been run. |
+| QA 3's batch check (UI tests built at `22b1e50`, which holds this commit; iPad Pro 13-inch, iPadOS 27.0, one seeded run from a fresh boot, 00:26 to 00:28 on 11 December) | **`testAnnotationSheetsAccessibilityAudit` and `testVisibleAnnotationStyleContrast` both pass**, each with its expected failures in the log. **The UI-test build is silent again:** no warning from the StoreKitTest header. Full `./scripts/test.sh` at `22b1e50`: passed, 2784 tests, no compiler warnings. Not run by QA: the two tests on the iPhone at this commit (at `8e46b7d` the contrast test passed there and the audit failed on 18 Dynamic Type flags that named elements); a flag that names an element was not provoked, so that it still fails the test is the engineer's word. |
 
 ## 2026-12-10 — Not sold in the EEA, the UK or Switzerland at launch; the legal pages without boxes (Claude, release docs writer, PM team)
 
