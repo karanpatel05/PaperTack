@@ -1,3 +1,9 @@
+## 2026-12-11 — Device test scripts: what only two real devices can show of sync (Claude, core engineer 2, PM team)
+
+Docs only (`docs/DEVICE_TEST_SCRIPTS.md`, Script 3, steps 9 to 14): a push with the app open, in the background and not running; a slow network with an upload cut short; signing out with changes waiting, and a different account; a full iCloud. The expected status words are quoted from `en.lproj/Localizable.strings`.
+
+**Not run:** anything. These steps wait for the owner's two devices and a development build on them.
+
 ## 2026-12-11 — The owner's Free and Pro decisions written into the docs (Claude, release docs writer, PM team)
 
 Owner, 2026-12-11, through the PM:

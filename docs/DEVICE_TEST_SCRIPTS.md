@@ -171,10 +171,38 @@ Checklist item: "M3 notebooks verified, including Apple Pencil on hardware".
 8. **Optional:** in CloudKit Console (Development), look at one of your own records.
    *Expected:* the fields `name`, `payload`, `strokes`, `fileName`, `assetName`, `link`, `docTitle`, `docAuthor`, `docSubject`, `docKeywords`, `pageURL` and `pageTitle` are encrypted.
 
+**What only two real devices can show.** The automated tests and a Mac on its own cannot judge these: one Mac has one push address for the app, and the system decides when a push arrives.
+
+9. **A push with the app open.** Keep PaperTack open and in front on device B and don't touch it. On device A, rename a document.
+   *Expected:* the new name appears on device B within about a minute, with no tap. If it appears only when you leave and come back to the app, pushes are not arriving: record that.
+10. **The app in the background.** On device B, go to the Home Screen and leave PaperTack behind. On device A, make three changes: a stroke, a rename, a new folder. Wait two minutes, then open PaperTack on device B.
+    *Expected:* all three are there at once, or within a few seconds of opening. Note which: there already (the push did its work in the background) or arriving as you watch.
+11. **The app not running.** On device B, swipe PaperTack away in the app switcher. Change something on device A. After a minute, open PaperTack on device B.
+    *Expected:* the change arrives after launch. Nothing is lost and nothing appears twice.
+12. **A slow network, and an upload cut short** (the phone):
+    1. Turn on Settings → Developer → Network Link Conditioner with the profile **Very Bad Network**.
+    2. Import a PDF of twenty pages or more.
+    3. While the status reads Syncing, turn on Airplane Mode for a minute, then turn it off.
+    4. Turn the Network Link Conditioner off.
+
+    *Expected:* no error while the network is slow; the status reads Offline during Airplane Mode and Syncing again after it. The PDF arrives on the other device whole, once.
+13. **Signing out with changes waiting** (only on a test device):
+    1. Turn on Airplane Mode on device B and make two changes there.
+    2. Sign out of iCloud on device B, then turn Airplane Mode off.
+    3. Sign back in with the same Apple Account.
+
+    *Expected:* while signed out, the iCloud Account line reads "Not signed in. Sign in to iCloud in Settings to sync." and every document stays on device B. After signing in, the two changes reach device A, and nothing appears twice.
+    **Optional, with a second test account:** sign in with a different Apple Account instead.
+    *Expected:* PaperTack says "A different iCloud account is signed in" and sends nothing until you choose **Sync with This Account**.
+14. **A full iCloud** (only with an account you can fill): fill the account's iCloud storage until less is free than a large PDF needs, for example with a big file in iCloud Drive. Import that PDF on device A.
+    *Expected:* the PDF stays on device A and opens there. The status reads **Sync needs attention**, with "Your iCloud storage is full. Your changes are safe on this device and will upload when there is room." Free some storage and choose **Sync Now**: the PDF reaches device B, once.
+
 **Record:**
 - each step's result;
 - time to appear;
 - what the conflict looked like;
+- for steps 9 to 11, whether the change was already there or arrived as you watched;
+- for steps 12 to 14, the status words you saw;
 - both devices' models and OS versions;
 - Development or Production.
 
