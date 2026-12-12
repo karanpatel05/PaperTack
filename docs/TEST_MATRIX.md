@@ -1,3 +1,15 @@
+## 2026-12-12 — A symbol stamp is refused as a stamp (Claude, feature engineer 2, PM team)
+
+QA 3's part A rerun on `7d577ba` (iPhone 18 Pro): every refusal named its own thing except the stamps tool's symbol stamps (check mark, cross, star), which said "Shapes, stamps, your own stickers, measuring, text markup, and editing a PDF's text and pictures": they are drawn as shapes, and `DocumentModel.addShape` asked for `.markup`. Now `addShape` takes the feature to ask for (`.markup` by default) and the stamps sheet (`ShapeAnnotationSheet` with `stampsOnly`) passes `.stamps`. The shape sheet and the notes editor's Shapes tool (`ShapeDrawOverlay`) still ask for markup. A first try that decided by the shape's kind was wrong and was not kept: `.star` is in `ShapeAnnotation.stamps` and also in the Shapes tool's grid (`ShapeAnnotation.library`), and six kinds are in neither list.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter 'ProFeatureListTests|SubscriptionStateTests|DesignTokenTests'` on a stub (with the purchase button's own test) | **Failed as meant**, 16:51:51 to 16:52:31: 26 tests in 3 suites, 2 issues, one of them `aSymbolStampIsRefusedAsAStamp` (the stamps sheet asked for markup). An earlier run (16:50:27 to 16:51:01) showed the first try's test wrong (the six kinds in neither list). |
+| The same, with the change | **Passed**, 16:52:36 to 16:53:02: 26 tests in 3 suites. |
+| iOS build for the simulator | **Built**, 16:53:55 to 16:54:23, 0 warnings. |
+
+- **Not run:** the full unit suite (the change is the one Pro check and its caller); the refusal in the running app: QA 3 checks it with its part A probe after the commit.
+
 ## 2026-12-12 — The paywall's plans, prices and button in sight when it opens (Claude, feature engineer 2, PM team)
 
 QA 3 at `bec72b7`, from its pictures at the ordinary text size: when the paywall first opened, no plan, price or button was in sight on the 13-inch iPad (a sheet in mid-screen) or on a phone; the list of what Pro unlocks filled it and was cut at "Sign documents", with no scroll indicator. Wanted (PM): both plans with their prices, the free-week line when it applies and the button in sight without scrolling at the ordinary size on a phone and an iPad, and still in sight while the list scrolls; at the accessibility sizes the plans may scroll with the rest, but the first plan must be reachable and the sheet must show there is more.

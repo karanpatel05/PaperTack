@@ -65,6 +65,14 @@ import SwiftUI
         #expect(ProFeature.listed.prefix(2).contains(.sync))
     }
 
+    /// The stamps tool's symbols are refused as stamps; the same sheet in
+    /// its shapes mode, and the Shapes tool (whose grid has a star too),
+    /// place markup (QA 3, 2026-12-12).
+    @Test func aSymbolStampIsRefusedAsAStamp() {
+        #expect(ShapeAnnotationSheet.proFeature(stampsOnly: true) == .stamps)
+        #expect(ShapeAnnotationSheet.proFeature(stampsOnly: false) == .markup)
+    }
+
     @Test func sharingExtractedDetailsIsRefusedWithoutPro() {
         let free = SubscriptionStore(configuration: .init(productIDs: ["test.papertack.details"]))
         #expect(DetailsSheet.refusal(free) == .keyDetails)

@@ -458,9 +458,13 @@ final class DocumentModel {
         }
     }
 
+    /// `feature` is what the reader is refused under: markup for a shape,
+    /// stamps for the stamps tool's symbols (`ShapeAnnotationSheet`). The
+    /// kind cannot say which: a star is both a stamp and a shape.
     func addShape(to page: Page, kind: ShapeAnnotation, start: CGPoint, end: CGPoint,
-                  color: RGBAColor, width: Double, fill: RGBAColor? = nil, undoManager: UndoManager?) async throws {
-        try SubscriptionStore.shared.require(.markup)
+                  color: RGBAColor, width: Double, fill: RGBAColor? = nil, feature: ProFeature = .markup,
+                  undoManager: UndoManager?) async throws {
+        try SubscriptionStore.shared.require(feature)
         await finishPendingHistory()
         guard let store, page.itemID == itemID else { throw StoreError.pageNotFound }
         let result = try await store.addShape(to: page, kind: kind, start: start, end: end, color: color, width: width,

@@ -205,12 +205,21 @@ struct ShapeAnnotationSheet: View {
         }
     }
 
+    /// What placing asks for: the stamps tool's check mark, cross and star
+    /// are stamps to the reader and are refused as "Stamps" (QA 3,
+    /// 2026-12-12: they said "Shapes, stamps, … text markup"); in its shapes
+    /// mode this sheet places markup.
+    nonisolated static func proFeature(stampsOnly: Bool) -> ProFeature {
+        stampsOnly ? .stamps : .markup
+    }
+
     private func save() async {
         guard !saving, stroke != nil else { return }
         saving = true
         defer { saving = false }
         do {
-            try await model.addShape(to: page, kind: kind, start: start, end: end, color: color, width: width, undoManager: undoManager)
+            try await model.addShape(to: page, kind: kind, start: start, end: end, color: color, width: width,
+                                     feature: Self.proFeature(stampsOnly: stampsOnly), undoManager: undoManager)
             dismiss()
         } catch let error as ProAccessError { proFeature = error.feature }
         catch { failed = true }
