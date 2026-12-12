@@ -433,6 +433,11 @@ actor FakeBackend: SyncBackend {
         return cloud.zoneExists
     }
 
+    func readEverything() async throws -> [SyncIncoming] {
+        guard cloud.zoneExists else { return [] }
+        return try cloud.changes(since: 0).modifications
+    }
+
     func refetchEverything() async throws {
         guard mayAwaitTheEngine("refetchEverything") else { return }
         token = 0

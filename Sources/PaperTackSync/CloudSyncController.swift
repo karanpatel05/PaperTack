@@ -48,6 +48,8 @@ public final class CloudSyncController {
     public private(set) var pausedBecause: SyncPauseReason?
     /// What the app's subscription store last said (`setEntitlement`).
     public private(set) var entitlement: SyncEntitlement = .entitled
+    /// "Download from iCloud" is under way.
+    public private(set) var isDownloadingEverything = false
 
     /// Called after changes from another device were written, so open
     /// windows reload.
@@ -321,6 +323,62 @@ public final class CloudSyncController {
         pausedBecause = reason
         snapshot.isPaused = reason != nil
         try? await store.syncSetMetaString(SyncMetaKey.pausedBecause, reason?.rawValue)
+    }
+
+    // MARK: - Download from iCloud
+
+    public enum DownloadError: Error, Equatable {
+        case notConfigured
+        case accountUnavailable
+        /// This library synced with another iCloud account.
+        case accountDiffers
+        /// iCloud could not be read now (offline, or the service).
+        case couldNotReach
+    }
+
+    public struct DownloadReport: Equatable, Sendable {
+        public var records = 0
+        public var files = 0
+        public var filesFailed = 0
+        public init() {}
+    }
+
+    /// Brings to this device everything of this library that iCloud holds,
+    /// once, and sends nothing: the recovery route for a reader whose Pro
+    /// has ended (the brief: provide a download route for existing remote
+    /// documents even when sync is no longer active). Free, whatever the
+    /// subscription. It reads with direct questions, not the sync engine, so
+    /// nothing is sent and the engine's saved position is untouched; the
+    /// pause, if any, stays.
+    public func downloadEverythingFromICloud() async throws -> DownloadReport {
+        guard let backend, let blobSyncer else { throw DownloadError.notConfigured }
+        guard case .available(let id) = await backend.accountState() else { throw DownloadError.accountUnavailable }
+        if let known = try? await store.syncMetaString(SyncMetaKey.account), known != id {
+            // Another account's iCloud is not this library's to merge in.
+            throw DownloadError.accountDiffers
+        }
+        isDownloadingEverything = true
+        defer { isDownloadingEverything = false }
+        let records: [SyncIncoming]
+        do {
+            records = try await backend.readEverything()
+        } catch {
+            throw DownloadError.couldNotReach
+        }
+        var report = DownloadReport()
+        if !records.isEmpty {
+            // The same merge as any read: edits waiting here stay and win
+            // where they should; nothing here is deleted.
+            let applied = try await store.syncApply(modifications: records, deletions: [])
+            report.records = records.count
+            if applied.changed > 0 { onLibraryChanged?(applied) }
+        }
+        let files = await blobSyncer.downloadMissing(limit: 10_000)
+        report.files = files.completed
+        report.filesFailed = files.failed
+        if files.completed > 0 { onLibraryChanged?(SyncApplyReport()) }
+        await refresh()
+        return report
     }
 
     // MARK: - Events

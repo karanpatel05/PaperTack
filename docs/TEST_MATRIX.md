@@ -1,3 +1,16 @@
+## 2026-12-12 — Sync: Download from iCloud, once, free, sending nothing (Claude, core engineer 2, PM team)
+
+The brief's recovery route ("a recovery/download route for existing remote documents even when premium sync is no longer active"), way (b) of core engineer 2's proposal as the PM chose it. Builds on `1f620e9` (the pause).
+
+**The change.** `CloudSyncController.downloadEverythingFromICloud()` reads the library zone from the start with direct CloudKit questions (`SyncBackend.readEverything`), not the sync engine: nothing is sent and the engine's saved position is untouched. It merges with `syncApply`, the same rules as any read (edits waiting here stay; nothing here is deleted), then downloads every file only in iCloud. It is free, leaves a pause as it is, and works with sync off. It refuses another account's iCloud (`DownloadError.accountDiffers`) and reports `couldNotReach` when iCloud cannot be read. It returns `DownloadReport` (records, files, files that failed).
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter "PaperTackSyncTests\|LocalizationTests\|SubscriptionState\|ProFirmAnswer"`, **before** (Mac, 14:27:25 to 14:28:26): a copy of `1f620e9` with the new names doing nothing | **Failed, as it should: 113 sync tests in 14 suites, 6 issues in 4 of the 5 new tests**: nothing brought from iCloud, no refusal offline or for another account. The fifth (nothing in iCloud changes nothing) passed, as it must both ways. 27 UI-module tests passed. |
+| The same on the tree as committed (14:28:30 to 14:28:46) | **Pass: 113 sync tests in 14 suites and 27 UI-module tests in 3**, no warning. |
+
+**Not run for this commit:** the sync lab (one build for this and `1f620e9` follows at QA's word, with its own entry); the card's "Download from iCloud" button in the app (feature engineer 2's part); the whole suite; any UI test; an iOS build; a simulator; a device.
+
 ## 2026-12-12 — Sync: Pro ending pauses iCloud sync; turning it on needs Pro (Claude, core engineer 2, PM team)
 
 The owner's decision "icloud sync should be pro feature", with the PM's rulings on core engineer 2's proposal: a pause, not "off"; only the subscription store's answer pauses; the gate in the controller as well as at the switch; Delete iCloud Data free. Builds on `75ee6de` (the store's firm answer and its seven-day hold).

@@ -216,6 +216,11 @@ public protocol SyncBackend: Sendable {
     /// database, not the sync engine's, so it can be asked before syncing
     /// starts. Throws when iCloud cannot be asked.
     func libraryZoneExists() async throws -> Bool
+    /// Everything iCloud holds of this library, read with direct questions
+    /// from the start: no sync engine, no saved position changed, nothing
+    /// sent. Empty when there is no library zone. The recovery route when
+    /// sync is paused (`CloudSyncController.downloadEverythingFromICloud`).
+    func readEverything() async throws -> [SyncIncoming]
     /// Forget how far fetching had got and read everything again.
     func refetchEverything() async throws
     /// Removes PaperTack's records and files from iCloud. Local documents

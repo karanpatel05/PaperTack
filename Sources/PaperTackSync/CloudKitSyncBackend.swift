@@ -143,6 +143,25 @@ public actor CloudKitSyncBackend: SyncBackend, CKSyncEngineDelegate {
         }
     }
 
+    public func readEverything() async throws -> [SyncIncoming] {
+        var found: [SyncIncoming] = []
+        var position: CKServerChangeToken?
+        do {
+            while true {
+                let page = try await database.recordZoneChanges(inZoneWith: CloudSchema.libraryZone, since: position)
+                for (_, result) in page.modificationResultsByID {
+                    if case .success(let modification) = result, let incoming = CloudRecordMapper.incoming(from: modification.record) {
+                        found.append(incoming)
+                    }
+                }
+                position = page.changeToken
+                if !page.moreComing { return found }
+            }
+        } catch let error as CKError where error.code == .zoneNotFound || error.code == .userDeletedZone {
+            return []
+        }
+    }
+
     public func refetchEverything() async throws {
         guard let events else { return }
         // Reading everything again starts the engine with no saved position,
