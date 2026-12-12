@@ -5,6 +5,7 @@ QA (3) at `bec72b7`, 13-inch (iPadOS 27.0), 13:17 to 13:29: `SyncCardUITests/tes
 | Check | Result |
 |---|---|
 | iPad Pro 13-inch (iPadOS 27.0), `SyncCardUITests` (both tests) | **Both passed**, built at `5c49d90` with this file: `testTheCardSaysWhySyncWentOffAndCanBeDismissed` (49.3 s) and `testTheReasonKeepsItsWordsWholeAtTheLargestTextSize` (167.0 s): "Executed 2 tests, with 0 failures (0 unexpected) in 216.213 (216.214) seconds". One run; the Spanish case that failed for QA passed here, which a single run does not prove for the slower moments QA's run had. |
+| QA 3's check of `ea8c2d4` (test file only), by reading, with the engineer's run above (not rerun by QA) | **Yes.** It mends the failure QA found on `bec72b7` (es, the largest size). The test still fails if Dismiss never comes in any language: it now looks for Dismiss at each step of the reading, not once before the first flick. Nothing else changed. |
 
 ## 2026-12-12 — Display words test on a phone: a short flick, and the skip comes out (Claude, feature engineer 2, PM team)
 
@@ -15,6 +16,7 @@ QA (3) at `bec72b7`, 13-inch (iPadOS 27.0), 13:17 to 13:29: `SyncCardUITests/tes
 | iPhone 17 Pro (iOS 26.5), the test, first run | **Passed** (289.9 s; boot 14:01; result bundle `Test-PaperTack-iOS-2026.12.12_14-01-23`: 1 test, 1 passed). Built at `5c49d90` with this file (TEST BUILD SUCCEEDED, no warnings). |
 | iPhone 17 Pro (iOS 26.5), the test, second run | **Passed** (278.8 s): "Executed 1 test, with 0 failures (0 unexpected) in 278.827 (278.832) seconds". Phone shut down 14:11:56. |
 | iPad Pro 13-inch (iPadOS 27.0), the test | **Passed** (214.4 s), in the boot of 14:12:35 with `SyncCardUITests` (3 tests executed, 0 failures, 430.6 s). iPad shut down 14:20:32. |
+| QA 3's check of `92e3466` (test file only), by reading, with the engineer's runs above (not rerun by QA) | **Yes.** The flick is shorter and slower, and the phone skip is gone. The test stays honest: it stops reading when the panel's last switch has not moved for two flicks running, so a sheet that sticks ends the reading early, the words beyond are missing, and the test fails; it cannot pass by stopping short. Sixty steps of about 97 points is far more than the panel needs. The app is unchanged, and the open question on the stuck sheet (`d826a51`) stays open: QA's check by pointer is still owed. |
 
 - **Still open:** whether a hand can get the phone's Display sheet stuck (QA with a pointer, the owner on the real iPhone). The test's change says nothing about that.
 
@@ -32,6 +34,8 @@ The owner, through the PM: "icloud sync should be pro feature", as the brief's P
 
 **Checked, not changed:** `docs/APP_STORE_LISTING.md`. The store text in English, French and Spanish makes no sync claim; its only mention is the note to the owner at line 135 ("iCloud sync is not mentioned. Add a line only if the build you submit has it on."). The caption list in `scripts/make-listing-pictures.py` has no sync or iCloud wording. One picture shows sync: the Mac `01-home` picture's sidebar reads "iCloud Sync — Not set up in this build". The privacy and terms pages describe sync without calling it free.
 
+**QA 3, 12 December: yes (docs and the website's files only).** Read against the owner's decision and the PM's calls: sync is Pro, the free week includes it, when Pro ends sync pauses and nothing on the devices goes, and a free route downloads what is only in iCloud. Each document says the Pro check is being built, and that is true: at `ea8c2d4` `ProFeature` has no sync case, so in a build with iCloud any reader can still turn sync on (by reading). The pages are in `website/` only. **Publishing them to the live site before the sync gate ships would describe an app that is not yet built that way; that is the PM's call.** The second Free and Pro pass checks the gate itself.
+
 ## 2026-12-12 — Sync between two real devices, the owner's reading on `373c8ad` (recorded by Claude, core engineer 2, PM team)
 
 The owner's iPad and iPhone, with `373c8ad` (Debug, iCloud Development environment) installed on both by the Deployment session. Reported by the owner to the PM in words; nothing here was run by an engineer.
@@ -47,6 +51,9 @@ The owner's iPad and iPhone, with `373c8ad` (Debug, iCloud Development environme
 **Not yet settled:**
 - Deletions between real devices: Script 3, steps 15 to 18 (`docs/DEVICE_TEST_SCRIPTS.md`), are still to be run.
 - Whether the iPad's documents from 2026-12-11 reached the iPhone: the PM is asking the owner. If they are missing while new documents travel, that is the case of a zone made again while a device kept what it knew, which `bb4ccb0` leaves to a later safeguard.
+
+**QA 3, 12 December: yes (docs only, the owner's reading as recorded; not seen by QA).** Script 3's deletion steps are still to be run on the two devices; QA's rows on the whole script follow when the PM has the readings.
+
 ## 2026-12-11 — Device scripts: step 16 quotes the sync card as `bec72b7` has it (Claude, release docs writer, PM team)
 
 Feature engineer 2 (at the PM's word): `bec72b7` changed the sync card's message for "PaperTack's data was removed from iCloud" and added a Dismiss button. Script 3's step 16 quoted the old sentence. Docs only; nothing run.
