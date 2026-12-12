@@ -140,12 +140,21 @@ Checklist item: "M3 notebooks verified, including Apple Pencil on hardware".
 - **For a build run from Xcode**, the Development environment creates its record types the first time each kind of thing is saved; step 2 below does that.
 - **For a TestFlight build**, the schema must first be deployed to **Production** in CloudKit Console. That deploy is your step to approve (`docs/APPLE_SETUP.md`, "Production").
 - **Two devices** (or a device and a Mac) signed in to the same Apple Account, each running a build made with those lines.
+- **For steps 15 to 19, a build with today's five sync fixes** (2026-12-11), on both devices:
+  - `51b2423`: learning that iCloud's data was deleted no longer ends the app;
+  - `4f811ee`: turned on after Delete iCloud Data, sync stays on;
+  - `7a02eeb`: a device that has synced doesn't make the zone again;
+  - `92742fd`: nor does it put a file back;
+  - `8e717ea`: why sync went off is kept with the library.
+
+  The Deployment session builds and installs it on your word.
+- **For every step**, write down the time and the words on the sync line in Settings → iCloud Sync, on each device.
 
 **Steps:**
 1. On both devices, open Settings → **iCloud Sync** and turn on **Sync with iCloud**.
    *Expected:* the status reads Available, then Up to date.
 2. On device A, make one of everything:
-   - a folder;
+   - a folder named "Test 1";
    - a notebook with a stroke;
    - an imported PDF;
    - a file that isn't a PDF;
@@ -154,6 +163,8 @@ Checklist item: "M3 notebooks verified, including Apple Pencil on hardware".
    - a bookmark, and a page opened in the web browser.
 
    *Expected:* within a minute or so, each appears on device B. The system decides part of the timing, so note how long each one takes.
+   - **This step matters most.** The sync lab on the Mac couldn't show a device that has already synced receiving anything. It's not yet known whether that was the lab's limit or a fault.
+   - **If "Test 1" hasn't appeared on device B after two minutes, even after one tap on Sync Now, stop.** Sync between two devices isn't working, and nothing below can be judged. Report it.
 3. On device B, rename the PDF and add ink to it.
    *Expected:* both changes appear on device A.
 4. **Offline edit:**
@@ -166,8 +177,7 @@ Checklist item: "M3 notebooks verified, including Apple Pencil on hardware".
    *Expected:* it moves to Recently Deleted on device B. Restore it on device B, and it comes back on both.
 6. **Optional, only on a test device:** sign out of iCloud on device B.
    *Expected:* the status reads "Not signed in". Every document stays on device B. Sign back in.
-7. On device A, choose **Delete iCloud Data…** and confirm.
-   *Expected:* sync turns off on device A and device B stops syncing when it notices. No document is deleted on either device.
+7. **Delete iCloud Data** is tested last, in steps 15 to 19, after the push tests. Skip it here.
 8. **Optional:** in CloudKit Console (Development), look at one of your own records.
    *Expected:* the fields `name`, `payload`, `strokes`, `fileName`, `assetName`, `link`, `docTitle`, `docAuthor`, `docSubject`, `docKeywords`, `pageURL` and `pageTitle` are encrypted.
 
@@ -197,12 +207,37 @@ Checklist item: "M3 notebooks verified, including Apple Pencil on hardware".
 14. **A full iCloud** (only with an account you can fill): fill the account's iCloud storage until less is free than a large PDF needs, for example with a big file in iCloud Drive. Import that PDF on device A.
     *Expected:* the PDF stays on device A and opens there. The status reads **Sync needs attention**, with "Your iCloud storage is full. Your changes are safe on this device and will upload when there is room." Free some storage and choose **Sync Now**: the PDF reaches device B, once.
 
+**After Delete iCloud Data** (the build with the five sync fixes; device A is the one that made "Test 1"). The Mac's sync lab showed everything a device does when it first turns sync on. It couldn't show what a device learns after it has already synced, so steps 16 and 19 need two real devices.
+
+15. **Delete iCloud Data.** On device B, choose Settings → iCloud Sync → **Delete iCloud Data…** and confirm.
+    *Expected:* device B says sync is off, and all its documents are still there.
+16. **The other device finds out.** Leave PaperTack open on device A for two minutes, then tap **Sync Now**. Then close the app and open it again.
+    - *As designed:* device A says "The data PaperTack kept in iCloud was removed, so sync was turned off. Your documents are still on this device.", its sync is off and its documents are all there. After closing and opening the app, it still says why. The extra safeguard planned for after release stays optional.
+    - *Device A still says "Up to date" with sync on:* a device that has synced isn't told. Report it; the safeguard is then needed before release.
+    - *The app closes by itself:* report it at once.
+17. **Sync on again where the data was deleted.** On device B, turn iCloud Sync on straight away, within a minute of step 15.
+    - *Good:* it stays on and reaches "Up to date".
+    - *It turns itself off again, saying iCloud's data was removed:* a fault (fixed in `4f811ee`). Report it.
+18. **Sync on again on the other device.** On device A, turn iCloud Sync on.
+    *Expected:* within a few minutes both devices show the same documents and the folder "Test 1", each once and nothing twice.
+19. **Edits that were waiting:**
+    1. Turn on Airplane Mode on device A.
+    2. On device A, make a notebook called "Offline" and import a small PDF.
+    3. On device B, choose **Delete iCloud Data…** again.
+    4. Turn Airplane Mode off on device A, open PaperTack and wait two minutes.
+    5. On device B, turn iCloud Sync on and wait two minutes.
+
+    - *As intended:* device A says iCloud's data was removed and its sync is off. Neither "Offline" nor the PDF arrives on device B: iCloud stayed empty.
+    - *"Offline" or the PDF arrives on device B although device A's sync was never turned on again:* device A put it back. Report it (fixed in `7a02eeb` and `92742fd`).
+    - Then turn iCloud Sync on, on device A. *Expected:* "Offline" and the PDF arrive on device B, once.
+
 **Record:**
 - each step's result;
 - time to appear;
 - what the conflict looked like;
 - for steps 9 to 11, whether the change was already there or arrived as you watched;
 - for steps 12 to 14, the status words you saw;
+- for steps 15 to 19, the time, the words on the sync line on each device, and which of the outcomes it was;
 - both devices' models and OS versions;
 - Development or Production.
 

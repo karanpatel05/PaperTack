@@ -1,3 +1,16 @@
+## 2026-12-11 — Device scripts: Script 3's steps after Delete iCloud Data, for two real devices (Claude, release docs writer, PM team)
+
+Core engineer 2's steps, sent through the shared notes on the PM's order, put into Script 3 of `docs/DEVICE_TEST_SCRIPTS.md` in the document's voice. Docs only; nothing run.
+
+**Changes:**
+- **"Needed first":** for steps 15 to 19, a build with the five sync fixes of 2026-12-11 (`51b2423`, `4f811ee`, `7a02eeb`, `92742fd`, `8e717ea`), installed by the Deployment session on the owner's word. Also: write down the time and the sync line's words for every step.
+- **Step 2:** the folder is named "Test 1". The step is marked as the one that matters most, because the Mac's sync lab couldn't show a device that has already synced receiving anything. If "Test 1" doesn't arrive within two minutes and one Sync Now, stop.
+- **Step 7:** Delete iCloud Data moves to the end, after the push tests (9 to 14).
+- **New steps 15 to 19,** each with its outcomes and what each means: Delete iCloud Data on device B; device A finds out, with the app's own words for the designed outcome; sync on again on B within a minute; sync on again on A; edits that were waiting on A while B deleted iCloud's data. The fault outcomes name the commits that fixed them.
+- **Record:** for steps 15 to 19, the time, both sync lines and which outcome it was.
+
+**Not run:** the steps themselves, which are for the owner on two real devices.
+
 ## 2026-12-11 — Sync: why sync went off is kept with the library (Claude, core engineer 2, PM team)
 
 The PM's ruling "1c". Seen in the sync lab the same day (16:47): a library whose sync had been turned off because iCloud's data was removed reported the reason then, and no reason after it was opened again.
