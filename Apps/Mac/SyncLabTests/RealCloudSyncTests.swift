@@ -1064,6 +1064,43 @@ import PaperTackTestSupport
         }
     }
 
+    /// Sync is turned off on a device that has synced; iCloud's data is
+    /// deleted from another; the reader turns sync on again. That deletion
+    /// came before they turned it on, so sync stays on at the first try and
+    /// the library goes up again. One Mac can judge this: the device asks
+    /// iCloud directly whether its zone is still there.
+    @Test func test24_turnedOffAndOnAgainAfterADeletionElsewhere() async throws {
+        try await withLab { lab in
+            let check = "off, deleted elsewhere, on again"
+            try await lab.claimCloud()
+            let b = try await lab.open("B", fresh: true, syncOn: false)
+            let notebook = try await b.makeNotebook("Lab synced, then sync turned off \(Lab.tag())")
+            let itsName = CloudSchema.recordID(SyncRecordKey(.item, notebook.id.rawValue)).recordName
+            let stayedAt = try await turnSyncOn(b, lab: lab, check: check)
+            try #require(stayedAt > 0, "sync would not stay on in B in three tries")
+
+            // The switch in Settings, off. Nothing is deleted anywhere by that.
+            try await b.sync.setEnabled(false)
+            let other = try await lab.open("Deleter", fresh: true, syncOn: false)
+            try await other.sync.deleteCloudData()
+            await other.stopSyncing()
+            let emptied = try await lab.cloud.zones()
+            print("SYNC LAB | \(check) | \(Lab.clock()) sync off in B, then Delete iCloud Data from another library. In iCloud: \(emptied)")
+
+            // The switch in Settings, on again.
+            let stayedOn = try await turnSyncOnOnce(b, lab: lab, check: check, attempt: 1)
+            var holds = false
+            if try await lab.cloud.allZoneNames().contains(CloudSchema.libraryZone.zoneName) {
+                holds = try await lab.cloud.recordNames(in: CloudSchema.libraryZone).contains(itsName)
+            }
+            print("SYNC LAB | \(check) | \(Lab.clock()) turned on again: sync \(stayedOn ? "STAYED ON" : "turned itself OFF"); "
+                  + "iCloud \(holds ? "HOLDS" : "does NOT hold") its notebook. \(b.state)")
+            #expect(stayedOn, "sync turned itself off at the first try")
+            #expect(holds, "sync is on and iCloud does not hold the library's notebook")
+            #expect(try await b.store.item(notebook.id) != nil, "B must keep its notebook")
+        }
+    }
+
     @Test(.disabled("A full iCloud cannot be provoked safely on the owner's account."))
     func test18_quota() {}
 
@@ -1739,9 +1776,12 @@ struct CloudLook: Sendable {
         var known = Set<String>()
         var notMadeHere = 0
         var libraries: [String] = []
-        for name in ["A", "B", "C"] {
+        // Every library the lab has on disk, whatever a check called it:
+        // the timing check and the probes use names of their own.
+        let onDisk = ((try? FileManager.default.contentsOfDirectory(atPath: Self.root.path)) ?? []).sorted()
+        for name in onDisk {
             let directory = Self.root.appendingPathComponent(name, isDirectory: true)
-            guard FileManager.default.fileExists(atPath: directory.path) else { continue }
+            guard FileManager.default.fileExists(atPath: directory.appendingPathComponent("Library.sqlite").path) else { continue }
             let store = try LibraryStore(directory: directory)
             let documents = try await store.items(in: .all) + (try await store.items(in: .recentlyDeleted))
             for document in documents {

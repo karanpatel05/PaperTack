@@ -1,3 +1,19 @@
+## 2026-12-11 — The sync lab on the two repair commits, `cf1d9c9` and `bb4ccb0` (Claude, core engineer 2, PM team)
+
+Real iCloud (Development), the lab's throwaway libraries on this Mac. Build of the lab with both commits: 18:43:46 to 18:44:21, "TEST BUILD SUCCEEDED". The lab file gains one check, `test24`, in this commit (it was built into that build), and its count of what the lab did not make now looks into every lab library on disk (built and run at 18:54, last two rows).
+
+| Check | Result |
+|---|---|
+| `test24`, for `bb4ccb0` (18:45:00 to 18:45:11): a library syncs (iCloud: 2 records); its sync is turned off; another library chooses Delete iCloud Data (iCloud: no zone); sync is turned on again | **Stayed on at the first try, and iCloud held the library's notebook again** (2 records sent). |
+| `test20`, unsent edits, for `cf1d9c9` on top of `7a02eeb` and `92742fd` (18:45:18 to 18:46:06): a library syncs (4 records), goes away, makes a notebook, renames a document and imports a PDF; another library chooses Delete iCloud Data; the first is opened again | **Sync off, the reason reported, the saved switch off, iCloud still without either zone, its documents kept.** As at 18:04 before the repair. |
+| `test01c`, the timing check, for `4f811ee` as it stands after the repair (18:46:12 to 18:50:57): a fresh library with a notebook turns sync on 2, 20, 60 and 180 s after Delete iCloud Data | **Stayed on at the first try all four times, and iCloud held the library's notebook each time.** The app's log has "library zone was deleted before sync was turned on here" four times in this launch. |
+| The clean-up, first try (18:52:35 to 18:52:49) | **Stopped by its own count and deleted nothing**: "documents in iCloud that no lab library here has: 1". It was the timing check's own notebook: the count looked only into the libraries named A, B and C, and the timing check uses libraries of other names. At 18:07 other checks had emptied iCloud between the timing check and the clean-up, so the gap did not show. |
+| The clean-up with the count mended to look into every lab library on disk (build 18:54:22 to 18:54:39; launch 18:54:46 to 18:54:52) | "documents in iCloud that no lab library here has: 0 … in them, not made by the lab: 0", then **"iCloud zones GONE: PaperTackLibrary and PaperTackOriginals"**; one database subscription left, as before. |
+
+**What these cannot show**, as in the lab's first entry: anything a device learns after it has synced. `test24` and `test20` are judged by what a direct question or a save is answered, which one Mac can see; a deletion or a change arriving at a device with a stored position stays unjudged until the two-device steps of Script 3 are run. A real purge (PaperTack's data deleted in iCloud's own settings) was never provoked.
+
+**Not run:** the lab's other checks on this build; the whole suite; any UI test; an iOS build; a simulator; a real device.
+
 ## 2026-12-11 — Sync: turned on again after iCloud's data was deleted, it stays on (Claude, core engineer 2, PM team)
 
 QA (3)'s case B, the second repair commit. A device that had synced has sync turned off; iCloud's data is deleted from another device; the reader turns sync on again: off at the first try with "iCloud's data was deleted", on at the second (it had a stored position, so the report was news).
