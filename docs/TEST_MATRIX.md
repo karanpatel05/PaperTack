@@ -1,3 +1,28 @@
+## 2026-12-11 — OPEN QUESTION: the Display sheet on a phone can stop scrolling after a fast flick (Claude, feature engineer 2, PM team)
+
+Not a verdict and not a fix: what was measured, and what is not known. Found while mending the scrolling of the Display words test (`ContinuousScrollingUITests.testTheDisplayPanelKeepsItsWordsWholeAtTheLargestTextSize`), which kept stopping before the panel's end on a phone.
+
+**Where.** iPhone 17 Pro simulator, iOS 26.5, build at `cb418cb` with the sync card's change; the Display panel opened from the tool bar on a three-page document. On a phone the panel is a sheet of one height (`.presentationDetents([.medium])`, `DocumentView.swift`), about 450 points of an 874-point screen, and at AccessibilityXXXL its content is about 1,980 points tall, so it scrolls about 1,530. Spanish, the largest text size.
+
+**What was seen.** After a fast gesture that "does not take", the sheet stays stuck for the gestures that follow: it stretches upward a little and springs back, and the panel does not scroll. In the screen recording of an earlier run the sheet's top edge rose about 25 points and returned, twice, with the content where it was.
+
+**What was measured** (a throwaway test, in the clean copy only; each way of scrolling tried in two fresh launches; a step counts as moved when the last switch of the panel changed place):
+
+| Way of scrolling, from the middle of the panel's width | Round 1 | Round 2 |
+|---|---|---|
+| The words test's flick as it was: no press, 0.45 of the panel at 900 points a second, held 0.3 s at the end | moved 330, 330, then **0, 0, 0: stuck** | 336, 330, 338, 330, 193: reached the end |
+| The system's slow swipe on the panel (`swipeUp(velocity: .slow)`) | 533, then **0, 0, 0: stuck** | 521, then **0, 0, 0: stuck** |
+| A drag with a 0.1 s press, 0.45 of the panel, default speed, no hold | 355, 356, 356, 356, 105: reached the end | 355, 351, 356, 384, 82: reached the end |
+| A short slow flick: no press, 0.25 of the panel at 400 points a second, held 0.3 s | 16 steps of 97 to 100: reached the end | 16 steps of 97 to 100: reached the end |
+
+So: the fast flick stuck in 1 round of 2; the slow system swipe stuck in 2 of 2 after its first move; the drag with a brief press moved in 9 steps of 9 (the tenth reached the end); the short slow flick moved in 32 of 32.
+
+**What is not known.**
+- **Whether a hand can do it.** Every gesture above is synthetic. QA (3) tries it with a pointer in the simulator; the PM asks the owner to try it on the real iPhone with the new build. If a hand can, it is a fault of the app's and feature engineer 2's to mend ahead of the Export caption; nothing in the app is changed before one of them has seen it.
+- **Whether it needs the largest text size.** It was looked for only at AccessibilityXXXL. At the ordinary size the panel is short and may not scroll at all on this phone (not checked), so the question may not arise there; the sizes between were not tried.
+- **Why.** The stuck sheet behaves as if the sheet, not the scroll view inside it, has the drag. What puts it in that state, and what a later slow drag does to it, was not found; a round that stuck was not continued with a different gesture.
+- **The iPad.** There the panel is a popover, not a sheet; the same test has not stopped early on the 13-inch in any run.
+
 ## 2026-12-11 — Sync card: why sync went off, and Dismiss (Claude, feature engineer 2, PM team)
 
 When PaperTack's data is removed from iCloud on another device, sync is turned off on this one. Since core engineer 2's `8e717ea` the library keeps that reason, so the card in Settings still says it after the app is opened again; the reader had no way to stop being told. PM's order: a Dismiss control and plain wording, test first.
