@@ -1,3 +1,22 @@
+## 2026-12-12 — Pro: "not entitled" only when StoreKit said so, and a seven-day hold while it cannot answer (Claude, core engineer 2, PM team)
+
+The PM's rule for every Pro feature, ahead of iCloud sync becoming Pro (owner, 2026-12-12).
+
+**The fault, from reading.** `SubscriptionStore.refreshSnapshot` rebuilt `state` from scratch at every refresh: at launch, on every StoreKit update, and every 60 seconds. There was no "unknown". Offline, the only candidates were the verified, in-date entitlements stored on the device. Once a renewal date or the end of a free trial passed while the App Store could not be asked, the stored transaction had expired and the app read "expired", exactly as for a real lapse: every Pro feature locked for a paying reader on a plane over their renewal date. Not seen on a device.
+
+**The change.** One refresh gathers what StoreKit said (`ProStoreFacts`) and one pure function decides (`ProAccessDecision.decide`):
+- "Not entitled" is firm only when StoreKit's status query ran for every subscription group, or when StoreKit reports a refund or revocation. That firm answer is kept between launches (`ProFirmAnswer`).
+- While StoreKit cannot answer, a subscription it last said was going to renew (active, or a free trial going on to paid) keeps Pro for at most seven days past the expiry or trial end StoreKit verified (`ProSubscriptionState.isHeld`). After that, free. A cancelled one is not held.
+- The hold is measured from StoreKit's verified transaction, never from the saved answer.
+- A refund or revocation StoreKit reports is firm at once.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter "ProFirmAnswer\|SubscriptionState\|AdsGate\|CompressGate\|RecoverAllowance"`, **before** (Mac, 14:21:08 to 14:21:56): a copy of `eee9cd7` with the new function holding the behaviour as it was (nothing firm, nothing held) | **Failed, as it should: 31 tests in 5 suites, 24 passed, 7 failed with 10 issues, all in the new `ProFirmAnswerTests`**: no hold offline over a renewal date or a trial's end, and no firm answer from the status query, from a refund or for a newcomer. The 6 other new tests passed, as they must both ways (the hold ends after seven days, a cancelled subscription is not held, nothing is held without a firm answer, an edited saved answer buys nothing, an in-date entitlement keeps Pro offline, the answer is kept between launches). One compiler warning in the new test file, mended before the next run. |
+| The same on the tree as committed (14:22:10 to 14:22:29; a copy of `eee9cd7` with the two files; the branch has since gained `92e3466` and `ea8c2d4`, iOS UI tests and documents only) | **Pass: 31 tests in 5 suites**, no warning. The suites are `ProFirmAnswerTests` (13) and the four older ones that use the store: `SubscriptionStateTests`, `AdsGateTests`, `CompressGateTests`, `RecoverAllowanceTests`. |
+
+**Not run:** the app-hosted StoreKit tests (`PaperTack-MacSubscriptions`, `SubscriptionStoreKitTests`), which drive the gathering part against Xcode's local StoreKit store; the hold against a real App Store offline; the whole suite; any UI test; an iOS build; a simulator; a device.
+
 ## 2026-12-12 — The sync card's words test looks for Dismiss while it reads (Claude, feature engineer 2, PM team)
 
 QA (3) at `bec72b7`, 13-inch (iPadOS 27.0), 13:17 to 13:29: `SyncCardUITests/testTheReasonKeepsItsWordsWholeAtTheLargestTextSize` failed once with "es: no Dismiss on the card" (line 98). At AccessibilityXXXL in Spanish, opening Settings from the sidebar's sync card leaves the sync section's header at the foot of the iPad's Settings sheet, and the row with Dismiss is not made yet; the test asked for it before its first flick. Two flicks later the run's own picture showed "Ocultar", and the words check passed in all three languages. The test now looks for Dismiss at each step of its reading and fails only if it never came. Test file only.

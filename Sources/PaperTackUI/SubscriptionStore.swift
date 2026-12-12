@@ -40,12 +40,16 @@ struct SubscriptionConfiguration: Sendable {
 }
 
 struct ProSubscriptionState: Equatable, Sendable {
-    enum Kind: String, Sendable { case free, trial, active, canceled, expired, billingIssue }
+    enum Kind: String, Codable, Sendable { case free, trial, active, canceled, expired, billingIssue }
     var kind: Kind = .free
     var productID: String? = nil
     var accessUntil: Date? = nil
     var renewalDate: Date? = nil
     var trialEnd: Date? = nil
+    /// Pro kept while the App Store cannot be asked, past the expiry or trial
+    /// end StoreKit last verified (`ProAccessDecision.offlineHold`).
+    /// `accessUntil` is then the end of the hold.
+    var isHeld = false
 
     func hasAccess(at date: Date = .now) -> Bool {
         guard kind != .free && kind != .expired, let accessUntil else { return false }
@@ -57,6 +61,100 @@ struct ProSubscriptionState: Equatable, Sendable {
     }
     func remainingDays(at date: Date = .now) -> Int {
         max(0, Int(ceil(((trialEnd ?? accessUntil)?.timeIntervalSince(date) ?? 0) / 86_400)))
+    }
+}
+
+/// What one refresh learned from StoreKit, before anything is decided.
+struct ProStoreFacts: Equatable, Sendable {
+    /// The latest verified transaction of a configured product, as StoreKit
+    /// keeps it on the device: readable with no network.
+    struct Verified: Equatable, Sendable {
+        var productID: String
+        var expiration: Date?
+        var revoked: Bool
+    }
+    /// Verified, in date and not revoked (`Transaction.currentEntitlements`),
+    /// with a billing-issue grace already known.
+    var localEntitlements: [ProSubscriptionState]
+    /// What StoreKit's status query said, when it ran for every configured
+    /// group. Nil when it did not run: offline, plans not loaded, an error.
+    var statusAnswer: [ProSubscriptionState]?
+    var latestVerified: [Verified]
+}
+
+/// The last thing StoreKit said for certain: what its status query answered,
+/// or a refund or revocation it reported. Kept between launches.
+struct ProFirmAnswer: Codable, Equatable, Sendable {
+    var kind: ProSubscriptionState.Kind
+    var productID: String?
+    var accessUntil: Date?
+    var at: Date
+}
+
+/// Where the last firm answer is kept: the app's own preferences. Editing it
+/// buys nothing lasting: a hold is measured from the expiry StoreKit
+/// verified, never from what is saved here.
+struct ProFirmAnswerStore {
+    static let key = "PaperTackProFirmAnswer"
+    let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
+
+    func load() -> ProFirmAnswer? {
+        defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(ProFirmAnswer.self, from: $0) }
+    }
+
+    func save(_ answer: ProFirmAnswer) {
+        if let data = try? JSONEncoder().encode(answer) { defaults.set(data, forKey: Self.key) }
+    }
+}
+
+/// Who has Pro, from what one refresh learned (PM, 2026-12-12), for every
+/// Pro feature:
+/// - "Not entitled" is firm only when StoreKit's status query ran and said so.
+/// - While StoreKit cannot answer, the last firm answer stands: a reader
+///   whose subscription was going to renew keeps Pro for at most
+///   `offlineHold` past the expiry or trial end StoreKit verified, so a
+///   paying reader on a plane over their renewal date is not locked out,
+///   and there is no lasting way round the boundary.
+/// - A refund or revocation StoreKit reports is firm at once.
+enum ProAccessDecision {
+    static let offlineHold: TimeInterval = 7 * 86_400
+
+    static func decide(_ facts: ProStoreFacts, lastFirm: ProFirmAnswer?, now: Date) -> (state: ProSubscriptionState, firm: ProFirmAnswer?) {
+        var candidates = facts.localEntitlements
+        for answered in facts.statusAnswer ?? [] {
+            candidates.removeAll { $0.productID == answered.productID }
+            candidates.append(answered)
+        }
+        // Historical transactions distinguish a lapsed subscriber from a new user.
+        if candidates.isEmpty {
+            candidates = facts.latestVerified.map { ProSubscriptionState(kind: .expired, productID: $0.productID, accessUntil: $0.expiration) }
+        }
+        let best = pick(candidates, now: now)
+        if facts.statusAnswer != nil {
+            return (best, ProFirmAnswer(kind: best.kind, productID: best.productID, accessUntil: best.accessUntil, at: now))
+        }
+        if best.hasAccess(at: now) { return (best, nil) }
+        if let revoked = facts.latestVerified.first(where: { $0.revoked }) {
+            return (ProSubscriptionState(kind: .expired, productID: revoked.productID, accessUntil: revoked.expiration),
+                    ProFirmAnswer(kind: .expired, productID: revoked.productID, accessUntil: revoked.expiration, at: now))
+        }
+        if let last = lastFirm, last.kind == .active || last.kind == .trial,
+           let verified = facts.latestVerified.first(where: { $0.productID == last.productID && !$0.revoked }),
+           let end = verified.expiration, now < end.addingTimeInterval(offlineHold) {
+            return (ProSubscriptionState(kind: last.kind, productID: last.productID, accessUntil: end.addingTimeInterval(offlineHold),
+                                         trialEnd: last.kind == .trial ? end : nil, isHeld: true), nil)
+        }
+        return (best, nil)
+    }
+
+    /// The candidate with access, else the one with the latest end.
+    static func pick(_ candidates: [ProSubscriptionState], now: Date) -> ProSubscriptionState {
+        candidates.sorted { a, b in
+            if a.hasAccess(at: now) != b.hasAccess(at: now) { return a.hasAccess(at: now) }
+            return (a.accessUntil ?? .distantPast) > (b.accessUntil ?? .distantPast)
+        }.first ?? .init()
     }
 }
 
@@ -82,8 +180,12 @@ final class SubscriptionStore {
     @ObservationIgnored private var updateTask: Task<Void, Never>?
     @ObservationIgnored private var statusTask: Task<Void, Never>?
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
+    @ObservationIgnored private let firmAnswers: ProFirmAnswerStore
 
-    init(configuration: SubscriptionConfiguration = .bundled) { self.configuration = configuration }
+    init(configuration: SubscriptionConfiguration = .bundled, firmAnswers: ProFirmAnswerStore = ProFirmAnswerStore()) {
+        self.configuration = configuration
+        self.firmAnswers = firmAnswers
+    }
     deinit { updateTask?.cancel(); statusTask?.cancel(); refreshTask?.cancel() }
 
     var hasProAccess: Bool { state.hasAccess() }
@@ -173,6 +275,9 @@ final class SubscriptionStore {
         let ids = configuration.productIDs
         guard !ids.isEmpty else { state = .init(); lastRefreshSucceeded = true; return }
         var candidates: [ProSubscriptionState] = []
+        // What StoreKit's status query said, kept only if it ran for every group.
+        var answered: [ProSubscriptionState] = []
+        var statusRan = false
         // The plans the App Store gives on this pass: none if it does not answer.
         var plansLoaded = 0
         // Verified current entitlements work even if fetching storefront products fails.
@@ -209,7 +314,6 @@ final class SubscriptionStore {
                     guard case .verified(let t) = status.transaction,
                           case .verified(let renewal) = status.renewalInfo,
                           ids.contains(t.productID), !t.isUpgraded else { continue }
-                    candidates.removeAll { $0.productID == t.productID }
                     let kind: ProSubscriptionState.Kind
                     var accessUntil: Date?
                     switch status.state {
@@ -221,11 +325,13 @@ final class SubscriptionStore {
                     case .inBillingRetryPeriod: kind = .billingIssue
                     default: kind = .expired
                     }
-                    candidates.append(.init(kind: kind, productID: t.productID, accessUntil: accessUntil,
-                                            renewalDate: renewal.willAutoRenew ? renewal.renewalDate : nil,
-                                            trialEnd: isTrial(t) ? t.expirationDate : nil))
+                    answered.append(.init(kind: kind, productID: t.productID, accessUntil: accessUntil,
+                                          renewalDate: renewal.willAutoRenew ? renewal.renewalDate : nil,
+                                          trialEnd: isTrial(t) ? t.expirationDate : nil))
                 }
             }
+            // An answer from StoreKit's servers for every group asked.
+            statusRan = !checkedGroups.isEmpty
             eligibleTrialIDs = eligibility
             lastRefreshSucceeded = products.count == Set(ids).count
             if message == L10n.proLoadError { message = nil }
@@ -237,18 +343,17 @@ final class SubscriptionStore {
         // App Store, shown by plans that loaded, not by IDs in the build.
         let storefront = await Storefront.current?.countryCode
         proOffer.record(plans: plansLoaded, storefront: storefront)
-        // Historical transactions distinguish a lapsed subscriber from a new user.
-        if candidates.isEmpty {
-            for id in ids {
-                if case .verified(let t) = await Transaction.latest(for: id), !t.isUpgraded {
-                    candidates.append(.init(kind: .expired, productID: id, accessUntil: t.expirationDate))
-                }
+        // What StoreKit verified last for each product, kept on the device.
+        var latest: [ProStoreFacts.Verified] = []
+        for id in ids {
+            if case .verified(let t) = await Transaction.latest(for: id), !t.isUpgraded {
+                latest.append(.init(productID: id, expiration: t.expirationDate, revoked: t.revocationDate != nil))
             }
         }
-        state = candidates.sorted { a, b in
-            if a.hasAccess() != b.hasAccess() { return a.hasAccess() }
-            return (a.accessUntil ?? .distantPast) > (b.accessUntil ?? .distantPast)
-        }.first ?? .init()
+        let facts = ProStoreFacts(localEntitlements: candidates, statusAnswer: statusRan ? answered : nil, latestVerified: latest)
+        let (decided, firm) = ProAccessDecision.decide(facts, lastFirm: firmAnswers.load(), now: .now)
+        if let firm { firmAnswers.save(firm) }
+        state = decided
     }
 
     static func hasSevenDayTrial(_ product: Product) -> Bool {
