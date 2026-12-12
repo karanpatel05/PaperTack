@@ -6,6 +6,8 @@ Feature engineer 2 (at the PM's word): `bec72b7` changed the sync card's message
 
 **Not changed:** no other doc or web page quotes the old sentence. The Spanish Display-panel renames ("Pantalla", "Vista continua") appear in no doc either, as the feature engineer found.
 
+**QA 3, 12 December: yes (docs only).** Read against `bec72b7`. Where sync can be turned on, the card's text is the reason followed by the advice (`CloudSyncSettingsSections.cloudDeletedText(canTurnOn: true)`), word for word as step 16 now quotes it. Dismiss sits under it. Turning sync on clears the reason too (`CloudSyncController`, where enabling sets `failure = nil`), as the step says. The words without the advice and Dismiss were seen in QA's runs on the 13-inch and a phone, in a build without iCloud (the `bec72b7` entry). The sentence with the advice needs a build with iCloud and was not seen running.
+
 ## 2026-12-11 — OPEN QUESTION: the Display sheet on a phone can stop scrolling after a fast flick (Claude, feature engineer 2, PM team)
 
 Not a verdict and not a fix: what was measured, and what is not known. Found while mending the scrolling of the Display words test (`ContinuousScrollingUITests.testTheDisplayPanelKeepsItsWordsWholeAtTheLargestTextSize`), which kept stopping before the panel's end on a phone.
@@ -30,6 +32,8 @@ So: the fast flick stuck in 1 round of 2; the slow system swipe stuck in 2 of 2 
 - **Whether it needs the largest text size.** It was looked for only at AccessibilityXXXL. At the ordinary size the panel is short and may not scroll at all on this phone (not checked), so the question may not arise there; the sizes between were not tried.
 - **Why.** The stuck sheet behaves as if the sheet, not the scroll view inside it, has the drag. What puts it in that state, and what a later slow drag does to it, was not found; a round that stuck was not continued with a different gesture.
 - **The iPad.** There the panel is a popover, not a sheet; the same test has not stopped early on the 13-inch in any run.
+
+**QA 3, 12 December: yes (docs only, a record of an open question; no verdict on the question itself).** QA's check with a pointer in the simulator is still owed and will come as rows of its own.
 
 ## 2026-12-11 — Sync card: why sync went off, and Dismiss (Claude, feature engineer 2, PM team)
 
