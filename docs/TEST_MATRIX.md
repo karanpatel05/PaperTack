@@ -1,3 +1,16 @@
+## 2026-12-11 — Device scripts: Script 3, the seven sync fixes and an optional last step (Claude, release docs writer, PM team)
+
+Core engineer 2's three additions, sent through the shared notes on the PM's order, put into Script 3 of `docs/DEVICE_TEST_SCRIPTS.md`. Docs only; nothing run.
+
+**Changes:**
+- **The build for steps 15 to 20** now needs seven sync fixes. Added `cf1d9c9` (a missing zone is judged by what iCloud has confirmed) and `bb4ccb0` (turned on again after iCloud's data was deleted, sync stays on); both repair `7a02eeb` and `92742fd`.
+- **Step 18:** one more outcome. If device A's sync had been turned off by hand before the deletion, turning it on again must also keep it on at the first try (`bb4ccb0`).
+- **Step 19:** the fault outcome's fixes now include `cf1d9c9`.
+- **New optional step 20:** PaperTack's data deleted in iCloud's own settings, only if the app is listed there for this build. It gives the paths on iPhone/iPad and the Mac, and four sub-steps with each outcome and its meaning. It says plainly that this path was never run against real iCloud; only the app's tests cover it.
+- Step 7's pointer and Record now say steps 15 to 20.
+
+**Not run:** the steps themselves, which are for the owner on two real devices.
+
 ## 2026-12-11 — The sync lab on the two repair commits, `cf1d9c9` and `bb4ccb0` (Claude, core engineer 2, PM team)
 
 Real iCloud (Development), the lab's throwaway libraries on this Mac. Build of the lab with both commits: 18:43:46 to 18:44:21, "TEST BUILD SUCCEEDED". The lab file gains one check, `test24`, in this commit (it was built into that build), and its count of what the lab did not make now looks into every lab library on disk (built and run at 18:54, last two rows).

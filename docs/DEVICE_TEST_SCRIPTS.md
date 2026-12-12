@@ -140,12 +140,16 @@ Checklist item: "M3 notebooks verified, including Apple Pencil on hardware".
 - **For a build run from Xcode**, the Development environment creates its record types the first time each kind of thing is saved; step 2 below does that.
 - **For a TestFlight build**, the schema must first be deployed to **Production** in CloudKit Console. That deploy is your step to approve (`docs/APPLE_SETUP.md`, "Production").
 - **Two devices** (or a device and a Mac) signed in to the same Apple Account, each running a build made with those lines.
-- **For steps 15 to 19, a build with today's five sync fixes** (2026-12-11), on both devices:
+- **For steps 15 to 20, a build with today's seven sync fixes** (2026-12-11), on both devices:
   - `51b2423`: learning that iCloud's data was deleted no longer ends the app;
   - `4f811ee`: turned on after Delete iCloud Data, sync stays on;
   - `7a02eeb`: a device that has synced doesn't make the zone again;
   - `92742fd`: nor does it put a file back;
-  - `8e717ea`: why sync went off is kept with the library.
+  - `8e717ea`: why sync went off is kept with the library;
+  - `cf1d9c9`: a missing zone is judged by what iCloud has confirmed;
+  - `bb4ccb0`: turned on again after iCloud's data was deleted, sync stays on.
+
+  The last two repair `7a02eeb` and `92742fd`.
 
   The Deployment session builds and installs it on your word.
 - **For every step**, write down the time and the words on the sync line in Settings → iCloud Sync, on each device.
@@ -177,7 +181,7 @@ Checklist item: "M3 notebooks verified, including Apple Pencil on hardware".
    *Expected:* it moves to Recently Deleted on device B. Restore it on device B, and it comes back on both.
 6. **Optional, only on a test device:** sign out of iCloud on device B.
    *Expected:* the status reads "Not signed in". Every document stays on device B. Sign back in.
-7. **Delete iCloud Data** is tested last, in steps 15 to 19, after the push tests. Skip it here.
+7. **Delete iCloud Data** is tested last, in steps 15 to 20, after the push tests. Skip it here.
 8. **Optional:** in CloudKit Console (Development), look at one of your own records.
    *Expected:* the fields `name`, `payload`, `strokes`, `fileName`, `assetName`, `link`, `docTitle`, `docAuthor`, `docSubject`, `docKeywords`, `pageURL` and `pageTitle` are encrypted.
 
@@ -207,7 +211,7 @@ Checklist item: "M3 notebooks verified, including Apple Pencil on hardware".
 14. **A full iCloud** (only with an account you can fill): fill the account's iCloud storage until less is free than a large PDF needs, for example with a big file in iCloud Drive. Import that PDF on device A.
     *Expected:* the PDF stays on device A and opens there. The status reads **Sync needs attention**, with "Your iCloud storage is full. Your changes are safe on this device and will upload when there is room." Free some storage and choose **Sync Now**: the PDF reaches device B, once.
 
-**After Delete iCloud Data** (the build with the five sync fixes; device A is the one that made "Test 1"). The Mac's sync lab showed everything a device does when it first turns sync on. It couldn't show what a device learns after it has already synced, so steps 16 and 19 need two real devices.
+**After Delete iCloud Data** (the build with the seven sync fixes; device A is the one that made "Test 1"). The Mac's sync lab showed everything a device does when it first turns sync on. It couldn't show what a device learns after it has already synced, so steps 16 and 19 need two real devices.
 
 15. **Delete iCloud Data.** On device B, choose Settings → iCloud Sync → **Delete iCloud Data…** and confirm.
     *Expected:* device B says sync is off, and all its documents are still there.
@@ -220,6 +224,7 @@ Checklist item: "M3 notebooks verified, including Apple Pencil on hardware".
     - *It turns itself off again, saying iCloud's data was removed:* a fault (fixed in `4f811ee`). Report it.
 18. **Sync on again on the other device.** On device A, turn iCloud Sync on.
     *Expected:* within a few minutes both devices show the same documents and the folder "Test 1", each once and nothing twice.
+    - If device A's sync had instead been turned off by hand before the deletion, turning it on now must also keep it on at the first try (`bb4ccb0`). If it turns itself off, report it.
 19. **Edits that were waiting:**
     1. Turn on Airplane Mode on device A.
     2. On device A, make a notebook called "Offline" and import a small PDF.
@@ -228,8 +233,24 @@ Checklist item: "M3 notebooks verified, including Apple Pencil on hardware".
     5. On device B, turn iCloud Sync on and wait two minutes.
 
     - *As intended:* device A says iCloud's data was removed and its sync is off. Neither "Offline" nor the PDF arrives on device B: iCloud stayed empty.
-    - *"Offline" or the PDF arrives on device B although device A's sync was never turned on again:* device A put it back. Report it (fixed in `7a02eeb` and `92742fd`).
+    - *"Offline" or the PDF arrives on device B although device A's sync was never turned on again:* device A put it back. Report it (fixed in `7a02eeb`, `92742fd` and `cf1d9c9`).
     - Then turn iCloud Sync on, on device A. *Expected:* "Offline" and the PDF arrive on device B, once.
+
+20. **Optional: PaperTack's data deleted in iCloud's own settings.**
+    - **Only if PaperTack is listed there for this build;** a development build may not be.
+    - **On iPhone or iPad:** Settings → your Apple Account at the top → iCloud → Manage Account Storage (or Storage) → PaperTack → Delete Data.
+    - **On a Mac:** System Settings → your Apple Account → iCloud → Manage → PaperTack → Delete.
+    - **This path has never been run against real iCloud;** only the app's tests cover it.
+
+    1. Both devices are syncing and "Up to date", with one test document.
+    2. Delete PaperTack's data in iCloud's settings, on either device, as above.
+    3. On each device, open PaperTack, wait two minutes and tap **Sync Now**.
+       - *As designed:* it says iCloud's data was removed, sync is off, and the documents are all there.
+       - *It still says "Up to date" with sync on:* the device wasn't told. Report it.
+       - *The app closes by itself:* report it at once.
+    4. On one device, turn iCloud Sync on.
+       - *Good:* it stays on and reaches "Up to date".
+       - *It turns itself off again, at this or a later try:* report it, with how many tries.
 
 **Record:**
 - each step's result;
@@ -237,7 +258,7 @@ Checklist item: "M3 notebooks verified, including Apple Pencil on hardware".
 - what the conflict looked like;
 - for steps 9 to 11, whether the change was already there or arrived as you watched;
 - for steps 12 to 14, the status words you saw;
-- for steps 15 to 19, the time, the words on the sync line on each device, and which of the outcomes it was;
+- for steps 15 to 20, the time, the words on the sync line on each device, and which of the outcomes it was;
 - both devices' models and OS versions;
 - Development or Production.
 
