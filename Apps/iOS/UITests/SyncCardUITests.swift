@@ -95,7 +95,12 @@ import PaperTackStore
                              extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
             _ = openSyncSettings(app)
             let dismiss = app.buttons["sync-issue-dismiss"]
-            XCTAssertTrue(dismiss.waitForExistence(timeout: 5), "\(language): no Dismiss on the card")
+            // Dismiss is looked for while reading, not before: at the largest
+            // size in Spanish the section's header reaches the foot of the
+            // iPad's Settings sheet before the row with Dismiss is made
+            // (QA 3, 2026-12-12: "no Dismiss on the card" before the first
+            // flick, and "Ocultar" in the picture two flicks later).
+            var sawDismiss = false
             // A screenful at a time from where the section came into reach,
             // until Dismiss has gone by: a word cut by the screen's edge in
             // one picture is whole in the next.
@@ -105,13 +110,17 @@ import PaperTackStore
                 read += try WordsOnScreen.lines(in: app.screenshot().image)
                 let shot = XCTAttachment(screenshot: app.screenshot())
                 shot.name = "sync-card-\(language)-\(step)"; shot.lifetime = .keepAlways; add(shot)
-                if dismiss.exists, dismiss.frame.maxY < window.midY { break }
+                if dismiss.exists {
+                    sawDismiss = true
+                    if dismiss.frame.maxY < window.midY { break }
+                }
                 let start = app.coordinate(withNormalizedOffset: .zero).withOffset(
                     CGVector(dx: window.midX - 60, dy: window.minY + window.height * 0.7))
                 start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -window.height * 0.3)),
                             withVelocity: 900, thenHoldForDuration: 0.3)
                 usleep(600_000)
             }
+            XCTAssertTrue(sawDismiss, "\(language): no Dismiss on the card")
             let missing = (words[language] ?? []).flatMap { WordsOnScreen.notWhole($0, in: read) }
             XCTAssertTrue(missing.isEmpty, "\(language): not whole on one line: \(missing). Read: \(read)")
             app.terminate()

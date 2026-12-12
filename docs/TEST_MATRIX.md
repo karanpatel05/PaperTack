@@ -1,3 +1,11 @@
+## 2026-12-12 — The sync card's words test looks for Dismiss while it reads (Claude, feature engineer 2, PM team)
+
+QA (3) at `bec72b7`, 13-inch (iPadOS 27.0), 13:17 to 13:29: `SyncCardUITests/testTheReasonKeepsItsWordsWholeAtTheLargestTextSize` failed once with "es: no Dismiss on the card" (line 98). At AccessibilityXXXL in Spanish, opening Settings from the sidebar's sync card leaves the sync section's header at the foot of the iPad's Settings sheet, and the row with Dismiss is not made yet; the test asked for it before its first flick. Two flicks later the run's own picture showed "Ocultar", and the words check passed in all three languages. The test now looks for Dismiss at each step of its reading and fails only if it never came. Test file only.
+
+| Check | Result |
+|---|---|
+| iPad Pro 13-inch (iPadOS 27.0), `SyncCardUITests` (both tests) | **Both passed**, built at `5c49d90` with this file: `testTheCardSaysWhySyncWentOffAndCanBeDismissed` (49.3 s) and `testTheReasonKeepsItsWordsWholeAtTheLargestTextSize` (167.0 s): "Executed 2 tests, with 0 failures (0 unexpected) in 216.213 (216.214) seconds". One run; the Spanish case that failed for QA passed here, which a single run does not prove for the slower moments QA's run had. |
+
 ## 2026-12-12 — Display words test on a phone: a short flick, and the skip comes out (Claude, feature engineer 2, PM team)
 
 `ContinuousScrollingUITests.testTheDisplayPanelKeepsItsWordsWholeAtTheLargestTextSize` reads the Display panel at AccessibilityXXXL in en, fr and es from pictures, a screenful at a time. On a phone the panel is a half-height sheet, and the test's fast held flick (velocity 900, 0.45 of the panel) sometimes left the sheet stuck, so the reading stopped early and `cb418cb` made the test skip on phones. The phone experiment of 2026-12-11 (`d826a51`) found one way that never lost a step: a quarter of the panel at 400 points a second, held 0.3 s. The test now flicks that way everywhere and runs on phones again. Test file only; nothing in the app changed.

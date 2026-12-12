@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the sync card's words test looks for Dismiss while it reads (feature engineer 2, PM team, 2026-12-12; QA 3's note on `bec72b7`). COMMITTED in the commit that carries this line, not pushed; file free (`Apps/iOS/UITests/SyncCardUITests.swift`).** `testTheReasonKeepsItsWordsWholeAtTheLargestTextSize` no longer asks for Dismiss before its first flick; it fails only if Dismiss never came into the reading. Test file only. Details: TEST_MATRIX "sync card's words test".
+
 **Claude released — the Display words test scrolls a phone's sheet with a short flick and runs on phones again (feature engineer 2, PM team, 2026-12-12; PM's order with `cb418cb`). COMMITTED in the commit that carries this line, not pushed; file free (`Apps/iOS/UITests/ContinuousScrollingUITests.swift`).** `testTheDisplayPanelKeepsItsWordsWholeAtTheLargestTextSize` flicks 0.25 of the panel at 400 points a second (held 0.3 s), and its phone skip is gone. The app is unchanged: whether a hand can get the phone's Display sheet stuck is still the open question in TEST_MATRIX (`d826a51`). Details: TEST_MATRIX "Display words test on a phone".
 
 **Claude released — iCloud sync is Pro in the docs and on the website (release docs writer, PM team, 2026-12-12). COMMITTED in the commit that carries this line, not pushed; gh-pages not republished (the PM does that); files free.** PRODUCT_SPEC, PRO_SUBSCRIPTIONS, APP_REVIEW_NOTES (§2, §5), DEVICE_TEST_SCRIPTS (Scripts 3 and 5), `website/index.html` and `website/support.html` now say sync is Pro. Script 5's lapse checks wait for the lapse design. Details: TEST_MATRIX "iCloud sync is Pro".
