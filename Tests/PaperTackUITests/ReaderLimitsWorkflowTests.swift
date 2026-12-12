@@ -28,7 +28,9 @@ import PaperTackExport
         #expect(ExportSheet.proFeature(for: pdf, password: "") == nil)
         #expect(ExportSheet.proFeature(for: pdf, password: "correct-horse") == .passwordExport)
         pdf.readerPermissions = noPrinting
-        #expect(ExportSheet.proFeature(for: pdf, password: "") == .passwordExport)
+        // Refused under its own name, not "Password-protected PDFs" (QA 3, 2026-12-11).
+        #expect(ExportSheet.proFeature(for: pdf, password: "") == .readerLimits)
+        #expect(ExportSheet.proFeature(for: pdf, password: "correct-horse") == .passwordExport)
         #expect(ExportSheet.proFeature(for: ExportOptions(format: .txt), password: "") == .textExport)
     }
 

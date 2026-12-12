@@ -1104,6 +1104,15 @@ extension L10n {
     static var keyDetailsInvoice: String { tr("keyDetails.invoice") }
     static var keyDetailsBusinessCard: String { tr("keyDetails.businessCard") }
     static var proFeatureKeyDetails: String { tr("pro.feature.keyDetails") }
+    static var proFeatureExtractDetails: String { tr("pro.feature.extractDetails") }
+    static var proFeatureNoAds: String { tr("pro.feature.noAds") }
+    static var proFeatureStamps: String { tr("pro.feature.stamps") }
+    static var proFeatureStickers: String { tr("pro.feature.stickers") }
+    static var proFeatureEditPDF: String { tr("pro.feature.editPDF") }
+    static var proFeatureMeasure: String { tr("pro.feature.measure") }
+    static var proFeatureHandwriting: String { tr("pro.feature.handwriting") }
+    static var proFeatureReaderLimits: String { tr("pro.feature.readerLimits") }
+    static var proFeatureSync: String { tr("pro.feature.sync") }
     // Summarize and Ask This Document (feature engineer, 2026-12-05)
     static var aiSummarize: String { tr("ai.summarize") }
     static var aiAsk: String { tr("ai.ask") }
@@ -1529,6 +1538,7 @@ extension L10n {
     static func exportSizeAbout(_ value0: String) -> String { tr("export.size.about", value0) }
     static var exportPreviewTitle: String { tr("export.preview.title") }
     static func exportPreviewCaption(_ value0: Int) -> String { tr("export.preview.caption", value0) }
+    static func exportPreviewCaptionOfMany(_ value0: Int, _ value1: Int) -> String { tr("export.preview.captionOfMany", value0, value1) }
     static var exportPreviewWorking: String { tr("export.preview.working") }
     static var exportPreviewNoWords: String { tr("export.preview.noWords") }
 

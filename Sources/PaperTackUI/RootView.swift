@@ -349,6 +349,7 @@ public struct RootView: View {
         .receivesFiles(model)
         #if DEBUG
         .task { await openDebugItemIfRequested() }
+        .modifier(DebugPaywalls())
         #endif
     }
 

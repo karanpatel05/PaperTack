@@ -101,7 +101,7 @@ final class StampModel {
     /// Keeps an image as a picture stamp and chooses it. Refused unless the
     /// bytes are an image that can be placed. Stamps are markup, so Pro.
     func addPicture(_ data: Data) async throws {
-        try SubscriptionStore.shared.require(.markup)
+        try SubscriptionStore.shared.require(.stamps)
         guard let store else { throw StampSheetError.notKept }
         guard let kind = FileTypeSniffer.kind(of: data), kind.isDrawableImage,
               let size = DocumentModel.pixelSize(of: data), size.width > 0, size.height > 0 else {
@@ -165,7 +165,7 @@ final class StampModel {
     /// before anything is kept or placed.
     func place(undoManager: UndoManager?) async throws -> Bool {
         guard canPlace, !isPlacing else { return false }
-        try SubscriptionStore.shared.require(.markup)
+        try SubscriptionStore.shared.require(.stamps)
         isPlacing = true
         defer { isPlacing = false }
         if let picture = chosenPicture {

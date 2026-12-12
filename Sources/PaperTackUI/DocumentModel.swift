@@ -551,7 +551,7 @@ final class DocumentModel {
     /// Reads the handwriting among `objects` on this device, in the reader's
     /// recognition languages. Nothing is written. Recognition is Pro, as OCR is.
     func readHandwriting(_ objects: [PageObject]) async throws -> HandwritingReading {
-        try SubscriptionStore.shared.require(.textRecognition)
+        try SubscriptionStore.shared.require(.handwriting)
         let strokes = Self.handwriting(in: objects)
         let choice = RecognitionLanguagePreference.choice()
         let ink = strokes.compactMap { object -> InkStroke? in
@@ -624,7 +624,7 @@ final class DocumentModel {
     /// reader's language, and stay as written. Stamps are markup, so Pro.
     func placeStamp(_ design: StampDesign, size: StampSize, placement: StampPlacement, on page: Page,
                     date: Date = .now, undoManager: UndoManager?) async throws {
-        try SubscriptionStore.shared.require(.markup)
+        try SubscriptionStore.shared.require(.stamps)
         await finishPendingHistory()
         guard let store, page.itemID == itemID, !design.isEmpty else { throw StoreError.pageNotFound }
         let box = Self.stampBox(design, size: size, placement: placement, on: page, date: date)
@@ -643,7 +643,7 @@ final class DocumentModel {
     /// resized, undone and exported like one. Stamps are markup, so Pro.
     func placePictureStamp(_ stamp: SavedPictureStamp, size: StampSize, placement: StampPlacement, on page: Page,
                            undoManager: UndoManager?) async throws {
-        try SubscriptionStore.shared.require(.markup)
+        try SubscriptionStore.shared.require(.stamps)
         await finishPendingHistory()
         guard let store, page.itemID == itemID else { throw StoreError.pageNotFound }
         let frame = Self.pictureStampFrame(stamp, size: size, placement: placement, on: page)
@@ -684,8 +684,8 @@ final class DocumentModel {
     /// Nil when Pro is needed, after the paywall is shown.
     @discardableResult
     func saveSelectionAsSticker(_ ids: Set<PageObjectID>, on page: Page) async throws -> SavedPictureStamp? {
-        guard SubscriptionStore.shared.allows(.markup) else {
-            proPaywall = .markup
+        guard SubscriptionStore.shared.allows(.stickers) else {
+            proPaywall = .stickers
             return nil
         }
         guard let store = libraryStore, let renderer = session.environment?.renderer, page.itemID == itemID else {
@@ -729,8 +729,8 @@ final class DocumentModel {
     /// after the paywall is shown.
     @discardableResult
     func placeSavedSticker(_ stamp: SavedPictureStamp, on page: Page, undoManager: UndoManager?) async throws -> Bool {
-        guard SubscriptionStore.shared.allows(.markup) else {
-            proPaywall = .markup
+        guard SubscriptionStore.shared.allows(.stickers) else {
+            proPaywall = .stickers
             return false
         }
         await finishPendingHistory()
@@ -1245,8 +1245,8 @@ final class DocumentModel {
     func editText(on page: Page, text: String, lineBoxes: [NormalizedRect],
                   undoManager: UndoManager?) async throws -> PageObject? {
         // Changing a page's words is markup, as highlighting them is.
-        guard SubscriptionStore.shared.allows(.markup) else {
-            proPaywall = .markup
+        guard SubscriptionStore.shared.allows(.editPDF) else {
+            proPaywall = .editPDF
             return nil
         }
         await finishPendingHistory()
@@ -1270,8 +1270,8 @@ final class DocumentModel {
     /// nil when removing, or when Pro is needed, after the paywall is shown.
     func editPicture(on page: Page, picture: NormalizedRect, lifting: Bool,
                      undoManager: UndoManager?) async throws -> PageObject? {
-        guard SubscriptionStore.shared.allows(.markup) else {
-            proPaywall = .markup
+        guard SubscriptionStore.shared.allows(.editPDF) else {
+            proPaywall = .editPDF
             return nil
         }
         await finishPendingHistory()
@@ -1300,7 +1300,7 @@ final class DocumentModel {
     /// perimeter at least two, an area at least three.
     func addMeasurement(_ kind: MeasureKind, points: [CGPoint], scale: MeasureScale, color: RGBAColor,
                         on page: Page, undoManager: UndoManager?, locale: Locale = .current) async throws {
-        try SubscriptionStore.shared.require(.markup)
+        try SubscriptionStore.shared.require(.measure)
         await finishPendingHistory()
         guard let store, page.itemID == itemID else { throw StoreError.pageNotFound }
         let needed = kind == .area ? 3 : 2
@@ -2200,7 +2200,7 @@ final class DocumentModel {
     /// history is cleared afterwards, as for one page, and also when it stops.
     func redactPages(_ targets: [(Page, [NormalizedRect])], removingMarks: Bool, undoManager: UndoManager?,
                      progress: (Int) -> Void) async throws -> [RedactionOutcome] {
-        try SubscriptionStore.shared.require(.redact)
+        try SubscriptionStore.shared.require(.findRedact)
         await finishPendingHistory()
         guard let store, let renderer = session.environment?.renderer else { throw StoreError.pageNotFound }
         var outcomes: [RedactionOutcome] = []

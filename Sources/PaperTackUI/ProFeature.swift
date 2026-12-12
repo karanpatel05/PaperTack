@@ -7,6 +7,10 @@ import SwiftUI
 enum ProFeature: String, CaseIterable, Identifiable, Sendable {
     /// More than `freeNotebookAllowance` notebooks.
     case notebooks
+    /// iCloud sync across the reader's devices (owner, 2026-12-12: "icloud
+    /// sync should be pro feature", as the product brief has it). Deleting
+    /// what PaperTack keeps in iCloud stays free.
+    case sync
     /// Reading the text in a scan, which is also what makes it searchable.
     case textRecognition
     /// Searchable PDF, plain text and Word export.
@@ -33,6 +37,13 @@ enum ProFeature: String, CaseIterable, Identifiable, Sendable {
     case summarize
     /// Questions answered from the document's own words (`DocumentAIModel`).
     case askDocument
+    /// Named on their own when they are refused; the paywall's list names
+    /// them in the line of the feature they belong to (`listedUnder`).
+    case stamps, stickers, editPDF, measure
+    case handwriting
+    case findRedact
+    /// Limits on copying and printing in an exported PDF, without a password.
+    case readerLimits
 
     static let freeNotebookAllowance = 3
 
@@ -41,6 +52,7 @@ enum ProFeature: String, CaseIterable, Identifiable, Sendable {
     var title: String {
         switch self {
         case .notebooks: L10n.proNotebooks
+        case .sync: L10n.proFeatureSync
         case .textRecognition: L10n.proFeatureRecognition
         case .textExport: L10n.proFeatureTextExport
         case .passwordExport: L10n.proFeaturePassword
@@ -51,15 +63,32 @@ enum ProFeature: String, CaseIterable, Identifiable, Sendable {
         case .compress: L10n.proFeatureCompress
         case .redact: L10n.proFeatureRedact
         case .removeWatermark: L10n.proFeatureRemoveWatermark
-        case .keyDetails: L10n.proFeatureKeyDetails
+        case .keyDetails: Self.detailsLine(onDeviceAI: KeyDetailsModel.isOffered)
         case .summarize: L10n.proFeatureSummarize
         case .askDocument: L10n.proFeatureAsk
+        case .stamps: L10n.proFeatureStamps
+        case .stickers: L10n.proFeatureStickers
+        case .editPDF: L10n.proFeatureEditPDF
+        case .measure: L10n.proFeatureMeasure
+        case .handwriting: L10n.proFeatureHandwriting
+        case .findRedact: L10n.findRedactTitle
+        case .readerLimits: L10n.proFeatureReaderLimits
         }
+    }
+
+    /// The line for `keyDetails`, which locks two things (owner, 2026-12-11):
+    /// Key Details, read by the on-device model, and the older rule-based
+    /// Extract Details, which works on every device. The line names only
+    /// what this device has: without on-device AI there is no Key Details
+    /// screen, so it describes Extract Details alone.
+    static func detailsLine(onDeviceAI: Bool) -> String {
+        onDeviceAI ? L10n.proFeatureKeyDetails : L10n.proFeatureExtractDetails
     }
 
     var symbol: String {
         switch self {
         case .notebooks: "books.vertical"
+        case .sync: "icloud"
         case .textRecognition: "text.viewfinder"
         case .textExport: "doc.text"
         case .passwordExport: "lock.doc"
@@ -73,14 +102,41 @@ enum ProFeature: String, CaseIterable, Identifiable, Sendable {
         case .keyDetails: "doc.text.magnifyingglass"
         case .summarize: "text.append"
         case .askDocument: "questionmark.bubble"
+        case .stamps: "seal"
+        case .stickers: "face.smiling"
+        case .editPDF: "pencil.and.outline"
+        case .measure: "ruler"
+        case .handwriting: "pencil.and.scribble"
+        case .findRedact: "text.magnifyingglass"
+        case .readerLimits: "printer"
         }
     }
 
-    /// Whether the paywall lists it here: the on-device AI features only
-    /// where on-device AI can run, so a device without it is not sold them.
+    /// The feature whose line in the paywall's list names this one. A
+    /// refusal says exactly what was refused ("Measuring", where it used to
+    /// say "Shapes and text markup": QA 3, 2026-12-11); the list keeps its
+    /// lines, each feature named once.
+    var listedUnder: ProFeature? {
+        switch self {
+        case .stamps, .stickers, .editPDF, .measure: .markup
+        case .handwriting: .textRecognition
+        case .findRedact: .redact
+        case .readerLimits: .passwordExport
+        default: nil
+        }
+    }
+
+    /// The paywall's list: what is sold here, without the features another
+    /// line already names.
+    static var listed: [ProFeature] { allCases.filter { $0.listedUnder == nil && $0.isOffered } }
+
+    /// Whether the paywall lists it here: Summarize and Ask only where
+    /// on-device AI can run, so a device without it is not sold them. The
+    /// details line is listed everywhere, because Extract Details is locked
+    /// everywhere; its words follow the device (`detailsLine`).
     var isOffered: Bool {
         switch self {
-        case .keyDetails, .summarize, .askDocument: KeyDetailsModel.isOffered
+        case .summarize, .askDocument: KeyDetailsModel.isOffered
         default: true
         }
     }

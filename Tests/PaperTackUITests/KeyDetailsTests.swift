@@ -91,12 +91,14 @@ import Testing
         #expect(KeyDetailActions.fold("SHORT:1") == "SHORT:1")
     }
 
-    /// Apple Intelligence is off on the Mac these tests run on.
+    /// The details line is listed on every device, because Extract Details
+    /// is locked on every device (owner, 2026-12-11); its words follow the
+    /// device (`ProFeatureListTests`). Summarise and Ask are advertised only
+    /// where on-device AI can run (`DocumentAssistantTests`); everything else
+    /// is always sold.
     @Test func theAIFeatureIsAdvertisedOnlyWhereOnDeviceAICanRun() {
-        #expect(ProFeature.keyDetails.isOffered == OnDeviceAI.availability().isAvailable)
-        // The other on-device AI features follow the same rule
-        // (`DocumentAssistantTests`); everything else is always sold.
-        let ai: Set<ProFeature> = [.keyDetails, .summarize, .askDocument]
+        #expect(ProFeature.keyDetails.isOffered)
+        let ai: Set<ProFeature> = [.summarize, .askDocument]
         let others = ProFeature.allCases.filter { !ai.contains($0) }.map(\.isOffered)
         #expect(!others.contains(false))
     }

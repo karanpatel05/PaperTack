@@ -495,11 +495,11 @@
 "pro.proHeadline" = "Más espacio para tus ideas.";
 "pro.proSubtitle" = "Más posibilidades para tus documentos de cada día.";
 "pro.proNotebooks" = "Cuadernos ilimitados";
-"pro.feature.recognition" = "Reconocimiento de texto y búsqueda en escaneos";
+"pro.feature.recognition" = "Lectura de texto y de escritura a mano, y búsqueda en escaneos";
 "pro.feature.textExport" = "Exportación a PDF con búsqueda, texto y Word";
-"pro.feature.password" = "PDF protegidos con contraseña";
+"pro.feature.password" = "PDF protegidos con contraseña, y límites de copia e impresión";
 "pro.feature.pageTools" = "Combinar, dividir y extraer páginas";
-"pro.feature.markup" = "Formas y marcas de texto";
+"pro.feature.markup" = "Formas, sellos, tus propias pegatinas, medidas, marcas de texto, y edición del texto y las imágenes de un PDF";
 "pro.feature.signature" = "Firmar documentos";
 "pro.feature.forms" = "Rellenar y guardar formularios PDF";
 "pro.feature.locked" = "Incluido en PaperTack Pro: %@";
@@ -537,7 +537,7 @@
 "pro.proTrialEnds" = "La prueba termina el %@ · quedan %@ días";
 "pro.proRenews" = "Se renueva el %@";
 "pro.proAccessEnds" = "El acceso termina el %@";
-"pro.proContentSafe" = "Tus documentos siguen siendo tuyos. Siempre puedes ver y exportar tu trabajo existente.";
+"pro.proContentSafe" = "Tus documentos siguen siendo tuyos. Siempre puedes abrir tu trabajo y exportarlo como PDF, JPEG o PNG.";
 "pro.proLoading" = "Comprobando suscripción…";
 "pro.proRetry" = "Reintentar";
 "pro.close" = "Cerrar";
@@ -983,7 +983,16 @@
 "keyDetails.receipt" = "Recibo";
 "keyDetails.invoice" = "Factura";
 "keyDetails.businessCard" = "Tarjeta de visita";
-"pro.feature.keyDetails" = "Datos clave de recibos, facturas y tarjetas";
+"pro.feature.keyDetails" = "Datos clave y Extraer datos: recibos, facturas y tarjetas";
+"pro.feature.extractDetails" = "Extraer datos de recibos, facturas y tarjetas de visita";
+"pro.feature.noAds" = "Sin anuncios";
+"pro.feature.stamps" = "Sellos";
+"pro.feature.stickers" = "Tus propias pegatinas";
+"pro.feature.editPDF" = "Edición del texto y las imágenes de un PDF";
+"pro.feature.measure" = "Medidas";
+"pro.feature.handwriting" = "Conversión de escritura a mano en texto";
+"pro.feature.readerLimits" = "Límites de copia e impresión";
+"pro.feature.sync" = "Tus documentos en todos tus dispositivos con iCloud";
 "ai.summarize" = "Resumir";
 "ai.ask" = "Preguntar al documento";
 "ai.mode" = "Resumen o preguntas";
@@ -1133,7 +1142,7 @@
 "export.watermark.mark.pro" = "Añade una pequeña marca de %@ en la esquina de cada página.";
 "export.watermark.preview.markOnly" = "Marca de %@ en la esquina";
 "export.watermark.preview.valueWithMark" = "%1$@, %2$@, opacidad %3$@, y la marca de %4$@";
-"pro.feature.removeWatermark" = "Exportaciones sin la marca de %@";
+"pro.feature.removeWatermark" = "Exportar sin la marca de %@";
 "export.watermark.freeRedrawNote" = "Las exportaciones gratuitas llevan la marca de %@, así que cada página PDF se vuelve a dibujar para incluirla: los enlaces y los campos de formulario no se conservan, y una copia puede no ser más pequeña.";
 "export.watermark.compressNoGainMarked" = "Esta copia no es más pequeña: lleva la marca de %@, que vuelve a dibujar cada página.";
 "export.watermark.placement" = "Posición";
@@ -1386,6 +1395,7 @@
 "export.size.about" = "Tamaño: unos %@, según algunas páginas";
 "export.preview.title" = "Vista previa";
 "export.preview.caption" = "La página %d tal como se exportará.";
+"export.preview.captionOfMany" = "La página %1$lld de %2$lld tal como se exportará.";
 "export.preview.working" = "Preparando la vista previa…";
 "export.preview.noWords" = "Esta página no tiene texto que exportar.";
 

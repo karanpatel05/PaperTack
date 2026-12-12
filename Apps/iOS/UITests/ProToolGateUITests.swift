@@ -64,6 +64,24 @@ import PaperTackStore
         expectPaywall(app, tool: "utilities-redact", feature: "redact", screen: "redact-page")
     }
 
+    /// Extract Details is Pro with Key Details (owner, 2026-12-11): it was free.
+    func testExtractDetailsOpensThePaywallForAFreeUser() async throws {
+        let directory = try await seed()
+        let app = launchAsFreeUser(directory)
+        defer { app.terminate() }
+        guard app.images["document-page-image"].waitForExistence(timeout: 30) else { return XCTFail("no document") }
+        expectPaywall(app, tool: "utilities-extract-details", feature: "keyDetails", screen: "details-cancel")
+    }
+
+    /// Find & Redact is refused under its own name, not "Redact pages" (QA 3, 2026-12-11).
+    func testFindAndRedactOpensThePaywallUnderItsOwnName() async throws {
+        let directory = try await seed()
+        let app = launchAsFreeUser(directory)
+        defer { app.terminate() }
+        guard app.images["document-page-image"].waitForExistence(timeout: 30) else { return XCTFail("no document") }
+        expectPaywall(app, tool: "utilities-find-redact", feature: "findRedact", screen: "find-redact-done")
+    }
+
     func testCompressOpensThePaywallForAFreeUser() async throws {
         let directory = try await seed()
         let app = launchAsFreeUser(directory)

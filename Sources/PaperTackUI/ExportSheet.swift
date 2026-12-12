@@ -674,14 +674,16 @@ struct ExportSheet: View {
     }
 
     /// The Pro feature an export with these options needs, if any. Limits
-    /// on readers go with the password: both are a protected PDF.
+    /// on readers are Pro like the password, and a refusal of limits alone
+    /// names the limits, not the password (QA 3, 2026-12-11).
     nonisolated static func proFeature(for options: ExportOptions, password: String) -> ProFeature? {
         if options.format == .txt || options.format == .docx || (options.format == .pdf && options.includesRecognizedText) {
             return .textExport
         }
         // Its pages' words written out searchable: the text export's.
         if options.format == .pdf, options.archival { return .textExport }
-        if options.format == .pdf, !password.isEmpty || options.readerPermissions.isRestricted { return .passwordExport }
+        if options.format == .pdf, !password.isEmpty { return .passwordExport }
+        if options.format == .pdf, options.readerPermissions.isRestricted { return .readerLimits }
         return nil
     }
 
@@ -864,7 +866,7 @@ struct ExportSheet: View {
             } header: {
                 Text(L10n.exportPreviewTitle)
             } footer: {
-                Text(L10n.exportPreviewCaption(number)).font(.app(.caption)).foregroundStyle(.secondary)
+                Text(ExportPreview.caption(page: number, of: pages.count)).font(.app(.caption)).foregroundStyle(.secondary)
             }
         }
     }

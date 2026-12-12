@@ -153,7 +153,7 @@ struct MeasureOverlay: View {
     private func finish() {
         let measured = points, measuredKind = kind, snapshot = page, chosen = scale
         guard measured.count >= (measuredKind == .area ? 3 : 2) else { return }
-        guard SubscriptionStore.shared.allows(.markup) else { model.proPaywall = .markup; return }
+        guard SubscriptionStore.shared.allows(.measure) else { model.proPaywall = .measure; return }
         isSaving = true
         Task {
             do {

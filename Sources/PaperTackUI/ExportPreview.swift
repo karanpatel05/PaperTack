@@ -19,6 +19,13 @@ enum ExportPreview {
     /// Characters of a text preview; the rest is in the file.
     static let wordLimit = 600
 
+    /// The words under the preview. A document of two or more pages names
+    /// its page count, so the one page pictured is not taken for the whole
+    /// file (owner's scan report, 2026-12-11).
+    static func caption(page: Int, of count: Int) -> String {
+        count >= 2 ? L10n.exportPreviewCaptionOfMany(page, count) : L10n.exportPreviewCaption(page)
+    }
+
     /// Reads the one file of a one-page export. Nil when it cannot be read.
     static func read(_ output: ExportOutput, maxPixelSize: Int = 720) -> ExportPreview? {
         guard let file = output.files.first else { return nil }

@@ -161,7 +161,15 @@ struct DetailsFile: Transferable {
 
 struct DetailsSheet: View {
     @State private var model: DetailsModel
+    @State private var proFeature: ProFeature?
     @Environment(\.dismiss) private var dismiss
+
+    /// Extract Details is Pro, with Key Details (owner, 2026-12-11). Asked at
+    /// its share actions as well as where it opens: a subscription can lapse
+    /// while this sheet is up.
+    static func refusal(_ store: SubscriptionStore = .shared) -> ProFeature? {
+        store.allows(.keyDetails) ? nil : .keyDetails
+    }
 
     init(itemID: ItemID, pageID: PageID, session: LibrarySession) {
         _model = State(initialValue: DetailsModel(itemID: itemID, pageID: pageID, session: session))
@@ -188,6 +196,7 @@ struct DetailsSheet: View {
                 }
                 .task { await model.load() }
         }
+        .proPaywall($proFeature)
         #if os(macOS)
         .frame(minWidth: 520, minHeight: 600)
         #endif
@@ -285,7 +294,17 @@ struct DetailsSheet: View {
                 Label(L10n.detailsReadAgain, systemImage: "arrow.clockwise")
             }
             .accessibilityIdentifier("details-read-again")
-            if model.kind == .businessCard {
+            if let refused = Self.refusal() {
+                // Pro has gone while the sheet was open: the paywall, not the file.
+                Button { proFeature = refused } label: {
+                    if model.kind == .businessCard {
+                        Label(L10n.detailsShareCard, systemImage: "person.crop.square")
+                    } else {
+                        Label(L10n.detailsShareCSV, systemImage: "tablecells")
+                    }
+                }
+                .accessibilityIdentifier(model.kind == .businessCard ? "details-share-card" : "details-share-csv")
+            } else if model.kind == .businessCard {
                 ShareLink(item: model.vCard, preview: SharePreview(model.vCard.name)) {
                     Label(L10n.detailsShareCard, systemImage: "person.crop.square")
                 }

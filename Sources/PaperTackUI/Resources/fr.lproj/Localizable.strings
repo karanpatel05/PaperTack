@@ -495,11 +495,11 @@
 "pro.proHeadline" = "Plus de place pour vos idées.";
 "pro.proSubtitle" = "Plus de possibilités pour vos documents au quotidien.";
 "pro.proNotebooks" = "Carnets illimités";
-"pro.feature.recognition" = "Reconnaissance de texte et recherche dans les scans";
+"pro.feature.recognition" = "Lecture du texte et de l’écriture manuscrite, et recherche dans les scans";
 "pro.feature.textExport" = "Export en PDF interrogeable, texte et Word";
-"pro.feature.password" = "PDF protégés par mot de passe";
+"pro.feature.password" = "PDF protégés par mot de passe, et limites de copie et d’impression";
 "pro.feature.pageTools" = "Fusionner, diviser et extraire des pages";
-"pro.feature.markup" = "Formes et annotations de texte";
+"pro.feature.markup" = "Formes, tampons, vos propres autocollants, mesures, annotations de texte, et modification du texte et des images d’un PDF";
 "pro.feature.signature" = "Signer des documents";
 "pro.feature.forms" = "Remplir et enregistrer des formulaires PDF";
 "pro.feature.locked" = "Inclus dans PaperTack Pro : %@";
@@ -537,7 +537,7 @@
 "pro.proTrialEnds" = "Fin de l’essai : %@ · %@ jours restants";
 "pro.proRenews" = "Renouvellement le %@";
 "pro.proAccessEnds" = "Fin de l’accès le %@";
-"pro.proContentSafe" = "Vos documents restent à vous. Vous pouvez toujours consulter et exporter votre travail existant.";
+"pro.proContentSafe" = "Vos documents restent à vous. Vous pouvez toujours ouvrir votre travail et l’exporter en PDF, JPEG ou PNG.";
 "pro.proLoading" = "Vérification de l’abonnement…";
 "pro.proRetry" = "Réessayer";
 "pro.close" = "Fermer";
@@ -983,7 +983,16 @@
 "keyDetails.receipt" = "Reçu";
 "keyDetails.invoice" = "Facture";
 "keyDetails.businessCard" = "Carte de visite";
-"pro.feature.keyDetails" = "Informations clés des reçus, factures et cartes";
+"pro.feature.keyDetails" = "Informations clés et Extraire les détails : reçus, factures et cartes";
+"pro.feature.extractDetails" = "Extraire les détails des reçus, factures et cartes de visite";
+"pro.feature.noAds" = "Aucune publicité";
+"pro.feature.stamps" = "Tampons";
+"pro.feature.stickers" = "Vos propres autocollants";
+"pro.feature.editPDF" = "Modification du texte et des images d’un PDF";
+"pro.feature.measure" = "Mesures";
+"pro.feature.handwriting" = "Conversion de l’écriture manuscrite en texte";
+"pro.feature.readerLimits" = "Limites de copie et d’impression";
+"pro.feature.sync" = "Vos documents sur tous vos appareils avec iCloud";
 "ai.summarize" = "Résumer";
 "ai.ask" = "Interroger le document";
 "ai.mode" = "Résumé ou questions";
@@ -1001,7 +1010,7 @@
 "ai.answer.footer" = "Les réponses viennent uniquement des mots de ce document, créées sur cet appareil par Apple Intelligence. Des erreurs sont possibles : vérifiez sur la page.";
 "ai.citation.hint" = "Ouvre la page %lld.";
 "ai.failed" = "Le modèle sur l’appareil n’a pas pu terminer. Réessayez.";
-"pro.feature.summarize" = "Résumés de documents et d’enregistrements";
+"pro.feature.summarize" = "Résumés de documents et de fichiers audio";
 "pro.feature.ask" = "Réponses tirées de vos documents";
 "readAloud.status" = "Lecture de la page %1$lld sur %2$lld";
 
@@ -1386,6 +1395,7 @@
 "export.size.about" = "Taille : environ %@, d’après quelques pages";
 "export.preview.title" = "Aperçu";
 "export.preview.caption" = "La page %d telle qu’elle sera exportée.";
+"export.preview.captionOfMany" = "La page %1$lld sur %2$lld telle qu’elle sera exportée.";
 "export.preview.working" = "Préparation de l’aperçu…";
 "export.preview.noWords" = "Cette page n’a aucun texte à exporter.";
 

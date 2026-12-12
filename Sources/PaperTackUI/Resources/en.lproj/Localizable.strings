@@ -495,11 +495,11 @@
 "pro.proHeadline" = "More room for your ideas.";
 "pro.proSubtitle" = "A little more power for your everyday paperwork.";
 "pro.proNotebooks" = "Unlimited notebooks";
-"pro.feature.recognition" = "Text recognition and search inside scans";
+"pro.feature.recognition" = "Text and handwriting recognition, and search inside scans";
 "pro.feature.textExport" = "Searchable PDF, text and Word export";
-"pro.feature.password" = "Password-protected PDFs";
+"pro.feature.password" = "Password-protected PDFs, and limits on copying and printing";
 "pro.feature.pageTools" = "Merge, split and extract pages";
-"pro.feature.markup" = "Shapes and text markup";
+"pro.feature.markup" = "Shapes, stamps, your own stickers, measuring, text markup, and editing a PDF’s text and pictures";
 "pro.feature.signature" = "Sign documents";
 "pro.feature.forms" = "Fill in and save PDF forms";
 "pro.feature.locked" = "Included in PaperTack Pro: %@";
@@ -537,7 +537,7 @@
 "pro.proTrialEnds" = "Trial ends %@ · %@ days remaining";
 "pro.proRenews" = "Renews on %@";
 "pro.proAccessEnds" = "Access ends on %@";
-"pro.proContentSafe" = "Your documents stay yours. You can always view and export your existing work.";
+"pro.proContentSafe" = "Your documents stay yours. You can always open your work and export it as PDF, JPEG or PNG.";
 "pro.proLoading" = "Checking subscription…";
 "pro.proRetry" = "Try Again";
 "pro.close" = "Close";
@@ -983,7 +983,16 @@
 "keyDetails.receipt" = "Receipt";
 "keyDetails.invoice" = "Invoice";
 "keyDetails.businessCard" = "Business Card";
-"pro.feature.keyDetails" = "Key details from receipts, invoices and cards";
+"pro.feature.keyDetails" = "Key Details and Extract Details from receipts, invoices and cards";
+"pro.feature.extractDetails" = "Extract Details from receipts, invoices and business cards";
+"pro.feature.noAds" = "No ads";
+"pro.feature.stamps" = "Stamps";
+"pro.feature.stickers" = "Your own stickers";
+"pro.feature.editPDF" = "Editing a PDF’s text and pictures";
+"pro.feature.measure" = "Measuring";
+"pro.feature.handwriting" = "Handwriting to text";
+"pro.feature.readerLimits" = "Limits on copying and printing";
+"pro.feature.sync" = "iCloud sync across your devices";
 "ai.summarize" = "Summarize";
 "ai.ask" = "Ask This Document";
 "ai.mode" = "Summary or questions";
@@ -1386,6 +1395,7 @@
 "export.size.about" = "Size: about %@, worked out from a few pages";
 "export.preview.title" = "Preview";
 "export.preview.caption" = "Page %d as it will be exported.";
+"export.preview.captionOfMany" = "Page %1$lld of %2$lld as it will be exported.";
 "export.preview.working" = "Making the preview…";
 "export.preview.noWords" = "This page has no words to export.";
 

@@ -1819,10 +1819,11 @@ struct DocumentView: View {
             attachmentsButton
             layersButton
             signaturesButton
-            Button { finishThen { isShowingDetails = true } } label: {
+            Button { finishThen { openProTool(.keyDetails) { isShowingDetails = true } } } label: {
                 Label(L10n.detailsExtract, systemImage: "doc.text.magnifyingglass")
             }
             .disabled(model.selectedPage == nil)
+            .proMark(.keyDetails)
             .accessibilityIdentifier("utilities-extract-details")
             Button { finishThen { isShowingCleanup = true } } label: {
                 Label(L10n.cleanupButton, systemImage: "sparkles.rectangle.stack")
@@ -1835,11 +1836,11 @@ struct DocumentView: View {
             .disabled(model.selectedPage == nil || model.isChangingNotebookPage)
             .proMark(.redact)
             .accessibilityIdentifier("utilities-redact")
-            Button { finishThen { openProTool(.redact) { isShowingFindRedact = true } } } label: {
+            Button { finishThen { openProTool(.findRedact) { isShowingFindRedact = true } } } label: {
                 Label(L10n.findRedactTitle, systemImage: "text.magnifyingglass")
             }
             .disabled(model.pages.isEmpty || model.isChangingNotebookPage)
-            .proMark(.redact)
+            .proMark(.findRedact)
             .accessibilityIdentifier("utilities-find-redact")
         }
     }

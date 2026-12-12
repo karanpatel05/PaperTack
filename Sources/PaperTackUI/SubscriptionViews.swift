@@ -9,6 +9,11 @@ struct ProPaywallView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var selectedID: String?
 
+    /// "No ads" leads the list only where this build has ads to take away: an
+    /// iPhone or iPad with an ad service installed. Never on the Mac, which
+    /// has none, nor in the iPad build running on a Mac.
+    @MainActor static var listsNoAds: Bool { Ads.service != nil }
+
     private var selected: Product? { store.products.first { $0.id == selectedID } ?? store.products.first { store.eligibleTrialIDs.contains($0.id) } ?? store.products.first }
     private var trial: Bool { selected.map { store.eligibleTrialIDs.contains($0.id) } ?? false }
 
@@ -28,7 +33,8 @@ struct ProPaywallView: View {
                         }
                     }.multilineTextAlignment(.center)
                     VStack(alignment: .leading, spacing: 16) {
-                        ForEach(ProFeature.allCases.filter(\.isOffered)) { benefit($0.title, $0.symbol) }
+                        if Self.listsNoAds { benefit(L10n.proFeatureNoAds, "nosign", id: "noAds") }
+                        ForEach(ProFeature.listed) { benefit($0.title, $0.symbol, id: $0.rawValue) }
                     }.frame(maxWidth: .infinity, alignment: .leading).padding(20).modifier(PremiumCard())
                     if store.isLoading && store.products.isEmpty {
                         ProgressView(L10n.proLoading)
@@ -91,17 +97,23 @@ struct ProPaywallView: View {
         .accessibilityIdentifier("pro-paywall")
     }
 
-    @ViewBuilder private func benefit(_ text: String, _ symbol: String) -> some View {
-        if typeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 8) {
-                Image(systemName: symbol).font(.title3).foregroundStyle(Theme.accent).accessibilityHidden(true)
-                Text(text).fixedSize(horizontal: false, vertical: true)
-            }
-        } else {
-            Label { Text(text).fixedSize(horizontal: false, vertical: true) } icon: {
-                Image(systemName: symbol).foregroundStyle(Theme.accent).frame(width: 28)
+    /// One line of what Pro unlocks; `pro-benefit-<id>` lets a UI test read
+    /// each line's words from the picture (`ProWordsUITests`).
+    private func benefit(_ text: String, _ symbol: String, id: String) -> some View {
+        Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    Image(systemName: symbol).font(.title3).foregroundStyle(Theme.accent).accessibilityHidden(true)
+                    Text(text).fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                Label { Text(text).fixedSize(horizontal: false, vertical: true) } icon: {
+                    Image(systemName: symbol).foregroundStyle(Theme.accent).frame(width: 28)
+                }
             }
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("pro-benefit-\(id)")
     }
 
     /// A plan's price line: the theme's secondary grey, or navy on a selected
@@ -304,3 +316,27 @@ private struct TapTargetText: View {
         #endif
     }
 }
+
+#if DEBUG
+/// Debug builds only: `-PaperTackDebugShowPaywall stamps,measure,…` opens the
+/// paywall naming each feature in turn at launch, the next one when the last
+/// is closed, so a UI test can read every refusal's words at the largest
+/// text size without walking to each tool (`ProWordsUITests`). Nothing is
+/// refused or bought: it only shows the screen a refusal shows.
+struct DebugPaywalls: ViewModifier {
+    @State private var queue: [ProFeature] = (UserDefaults.standard.string(forKey: "PaperTackDebugShowPaywall") ?? "")
+        .split(separator: ",").compactMap { ProFeature(rawValue: String($0)) }
+    @State private var shown: ProFeature?
+
+    func body(content: Content) -> some View {
+        content
+            .task { if shown == nil { shown = queue.first } }
+            .sheet(item: $shown, onDismiss: next) { ProPaywallView(store: .shared, feature: $0) }
+    }
+
+    private func next() {
+        if !queue.isEmpty { queue.removeFirst() }
+        shown = queue.first
+    }
+}
+#endif
