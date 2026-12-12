@@ -1,3 +1,21 @@
+## 2026-12-11 — Sync card: why sync went off, and Dismiss (Claude, feature engineer 2, PM team)
+
+When PaperTack's data is removed from iCloud on another device, sync is turned off on this one. Since core engineer 2's `8e717ea` the library keeps that reason, so the card in Settings still says it after the app is opened again; the reader had no way to stop being told. PM's order: a Dismiss control and plain wording, test first.
+
+- **Dismiss.** With that reason the card shows a button, `sync-issue-dismiss`, that calls `CloudSyncController.dismissCloudDataDeleted()`: the reason is cleared for good, sync stays off, everything stays on the device.
+- **The words.** `sync.issue.cloudDeleted` now ends "Everything is still on this device." (it said "Your documents are…"); the advice to turn sync on again is its own sentence (`sync.issue.cloudDeleted.turnOn`), shown only where sync can be turned on. Dismiss is "Dismiss" / "Masquer" / "Ocultar": the notice is hidden, the fact is not ignored.
+- **Where sync is not set up in the build (PM's decision):** the card keeps its "not set up" line and shows the reason and Dismiss too when the library carries the reason. A library can come from a build that had iCloud; the reason is as true there; and it lets a UI test reach the control with no iCloud: the test writes the stored reason into the library before launch (core engineer 2: the controller reads it before it looks for a backend).
+
+| Check | Result |
+|---|---|
+| `SyncStoppedNoticeTests` (3) with `LocalizationTests` (5), against a text rule that always added the advice | **Red: 2 issues** (the advice was there where sync cannot be turned on). Run beside QA's sweep on its word, 19:03:55 to 19:04:21. |
+| The same with the change | **8 passed**, 19:04:35 to 19:05:01. |
+| `SyncCardUITests` on the card as it was, iPad Pro 13-inch, iPadOS 27.0 | **Failed, as it should** (38.5 s and 305.3 s): where sync is not set up the card did not say why sync is off, and there was no Dismiss in en, fr or es. Run from the clean copy with the old card put back there only; the route worked (the sidebar's sync card opens Settings, and the test scrolls to the sync section). |
+| The same with the change, the same boot | **2 passed** (50.6 s; 170.1 s). The reason shows beside the "not set up" line and says iCloud and "still on this device", without the advice to turn sync on; Dismiss takes the reason and the button away and leaves the "not set up" line; the library's stored reason is then gone; after a relaunch the reason is not shown again. At AccessibilityXXXL every word of the reason and of Dismiss is whole in en, fr and es (read from pictures). |
+| Full unit suite, clean copy | **2,849 tests passed** on the first run (20:24 to 20:26), no warning. |
+| App and UI tests built for the iPad simulator | **Built** (`TEST BUILD SUCCEEDED`), no warning. |
+| Not run | A phone: the card is the same view, but the route to it there is not the sidebar's card and the test skips. A build with iCloud: the Dismiss under the reason beside the sync switch, and the advice sentence, are the same code path as the notice but were not seen in a running app; nor was a real removal of iCloud's data (core engineer 2's lab and Script 3 on two devices cover the controller). The Mac's Settings window. |
+
 ## 2026-12-11 — Sign panel: the signature goes on the page being read when it is placed (Claude, feature engineer 2, PM team)
 
 QA (3) found it at `88c0536`, and it is older than that change: on an iPad the Sign panel stays open beside the page; opened on page 3, with page 1 then brought into reading by the arrows, Place Signature put the signature on page 3, and the panel's Placement Preview showed page 3 the whole time. The same with one page at a time. Scrolling makes it likelier: the page being read changes as the reader scrolls.

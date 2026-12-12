@@ -24,6 +24,19 @@ struct CloudSyncSettingsSections: View {
                         .font(.app(.footnote))
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("sync-not-configured")
+                    // A library can carry the reason sync went off into a
+                    // build made without iCloud (it came from one that had
+                    // it). It is as true here, so it is said here too, beside
+                    // the line above and without the advice to turn sync on.
+                    if sync.failure == .cloudDataDeleted {
+                        Label {
+                            Text(Self.cloudDeletedText(canTurnOn: false)).font(.app(.footnote))
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle").foregroundStyle(Theme.warning)
+                        }
+                        .accessibilityIdentifier("sync-issue")
+                        dismissButton(sync)
+                    }
                 } header: {
                     Text(L10n.syncSettingsTitle)
                 }
@@ -96,6 +109,7 @@ struct CloudSyncSettingsSections: View {
                     Image(systemName: "exclamationmark.triangle").foregroundStyle(Theme.warning)
                 }
                 .accessibilityIdentifier("sync-issue")
+                if sync.failure == .cloudDataDeleted { dismissButton(sync) }
             }
             if let errorMessage {
                 Text(errorMessage).font(.app(.footnote)).foregroundStyle(Theme.danger)
@@ -202,10 +216,24 @@ struct CloudSyncSettingsSections: View {
         }
     }
 
+    /// What the card says when PaperTack's data was removed from iCloud on
+    /// another device: what happened and that everything is still here, and,
+    /// only where sync can be turned on, how to upload it again.
+    static func cloudDeletedText(canTurnOn: Bool) -> String {
+        canTurnOn ? L10n.syncIssueCloudDeleted + " " + L10n.syncIssueCloudDeletedTurnOn : L10n.syncIssueCloudDeleted
+    }
+
+    /// The reader has seen why sync is off and need not be told again:
+    /// nothing else changes (`CloudSyncController.dismissCloudDataDeleted`).
+    private func dismissButton(_ sync: CloudSyncController) -> some View {
+        Button(L10n.syncIssueDismiss) { Task { await sync.dismissCloudDataDeleted() } }
+            .accessibilityIdentifier("sync-issue-dismiss")
+    }
+
     private func issueText(_ sync: CloudSyncController) -> String? {
         switch sync.failure {
         case .quotaExceeded: return L10n.syncIssueQuota
-        case .cloudDataDeleted: return L10n.syncIssueCloudDeleted
+        case .cloudDataDeleted: return Self.cloudDeletedText(canTurnOn: true)
         case .other: return L10n.syncIssueGeneral
         case nil: break
         }

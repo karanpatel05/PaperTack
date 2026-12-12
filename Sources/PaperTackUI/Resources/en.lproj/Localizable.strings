@@ -896,7 +896,9 @@
 "sync.settings.onDemand" = "Download Files Only When Opened";
 "sync.settings.onDemand.footer" = "When this is off, everything in iCloud is also downloaded to this device so it works offline.";
 "sync.issue.quota" = "Your iCloud storage is full. Your changes are safe on this device and will upload when there is room.";
-"sync.issue.cloudDeleted" = "The data %@ kept in iCloud was removed, so sync was turned off. Your documents are still on this device. Turn sync on to upload them again.";
+"sync.issue.cloudDeleted" = "The data %@ kept in iCloud was removed, so sync was turned off. Everything is still on this device.";
+"sync.issue.cloudDeleted.turnOn" = "Turn sync on to upload it again.";
+"sync.issue.dismiss" = "Dismiss";
 "sync.issue.newerApp" = "Another device has a newer version of %@. Update this device to see everything it has synced.";
 "sync.issue.general" = "Some changes could not be synced yet. They are safe on this device and will be tried again.";
 "sync.conflict.title" = "Changes to Review";

@@ -1013,6 +1013,8 @@ extension L10n {
     static var syncSettingsOnDemandFooter: String { tr("sync.settings.onDemand.footer") }
     static var syncIssueQuota: String { tr("sync.issue.quota") }
     static var syncIssueCloudDeleted: String { tr("sync.issue.cloudDeleted", Brand.displayName) }
+    static var syncIssueCloudDeletedTurnOn: String { tr("sync.issue.cloudDeleted.turnOn") }
+    static var syncIssueDismiss: String { tr("sync.issue.dismiss") }
     static var syncIssueNewerApp: String { tr("sync.issue.newerApp", Brand.displayName) }
     static var syncIssueGeneral: String { tr("sync.issue.general") }
     static var syncConflictTitle: String { tr("sync.conflict.title") }

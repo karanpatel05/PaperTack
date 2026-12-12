@@ -896,7 +896,9 @@
 "sync.settings.onDemand" = "Télécharger les fichiers à l’ouverture seulement";
 "sync.settings.onDemand.footer" = "Lorsque cette option est désactivée, tout ce qui se trouve dans iCloud est aussi téléchargé sur cet appareil pour fonctionner hors ligne.";
 "sync.issue.quota" = "Votre espace de stockage iCloud est plein. Vos modifications sont en sécurité sur cet appareil et seront envoyées dès qu’il y aura de la place.";
-"sync.issue.cloudDeleted" = "Les données de %@ dans iCloud ont été supprimées, la synchronisation a donc été désactivée. Vos documents sont toujours sur cet appareil. Activez la synchronisation pour les envoyer de nouveau.";
+"sync.issue.cloudDeleted" = "Les données de %@ dans iCloud ont été supprimées, la synchronisation a donc été désactivée. Tout est toujours sur cet appareil.";
+"sync.issue.cloudDeleted.turnOn" = "Activez la synchronisation pour tout envoyer de nouveau.";
+"sync.issue.dismiss" = "Masquer";
 "sync.issue.newerApp" = "Un autre appareil utilise une version plus récente de %@. Mettez cet appareil à jour pour voir tout ce qu’il a synchronisé.";
 "sync.issue.general" = "Certaines modifications n’ont pas encore pu être synchronisées. Elles sont en sécurité sur cet appareil et seront renvoyées.";
 "sync.conflict.title" = "Modifications à vérifier";
