@@ -1016,6 +1016,21 @@ extension L10n {
     static var syncIssueCloudDeleted: String { tr("sync.issue.cloudDeleted", Brand.displayName) }
     static var syncIssueCloudDeletedTurnOn: String { tr("sync.issue.cloudDeleted.turnOn") }
     static var syncIssueDismiss: String { tr("sync.issue.dismiss") }
+    static var syncEnableChecking: String { tr("sync.enable.checking") }
+    static var syncPausedProEnded: String { tr("sync.paused.proEnded") }
+    static var syncPausedBilling: String { tr("sync.paused.billing") }
+    static var syncPausedResume: String { tr("sync.paused.resume") }
+    static var syncDownloadButton: String { tr("sync.download.button") }
+    static var syncDownloadFooter: String { tr("sync.download.footer") }
+    static var syncDownloadDone: String { tr("sync.download.done") }
+    static func syncDownloadArrived(_ value0: String) -> String { tr("sync.download.arrived", value0) }
+    static func syncDownloadAnd(_ value0: String, _ value1: String) -> String { tr("sync.download.and", value0, value1) }
+    static var syncDownloadSignIn: String { tr("sync.download.signIn") }
+    static var syncDownloadOtherAccount: String { tr("sync.download.otherAccount") }
+    static var syncDownloadUnreachable: String { tr("sync.download.unreachable") }
+    static func syncDownloadDocumentCount(_ count: Int) -> String { plural("sync.download.documentCount", count) }
+    static func syncDownloadNotebookCount(_ count: Int) -> String { plural("sync.download.notebookCount", count) }
+    static func syncDownloadFilesFailed(_ count: Int) -> String { plural("sync.download.filesFailed", count) }
     static var syncIssueNewerApp: String { tr("sync.issue.newerApp", Brand.displayName) }
     static var syncIssueGeneral: String { tr("sync.issue.general") }
     static var syncConflictTitle: String { tr("sync.conflict.title") }

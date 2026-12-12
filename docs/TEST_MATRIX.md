@@ -1,3 +1,19 @@
+## 2026-12-12 — The sync card asks for Pro to turn sync on, says why sync is paused, and offers Download from iCloud (Claude, feature engineer 2, PM team)
+
+The owner made iCloud sync Pro (2026-12-12). Core engineer 2's `1f620e9` and `29f3ef5` gave `CloudSyncController` its gate (`EnableError.proRequired`, `.proNotYetKnown`), its pause (`pausedBecause`: `.proEnded`, `.billingProblem`) and a free one-time `downloadEverythingFromICloud()`. This is the card's side in Settings (`CloudSyncSettingsSections`), with the PM's wording and four changes.
+
+- **Turning sync on** (the switch, or "Sync with This Account"): `proRequired` opens the paywall naming "iCloud sync across your devices"; `proNotYetKnown` shows "Checking your PaperTack Pro subscription. Try again in a moment." under the switch, not the paywall; other failures keep "iCloud Sync could not be turned on…".
+- **Paused** (`sync-paused`): Pro ended: "Sync is paused because PaperTack Pro has ended. Everything is still on this device, and your changes will upload when Pro is back." with "Resume with Pro" (`sync-resume-pro`, the paywall naming sync); billing: "…Apple couldn't take the payment for PaperTack Pro. Everything is still on this device, and your changes will upload once the payment goes through." with Manage Subscription.
+- **Download from iCloud** (`sync-download-all`): offered while paused, or while sync is off with the account ready; never while sync is on and running. After Delete iCloud Data (off, account ready) it is offered and sits below the Dismiss row (the PM left the choice to me: below rather than hidden, as it would only find nothing). The line under it (`sync-download-result`) first says what it does ("Brings everything this library keeps in iCloud to this device, once. Free, and nothing is sent."), then what came: documents and notebooks counted in the library before and after (the engine's report counts records: pages, strokes, folders), "Downloaded 2 documents and 3 notebooks." or "Download complete.", plus "N files could not be downloaded. Try again later." when any failed; or why it could not run (sign in to iCloud; another iCloud account; iCloud could not be reached). Counts use `Localizable.stringsdict` plurals in en, fr and es.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter 'SyncProGateTests|LocalizationTests|SyncStoppedNoticeTests'` on stub rules (at `b2a4af3`) | **Failed as meant**, 17:34:02 to 17:34:46: 17 tests in 3 suites, 16 issues, all in `SyncProGateTests`; `LocalizationTests` passed with the new keys and plurals. |
+| The same, with the rules | **Passed**, 17:34:56 to 17:35:15: 17 tests in 3 suites. |
+| iOS build for the simulator | **Built**, 17:35:22 to 17:35:46, 0 warnings. |
+
+- **Not seen on screen:** no simulator build has iCloud (sync is "not set up"), so the switch, the pause and Download cannot be reached by a UI test, and no picture was taken; the words at the largest text size are not checked. To see on a device with iCloud (the owner's): the paywall from the switch with Pro ended, the paused line in both reasons, Download from iCloud and its result. Not run: the full unit suite (the change is the card's rules and strings).
+
 ## 2026-12-12 — The paywall's purchase button keeps its words legible wherever it opens from (Claude, feature engineer 2, PM team)
 
 The PM, from the 13-inch pictures of `95999de`: "Start 7-day free trial" read dark navy on the purple button, while the phone's picture had it white. The cause was the way in, not the device: opened from Profile's Upgrade, the paywall took the navy foreground the Profile route sets, which won over the button style's white; opened from a refusal (the phone's picture, and the 13-inch's own refusal picture) the words were white. Every reader who opens the paywall from Profile saw it. Unseen until now: at night the accent is a light lavender (`0xC5AEFF`), on which the system's white is about 1.9:1.

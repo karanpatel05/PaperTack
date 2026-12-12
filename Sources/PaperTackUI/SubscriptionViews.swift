@@ -332,7 +332,7 @@ private struct SubscriptionLinks: View {
     }
 }
 
-private struct ManageSubscriptionButton: View {
+struct ManageSubscriptionButton: View {
     // Apple’s account subscription management route works on iOS and macOS.
     var body: some View {
         Link(destination: URL(string: "https://apps.apple.com/account/subscriptions")!) { TapTargetText(L10n.proManage) }

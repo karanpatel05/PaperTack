@@ -74,5 +74,59 @@
 			<string>%lld trazos seleccionados</string>
 		</dict>
 	</dict>
+	<key>sync.download.documentCount</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld documento</string>
+			<key>many</key>
+			<string>%lld documentos</string>
+			<key>other</key>
+			<string>%lld documentos</string>
+		</dict>
+	</dict>
+	<key>sync.download.notebookCount</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld cuaderno</string>
+			<key>many</key>
+			<string>%lld cuadernos</string>
+			<key>other</key>
+			<string>%lld cuadernos</string>
+		</dict>
+	</dict>
+	<key>sync.download.filesFailed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld archivo no se pudo descargar. Vuelve a intentarlo más tarde.</string>
+			<key>many</key>
+			<string>%lld archivos no se pudieron descargar. Vuelve a intentarlo más tarde.</string>
+			<key>other</key>
+			<string>%lld archivos no se pudieron descargar. Vuelve a intentarlo más tarde.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

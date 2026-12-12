@@ -15,6 +15,8 @@ struct CloudSyncSettingsSections: View {
     @State private var isConfirmingCloudDelete = false
     @State private var isSyncing = false
     @State private var errorMessage: String?
+    @State private var proFeature: ProFeature?
+    @State private var downloadMessage: String?
 
     var body: some View {
         if let sync = session.sync {
@@ -114,6 +116,35 @@ struct CloudSyncSettingsSections: View {
             if let errorMessage {
                 Text(errorMessage).font(.app(.footnote)).foregroundStyle(Theme.danger)
             }
+            if let reason = sync.pausedBecause {
+                Label {
+                    Text(Self.pausedText(reason)).font(.app(.footnote))
+                } icon: {
+                    Image(systemName: "pause.circle").foregroundStyle(Theme.secondaryText)
+                }
+                .accessibilityIdentifier("sync-paused")
+                if reason == .proEnded {
+                    Button(L10n.syncPausedResume) { proFeature = .sync }
+                        .accessibilityIdentifier("sync-resume-pro")
+                } else {
+                    ManageSubscriptionButton()
+                }
+            }
+            // Below the reason and Dismiss, so it never reads as the answer
+            // to "your iCloud data was removed" (PM).
+            if Self.showsDownload(enabled: sync.isEnabled, paused: sync.pausedBecause != nil, availability: sync.availability) {
+                Button { download(sync) } label: {
+                    HStack {
+                        Text(L10n.syncDownloadButton)
+                        if sync.isDownloadingEverything { Spacer(); ProgressView().controlSize(.small) }
+                    }
+                }
+                .disabled(sync.isDownloadingEverything)
+                .accessibilityIdentifier("sync-download-all")
+                Text(downloadMessage ?? L10n.syncDownloadFooter)
+                    .font(.app(.footnote)).foregroundStyle(Theme.secondaryText)
+                    .accessibilityIdentifier("sync-download-result")
+            }
         } header: {
             Text(L10n.syncSettingsTitle)
         } footer: {
@@ -125,6 +156,7 @@ struct CloudSyncSettingsSections: View {
         } message: {
             Text(L10n.syncAccountUseCurrentConfirm)
         }
+        .proPaywall($proFeature)
 
         if sync.isEnabled {
             Section {
@@ -193,15 +225,44 @@ struct CloudSyncSettingsSections: View {
                 isConfirmingAccount = true
                 return
             }
-            do { try await sync.setEnabled(wanted) } catch { errorMessage = L10n.syncEnableFailed }
+            do { try await sync.setEnabled(wanted) } catch { refuse(error) }
         }
     }
 
     private func resolve(_ choice: CloudSyncController.AccountChoice, _ sync: CloudSyncController) {
         errorMessage = nil
         Task {
-            do { try await sync.resolveAccountChange(choice) } catch { errorMessage = L10n.syncEnableFailed }
+            do { try await sync.resolveAccountChange(choice) } catch { refuse(error) }
         }
+    }
+
+    private func refuse(_ error: Error) {
+        switch Self.turnOnRefusal(error) {
+        case .paywall(let feature): proFeature = feature
+        case .message(let text): errorMessage = text
+        }
+    }
+
+    private func download(_ sync: CloudSyncController) {
+        downloadMessage = nil
+        Task {
+            let before = await kindCounts()
+            do {
+                let report = try await sync.downloadEverythingFromICloud()
+                let after = await kindCounts()
+                downloadMessage = Self.downloadText(newDocuments: max(after.documents - before.documents, 0),
+                                                    newNotebooks: max(after.notebooks - before.notebooks, 0),
+                                                    filesFailed: report.filesFailed)
+            } catch {
+                downloadMessage = Self.downloadErrorText(error)
+            }
+        }
+    }
+
+    /// The library's documents and notebooks, to say what a download brought.
+    private func kindCounts() async -> (documents: Int, notebooks: Int) {
+        guard let store = session.environment?.store, let items = try? await store.items(in: .all) else { return (0, 0) }
+        return (items.filter { $0.item.kind == .document }.count, items.filter { $0.item.kind == .notebook }.count)
     }
 
     private func accountText(_ availability: CloudSyncController.Availability) -> String {
@@ -240,5 +301,61 @@ struct CloudSyncSettingsSections: View {
         if sync.needsNewerApp { return L10n.syncIssueNewerApp }
         if sync.isEnabled, sync.counts.failedChanges > 0 { return L10n.syncIssueGeneral }
         return nil
+    }
+
+    // MARK: - iCloud sync is Pro (owner, 2026-12-12; core engineer 2's gate, pause and download)
+
+    /// What turning sync on shows when the controller refuses: the paywall
+    /// naming sync when Pro has ended or was never bought; a line, not the
+    /// paywall, while the subscription is not known yet; otherwise the old
+    /// failure line.
+    enum TurnOnRefusal: Equatable { case paywall(ProFeature), message(String) }
+
+    // Why sync is paused is said with what is kept (PM, 2026-12-12): nothing
+    // is lost, and the changes wait on this device. Download from iCloud
+    // shows while sync is paused, or while it is off with the iCloud account
+    // ready (also after Delete iCloud Data, where it would find nothing, so
+    // it sits below the Dismiss row); never while sync is on and running,
+    // where it would look like a second way to sync. After a download the
+    // card says how many documents and notebooks arrived, counted in the
+    // library before and after (the engine's own count is of records:
+    // pages, strokes, folders), or "Download complete."
+
+    static func turnOnRefusal(_ error: Error) -> TurnOnRefusal {
+        switch error as? CloudSyncController.EnableError {
+        case .proRequired?: .paywall(.sync)
+        case .proNotYetKnown?: .message(L10n.syncEnableChecking)
+        default: .message(L10n.syncEnableFailed)
+        }
+    }
+
+    static func pausedText(_ reason: SyncPauseReason) -> String {
+        switch reason {
+        case .proEnded: L10n.syncPausedProEnded
+        case .billingProblem: L10n.syncPausedBilling
+        }
+    }
+
+    static func showsDownload(enabled: Bool, paused: Bool, availability: CloudSyncController.Availability) -> Bool {
+        paused || (!enabled && availability == .ready)
+    }
+
+    static func downloadText(newDocuments: Int, newNotebooks: Int, filesFailed: Int) -> String {
+        var parts: [String] = []
+        if newDocuments > 0 { parts.append(L10n.syncDownloadDocumentCount(newDocuments)) }
+        if newNotebooks > 0 { parts.append(L10n.syncDownloadNotebookCount(newNotebooks)) }
+        var text = parts.isEmpty ? L10n.syncDownloadDone
+            : L10n.syncDownloadArrived(parts.count == 2 ? L10n.syncDownloadAnd(parts[0], parts[1]) : parts[0])
+        if filesFailed > 0 { text += " " + L10n.syncDownloadFilesFailed(filesFailed) }
+        return text
+    }
+
+    static func downloadErrorText(_ error: Error) -> String {
+        switch error as? CloudSyncController.DownloadError {
+        case .accountUnavailable?: L10n.syncDownloadSignIn
+        case .accountDiffers?: L10n.syncDownloadOtherAccount
+        case .couldNotReach?: L10n.syncDownloadUnreachable
+        case .notConfigured?, nil: L10n.syncActionFailed
+        }
     }
 }
