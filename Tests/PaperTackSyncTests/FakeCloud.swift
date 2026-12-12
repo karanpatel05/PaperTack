@@ -428,6 +428,11 @@ actor FakeBackend: SyncBackend {
         JustTurnedOn.whenASaveFindsNoZone(somethingWasConfirmed: (try? await store.syncHasConfirmedRecords()) ?? true)
     }
 
+    func libraryZoneExists() async throws -> Bool {
+        guard cloud.isOnline, cloud.accountState.accountID != nil else { throw FakeCloud.Failure.offline }
+        return cloud.zoneExists
+    }
+
     func refetchEverything() async throws {
         guard mayAwaitTheEngine("refetchEverything") else { return }
         token = 0

@@ -1,3 +1,23 @@
+## 2026-12-11 — Sync: turned on again after iCloud's data was deleted, it stays on (Claude, core engineer 2, PM team)
+
+QA (3)'s case B, the second repair commit. A device that had synced has sync turned off; iCloud's data is deleted from another device; the reader turns sync on again: off at the first try with "iCloud's data was deleted", on at the second (it had a stored position, so the report was news).
+
+**The change.** When the reader turns sync on and iCloud has confirmed records of this library, iCloud is asked once whether the library zone is still there (`SyncBackend.libraryZoneExists`, a direct question, not the sync engine's). Gone: what was confirmed is forgotten and everything goes up again, sync stays on. There, or iCloud cannot be asked: what is known is kept, so a document deleted while sync was off is still deleted from iCloud.
+
+**The way not taken.** The PM first ruled that turning sync on should always forget what iCloud had confirmed. Built so (not committed), it passed B's tests and failed an older one for a real reason: a document deleted for good while sync was off was no longer deleted from iCloud (39 records where 35 were due) and the full read would have brought it back. The PM then chose this way.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter PaperTackSyncTests`, **before** (Mac, 18:42:35 to 18:42:47): a copy of `cf1d9c9` with B's two tests | **Failed, as it should: 101 tests in 12 suites, 2 issues in 1 test**: turned on again, sync went off at the first try and iCloud held nothing. The second new test (a library whose files are all in iCloud uploads none of them on turning sync on again, and no record twice) passed, as it must both ways. |
+| The way not taken (18:38:23 to 18:38:33): the same tests with "forget everything at every turning-on" | **Failed: 101 tests in 12 suites, 4 issues in one older test**, `anExistingLibraryIsUploadedOnceHoweverOftenSyncIsTurnedOn`: 37 changes queued after off-and-on with nothing changed, and the deleted document still in iCloud. B's own two tests passed. |
+| The same on the tree as committed (18:42:57 to 18:43:21, a copy of `cf1d9c9` with the five files) | **Pass: 101 tests in 12 suites**, no warning: both new tests, the older deleted-while-off test, and nothing queued after off-and-on with nothing changed. |
+
+**The offline case is as before.** If iCloud cannot be asked when the reader turns sync on, what is known is kept, and a device in QA's case B would again go off once and stay on at the second try. Asking at the first pass instead would mean holding the engine back until the answer is in, across launches; not built.
+
+**Not covered:** a zone deleted and made again by another device while this one was off (the zone is there, so what is known is kept). That is the marker's case.
+
+**Not run for this commit:** the sync lab (it follows in one build with `cf1d9c9`, with its own entry); the whole suite; any UI test; an iOS build; a simulator; a real device.
+
 ## 2026-12-11 — Sync: a missing zone is judged by what iCloud has confirmed (Claude, core engineer 2, PM team)
 
 A repair on top of `7a02eeb` and `92742fd`. QA (3) ran 20 unseen sequences against the pretend cloud at `8e717ea`: 16 passed, four did not. This commit answers three of them and a smaller note; the fourth (B) is the next commit. The shapes are QA's, described to me in words; the tests are mine.

@@ -190,6 +190,16 @@ public final class CloudSyncController {
                 // one. The documents themselves are not touched.
                 try await store.syncResetCloudKnowledge()
             }
+            if try await store.syncHasConfirmedRecords(), (try? await backend.libraryZoneExists()) == false {
+                // iCloud's data was removed while sync was off here. Turning
+                // sync on is the reader's latest word: what was confirmed is
+                // forgotten and everything goes up again, instead of sync
+                // turning itself off at its first read. While the zone is
+                // there, what is known is kept, so a document deleted while
+                // sync was off is still deleted from iCloud. If iCloud cannot
+                // be asked now, what is known is kept as well.
+                try await store.syncResetCloudKnowledge()
+            }
             if try await store.syncMetaString(SyncMetaKey.recoveryCopy) == nil {
                 let copy = try await store.syncWriteRecoveryCopy()
                 try await store.syncSetMetaString(SyncMetaKey.recoveryCopy, copy.lastPathComponent)

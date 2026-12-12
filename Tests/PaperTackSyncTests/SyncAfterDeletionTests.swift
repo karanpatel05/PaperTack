@@ -330,6 +330,48 @@ import PaperTackCore
         #expect(try await mac.store.items(in: .all).count == 30)
     }
 
+    /// A device that had synced has sync turned off; iCloud's data is
+    /// deleted on another device; the reader turns sync on here again. That
+    /// deletion came before they turned it on: it stays on, at the first try.
+    @Test func turnedOffAndOnAgainAfterADeletionElsewhereStaysOnAtTheFirstTry() async throws {
+        let cloud = FakeCloud()
+        let pad = try await TestDevice.syncing("iPad", cloud: cloud)
+        let mac = try await TestDevice.syncing("Mac", cloud: cloud)
+        try await mac.makeDocument("On the Mac")
+        await mac.syncNow()
+        await pad.syncNow()
+        try await mac.sync.setEnabled(false)
+        try await pad.sync.deleteCloudData()
+
+        try await mac.sync.setEnabled(true)
+        await mac.syncNow()
+        #expect(mac.sync.isEnabled && mac.sync.failure == nil && mac.sync.status == .upToDate)
+        #expect(cloud.recordCount(account: "account-A") == 3 && cloud.blobCount(account: "account-A") == 1)
+        #expect(try await mac.store.items(in: .all).count == 1)
+    }
+
+    /// The full pass that turning sync on now makes must not send again a
+    /// file iCloud already holds, nor double a record.
+    @Test func turningSyncOnAgainUploadsNoFileICloudAlreadyHolds() async throws {
+        let cloud = FakeCloud()
+        let mac = try await TestDevice.syncing("Mac", cloud: cloud)
+        try await mac.makeDocument("One")
+        try await mac.makeDocument("Two")
+        try await mac.makeNotebook("Three")
+        await mac.syncNow()
+        #expect(cloud.blobUploadCount == 2 && cloud.recordCount(account: "account-A") == 8)
+        let before = try await mac.dump()
+
+        try await mac.sync.setEnabled(false)
+        try await mac.sync.setEnabled(true)
+        await mac.syncNow()
+        #expect(mac.sync.isEnabled && mac.sync.failure == nil && mac.sync.status == .upToDate)
+        #expect(cloud.blobUploadCount == 2, "a file iCloud already held was uploaded again")
+        #expect(cloud.blobCount(account: "account-A") == 2 && cloud.recordCount(account: "account-A") == 8)
+        #expect(try await mac.dump() == before)
+        #expect(mac.sync.conflicts.isEmpty)
+    }
+
     /// The definition itself, at its edges. A report of a deletion is old
     /// news until the first read after a fresh start has finished. A save
     /// that finds no zone is decided by what iCloud has confirmed.

@@ -176,6 +176,10 @@ public protocol SyncBackend: Sendable {
     /// (`JustTurnedOn`). The backend reads its own saves this way; this is
     /// for the original files, which it does not send itself.
     func whenASaveFindsNoZone() async -> JustTurnedOn.MissingZone
+    /// Whether the library zone is in iCloud now: a direct question to the
+    /// database, not the sync engine's, so it can be asked before syncing
+    /// starts. Throws when iCloud cannot be asked.
+    func libraryZoneExists() async throws -> Bool
     /// Forget how far fetching had got and read everything again.
     func refetchEverything() async throws
     /// Removes PaperTack's records and files from iCloud. Local documents

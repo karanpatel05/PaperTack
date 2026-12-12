@@ -134,6 +134,15 @@ public actor CloudKitSyncBackend: SyncBackend, CKSyncEngineDelegate {
         JustTurnedOn.whenASaveFindsNoZone(somethingWasConfirmed: (try? await store.syncHasConfirmedRecords()) ?? true)
     }
 
+    public func libraryZoneExists() async throws -> Bool {
+        do {
+            _ = try await database.recordZone(for: CloudSchema.libraryZone)
+            return true
+        } catch let error as CKError where error.code == .zoneNotFound || error.code == .userDeletedZone {
+            return false
+        }
+    }
+
     public func refetchEverything() async throws {
         guard let events else { return }
         // Reading everything again starts the engine with no saved position,
