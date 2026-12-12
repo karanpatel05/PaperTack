@@ -1,3 +1,18 @@
+## 2026-12-12 — Sync between two real devices, the owner's reading on `373c8ad` (recorded by Claude, core engineer 2, PM team)
+
+The owner's iPad and iPhone, with `373c8ad` (Debug, iCloud Development environment) installed on both by the Deployment session. Reported by the owner to the PM in words; nothing here was run by an engineer.
+
+| What | The owner's reading |
+|---|---|
+| The iPad on first opening of `373c8ad`, before anything was touched | "Saved on this device": sync was off in that library. Whether the card also showed the reason that iCloud's data had been removed (it was deleted at 15:30 on 2026-12-11) is not recorded. |
+| First report | "syncing does not work, if make changes on ipad it does not display on iphone". The cause was sync being off on the iPad. |
+| After the owner turned sync on on the iPad | "both device to and from syncing is working": changes travel from the iPad to the iPhone and back. |
+
+**What it settles.** The sync lab on one Mac could not show a device that has already synced being given another device's later changes: there, Apple's own sync engine, restored from its saved state, was not given what another engine on the same Mac sent, although iCloud held it (entry of `a171e1c` and the lab's first entry). On two real devices, by the owner's report, it is: changes are received in both directions. That changes were also made after both devices had finished their first read is the PM's reading of "to and from", not a recorded step.
+
+**Not yet settled:**
+- Deletions between real devices: Script 3, steps 15 to 18 (`docs/DEVICE_TEST_SCRIPTS.md`), are still to be run.
+- Whether the iPad's documents from 2026-12-11 reached the iPhone: the PM is asking the owner. If they are missing while new documents travel, that is the case of a zone made again while a device kept what it knew, which `bb4ccb0` leaves to a later safeguard.
 ## 2026-12-11 — Device scripts: step 16 quotes the sync card as `bec72b7` has it (Claude, release docs writer, PM team)
 
 Feature engineer 2 (at the PM's word): `bec72b7` changed the sync card's message for "PaperTack's data was removed from iCloud" and added a Dismiss button. Script 3's step 16 quoted the old sentence. Docs only; nothing run.
