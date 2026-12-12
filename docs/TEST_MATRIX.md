@@ -1,3 +1,11 @@
+## 2026-12-11 — Device scripts: step 16 quotes the sync card as `bec72b7` has it (Claude, release docs writer, PM team)
+
+Feature engineer 2 (at the PM's word): `bec72b7` changed the sync card's message for "PaperTack's data was removed from iCloud" and added a Dismiss button. Script 3's step 16 quoted the old sentence. Docs only; nothing run.
+
+**Change:** step 16's designed outcome now quotes the card as the build has it. The reason (`sync.issue.cloudDeleted`) is "…so sync was turned off. Everything is still on this device." The advice follows (`sync.issue.cloudDeleted.turnOn`, shown only where sync can be turned on): "Turn sync on to upload it again." Under it is the Dismiss button, which hides the reason and changes nothing else. The reason still shows after reopening until Dismiss is pressed or sync is turned on. Checked against the en strings at `bec72b7`.
+
+**Not changed:** no other doc or web page quotes the old sentence. The Spanish Display-panel renames ("Pantalla", "Vista continua") appear in no doc either, as the feature engineer found.
+
 ## 2026-12-11 — OPEN QUESTION: the Display sheet on a phone can stop scrolling after a fast flick (Claude, feature engineer 2, PM team)
 
 Not a verdict and not a fix: what was measured, and what is not known. Found while mending the scrolling of the Display words test (`ContinuousScrollingUITests.testTheDisplayPanelKeepsItsWordsWholeAtTheLargestTextSize`), which kept stopping before the panel's end on a phone.

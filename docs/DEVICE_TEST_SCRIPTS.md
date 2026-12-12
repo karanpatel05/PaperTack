@@ -216,7 +216,7 @@ Checklist item: "M3 notebooks verified, including Apple Pencil on hardware".
 15. **Delete iCloud Data.** On device B, choose Settings → iCloud Sync → **Delete iCloud Data…** and confirm.
     *Expected:* device B says sync is off, and all its documents are still there.
 16. **The other device finds out.** Leave PaperTack open on device A for two minutes, then tap **Sync Now**. Then close the app and open it again.
-    - *As designed:* device A says "The data PaperTack kept in iCloud was removed, so sync was turned off. Your documents are still on this device.", its sync is off and its documents are all there. After closing and opening the app, it still says why. The extra safeguard planned for after release stays optional.
+    - *As designed:* device A says "The data PaperTack kept in iCloud was removed, so sync was turned off. Everything is still on this device. Turn sync on to upload it again." Under it is a **Dismiss** button. Its sync is off and its documents are all there. After closing and opening the app, it still says why, until you press Dismiss or turn sync on. Pressing Dismiss only hides the message: sync stays off and nothing else changes. The extra safeguard planned for after release stays optional.
     - *Device A still says "Up to date" with sync on:* a device that has synced isn't told. Report it; the safeguard is then needed before release.
     - *The app closes by itself:* report it at once.
 17. **Sync on again where the data was deleted.** On device B, turn iCloud Sync on straight away, within a minute of step 15.
