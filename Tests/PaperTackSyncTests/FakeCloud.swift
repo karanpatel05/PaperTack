@@ -577,7 +577,7 @@ final class TestDevice {
 
     /// Quits and reopens the app: a new store over the same files, launch
     /// housekeeping, a new controller.
-    func relaunch() async throws {
+    func relaunch(entitlement: SyncEntitlement = .entitled) async throws {
         store = try LibraryStore(directory: directory)
         try await store.purgeDeletedPages()
         try await store.purgeReplacedPageContent()
@@ -585,6 +585,7 @@ final class TestDevice {
         try await store.sweepOrphanAssets(gracePeriod: 0)
         backend = FakeBackend(cloud: cloud, store: store)
         sync = CloudSyncController(store: store, backend: backend, monitorsNetwork: false)
+        await sync.setEntitlement(entitlement)
         await sync.start()
     }
 

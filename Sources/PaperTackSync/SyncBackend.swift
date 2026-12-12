@@ -19,6 +19,42 @@ public enum CloudAccountState: Sendable, Equatable {
     }
 }
 
+/// Whether this reader may sync, as the app's subscription store says:
+/// iCloud sync is part of PaperTack Pro (owner, 2026-12-12). The app gives
+/// it to `CloudSyncController.setEntitlement(_:)` whenever it changes.
+public enum SyncEntitlement: Sendable, Equatable {
+    /// Pro, or a build that does not sell it.
+    case entitled
+    /// Pro has ended, as far as the subscription store can tell: sync
+    /// pauses until it is back. Nothing is turned off or deleted.
+    case notEntitled(SyncPauseReason)
+    /// Not known yet (the store has not answered since launch). Changes
+    /// nothing: a paused library stays paused, a syncing one syncs.
+    case unknown
+
+    /// The answer for a subscription store in the state given.
+    /// - Parameters:
+    ///   - sellsPro: the build has product IDs; without them sync is free.
+    ///   - hasAnswered: the store has finished a refresh since launch.
+    ///   - hasPro: the store's answer, with its hold while the App Store
+    ///     cannot be asked already applied.
+    ///   - billingProblem: the subscription is in Apple's billing retry.
+    public static func forSubscription(sellsPro: Bool, hasAnswered: Bool, hasPro: Bool, billingProblem: Bool) -> SyncEntitlement {
+        guard sellsPro else { return .entitled }
+        guard hasAnswered else { return .unknown }
+        if hasPro { return .entitled }
+        return .notEntitled(billingProblem ? .billingProblem : .proEnded)
+    }
+}
+
+/// Why sync is paused.
+public enum SyncPauseReason: String, Sendable, Equatable {
+    /// PaperTack Pro, or its free trial, has ended.
+    case proEnded
+    /// Apple could not take the payment and its grace period is over.
+    case billingProblem
+}
+
 /// Why sync stopped making progress, in terms a person can act on.
 public enum SyncFailure: Sendable, Equatable {
     case quotaExceeded

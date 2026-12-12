@@ -1,3 +1,21 @@
+## 2026-12-12 — Sync: Pro ending pauses iCloud sync; turning it on needs Pro (Claude, core engineer 2, PM team)
+
+The owner's decision "icloud sync should be pro feature", with the PM's rulings on core engineer 2's proposal: a pause, not "off"; only the subscription store's answer pauses; the gate in the controller as well as at the switch; Delete iCloud Data free. Builds on `75ee6de` (the store's firm answer and its seven-day hold).
+
+**The change.**
+- The app gives the sync controller `SyncEntitlement`: `entitled`, `notEntitled(proEnded | billingProblem)` or `unknown`. A build without product IDs is always entitled; `unknown` means the store has not answered since launch.
+- `notEntitled` pauses: the switch stays on and edits and deletions keep queuing; the engine stops; iCloud is not touched. The reason is kept with the library (`SyncMetaKey.pausedBecause`); the status is the new `SyncStatus.paused`.
+- `entitled` resumes through the usual start; `unknown` changes nothing.
+- `startBackend()`, the engine's one start point, refuses while paused. `setEnabled(true)`, and so "Sync with This Account", throws `EnableError.proRequired`, or `.proNotYetKnown` before the store has answered.
+- Free: turning sync off (clears a pause), Delete iCloud Data, and downloading a document's files while paused.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter "PaperTackSyncTests\|LocalizationTests\|SubscriptionState\|ProFirmAnswer"`, **before** (Mac): a copy of `75ee6de` with the new names doing nothing | First try (14:23:17 to 14:23:47) did not compile: the status view's tint did not name the new status. Then (14:23:59 to 14:24:57): **failed, as it should: 108 sync tests in 13 suites, 18 issues in 6 of the 7 new tests** (no pause, edits sent and a deletion applied while "paused", turning on not refused, a relaunch not held). The seventh, the store's answer as sync reads it, passed both ways. The 27 UI-module tests (`LocalizationTests`, `SubscriptionStateTests`, `ProFirmAnswerTests`) passed. |
+| The same on the tree as committed (14:25:04 to 14:26:24) | **Pass: 108 sync tests in 13 suites and 27 UI-module tests in 3**, no warning. |
+
+**Not run for this commit:** the sync lab (one build for this and the next commit follows at QA's word); the switch, the paywall and the card's words in the app (feature engineer 2's part, after this commit); the whole suite; any UI test; an iOS build; a simulator; a device.
+
 ## 2026-12-12 — Pro: "not entitled" only when StoreKit said so, and a seven-day hold while it cannot answer (Claude, core engineer 2, PM team)
 
 The PM's rule for every Pro feature, ahead of iCloud sync becoming Pro (owner, 2026-12-12).

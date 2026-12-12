@@ -203,6 +203,8 @@ public enum SyncStatus: String, Hashable, Sendable, CaseIterable {
     case cloudUnavailable
     case conflict
     case needsAttention
+    /// Sync is on and paused: PaperTack Pro has ended.
+    case paused
 }
 
 /// Everything the status is worked out from. Kept as plain data so the rule
@@ -219,6 +221,8 @@ public struct SyncSnapshot: Hashable, Sendable {
     /// A fetch has finished since sync last started and the server reported
     /// nothing further waiting.
     public var remoteChangesProcessed = false
+    /// Sync is on, and paused because PaperTack Pro has ended.
+    public var isPaused = false
 
     public init() {}
 }
@@ -230,6 +234,7 @@ extension SyncStatus {
     /// taken in.
     public static func resolve(_ s: SyncSnapshot) -> SyncStatus {
         guard s.isEnabled else { return .savedLocally }
+        if s.isPaused { return .paused }
         guard s.accountAvailable else { return .cloudUnavailable }
         guard s.isOnline else { return .offline }
         if s.isTransferring { return .syncing }

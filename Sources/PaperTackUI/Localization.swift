@@ -986,6 +986,7 @@ extension L10n {
     static var syncStatusCloudUnavailable: String { tr("sync.status.cloudUnavailable") }
     static var syncStatusConflict: String { tr("sync.status.conflict") }
     static var syncStatusNeedsAttention: String { tr("sync.status.needsAttention") }
+    static var syncStatusPaused: String { tr("sync.status.paused") }
     static var syncSettingsTitle: String { tr("sync.settings.title") }
     static var syncSettingsToggle: String { tr("sync.settings.toggle") }
     static var syncSettingsFooter: String { tr("sync.settings.footer") }

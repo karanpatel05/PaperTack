@@ -135,6 +135,10 @@ public final class LibrarySession {
             let controller = CloudSyncController.forApp(store: env.store)
             controller.onLibraryChanged = { [weak self] _ in self?.remoteDidChange() }
             sync = controller
+            // iCloud sync is Pro: the controller hears the subscription
+            // store's answer before it starts, and every change after.
+            await controller.setEntitlement(SubscriptionStore.shared.syncEntitlement)
+            followSubscription(controller)
             await controller.start()
             if controller.availability != .notConfigured {
                 // iCloud tells the app about changes from other devices with
@@ -150,6 +154,22 @@ public final class LibrarySession {
         } catch {
             state = .failed(title: L10n.libraryErrorTitle, message: L10n.libraryOpenFailed)
         }
+    }
+
+    /// Gives the sync controller each new answer of the subscription store:
+    /// reads it while watching it, hands it over, and watches again when it
+    /// changes.
+    private func followSubscription(_ controller: CloudSyncController) {
+        let store = SubscriptionStore.shared
+        let answer = withObservationTracking {
+            store.syncEntitlement
+        } onChange: { [weak self, weak controller] in
+            Task { @MainActor in
+                guard let self, let controller, self.sync === controller else { return }
+                self.followSubscription(controller)
+            }
+        }
+        Task { await controller.setEntitlement(answer) }
     }
 
     public func didChange() {

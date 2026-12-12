@@ -870,6 +870,7 @@
 "sync.status.cloudUnavailable" = "iCloud indisponible";
 "sync.status.conflict" = "Modifications à vérifier";
 "sync.status.needsAttention" = "La synchronisation demande votre attention";
+"sync.status.paused" = "En pause";
 "sync.settings.title" = "Synchronisation iCloud";
 "sync.settings.toggle" = "Synchroniser avec iCloud";
 "sync.settings.footer" = "Les documents sont toujours enregistrés d’abord sur cet appareil. Avec la synchronisation, ils sont aussi conservés dans votre espace iCloud privé et apparaissent sur vos autres appareils connectés au même compte Apple. Le système décide en partie du moment, les modifications peuvent donc mettre un instant à arriver.";

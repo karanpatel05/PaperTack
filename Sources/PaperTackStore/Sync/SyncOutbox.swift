@@ -436,6 +436,10 @@ public enum SyncMetaKey {
     /// when the reader turns sync on again or dismisses it. Forgetting what
     /// the server confirmed (`syncResetCloudKnowledge`) leaves it alone.
     public static let stoppedBecause = "stoppedBecause"
+    /// Why sync is paused on this library while the reader's switch stays
+    /// on: a `SyncPauseReason`'s raw value. Written when PaperTack Pro has
+    /// ended, cleared when it is back or when sync is turned off.
+    public static let pausedBecause = "pausedBecause"
     /// The one value `stoppedBecause` takes: PaperTack's data was removed
     /// from iCloud.
     public static let cloudDataDeleted = "cloudDataDeleted"

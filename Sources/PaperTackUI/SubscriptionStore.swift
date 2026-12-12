@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import PaperTackCore
 import PaperTackStore
+import PaperTackSync
 import StoreKit
 
 /// Public release inputs. Empty configuration is intentional: never invent a
@@ -189,6 +190,12 @@ final class SubscriptionStore {
     deinit { updateTask?.cancel(); statusTask?.cancel(); refreshTask?.cancel() }
 
     var hasProAccess: Bool { state.hasAccess() }
+
+    /// What iCloud sync may do (`CloudSyncController.setEntitlement`).
+    var syncEntitlement: SyncEntitlement {
+        .forSubscription(sellsPro: enforcesProBoundary, hasAnswered: hasLoaded, hasPro: hasProAccess,
+                         billingProblem: state.kind == .billingIssue)
+    }
     /// The existing pre-commercial build remains usable before product setup.
     /// Once IDs are supplied, only verified StoreKit access permits Pro work.
     var enforcesProBoundary: Bool { !configuration.productIDs.isEmpty }

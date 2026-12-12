@@ -13,6 +13,7 @@ extension SyncStatus {
         case .cloudUnavailable: L10n.syncStatusCloudUnavailable
         case .conflict: L10n.syncStatusConflict
         case .needsAttention: L10n.syncStatusNeedsAttention
+        case .paused: L10n.syncStatusPaused
         }
     }
 
@@ -26,12 +27,13 @@ extension SyncStatus {
         case .cloudUnavailable: "xmark.icloud"
         case .conflict: "exclamationmark.triangle"
         case .needsAttention: "exclamationmark.icloud"
+        case .paused: "pause.circle"
         }
     }
 
     var tint: Color {
         switch self {
-        case .savedLocally, .offline: Theme.secondaryText
+        case .savedLocally, .offline, .paused: Theme.secondaryText
         case .waiting, .syncing, .upToDate: Theme.accent
         case .cloudUnavailable, .conflict, .needsAttention: Theme.warning
         }

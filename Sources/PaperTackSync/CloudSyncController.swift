@@ -43,6 +43,11 @@ public final class CloudSyncController {
     public private(set) var downloadsOnDemand = false
     /// A switch is being thrown; the control that throws it waits.
     public private(set) var isChangingState = false
+    /// Why sync is paused while the reader's switch stays on: PaperTack Pro
+    /// has ended. Nil while it is not paused.
+    public private(set) var pausedBecause: SyncPauseReason?
+    /// What the app's subscription store last said (`setEntitlement`).
+    public private(set) var entitlement: SyncEntitlement = .entitled
 
     /// Called after changes from another device were written, so open
     /// windows reload.
@@ -98,6 +103,14 @@ public final class CloudSyncController {
         // also to someone who was not looking when it happened.
         if !isEnabled, (try? await store.syncMetaString(SyncMetaKey.stoppedBecause)) == SyncMetaKey.cloudDataDeleted {
             failure = .cloudDataDeleted
+        }
+        if isEnabled, let stored = try? await store.syncMetaString(SyncMetaKey.pausedBecause) {
+            pausedBecause = SyncPauseReason(rawValue: stored) ?? .proEnded
+        }
+        switch entitlement {
+        case .notEntitled(let reason) where isEnabled: await setPaused(reason)
+        case .entitled where pausedBecause != nil: await setPaused(nil)
+        default: snapshot.isPaused = pausedBecause != nil
         }
         downloadsOnDemand = (try? await store.syncMetaString(SyncMetaKey.downloadOnDemand)) == "1"
         if let text = try? await store.syncMetaString(SyncMetaKey.lastSynced), let seconds = Double(text) {
@@ -163,6 +176,10 @@ public final class CloudSyncController {
         case notConfigured
         case accountUnavailable
         case failed
+        /// iCloud sync is part of PaperTack Pro, and this reader does not have it.
+        case proRequired
+        /// The subscription store has not answered yet since launch.
+        case proNotYetKnown
     }
 
     /// Turns sync on or off **for this device**. Off stops syncing and
@@ -175,10 +192,17 @@ public final class CloudSyncController {
         if !enabled {
             await stopBackend()
             try await store.syncSetEnabled(false)
+            // Off is off: there is nothing left to pause.
+            await setPaused(nil)
             isEnabled = false
             snapshot.isEnabled = false
             await refresh()
             return
+        }
+        switch entitlement {
+        case .entitled: break
+        case .notEntitled: throw EnableError.proRequired
+        case .unknown: throw EnableError.proNotYetKnown
         }
         guard case .available(let id) = await backend.accountState() else {
             await evaluateAccount()
@@ -240,7 +264,10 @@ public final class CloudSyncController {
     }
 
     private func startBackend() async {
-        guard let backend, !isRunning else { return }
+        // Paused: PaperTack Pro has ended. Every way into syncing (launch,
+        // coming to the front, Sync Now, an account change, the switch)
+        // comes through here.
+        guard let backend, !isRunning, pausedBecause == nil else { return }
         isRunning = true
         snapshot.remoteChangesProcessed = false
         do {
@@ -260,6 +287,40 @@ public final class CloudSyncController {
         await backend.stop()
         engineActive = false
         snapshot.isTransferring = false
+    }
+
+    // MARK: - PaperTack Pro
+
+    /// What the app's subscription store says now. The app calls this when
+    /// the controller is made and whenever the answer changes.
+    ///
+    /// Pro ended: sync pauses. The switch stays on, so every edit and
+    /// deletion keeps queuing; the engine is stopped; nothing in iCloud is
+    /// touched, the 30-day removal of originals included. The reason is
+    /// kept with the library, so a relaunch stays paused until the store
+    /// says Pro is back. Pro back: sync resumes through the usual start and
+    /// sends what built up. Not known: nothing changes.
+    public func setEntitlement(_ new: SyncEntitlement) async {
+        entitlement = new
+        switch new {
+        case .unknown:
+            return
+        case .entitled:
+            guard pausedBecause != nil else { return }
+            await setPaused(nil)
+            await evaluateAccount()
+        case .notEntitled(let reason):
+            guard isEnabled, pausedBecause != reason else { return }
+            await setPaused(reason)
+            await stopBackend()
+        }
+        await refresh()
+    }
+
+    private func setPaused(_ reason: SyncPauseReason?) async {
+        pausedBecause = reason
+        snapshot.isPaused = reason != nil
+        try? await store.syncSetMetaString(SyncMetaKey.pausedBecause, reason?.rawValue)
     }
 
     // MARK: - Events
@@ -303,6 +364,7 @@ public final class CloudSyncController {
         try? await store.syncResetCloudKnowledge()
         // Kept with the library, so it is still said after a relaunch.
         try? await store.syncSetMetaString(SyncMetaKey.stoppedBecause, SyncMetaKey.cloudDataDeleted)
+        await setPaused(nil)
         isEnabled = false
         snapshot.isEnabled = false
         failure = .cloudDataDeleted
@@ -474,7 +536,9 @@ public final class CloudSyncController {
     /// offline. Returns whether it is all here afterwards.
     @discardableResult
     public func download(_ item: ItemID) async -> Bool {
-        guard let blobSyncer, isRunning else { return false }
+        // Also while paused: a document whose files are only in iCloud must
+        // still open (the brief: do not trap files). This only fetches.
+        guard let blobSyncer, isRunning || pausedBecause != nil else { return false }
         downloading.insert(item)
         let pass = await blobSyncer.downloadMissing(for: item)
         downloading.remove(item)
@@ -522,6 +586,7 @@ public final class CloudSyncController {
         try await store.syncResetCloudKnowledge()
         // The reader chose this here: there is nothing to tell them later.
         try? await store.syncSetMetaString(SyncMetaKey.stoppedBecause, nil)
+        await setPaused(nil)
         isEnabled = false
         snapshot.isEnabled = false
         failure = nil
