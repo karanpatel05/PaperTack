@@ -17,58 +17,43 @@ struct ProPaywallView: View {
     private var selected: Product? { store.products.first { $0.id == selectedID } ?? store.products.first { store.eligibleTrialIDs.contains($0.id) } ?? store.products.first }
     private var trial: Bool { selected.map { store.eligibleTrialIDs.contains($0.id) } ?? false }
 
+    /// At the ordinary text sizes the plans, the billing line and the
+    /// button stay at the foot of the sheet while the list above scrolls
+    /// (QA 3, 2026-12-11: the list filled the sheet and no way to buy was in
+    /// sight until the reader had scrolled past all of it). At the
+    /// accessibility sizes they would fill the sheet: there they scroll with
+    /// the rest, and the scroll bar shows on opening that there is more.
+    private var pinsPlans: Bool { !typeSize.isAccessibilitySize }
+
+    /// The height the list has on screen (the scroll area less the bar and
+    /// the pinned foot), and the header's: measured, nil until laid out.
+    @State private var room: CGFloat?
+    @State private var headerHeight: CGFloat = 0
+    /// About three rows of the list at the reader's text size.
+    @ScaledMetric(relativeTo: .body) private var threeRows: CGFloat = 150
+
+    /// The art only where it leaves room for the headline and at least three
+    /// rows of the list above the pinned plans (PM, 2026-12-12: on the iPad's
+    /// sheet and on phones it pushed the whole list out of sight). Never at
+    /// the accessibility sizes (`docs/CLEAN_NATIVE_DESIGN.md`).
+    private var showsArt: Bool {
+        guard !typeSize.isAccessibilitySize else { return false }
+        guard pinsPlans else { return true }
+        guard let room else { return false }
+        return room >= 24 + 175 + 24 + headerHeight + 24 + threeRows
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 24) {
-                    if !typeSize.isAccessibilitySize { ProPaperIllustration().accessibilityHidden(true) }
-                    VStack(spacing: 8) {
-                        Text(L10n.proHeadline).font(.app(.largeTitle).bold()).accessibilityAddTraits(.isHeader)
-                        Text(L10n.proSubtitle).foregroundStyle(Theme.secondaryText)
-                        if let feature {
-                            Label(L10n.proFeatureLocked(feature.title), systemImage: "lock.fill")
-                                .font(.app(.callout).weight(.semibold)).foregroundStyle(Theme.accent)
-                                .padding(.top, 4).fixedSize(horizontal: false, vertical: true)
-                                .accessibilityIdentifier("pro-locked-feature").accessibilityValue(feature.rawValue)
-                        }
-                    }.multilineTextAlignment(.center)
+                    header
                     VStack(alignment: .leading, spacing: 16) {
                         if Self.listsNoAds { benefit(L10n.proFeatureNoAds, "nosign", id: "noAds") }
                         ForEach(ProFeature.listed) { benefit($0.title, $0.symbol, id: $0.rawValue) }
                     }.frame(maxWidth: .infinity, alignment: .leading).padding(20).modifier(PremiumCard())
-                    if store.isLoading && store.products.isEmpty {
-                        ProgressView(L10n.proLoading)
-                    } else if store.products.isEmpty {
-                        Text(L10n.proUnavailable).foregroundStyle(Theme.secondaryText)
-                        Button(L10n.proRetry) { Task { await store.refresh() } }
-                    } else {
-                        let planLayout = typeSize.isAccessibilitySize
-                            ? AnyLayout(VStackLayout(spacing: 12))
-                            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
-                        planLayout {
-                            ForEach(store.products, id: \.id) { product in plan(product) }
-                        }
-                    }
+                    if !pinsPlans { purchase }
                     VStack(spacing: 12) {
-                        if let product = selected {
-                            Text(trial ? L10n.proTrialBilling(product.billingLabel) : product.billingLabel)
-                                .font(.app(.headline)).multilineTextAlignment(.center)
-                            Text(L10n.proRenewalTerms).font(.app(.footnote)).foregroundStyle(Theme.secondaryText)
-                                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                            Button {
-                                Task { await store.purchase(product); if store.hasProAccess { dismiss() } }
-                            } label: {
-                                Text(trial ? L10n.proTrialCTA : L10n.proSubscribe)
-                                    .font(.app(.headline)).frame(maxWidth: .infinity, minHeight: 48)
-                            }.buttonStyle(.borderedProminent)
-                                .disabled(store.isBusy || store.isLoading || !store.configuration.canPurchase || store.hasProAccess)
-                                .accessibilityIdentifier("pro-purchase")
-                        }
-                        if !store.configuration.canPurchase {
-                            Text(L10n.proLegalUnavailable).font(.app(.footnote)).foregroundStyle(Theme.secondaryText)
-                        }
-                        if store.isBusy { ProgressView(L10n.proLoading) }
-                        if let message = store.message { Text(message).font(.app(.callout)).accessibilityIdentifier("pro-message") }
                         Button { dismiss() } label: { TapTargetText(L10n.proContinueFree) }
                             .frame(minHeight: 44).accessibilityIdentifier("pro-continue-free")
                         Text(L10n.proFreeDetail).font(.app(.footnote)).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center)
@@ -76,6 +61,9 @@ struct ProPaywallView: View {
                     SubscriptionLinks(store: store)
                 }.padding(24).frame(maxWidth: 560).frame(maxWidth: .infinity)
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height - $0.safeAreaInsets.top - $0.safeAreaInsets.bottom } action: { room = $0 }
+            .scrollIndicatorsFlash(onAppear: true)
+            .safeAreaInset(edge: .bottom, spacing: 0) { if pinsPlans { pinnedPurchase } }
             .background(Theme.libraryBackground)
             .navigationTitle(L10n.proTitle)
             #if os(iOS)
@@ -92,9 +80,76 @@ struct ProPaywallView: View {
         #if os(macOS)
         .frame(minWidth: 460, idealWidth: 560, minHeight: 560, idealHeight: 740)
         #endif
+        .modifier(TallSheetOnPad())
         .task { await store.start() }
         .onChange(of: store.hasProAccess) { _, access in if access { dismiss() } }
         .accessibilityIdentifier("pro-paywall")
+    }
+
+    @ViewBuilder private var header: some View {
+        if showsArt { ProPaperIllustration().accessibilityHidden(true) }
+        VStack(spacing: 8) {
+            Text(L10n.proHeadline).font(.app(.largeTitle).bold()).accessibilityAddTraits(.isHeader)
+            Text(L10n.proSubtitle).foregroundStyle(Theme.secondaryText)
+            if let feature {
+                Label(L10n.proFeatureLocked(feature.title), systemImage: "lock.fill")
+                    .font(.app(.callout).weight(.semibold)).foregroundStyle(Theme.accent)
+                    .padding(.top, 4).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("pro-locked-feature").accessibilityValue(feature.rawValue)
+            }
+        }.multilineTextAlignment(.center)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
+    }
+
+    /// The foot of the sheet: the purchase on the sheet's own background,
+    /// with a hairline above it that the list scrolls under.
+    private var pinnedPurchase: some View {
+        VStack(spacing: 12) { purchase }
+            .padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 10)
+            .frame(maxWidth: 560).frame(maxWidth: .infinity)
+            .background(Theme.libraryBackground)
+            .overlay(alignment: .top) { Divider() }
+    }
+
+    /// The plans, the billing line (with the free week where it applies),
+    /// the renewal terms and the button, or why there is nothing to buy.
+    @ViewBuilder private var purchase: some View {
+        if store.isLoading && store.products.isEmpty {
+            ProgressView(L10n.proLoading)
+        } else if store.products.isEmpty {
+            Text(L10n.proUnavailable).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center)
+            Button(L10n.proRetry) { Task { await store.refresh() } }
+        } else {
+            let planLayout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: 12))
+                : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+            planLayout {
+                ForEach(store.products, id: \.id) { product in plan(product) }
+            }
+        }
+        VStack(spacing: pinsPlans ? 8 : 12) {
+            if let product = selected {
+                Text(trial ? L10n.proTrialBilling(product.billingLabel) : product.billingLabel)
+                    .font(.app(.headline)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("pro-billing")
+                Text(L10n.proRenewalTerms).font(.app(.footnote)).foregroundStyle(Theme.secondaryText)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                Button {
+                    Task { await store.purchase(product); if store.hasProAccess { dismiss() } }
+                } label: {
+                    Text(trial ? L10n.proTrialCTA : L10n.proSubscribe)
+                        .font(.app(.headline)).frame(maxWidth: .infinity, minHeight: 48)
+                }.buttonStyle(.borderedProminent)
+                    .disabled(store.isBusy || store.isLoading || !store.configuration.canPurchase || store.hasProAccess)
+                    .accessibilityIdentifier("pro-purchase")
+            }
+            if !store.configuration.canPurchase {
+                Text(L10n.proLegalUnavailable).font(.app(.footnote)).foregroundStyle(Theme.secondaryText)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            }
+            if store.isBusy { ProgressView(L10n.proLoading) }
+            if let message = store.message { Text(message).font(.app(.callout)).accessibilityIdentifier("pro-message") }
+        }
     }
 
     /// One line of what Pro unlocks; `pro-benefit-<id>` lets a UI test read
@@ -121,16 +176,29 @@ struct ProPaywallView: View {
     /// at night (owner, 2026-12-04: "darken its price line").
     static func planDetailColour(selected: Bool) -> Color { selected ? Theme.navy : Theme.secondaryText }
 
+    /// A plan's card. At the foot of the sheet it is compact: the mark
+    /// beside the plan's name, the price under both, so the two cards stay
+    /// short on a phone; at the accessibility sizes, where it scrolls, it
+    /// keeps the mark above.
     private func plan(_ product: Product) -> some View {
         let isSelected = selected?.id == product.id
+        let mark = Image(systemName: isSelected ? "checkmark.circle.fill" : "circle").foregroundStyle(Theme.accent)
+        let name = Text(product.isAnnual ? L10n.proYearly : L10n.proMonthly).font(.app(.headline))
+        let price = Text(product.billingLabel).font(.app(.subheadline)).foregroundStyle(Self.planDetailColour(selected: isSelected))
         return Button { selectedID = product.id } label: {
-            VStack(alignment: .leading, spacing: 12) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle").foregroundStyle(Theme.accent)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(product.isAnnual ? L10n.proYearly : L10n.proMonthly).font(.app(.headline))
-                    Text(product.billingLabel).font(.app(.subheadline)).foregroundStyle(Self.planDetailColour(selected: isSelected))
-                }.fixedSize(horizontal: false, vertical: true)
-            }.padding(18).frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
+            Group {
+                if pinsPlans {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 8) { mark; name }
+                        price
+                    }.fixedSize(horizontal: false, vertical: true)
+                } else {
+                    VStack(alignment: .leading, spacing: 12) {
+                        mark
+                        VStack(alignment: .leading, spacing: 6) { name; price }.fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }.padding(pinsPlans ? 14 : 18).frame(maxWidth: .infinity, minHeight: pinsPlans ? 0 : 132, alignment: .topLeading)
                 .background(isSelected ? Theme.selection : Theme.surface, in: RoundedRectangle(cornerRadius: 18))
                 .overlay(RoundedRectangle(cornerRadius: 18).stroke(isSelected ? Theme.accent : Theme.separator, lineWidth: isSelected ? 2 : 1))
         }.buttonStyle(.plain).accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -262,6 +330,20 @@ private struct ManageSubscriptionButton: View {
     var body: some View {
         Link(destination: URL(string: "https://apps.apple.com/account/subscriptions")!) { TapTargetText(L10n.proManage) }
             .frame(minHeight: 44).accessibilityIdentifier("pro-manage")
+    }
+}
+
+/// On an iPad the paywall takes the page-sized sheet, taller than the
+/// default form sheet, which left room for only the art and the headline
+/// above the pinned plans (PM, 2026-12-12). A phone's sheet is the whole
+/// screen either way; the Mac sizes its own window.
+private struct TallSheetOnPad: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if #available(iOS 18.0, *) { content.presentationSizing(.page) } else { content }
+        #else
+        content
+        #endif
     }
 }
 
