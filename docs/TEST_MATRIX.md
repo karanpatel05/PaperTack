@@ -1,3 +1,19 @@
+## 2026-12-12 — The paywall's purchase button keeps its words legible wherever it opens from (Claude, feature engineer 2, PM team)
+
+The PM, from the 13-inch pictures of `95999de`: "Start 7-day free trial" read dark navy on the purple button, while the phone's picture had it white. The cause was the way in, not the device: opened from Profile's Upgrade, the paywall took the navy foreground the Profile route sets, which won over the button style's white; opened from a refusal (the phone's picture, and the 13-inch's own refusal picture) the words were white. Every reader who opens the paywall from Profile saw it. Unseen until now: at night the accent is a light lavender (`0xC5AEFF`), on which the system's white is about 1.9:1.
+
+The button's words now have their own colour, `ProPaywallView.purchaseLabelColour`: white by day (5.3:1 on `0x7545F8`), navy `0x172347` at night (about 8:1 on `0xC5AEFF`).
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter 'ProFeatureListTests|SubscriptionStateTests|DesignTokenTests'` with a white-only stub | **Failed as meant**, 16:51:51 to 16:52:31: `thePurchaseButtonsWordsAreReadable(dark: true)` (white on the night lavender), with the symbol stamp's own failing test. |
+| The same, with the change | **Passed**, 16:52:36 to 16:53:02: 26 tests in 3 suites. |
+| iOS build for the simulator | **Built**, 16:53:55 to 16:54:23, 0 warnings. |
+| `PaywallPlansUITests/testThePlansAreInSightWhenThePaywallOpens` on the paywall before this change (iPad Pro 13-inch, iPadOS 27.0; it now reads the words' brightness from the button's picture when opened from Profile) | **Failed as meant** (built at `e4e0418` with the test only, 17:21:44 to 17:22:00, 0 warnings; boot 17:22:13): in en, fr and es the brightest channel in the button's middle was 69 (dark words on purple): "Executed 1 test, with 3 failures (0 unexpected) in 100.548". |
+| The same with the change | **Passed** (built 17:25:23 to 17:25:39, 0 warnings; the same boot): "Executed 1 test, with 0 failures (0 unexpected) in 72.965 (72.969) seconds". iPad shut down 17:27:06. |
+
+- **Not checked in a picture:** the button disabled (during a purchase, or while the store is loading); the words at night (the unit test checks the ratio; QA 3 looks from Profile by day and at night after the commit).
+
 ## 2026-12-12 — A symbol stamp is refused as a stamp (Claude, feature engineer 2, PM team)
 
 QA 3's part A rerun on `7d577ba` (iPhone 18 Pro): every refusal named its own thing except the stamps tool's symbol stamps (check mark, cross, star), which said "Shapes, stamps, your own stickers, measuring, text markup, and editing a PDF's text and pictures": they are drawn as shapes, and `DocumentModel.addShape` asked for `.markup`. Now `addShape` takes the feature to ask for (`.markup` by default) and the stamps sheet (`ShapeAnnotationSheet` with `stampsOnly`) passes `.stamps`. The shape sheet and the notes editor's Shapes tool (`ShapeDrawOverlay`) still ask for markup. A first try that decided by the shape's kind was wrong and was not kept: `.star` is in `ShapeAnnotation.stamps` and also in the Shapes tool's grid (`ShapeAnnotation.library`), and six kinds are in neither list.

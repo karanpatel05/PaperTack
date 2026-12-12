@@ -138,7 +138,8 @@ struct ProPaywallView: View {
                     Task { await store.purchase(product); if store.hasProAccess { dismiss() } }
                 } label: {
                     Text(trial ? L10n.proTrialCTA : L10n.proSubscribe)
-                        .font(.app(.headline)).frame(maxWidth: .infinity, minHeight: 48)
+                        .font(.app(.headline)).foregroundStyle(Self.purchaseLabelColour)
+                        .frame(maxWidth: .infinity, minHeight: 48)
                 }.buttonStyle(.borderedProminent)
                     .disabled(store.isBusy || store.isLoading || !store.configuration.canPurchase || store.hasProAccess)
                     .accessibilityIdentifier("pro-purchase")
@@ -175,6 +176,12 @@ struct ProPaywallView: View {
     /// card, where the grey on `Theme.selection` was 4.47:1 by day and 4.32:1
     /// at night (owner, 2026-12-04: "darken its price line").
     static func planDetailColour(selected: Bool) -> Color { selected ? Theme.navy : Theme.secondaryText }
+
+    /// The purchase button's words on the accent: set here, because a
+    /// paywall opened from Profile took the navy its presenter set and read
+    /// dark on purple (PM, 2026-12-12); and the system's white is about 1.9:1
+    /// on the accent's night lavender.
+    static let purchaseLabelColour = Theme.adaptive(0xFFFFFF, 0x172347)
 
     /// A plan's card. At the foot of the sheet it is compact: the mark
     /// beside the plan's name, the price under both, so the two cards stay

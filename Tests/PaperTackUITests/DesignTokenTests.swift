@@ -110,6 +110,14 @@ import UIKit
         }
     }
 
+    /// The paywall's purchase button: its words on the accent, 4.5:1 by day
+    /// and at night (PM, 2026-12-12).
+    @MainActor @Test(arguments: [false, true])
+    func thePurchaseButtonsWordsAreReadable(dark: Bool) {
+        let ratio = Self.contrast(Self.rgb(ProPaywallView.purchaseLabelColour, dark: dark), Self.rgb(Theme.accent, dark: dark))
+        #expect(ratio >= 4.5, "the purchase button's words are \(ratio):1 on the accent \(dark ? "at night" : "by day")")
+    }
+
     @Test func systemSecondaryTextDoesNotGrow() throws {
         let pattern = try Regex(#"\.foregroundStyle\(\.secondary\)"#)
         let count = try Self.sourceLines().reduce(0) { $0 + $1.text.matches(of: pattern).count }

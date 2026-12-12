@@ -93,6 +93,31 @@ import StoreKitTest
         }
     }
 
+    /// The purchase button's words are light on the accent by day: the
+    /// brightest pixel in the middle of the button is near white. Opened
+    /// from Profile they took the presenter's navy and read dark on purple
+    /// (PM, 2026-12-12); then the brightest pixel there is the fill itself.
+    private func expectLegiblePurchaseWords(_ app: XCUIApplication, _ when: String,
+                                            file: StaticString = #filePath, line: UInt = #line) {
+        let buy = app.buttons["pro-purchase"]
+        guard buy.exists, let image = buy.screenshot().image.cgImage else {
+            return XCTFail("no purchase button to look at \(when)", file: file, line: line)
+        }
+        let inner = CGRect(x: image.width / 4, y: image.height * 3 / 10, width: image.width / 2, height: image.height * 2 / 5).integral
+        guard let middle = image.cropping(to: inner) else { return XCTFail("could not crop the button", file: file, line: line) }
+        let width = middle.width, height = middle.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        pixels.withUnsafeMutableBytes { bytes in
+            let context = CGContext(data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            context?.draw(middle, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        var brightest = 0
+        for i in stride(from: 0, to: pixels.count, by: 4) { brightest = max(brightest, min(Int(pixels[i]), Int(pixels[i + 1]), Int(pixels[i + 2]))) }
+        XCTAssertGreaterThan(brightest, 220, "the purchase button's words are not light on the accent \(when) (brightest channel \(brightest))",
+                             file: file, line: line)
+    }
+
     private func picture(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name; shot.lifetime = .keepAlways; add(shot)
@@ -120,6 +145,7 @@ import StoreKitTest
             sleep(1) // the sheet's own rise
             picture(app, "paywall-plans-\(language)")
             expectPlansInSight(app, "when the paywall opens in \(language)")
+            expectLegiblePurchaseWords(app, "from Profile in \(language)")
             // The reasons as well as the price: the list's first rows lie
             // above the plans, below the bar, when it opens (PM, 2026-12-12).
             let plansTop = app.buttons["pro-plan-yearly"].frame.minY, barFoot = app.navigationBars.firstMatch.frame.maxY
