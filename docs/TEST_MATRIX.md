@@ -1,3 +1,16 @@
+## 2026-12-12 — Pro: an old refund on another plan does not end the offline hold (Claude, core engineer 2, PM team)
+
+QA (3)'s finding in `75ee6de`, from its own case against `ProAccessDecision.decide`: offline past the renewal date of the yearly plan, with the monthly plan refunded 200 days earlier, the hold was ended and "expired" saved as firm. The decision checked a revoked transaction of any product before the hold, and StoreKit's latest transaction for a plan the reader left stays the refunded one. Not a regression against the code before `75ee6de` (every reader offline past renewal read "expired" then), but the hold failed for that reader.
+
+**The change.** Only the plan the last firm answer named is looked at: its own refund or revocation is firm at once, otherwise its verified expiry gives the hold.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter "ProFirmAnswer\|SubscriptionState"`, **before** (Mac, 14:39:14 to 14:39:26): `75ee6de`'s decision with the new test | **Failed, as it should: 24 tests in 2 suites, 6 issues in 1 test**, `aRefundLongAgoOnAnotherPlanDoesNotEndTheHold` (no hold and a firm "expired", in both orders). The guard QA (3) asked for, `aRefundOfTheHeldPlanIsFirmWhereverItIsListed` (a refund of the held plan is firm at once wherever it is listed), passed, as it must both ways. |
+| The same on the tree as committed (14:39:30 to 14:39:46) | **Pass: 24 tests in 2 suites** (`ProFirmAnswerTests` 15, `SubscriptionStateTests` 9), no warning. |
+
+**Not run:** the whole suite; the app-hosted StoreKit tests; a device.
+
 ## 2026-12-12 — Sync: Download from iCloud, once, free, sending nothing (Claude, core engineer 2, PM team)
 
 The brief's recovery route ("a recovery/download route for existing remote documents even when premium sync is no longer active"), way (b) of core engineer 2's proposal as the PM chose it. Builds on `1f620e9` (the pause).

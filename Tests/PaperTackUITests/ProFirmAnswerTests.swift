@@ -82,6 +82,38 @@ import Testing
         #expect(newFirm?.kind == .expired)
     }
 
+    /// A refund of a plan the reader left long ago is not news about the
+    /// plan they have now (QA 3's case on `75ee6de`): StoreKit's latest
+    /// transaction for the old plan stays the refunded one.
+    @Test func aRefundLongAgoOnAnotherPlanDoesNotEndTheHold() {
+        let renewal = now.addingTimeInterval(-days(2))
+        let oldRefund = ProStoreFacts.Verified(productID: "monthly", expiration: now.addingTimeInterval(-days(200)), revoked: true)
+        let yearly = ProStoreFacts.Verified(productID: "yearly", expiration: renewal, revoked: false)
+        let held = ProFirmAnswer(kind: .active, productID: "yearly", accessUntil: renewal, at: renewal.addingTimeInterval(-days(20)))
+        for order in [[oldRefund, yearly], [yearly, oldRefund]] {
+            let facts = ProStoreFacts(localEntitlements: [], statusAnswer: nil, latestVerified: order)
+            let (state, newFirm) = ProAccessDecision.decide(facts, lastFirm: held, now: now)
+            #expect(state.hasAccess(at: now) && state.isHeld && state.productID == "yearly")
+            #expect(state.accessUntil == renewal.addingTimeInterval(days(7)))
+            #expect(newFirm == nil, "an old refund on another plan is not a firm answer")
+        }
+    }
+
+    /// The narrowing must not go too far (QA 3): a refund of the plan the
+    /// hold is for is firm at once, wherever it is listed.
+    @Test func aRefundOfTheHeldPlanIsFirmWhereverItIsListed() {
+        let renewal = now.addingTimeInterval(-days(2))
+        let otherPlan = ProStoreFacts.Verified(productID: "monthly", expiration: now.addingTimeInterval(-days(200)), revoked: false)
+        let refunded = ProStoreFacts.Verified(productID: "yearly", expiration: renewal, revoked: true)
+        let held = ProFirmAnswer(kind: .active, productID: "yearly", accessUntil: renewal, at: renewal.addingTimeInterval(-days(20)))
+        for order in [[otherPlan, refunded], [refunded, otherPlan]] {
+            let facts = ProStoreFacts(localEntitlements: [], statusAnswer: nil, latestVerified: order)
+            let (state, newFirm) = ProAccessDecision.decide(facts, lastFirm: held, now: now)
+            #expect(!state.hasAccess(at: now) && !state.isHeld)
+            #expect(newFirm?.kind == .expired && newFirm?.productID == "yearly")
+        }
+    }
+
     @Test func aCancelledSubscriptionIsNotHeld() {
         let end = now.addingTimeInterval(-days(1))
         let facts = ProStoreFacts(localEntitlements: [], statusAnswer: nil, latestVerified: [latest(expiring: end)])

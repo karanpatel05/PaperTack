@@ -137,15 +137,19 @@ enum ProAccessDecision {
             return (best, ProFirmAnswer(kind: best.kind, productID: best.productID, accessUntil: best.accessUntil, at: now))
         }
         if best.hasAccess(at: now) { return (best, nil) }
-        if let revoked = facts.latestVerified.first(where: { $0.revoked }) {
-            return (ProSubscriptionState(kind: .expired, productID: revoked.productID, accessUntil: revoked.expiration),
-                    ProFirmAnswer(kind: .expired, productID: revoked.productID, accessUntil: revoked.expiration, at: now))
-        }
+        // The plan StoreKit last said the reader had, as it verified it on
+        // the device. Only its own refund or revocation is news: another
+        // plan's latest transaction can be a refund from long ago.
         if let last = lastFirm, last.kind == .active || last.kind == .trial,
-           let verified = facts.latestVerified.first(where: { $0.productID == last.productID && !$0.revoked }),
-           let end = verified.expiration, now < end.addingTimeInterval(offlineHold) {
-            return (ProSubscriptionState(kind: last.kind, productID: last.productID, accessUntil: end.addingTimeInterval(offlineHold),
-                                         trialEnd: last.kind == .trial ? end : nil, isHeld: true), nil)
+           let verified = facts.latestVerified.first(where: { $0.productID == last.productID }) {
+            if verified.revoked {
+                return (ProSubscriptionState(kind: .expired, productID: verified.productID, accessUntil: verified.expiration),
+                        ProFirmAnswer(kind: .expired, productID: verified.productID, accessUntil: verified.expiration, at: now))
+            }
+            if let end = verified.expiration, now < end.addingTimeInterval(offlineHold) {
+                return (ProSubscriptionState(kind: last.kind, productID: last.productID, accessUntil: end.addingTimeInterval(offlineHold),
+                                             trialEnd: last.kind == .trial ? end : nil, isHeld: true), nil)
+            }
         }
         return (best, nil)
     }
