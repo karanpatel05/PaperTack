@@ -93,6 +93,12 @@ public final class CloudSyncController {
     /// it was on for, starts.
     public func start() async {
         isEnabled = (try? await store.syncIsEnabled()) ?? false
+        // Sync went off here because iCloud's data was removed, and the reader
+        // has neither turned it on again nor dismissed that: it is still said,
+        // also to someone who was not looking when it happened.
+        if !isEnabled, (try? await store.syncMetaString(SyncMetaKey.stoppedBecause)) == SyncMetaKey.cloudDataDeleted {
+            failure = .cloudDataDeleted
+        }
         downloadsOnDemand = (try? await store.syncMetaString(SyncMetaKey.downloadOnDemand)) == "1"
         if let text = try? await store.syncMetaString(SyncMetaKey.lastSynced), let seconds = Double(text) {
             lastSynced = Date(timeIntervalSinceReferenceDate: seconds)
@@ -196,6 +202,7 @@ public final class CloudSyncController {
         isEnabled = true
         snapshot.isEnabled = true
         failure = nil
+        try? await store.syncSetMetaString(SyncMetaKey.stoppedBecause, nil)
         availability = .ready
         snapshot.accountAvailable = true
         await refresh()
@@ -284,6 +291,8 @@ public final class CloudSyncController {
         await stopBackend()
         try? await store.syncSetEnabled(false)
         try? await store.syncResetCloudKnowledge()
+        // Kept with the library, so it is still said after a relaunch.
+        try? await store.syncSetMetaString(SyncMetaKey.stoppedBecause, SyncMetaKey.cloudDataDeleted)
         isEnabled = false
         snapshot.isEnabled = false
         failure = .cloudDataDeleted
@@ -492,9 +501,21 @@ public final class CloudSyncController {
         try await backend.deleteAllCloudData()
         try await store.syncSetEnabled(false)
         try await store.syncResetCloudKnowledge()
+        // The reader chose this here: there is nothing to tell them later.
+        try? await store.syncSetMetaString(SyncMetaKey.stoppedBecause, nil)
         isEnabled = false
         snapshot.isEnabled = false
         failure = nil
+        await refresh()
+    }
+
+    /// The reader has seen that iCloud's data was removed and that sync is
+    /// off on this device, and does not need to be told again. Nothing else
+    /// changes: sync stays off and every document stays.
+    public func dismissCloudDataDeleted() async {
+        guard failure == .cloudDataDeleted else { return }
+        failure = nil
+        try? await store.syncSetMetaString(SyncMetaKey.stoppedBecause, nil)
         await refresh()
     }
 

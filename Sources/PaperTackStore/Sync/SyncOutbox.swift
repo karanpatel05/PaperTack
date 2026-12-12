@@ -422,4 +422,12 @@ public enum SyncMetaKey {
     public static let lastSynced = "lastSynced"
     public static let recoveryCopy = "recoveryCopy"
     public static let downloadOnDemand = "downloadOnDemand"
+    /// Why sync was turned off on this device without the reader doing it
+    /// here. Kept so the reason is still shown after a relaunch; cleared
+    /// when the reader turns sync on again or dismisses it. Forgetting what
+    /// the server confirmed (`syncResetCloudKnowledge`) leaves it alone.
+    public static let stoppedBecause = "stoppedBecause"
+    /// The one value `stoppedBecause` takes: PaperTack's data was removed
+    /// from iCloud.
+    public static let cloudDataDeleted = "cloudDataDeleted"
 }

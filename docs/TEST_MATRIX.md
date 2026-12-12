@@ -1,3 +1,16 @@
+## 2026-12-11 — Sync: why sync went off is kept with the library (Claude, core engineer 2, PM team)
+
+The PM's ruling "1c". Seen in the sync lab the same day (16:47): a library whose sync had been turned off because iCloud's data was removed reported the reason then, and no reason after it was opened again.
+
+**The change.** A key in the library's sync settings, `SyncMetaKey.stoppedBecause`, is written when the controller turns sync off for that cause; the reset of what the server confirmed, which follows, does not clear that table. `CloudSyncController.start()` reads it and reports `failure == .cloudDataDeleted` with sync off, so the sync card shows the reason and its troubleshooting section by itself after a relaunch. Cleared when the reader turns sync on again, and by the new `CloudSyncController.dismissCloudDataDeleted()`. The device whose reader chose Delete iCloud Data keeps no note. The card's Dismiss control and its wording are the feature engineer's, not in this commit.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter PaperTackSyncTests`, **before** (Mac, 17:57:37 to 17:58:41): a copy of `92742fd` with the new suite and the dismiss call clearing the reason in memory only, where it lived | **Failed, as it should: 93 tests in 12 suites, 4 issues in 3 tests**: after a relaunch the reason was gone (twice in one test), so there was nothing to dismiss and nothing for turning sync on to clear. The fourth new test (the device that deleted is not told later) passed, as it must both ways. |
+| The same on the tree as committed (17:59:17 to 17:59:44, a copy of `92742fd` with the three files; the branch has since gained `c3d012c`, which touches the Display panel in PaperTackUI, a UI test, one Spanish string and two documents, and nothing the sync tests build on; not run again on top of it) | **Pass: 93 tests in 12 suites**, no warning. |
+
+**Not run:** the sync lab for this change (it would be the relaunch check of `51b2423`'s entry, which must now still report the reason); the sync card in the app, on any platform; the whole suite; any UI test; an iOS build; a simulator; a real device.
+
 ## 2026-12-11 — Display panel: every word whole at the largest text size (Claude, feature engineer 2, PM team)
 
 The pictures taken for the Continuous Scrolling row (`e673926`) showed more of the Display panel broken at AccessibilityXXXL on the 13-inch iPad: the two Fit buttons, side by side in half the panel each ("Zoo / m to / Fit", "Fit / to / Wid / th", "fenê / tre", "larg / eur", "vent / ana", "anc / ho"), and the Spanish title ("Visualizacio / n"). PM's order: put right as its own commit, the same words test widened to the whole panel and failing first.
