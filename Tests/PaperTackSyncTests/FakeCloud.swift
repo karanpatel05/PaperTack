@@ -424,7 +424,9 @@ actor FakeBackend: SyncBackend {
         try await push()
     }
 
-    func whenASaveFindsNoZone() async -> JustTurnedOn.MissingZone { beginning.whenASaveFindsNoZone }
+    func whenASaveFindsNoZone() async -> JustTurnedOn.MissingZone {
+        JustTurnedOn.whenASaveFindsNoZone(somethingWasConfirmed: (try? await store.syncHasConfirmedRecords()) ?? true)
+    }
 
     func refetchEverything() async throws {
         guard mayAwaitTheEngine("refetchEverything") else { return }
@@ -448,23 +450,29 @@ actor FakeBackend: SyncBackend {
             guard !batch.changes.isEmpty else { return }
             if let purge = cloud.lastPurge, purge > seenWipes {
                 // The save is refused: the person deleted the data in
-                // iCloud's settings. Nothing is stored there.
+                // iCloud's settings. Nothing is stored there. What that
+                // means is asked as for any save that finds no zone.
                 try await store.syncAbandonBatch()
                 seenWipes = cloud.wipeCount
-                toldOfDeletion = true
-                await emit(.failure(.cloudDataDeleted))
-                return
+                switch await whenASaveFindsNoZone() {
+                case .notMadeYet:
+                    cloud.makeZone()
+                    continue
+                case .iCloudDataWasDeleted:
+                    toldOfDeletion = true
+                    await emit(.failure(.cloudDataDeleted))
+                    return
+                }
             }
             let result: LibraryStore.SyncSendResult
             do {
                 result = try cloud.send(batch.changes)
             } catch FakeCloud.Failure.zoneNotFound {
                 try await store.syncAbandonBatch()
-                switch beginning.whenASaveFindsNoZone {
+                switch await whenASaveFindsNoZone() {
                 case .notMadeYet:
                     // The real backend makes the zone and sends again.
                     cloud.makeZone()
-                    beginning.theZoneIsThere()
                     continue
                 case .iCloudDataWasDeleted:
                     seenWipes = cloud.wipeCount
@@ -477,7 +485,6 @@ actor FakeBackend: SyncBackend {
                 loseNextAnswer = false
                 throw FakeCloud.Failure.connectionLost
             }
-            beginning.theZoneIsThere()
             let report = try await store.syncHandleSendResult(result)
             if result.failed.contains(where: { $0.message == "quota" }) {
                 await emit(.failure(.quotaExceeded))
@@ -528,7 +535,6 @@ actor FakeBackend: SyncBackend {
         token = newToken
         try await saveToken()
         beginning.firstReadFinished()
-        if cloud.zoneExists { beginning.theZoneIsThere() }
         await emit(.fetchCompleted)
     }
 }

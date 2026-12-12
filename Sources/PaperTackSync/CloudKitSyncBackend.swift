@@ -130,7 +130,8 @@ public actor CloudKitSyncBackend: SyncBackend, CKSyncEngineDelegate {
     }
 
     public func whenASaveFindsNoZone() async -> JustTurnedOn.MissingZone {
-        beginning.whenASaveFindsNoZone
+        // If the store cannot say, nothing is made again.
+        JustTurnedOn.whenASaveFindsNoZone(somethingWasConfirmed: (try? await store.syncHasConfirmedRecords()) ?? true)
     }
 
     public func refetchEverything() async throws {
@@ -250,15 +251,12 @@ public actor CloudKitSyncBackend: SyncBackend, CKSyncEngineDelegate {
                     Self.log.notice("library zone was deleted on the server")
                     await emit(.failure(.cloudDataDeleted))
                 }
-            } else if changes.modifications.contains(where: { $0.zoneID == CloudSchema.libraryZone }) {
-                beginning.theZoneIsThere()
             }
 
         case .fetchedRecordZoneChanges(let changes):
             await apply(changes)
 
         case .sentDatabaseChanges(let sent):
-            if sent.savedZones.contains(where: { $0.zoneID == CloudSchema.libraryZone }) { beginning.theZoneIsThere() }
             for failure in sent.failedZoneSaves {
                 Self.log.error("zone save failed: \(failure.error.code.rawValue)")
                 if failure.error.code == .quotaExceeded { await emit(.failure(.quotaExceeded)) }
@@ -290,7 +288,14 @@ public actor CloudKitSyncBackend: SyncBackend, CKSyncEngineDelegate {
 
         case .didFetchRecordZoneChanges(let done):
             if let error = done.error, error.code == .userDeletedZone, done.zoneID == CloudSchema.libraryZone {
-                await emit(.failure(.cloudDataDeleted))
+                switch beginning.whenTheZoneIsReportedDeleted {
+                case .notMadeYet:
+                    Self.log.notice("library zone was deleted by the user before sync was turned on here")
+                    syncEngine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: CloudSchema.libraryZone))])
+                    await queuePending()
+                case .iCloudDataWasDeleted:
+                    await emit(.failure(.cloudDataDeleted))
+                }
             }
 
         case .willFetchRecordZoneChanges:
@@ -305,7 +310,6 @@ public actor CloudKitSyncBackend: SyncBackend, CKSyncEngineDelegate {
         let modifications = changes.modifications.compactMap { CloudRecordMapper.incoming(from: $0.record) }
         let deletions = changes.deletions.compactMap { CloudSchema.key($0.recordID) }
         guard !modifications.isEmpty || !deletions.isEmpty else { return }
-        beginning.theZoneIsThere()
         do {
             let report = try await store.syncApply(modifications: modifications, deletions: deletions)
             if report.needsFullRefetch { mustRefetch = true }
@@ -328,7 +332,9 @@ public actor CloudKitSyncBackend: SyncBackend, CKSyncEngineDelegate {
 
         result.saved = sent.savedRecords.compactMap { CloudRecordMapper.incoming(from: $0) }
         result.deleted = sent.deletedRecordIDs.compactMap { CloudSchema.key($0) }
-        if !result.saved.isEmpty || !result.deleted.isEmpty { beginning.theZoneIsThere() }
+        // What a save that found no zone means, asked before this answer is
+        // recorded in the store.
+        let noZone = await whenASaveFindsNoZone()
 
         func classify(_ key: SyncRecordKey, _ error: CKError, isDelete: Bool) {
             switch error.code {
@@ -344,16 +350,14 @@ public actor CloudKitSyncBackend: SyncBackend, CKSyncEngineDelegate {
                 // of something the server no longer has is an edit against a
                 // deletion, which the store settles.
                 if isDelete { result.deleted.append(key) } else { result.missing.append(key); retry.append(key) }
-            case .zoneNotFound:
-                switch beginning.whenASaveFindsNoZone {
+            case .zoneNotFound, .userDeletedZone:
+                switch noZone {
                 case .notMadeYet:
                     zoneMissing = true
                     retry.append(key)
                 case .iCloudDataWasDeleted:
                     cloudDeleted = true
                 }
-            case .userDeletedZone:
-                cloudDeleted = true
             case .quotaExceeded:
                 quota = true
                 result.failed.append((key, "quota"))

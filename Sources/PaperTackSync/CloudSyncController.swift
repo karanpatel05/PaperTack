@@ -327,7 +327,8 @@ public final class CloudSyncController {
     /// "Last synced" is only moved when it is true: the server's changes are
     /// in and nothing of ours is waiting.
     private func noteIfSettled() async {
-        guard snapshot.remoteChangesProcessed, counts.pendingChanges == 0, counts.pendingUploads == 0 else { return }
+        // A pass that ended by stopping sync settled nothing.
+        guard isRunning, snapshot.remoteChangesProcessed, counts.pendingChanges == 0, counts.pendingUploads == 0 else { return }
         let now = Date()
         lastSynced = now
         try? await store.syncSetMetaString(SyncMetaKey.lastSynced, String(now.timeIntervalSinceReferenceDate))
@@ -411,12 +412,14 @@ public final class CloudSyncController {
         }
         snapshot.isTransferring = true
         transferTask = Task { [weak self] in
-            await self?.transferPass()
+            let movedAFile = await self?.transferPass() ?? false
             guard let self else { return }
             self.transferTask = nil
             self.snapshot.isTransferring = self.engineActive
             await self.refresh()
-            await self.noteIfSettled()
+            // A pass that moved no file settled nothing that was not
+            // settled before it: "last synced" stays where it was.
+            if movedAFile { await self.noteIfSettled() }
             if self.transferWantsAnotherPass {
                 self.transferWantsAnotherPass = false
                 self.runTransfers()
@@ -430,15 +433,17 @@ public final class CloudSyncController {
         while let task = transferTask { await task.value }
     }
 
-    private func transferPass() async {
-        guard let blobSyncer, let backend else { return }
+    /// One pass over the original files. True when a file went up or came down.
+    private func transferPass() async -> Bool {
+        guard let blobSyncer, let backend else { return false }
         let uploaded = await blobSyncer.uploadPending(ifTheZoneIsMissing: await backend.whenASaveFindsNoZone())
         if uploaded.stopped == .cloudDataDeleted {
             // Handed over like the backend's own report: this pass can be
             // running in a task that was started inside a backend event.
             outsideTheEvent { await $0.cloudDataWasDeleted() }
-            return
+            return false
         }
+        var movedAFile = uploaded.completed > 0
         if uploaded.completed > 0 {
             // Records that were waiting for these files can go now.
             await backend.localChangesQueued()
@@ -446,9 +451,13 @@ public final class CloudSyncController {
         if uploaded.stopped == .quotaExceeded { failure = .quotaExceeded }
         if !downloadsOnDemand, !Task.isCancelled {
             let downloaded = await blobSyncer.downloadMissing()
-            if downloaded.completed > 0 { onLibraryChanged?(SyncApplyReport()) }
+            if downloaded.completed > 0 {
+                movedAFile = true
+                onLibraryChanged?(SyncApplyReport())
+            }
         }
         await blobSyncer.deleteExpired()
+        return movedAFile
     }
 
     /// Fetches everything one document shows, for opening it or keeping it

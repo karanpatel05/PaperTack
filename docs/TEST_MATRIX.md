@@ -1,3 +1,26 @@
+## 2026-12-11 — Sync: a missing zone is judged by what iCloud has confirmed (Claude, core engineer 2, PM team)
+
+A repair on top of `7a02eeb` and `92742fd`. QA (3) ran 20 unseen sequences against the pretend cloud at `8e717ea`: 16 passed, four did not. This commit answers three of them and a smaller note; the fourth (B) is the next commit. The shapes are QA's, described to me in words; the tests are mine.
+
+| QA's case | What happened | Since |
+|---|---|---|
+| A | A library turns sync on, reads once, has sent nothing (no zone yet); the app is opened again; a notebook's save finds no zone: sync off, "iCloud's data was deleted", though nothing was. | `7a02eeb` (mine): "has synced" was taken from the backend starting with a stored engine state, which exists from the first moments. |
+| D | A first upload is cut short with 50 of 60 records confirmed; iCloud's data is deleted elsewhere; the device makes the zone again and sends the 10 left: 10 of 60 in iCloud under "Up to date". | Older. |
+| C | After a purge (PaperTack's data deleted in iCloud's own settings) sync goes off, as it should, and then off again at each of three tries, leaving one original in iCloud each time. | Part `4f811ee`'s pretend cloud (a brand-new engine that finds no zone starts as "has not heard"), part older and real in shape: the backend's two "deleted by the user" places did not ask what the other paths ask. |
+| Smaller | "Last synced" was moved by the pass that turned sync off. | Older. |
+
+**The change.** `JustTurnedOn` holds two facts, each said once. A save that finds no zone, or is answered "deleted by the user", is judged by what iCloud has confirmed for the library (`LibraryStore.syncHasConfirmedRecords`, kept with the library): nothing confirmed, make the zone; anything confirmed, the data was deleted: off, told, kept. The upload of a file asks the same. A reported deletion is news only once the first read after a start with no stored position has finished (`4f811ee`, unchanged); the zone's own "deleted by the user" fetch error now asks that too. "Last synced" is stamped only while sync is running, and by the pass over the original files only when a file moved.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter PaperTackSyncTests`, **before** (Mac, 18:33:47 to 18:34:25): a copy of `38931d6` with the five new tests and nothing else | **Failed, as it should: 98 tests in 12 suites, 10 issues in 4 tests**: A (sync off and 0 records after the relaunch), C (off again when turned on after the purge), D (10 of 60 records in iCloud, sync on and "Up to date") and "last synced" moved. The fifth new test passed, as it must both ways: a report wrongly taken for old news is caught by the next save, which is the reason two facts cannot end differently for one device. |
+| The same with the repair in its first form (18:34:36 to 18:35:23) | **Failed: 99 tests, 1 issue**: "last synced" was still moved. It is not the stopped pass's end that moves it but the pass's first step, the look at the original files, which stamped "last synced" whenever nothing was waiting, whether or not a file had moved. |
+| The same on the tree as committed (18:36:06 to 18:37:00, a copy of `38931d6` with the six files): that step now stamps only when a file went up or came down | **Pass: 99 tests in 12 suites**, no warning. |
+
+**A real purge was never provoked.** It needs the person to delete PaperTack's data in iCloud's own settings; what real iCloud answers a device after that is not known. The pretend cloud's purge refuses a save "deleted by the user".
+
+**Not run for this commit:** the sync lab (the timing check and the unsent-edits check follow in one build at QA's word, with their own entry); the whole suite; any UI test; an iOS build; a simulator; a real device.
+
 ## 2026-12-11 — The sync lab, and what it showed of today's four sync fixes on real iCloud (Claude, core engineer 2, PM team)
 
 The owner's item "test icloud sync". **The lab** is a test target hosted in the signed Mac Debug app (`PaperTack-MacSyncLabTests`, scheme `PaperTack-MacSyncLab`, one file, `Apps/Mac/SyncLabTests/RealCloudSyncTests.swift`): throwaway libraries in the app's own temporary folder, each with the sync controller and `CloudKitSyncBackend` the app builds, against real iCloud (Development, the signed-in account). It is skipped unless `PAPERTACK_REAL_ICLOUD=1` is set, refuses a Production signature, refuses to sync with or delete iCloud data it did not make (it counts, before every deletion, documents in iCloud that no lab library has and things in its libraries it did not name), and ends every session with the app's own Delete iCloud Data and a look that both zones are gone. One check per launch: `xcodebuild test-without-building … -only-testing:"PaperTack-MacSyncLabTests/RealCloudSyncTests/<name>()"`.

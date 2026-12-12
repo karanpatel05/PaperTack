@@ -383,6 +383,15 @@ extension LibraryStore {
         return c
     }
 
+    /// Whether iCloud has confirmed at least one record of this library: one
+    /// it accepted from this device, or one this device read from it. Kept
+    /// with the library, so it is the same after the app is opened again.
+    /// Forgetting what the server confirmed (`syncResetCloudKnowledge`) makes
+    /// it false again.
+    public func syncHasConfirmedRecords() throws -> Bool {
+        try db.query("SELECT EXISTS (SELECT 1 FROM sync_records)") { $0.int(0) }.first == 1
+    }
+
     // MARK: - Starting over with the server
 
     /// Forgets everything the server confirmed — tokens, ancestors, queue —

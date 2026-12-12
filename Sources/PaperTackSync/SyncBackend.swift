@@ -62,65 +62,59 @@ enum SyncEngineCallback {
     }
 }
 
-/// "This device has just turned sync on", said once, here.
+/// What a missing library zone means to a device: not made yet, or
+/// PaperTack's data was removed from iCloud. Said once, here.
 ///
-/// From the moment syncing starts with no saved place in iCloud's changes
-/// (sync was just turned on, or everything the server had confirmed was
-/// forgotten) until the first read after that has finished and the library
-/// zone has been seen in iCloud, made by this device or found there. Such a
-/// device has nothing in iCloud that it believes in. So when it finds the
-/// library zone missing, the zone is simply not made yet and is this
-/// device's to make. A device past that point has synced: for it a missing
-/// zone means someone removed PaperTack's data from iCloud, and it stops,
-/// says so and keeps everything.
+/// A device finds the zone missing in two ways, and each has its own fact:
 ///
-/// Both halves are needed. The engine's first read can finish before its
-/// own "make the zone" has gone out (they race; seen 2026-12-11), and a
-/// save sent in that gap finds no zone although nothing was deleted.
+/// - **iCloud reports the zone deleted.** Against real iCloud on 2026-12-11
+///   a brand-new engine was told of a deletion made up to 21 minutes before
+///   sync was turned on, and sync turned itself off again. So a report
+///   counts as news only once the first read after a start with no saved
+///   place in iCloud's changes has finished. Before that it is about
+///   something that happened before the reader turned sync on.
+/// - **A save is answered "zone not found".** A device with edits waiting
+///   sends before it reads. This is decided by what iCloud has confirmed
+///   for the library (`LibraryStore.syncHasConfirmedRecords`), which is
+///   kept with the library and is the same after the app is opened again:
+///   nothing confirmed, and the zone is simply not made yet and is this
+///   device's to make; anything confirmed, and the zone those records
+///   were in is gone: making it again would put a part of the library
+///   back after Delete iCloud Data.
 ///
-/// The zone can be found missing in two ways, and both are read from this
-/// one fact so they cannot disagree about the same device:
-/// - iCloud reports the zone deleted. Against real iCloud on 2026-12-11 a
-///   brand-new engine was told of a deletion made up to 21 minutes before
-///   sync was turned on, and sync turned itself off again.
-/// - A save is answered "zone not found". A device with edits waiting sends
-///   before it reads; making the zone again there would put part of a
-///   library back into iCloud after Delete iCloud Data.
+/// The two cannot end differently for one device. A report wrongly taken
+/// for old news is followed by a save, and a save that finds no zone on a
+/// library with confirmed records stops it.
 public struct JustTurnedOn: Sendable, Equatable {
     public enum MissingZone: Sendable, Equatable {
         /// Not made yet: make it and carry on.
         case notMadeYet
-        /// PaperTack's data was removed from iCloud.
+        /// PaperTack's data was removed from iCloud: stop, say so, keep
+        /// everything.
         case iCloudDataWasDeleted
     }
 
     private var firstReadIsDone: Bool
-    private var zoneWasSeen: Bool
 
-    var isUnderWay: Bool { !(firstReadIsDone && zoneWasSeen) }
+    /// True from a start with no saved place in iCloud's changes until the
+    /// first read after it has finished.
+    var isUnderWay: Bool { !firstReadIsDone }
 
     init(startedWithASavedPosition: Bool) {
         firstReadIsDone = startedWithASavedPosition
-        zoneWasSeen = startedWithASavedPosition
     }
 
     mutating func firstReadFinished() {
         firstReadIsDone = true
     }
 
-    /// The library zone is in iCloud: this device made it, saved into it or
-    /// read from it.
-    mutating func theZoneIsThere() {
-        zoneWasSeen = true
-    }
-
-    private var missingZone: MissingZone { isUnderWay ? .notMadeYet : .iCloudDataWasDeleted }
-
     /// iCloud reports that the library zone was deleted.
-    var whenTheZoneIsReportedDeleted: MissingZone { missingZone }
+    var whenTheZoneIsReportedDeleted: MissingZone { isUnderWay ? .notMadeYet : .iCloudDataWasDeleted }
 
-    /// A save was answered "zone not found".
-    var whenASaveFindsNoZone: MissingZone { missingZone }
+    /// A save was answered "zone not found" (or "deleted by the user").
+    static func whenASaveFindsNoZone(somethingWasConfirmed: Bool) -> MissingZone {
+        somethingWasConfirmed ? .iCloudDataWasDeleted : .notMadeYet
+    }
 }
 
 extension JustTurnedOn.MissingZone {
