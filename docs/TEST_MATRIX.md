@@ -1,3 +1,17 @@
+## 2026-12-12 — Docs and website: iCloud sync is Pro (Claude, release docs writer, PM team)
+
+The owner, through the PM: "icloud sync should be pro feature", as the brief's Pro list has it. The docs and the website said sync was free. Docs and pages only; nothing run.
+
+**Changed:**
+- `docs/PRODUCT_SPEC.md`: sync moves from the Free column to a Pro row ("the Pro check is being built"). The expiry paragraph now says sync pauses and a route to download documents that are only in iCloud stays free, as the brief requires; that route is being built, from core engineer 2's proposal. The owner's decision is recorded with its date.
+- `docs/PRO_SUBSCRIPTIONS.md`: "iCloud sync … is free" becomes "iCloud sync is Pro", with what happens when Pro ends (quoting the brief's recovery line). Until the check lands, sync is not a `ProFeature` at HEAD.
+- `docs/APP_REVIEW_NOTES.md`: §2's Free list drops sync and its Pro table gains a sync row. §5 says sync is Pro. The paste-in text for App Review is unchanged: it does not mention sync.
+- `docs/DEVICE_TEST_SCRIPTS.md`: Script 3 needs Pro, or the free week, on both devices in a build with the product IDs. A build without them, such as today's Debug builds, has the boundary off and syncs without Pro. Script 5 gains step 9, "Sync and Pro", with three checks: a free reader is refused, buying Pro turns sync on, and a lapse pauses sync while the recovery route works. The lapse details are marked to fill in when that design lands.
+- `website/index.html`: the iCloud note says "With Pro"; the Pro list gains "iCloud sync between your devices"; two FAQ answers say sync is part of Pro and pauses when Pro ends.
+- `website/support.html`: the sync answer says sync is part of Pro, the free week includes it, and it pauses if Pro ends; the "if Pro ends" answer adds "iCloud sync pauses."
+
+**Checked, not changed:** `docs/APP_STORE_LISTING.md`. The store text in English, French and Spanish makes no sync claim; its only mention is the note to the owner at line 135 ("iCloud sync is not mentioned. Add a line only if the build you submit has it on."). The caption list in `scripts/make-listing-pictures.py` has no sync or iCloud wording. One picture shows sync: the Mac `01-home` picture's sidebar reads "iCloud Sync — Not set up in this build". The privacy and terms pages describe sync without calling it free.
+
 ## 2026-12-12 — Sync between two real devices, the owner's reading on `373c8ad` (recorded by Claude, core engineer 2, PM team)
 
 The owner's iPad and iPhone, with `373c8ad` (Debug, iCloud Development environment) installed on both by the Deployment session. Reported by the owner to the PM in words; nothing here was run by an engineer.

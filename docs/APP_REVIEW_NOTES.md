@@ -65,7 +65,7 @@ THINGS THAT MAY LOOK ODD
 
 Source: `Sources/PaperTackUI/ProFeature.swift` (the one list; the paywall is built from it) and `docs/PRO_SUBSCRIPTIONS.md` (the boundary the owner approved on 2026-11-13).
 
-**Free:** scan, import, the library and ZIP; crop, rotate and filters; reading (find, select and copy text, links, Go to Page, bookmarks, print, night mode); pen, highlighter and eraser; PDF, JPEG and PNG export with a small PaperTack mark; backup (Export All, automatic backup); three notebooks; iCloud sync; smart names after an import and Translate Page (on-device AI, §6).
+**Free:** scan, import, the library and ZIP; crop, rotate and filters; reading (find, select and copy text, links, Go to Page, bookmarks, print, night mode); pen, highlighter and eraser; PDF, JPEG and PNG export with a small PaperTack mark; backup (Export All, automatic backup); three notebooks; smart names after an import and Translate Page (on-device AI, §6).
 
 **Pro** (`ProFeature`):
 
@@ -81,6 +81,7 @@ Source: `Sources/PaperTackUI/ProFeature.swift` (the one list; the paywall is bui
 | Saving a filled PDF form | Open a PDF with form fields → Document Tools → Process → Fill Form → save | `PDFFormSheet`, `FieldFillOverlay` |
 | Compress | Document Tools → Process → Compress | `DocumentView` (`proMark(.compress)`), bulk export |
 | Redact | Document Tools → Process → Redact, or Find & Redact | `DocumentModel.redact` |
+| iCloud sync (owner, 2026-12-12: "icloud sync should be pro feature"; the Pro check is being built) | Settings → iCloud Sync → Sync with iCloud | `PaperTackSync`; the Pro check when it lands |
 | Export without the PaperTack mark | Share button → switch off "PaperTack mark" | `ExportSheet`, `ExportWatermarkSection`, `CompressSheet`, bulk export |
 | Key details (on-device AI; offered only where Apple Intelligence can run, §6) | Open a receipt, invoice or business card that has text → title menu → Key Details | `KeyDetails.swift` (`KeyDetailsModel.isOffered`), `DocumentView` |
 
@@ -149,7 +150,7 @@ Translations of the purpose strings are in `Apps/iOS/Resources/<lang>.lproj/Info
   - **Consent and tracking:** where Google requires it, its consent form comes first, then Apple's tracking prompt, once. **Every request is non-personalised unless tracking is allowed.** Profile → Ad Privacy Choices appears where Google requires it.
   - **Who sees them:** Pro has none, the Mac has no ad SDK, and a build without real product IDs or ad units shows none.
 - **iCloud Sync:**
-  - It is free, uses the person's private CloudKit database, and is off until they turn it on in Settings → iCloud Sync.
+  - It is Pro (owner, 2026-12-12: "icloud sync should be pro feature"; the Pro check is being built), uses the person's private CloudKit database, and is off until they turn it on in Settings → iCloud Sync.
   - A build made without the iCloud container says "This build of PaperTack was made without iCloud, so sync is not available in it."
   - `[OWNER: say which the review build is. If sync is on, the reviewer's device must be signed in to iCloud to try it.]`
 - **Wi-Fi Transfer** (Import → Wi-Fi Transfer, or the sidebar on iPad and Mac):

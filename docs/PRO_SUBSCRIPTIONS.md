@@ -50,7 +50,9 @@ The existing pre-commercial build remains fully usable while ProductIDs is empty
   - **Exporting several items at once** is an export, not a backup. Today it still writes the recognised text for a reader without Pro (`BulkExportSheet`). The feature engineer is fixing it to behave like the export sheet (decided 2026-12-11).
   - **Export All Documents and Automatic Backup keep a scan's recognised text and carry no mark, for anyone, lapsed or not** (owner, 2026-12-11). Backups stay clean copies of the reader's own data, and the recognised text is part of that data (`LibraryBackup`, `SettingsView`, `AutoBackup`).
   - A premium operation already in flight is allowed to finish.
-- iCloud sync is built (`PaperTackSync`, the person's private CloudKit database) and is free: it is not a `ProFeature`. It stays off in every build until the owner creates the iCloud container (`docs/APPLE_SETUP.md` §2), and then until the person turns it on in Settings → iCloud Sync. The landing page advertises it as optional. The existing brief remains unchanged. Additional future tools require explicit policy mapping before release.
+- **iCloud sync is Pro** (owner, 2026-12-12: "icloud sync should be pro feature", as the brief's Pro list has it). It is built (`PaperTackSync`, the person's private CloudKit database); the engineers are building its Pro check, so until that lands it is not a `ProFeature`.
+  - **When Pro ends,** sync pauses and a route to download documents that are only in iCloud stays free, as the brief requires: "Provide a recovery/download route for existing remote documents even when premium sync is no longer active." That route is being built, from core engineer 2's proposal; details to follow.
+  - **Where sync is set up:** It stays off in every build until the owner creates the iCloud container (`docs/APPLE_SETUP.md` §2), and then until the person turns it on in Settings → iCloud Sync. The landing page advertises it as optional. The existing brief remains unchanged. Additional future tools require explicit policy mapping before release.
 
 ## Required owner/App Store Connect setup — release blocked
 

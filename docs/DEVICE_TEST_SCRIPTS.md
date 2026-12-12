@@ -139,6 +139,7 @@ Checklist item: "M3 notebooks verified, including Apple Pencil on hardware".
   3. Add the three iCloud lines to `Config/Signing.local.xcconfig`, run `xcodegen generate`, and rebuild.
 - **For a build run from Xcode**, the Development environment creates its record types the first time each kind of thing is saved; step 2 below does that.
 - **For a TestFlight build**, the schema must first be deployed to **Production** in CloudKit Console. That deploy is your step to approve (`docs/APPLE_SETUP.md`, "Production").
+- **Pro on both devices, in a TestFlight or App Store build.** Sync is Pro (owner, 2026-12-12). A build with the product IDs in `Subscriptions.plist` needs Pro, or the free week, on both devices to sync. A build without them, such as today's Debug builds from Xcode, has the boundary off and syncs without Pro.
 - **Two devices** (or a device and a Mac) signed in to the same Apple Account, each running a build made with those lines.
 - **For steps 15 to 20, a build with today's seven sync fixes** (2026-12-11), on both devices:
   - `51b2423`: learning that iCloud's data was deleted no longer ends the app;
@@ -359,6 +360,10 @@ Checklist item: "Storage-full, low-memory and interrupted-import recovery tested
 8. **On the Mac:** run the Mac app from Xcode and buy once.
    - Sign in to the sandbox under App Store → Settings when asked.
    - *Expected:* Pro unlocks; the Pro card at the bottom of Home and the lists disappears.
+9. **Sync and Pro** (sync is Pro since 2026-12-12). The expected results will be filled in when the lapse design lands.
+   - **A free reader:** turn on Settings → iCloud Sync → Sync with iCloud. *Expected:* refused, with the Pro offer. *(Details to fill in.)*
+   - **After buying Pro:** turn it on again. *Expected:* sync turns on and reaches "Up to date".
+   - **When the subscription lapses:** *Expected:* sync pauses; every document on the device stays; the route to download documents that are only in iCloud works. *(Details to fill in when the lapse design lands.)*
 
 **TestFlight builds** always use the sandbox and are never charged. There, subscriptions renew daily, up to 6 times a week ([Apple: TestFlight subscriptions](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testing-subscriptions-and-in-app-purchases-in-testflight)).
 
