@@ -81,11 +81,12 @@ Source: `Sources/PaperTackUI/ProFeature.swift` (the one list; the paywall is bui
 | Saving a filled PDF form | Open a PDF with form fields → Document Tools → Process → Fill Form → save | `PDFFormSheet`, `FieldFillOverlay` |
 | Compress | Document Tools → Process → Compress | `DocumentView` (`proMark(.compress)`), bulk export |
 | Redact | Document Tools → Process → Redact, or Find & Redact | `DocumentModel.redact` |
-| iCloud sync (owner, 2026-12-12: "icloud sync should be pro feature"; the Pro check is being built) | Settings → iCloud Sync → Sync with iCloud | `PaperTackSync`; the Pro check when it lands |
+| iCloud sync (owner, 2026-12-12: "icloud sync should be pro feature") | Settings → iCloud Sync → Sync with iCloud | `CloudSyncController` (`setEntitlement`, `EnableError.proRequired`) |
 | Export without the PaperTack mark | Share button → switch off "PaperTack mark" | `ExportSheet`, `ExportWatermarkSection`, `CompressSheet`, bulk export |
 | Key details (on-device AI; offered only where Apple Intelligence can run, §6) | Open a receipt, invoice or business card that has text → title menu → Key Details | `KeyDetails.swift` (`KeyDetailsModel.isOffered`), `DocumentView` |
+| Extract Details (receipts, invoices and business cards; rule-based, on every device) | Open a document → Document Tools → Extract Details | `DocumentView` (`proMark(.keyDetails)`), `DetailsSheet` |
 
-**When Pro ends:** nothing is removed or locked. Recognized text, annotations and documents stay, existing work stays viewable and exportable, and an operation already running finishes (`docs/PRO_SUBSCRIPTIONS.md`).
+**When Pro ends:** nothing is removed or locked. Recognized text, annotations and documents stay, existing work stays viewable and exportable, and an operation already running finishes. iCloud sync pauses until Pro is back (`docs/PRO_SUBSCRIPTIONS.md`).
 
 **The subscription:**
 - monthly and yearly auto-renewable products in one group, each with a free one-week introductory offer;
@@ -96,7 +97,7 @@ Source: `Sources/PaperTackUI/ProFeature.swift` (the one list; the paywall is bui
 **Where the paywall can be reached:**
 - Home → **Profile** (the person button at the top right of Home), then **Upgrade to Pro**;
 - after the welcome screens on first launch, if StoreKit says the account can take the free trial (`RootView.presentFirstProOfferIfEligible`);
-- any refused Pro feature opens it with "Included in PaperTack Pro: <feature>". Of the Pro tools, only Redact, Find & Redact and Compress carry a "Pro" tag (in Document Tools); the others say so when tapped;
+- any refused Pro feature opens it with "Included in PaperTack Pro: <feature>". Of the Pro tools, only Extract Details, Redact, Find & Redact and Compress carry a "Pro" tag (in Document Tools); the others say so when tapped;
 - on the Mac, the PaperTack Pro card at the bottom of Home and the lists (`ProUpgradeCard`).
 
 ## 3. Something to try it on
@@ -150,7 +151,7 @@ Translations of the purpose strings are in `Apps/iOS/Resources/<lang>.lproj/Info
   - **Consent and tracking:** where Google requires it, its consent form comes first, then Apple's tracking prompt, once. **Every request is non-personalised unless tracking is allowed.** Profile → Ad Privacy Choices appears where Google requires it.
   - **Who sees them:** Pro has none, the Mac has no ad SDK, and a build without real product IDs or ad units shows none.
 - **iCloud Sync:**
-  - It is Pro (owner, 2026-12-12: "icloud sync should be pro feature"; the Pro check is being built), uses the person's private CloudKit database, and is off until they turn it on in Settings → iCloud Sync.
+  - It is Pro (owner, 2026-12-12: "icloud sync should be pro feature"), uses the person's private CloudKit database, and is off until they turn it on in Settings → iCloud Sync. Turning it on needs Pro. When Pro ends, sync pauses and nothing on the device or in iCloud is removed; a document's files still download for free.
   - A build made without the iCloud container says "This build of PaperTack was made without iCloud, so sync is not available in it."
   - `[OWNER: say which the review build is. If sync is on, the reviewer's device must be signed in to iCloud to try it.]`
 - **Wi-Fi Transfer** (Import → Wi-Fi Transfer, or the sidebar on iPad and Mac):

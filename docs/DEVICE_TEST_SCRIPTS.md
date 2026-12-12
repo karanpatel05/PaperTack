@@ -360,10 +360,12 @@ Checklist item: "Storage-full, low-memory and interrupted-import recovery tested
 8. **On the Mac:** run the Mac app from Xcode and buy once.
    - Sign in to the sandbox under App Store → Settings when asked.
    - *Expected:* Pro unlocks; the Pro card at the bottom of Home and the lists disappears.
-9. **Sync and Pro** (sync is Pro since 2026-12-12). The expected results will be filled in when the lapse design lands.
-   - **A free reader:** turn on Settings → iCloud Sync → Sync with iCloud. *Expected:* refused, with the Pro offer. *(Details to fill in.)*
+9. **Sync and Pro** (sync is Pro since 2026-12-12; the sync controller's check is `1f620e9`). Use a build with the iCloud container, on a device signed in to iCloud, with a second device signed in to the same account if you have one.
+   - **A free reader:** turn on Settings → iCloud Sync → Sync with iCloud. *Expected:* sync stays off. *(The Pro offer at the switch is still to come from feature engineer 2: record what the screen shows.)*
    - **After buying Pro:** turn it on again. *Expected:* sync turns on and reaches "Up to date".
-   - **When the subscription lapses:** *Expected:* sync pauses; every document on the device stays; the route to download documents that are only in iCloud works. *(Details to fill in when the lapse design lands.)*
+   - **When the subscription lapses** (cancel and wait, as in step 5): *Expected:* Settings → iCloud Sync reads "Paused" and its switch stays on; every document on the device stays; an edit made now waits on this device. Quit and reopen the app: still "Paused".
+   - **Pro back** (buy again, or Restore Purchases while a subscription is active): *Expected:* sync resumes and reaches "Up to date"; the edit made while paused reaches the other device.
+   - **Download from iCloud** while paused: *(Its button on the sync card is still to come from feature engineer 2. Details to fill in then.)*
 
 **TestFlight builds** always use the sandbox and are never charged. There, subscriptions renew daily, up to 6 times a week ([Apple: TestFlight subscriptions](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testing-subscriptions-and-in-app-purchases-in-testflight)).
 

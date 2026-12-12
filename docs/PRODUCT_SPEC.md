@@ -86,8 +86,8 @@ Pro is one subscription covering iPhone, iPad and Mac (universal purchase). Pric
 | | Saving and placing signatures (`signature`) |
 | Backups (Export All Documents, Automatic Backup): no mark, recognised text kept, for anyone; Wi-Fi Transfer, the web browser, Record Audio and Play with Notes | Filling the blanks on a flat form, and saving a filled PDF form (`forms`) |
 | All three interface languages | Compress and Redact, including names in Find & Redact (`compress`, `redact`) |
-| | iCloud sync between your devices (owner, 2026-12-12: "icloud sync should be pro feature"; the Pro check is being built) |
-| Ads on iPhone and iPad (on the Mac, a Pro card instead), only where the App Store offers Pro | Key Details, Summarize and Ask This Document, with Apple Intelligence; and the older Extract Details, decided Pro on 2026-12-11 (`keyDetails`, `summarize`, `askDocument`) |
+| | iCloud sync across your devices (owner, 2026-12-12: "icloud sync should be pro feature"; `sync`, enforced by the sync controller since `1f620e9`) |
+| Ads on iPhone and iPad (on the Mac, a Pro card instead), only where the App Store offers Pro | Key Details, Summarize and Ask This Document, with Apple Intelligence (`keyDetails`, `summarize`, `askDocument`); and the older Extract Details, on every device, Pro since `7d577ba` (owner, 2026-12-11; under `keyDetails`) |
 
 New subscribers start with a free week (below).
 
@@ -98,13 +98,13 @@ New subscribers start with a free week (below).
 - Add Pages from a PDF file stays free, and Merge in the library is Pro.
 - The PM's call: filling the blanks on a flat form stays Pro.
 
-**Decided by the owner on 2026-12-12:** iCloud sync is Pro ("icloud sync should be pro feature"), as the brief's Pro list has it. The engineers are building the Pro check. The boundary stays off in every build until the product IDs go in.
+**Decided by the owner on 2026-12-12:** iCloud sync is Pro ("icloud sync should be pro feature"), as the brief's Pro list has it. The sync controller enforces it since `1f620e9`; the paywall at the switch and the Download from iCloud button are still to come. The boundary stays off in every build until the product IDs go in.
 
 Details are in `docs/PRO_SUBSCRIPTIONS.md`.
 
 Launch prices, set by the owner on 2026-12-02: **US $0.99 per month or $7.99 per year.** These replace the brief's proposals ($3.99 and $24.99). **Every other country or region (owner, 2026-12-10, "pricing in all countires will be USD equivalent"):** the US prices are the base, and each other storefront takes Apple's equivalent of them; the brief's CA$5.49 and CA$34.99 are dropped. **Introductory offer (owner, 2026-12-10, "also free trial for a week"):** a free one-week trial for new subscribers on both plans, in every storefront where the app is sold. The PM took "a week" as both plans, and the owner can narrow it to one. The brief's US$19.99 / CA$26.99 first year is dropped. The app advertises the free week only when App Store Connect has a free one-week introductory offer and StoreKit says the customer is eligible (`docs/PRO_SUBSCRIPTIONS.md`). Apple allows one introductory offer per customer per subscription group. The app shows only the prices and offers StoreKit actually returns for the customer, and it never works out a discount or a "per month" figure from them. There is no lifetime or weekly plan.
 
-When Pro expires, documents stay viewable and ordinary export keeps working. New premium operations stop, and nothing is deleted or locked away. iCloud sync pauses, and a route to download documents that are only in iCloud stays free, as the brief requires. That route is being built, from core engineer 2's proposal; details to follow.
+When Pro expires, documents stay viewable and ordinary export keeps working. New premium operations stop, and nothing is deleted or locked away. iCloud sync pauses (`1f620e9`), and Download from iCloud, a free one-time route to download documents that are only in iCloud, stays available, as the brief requires (`29f3ef5`; its button on the sync card is still to come).
 
 Restore Purchases and Manage Subscription are always reachable. The paywall shows the renewal price, term and offer conditions, plus links to support, privacy and terms pages. Release is blocked until those pages exist.
 
