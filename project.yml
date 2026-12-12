@@ -149,6 +149,28 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/PaperTack.app/Contents/MacOS/PaperTack
         BUNDLE_LOADER: $(TEST_HOST)
+  PaperTack-MacSyncLabTests:
+    # The sync lab: two throwaway libraries and two real sync controllers
+    # against real iCloud (CloudKit, Development), hosted in the signed Mac
+    # app so the tests run with its iCloud entitlement. Every test is skipped
+    # unless PAPERTACK_REAL_ICLOUD=1 (with xcodebuild,
+    # TEST_RUNNER_PAPERTACK_REAL_ICLOUD=1).
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Apps/Mac/SyncLabTests
+      - path: Tests/Support/SyntheticDocuments.swift
+    dependencies:
+      - target: PaperTack-macOS
+      - package: PaperTackKit
+        product: PaperTackUI
+    settings:
+      base:
+        PRODUCT_NAME: PaperTackMacSyncLabTests
+        PRODUCT_BUNDLE_IDENTIFIER: $(PAPERTACK_BUNDLE_ID).macsynclabtests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/PaperTack.app/Contents/MacOS/PaperTack
+        BUNDLE_LOADER: $(TEST_HOST)
   PaperTack-CanvasTests:
     type: bundle.unit-test
     platform: iOS
@@ -265,6 +287,23 @@ schemes:
       debugEnabled: true
       targets:
         - PaperTack-MacSubscriptionTests
+
+  PaperTack-MacSyncLab:
+    build:
+      targets:
+        PaperTack-macOS: all
+    run:
+      config: Debug
+      commandLineArguments:
+        # A throwaway library inside the app's sandbox, never the real one.
+        "-PaperTackDebugTemporaryLibrary 5C0E1AB0-0000-4000-8000-00000000C0DE": true
+    test:
+      config: Debug
+      debugEnabled: true
+      commandLineArguments:
+        "-PaperTackDebugTemporaryLibrary 5C0E1AB0-0000-4000-8000-00000000C0DE": true
+      targets:
+        - PaperTack-MacSyncLabTests
 
   PaperTack-Canvas:
     build:
