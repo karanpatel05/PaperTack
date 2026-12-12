@@ -1,3 +1,24 @@
+## 2026-12-11 — Sign panel: the signature goes on the page being read when it is placed (Claude, feature engineer 2, PM team)
+
+QA (3) found it at `88c0536`, and it is older than that change: on an iPad the Sign panel stays open beside the page; opened on page 3, with page 1 then brought into reading by the arrows, Place Signature put the signature on page 3, and the panel's Placement Preview showed page 3 the whole time. The same with one page at a time. Scrolling makes it likelier: the page being read changes as the reader scrolls.
+
+- **Why.** The panel is `SignatureSheet` with a `SignatureDraft`; in the Document Tools inspector it is made for the page it was opened on (`InspectorTool.signature(page)`), and the draft placed on that page for as long as the panel stayed open.
+- **Now.** `SignatureDraft.follow(_:)` gives the draft a new page and keeps the ink being drawn, the chosen signature and where it will sit; the panel calls it when the page being read changes, **only when it is open beside the page** (as a sheet on a phone it covers the page, which cannot change under it). The preview draws the draft's page, so it follows too, and its label now says which page it shows ("Placement Preview, Page 1 of 3").
+- **The others the PM asked about, read in the code, not run:** a sticker is placed on the page being read at that moment (`DocumentView.placeSavedSticker`, `model.selectedPage`), and the recognition panel reads the page being read each time (`OCRPanel`). QA tried a shape, the two stamps and a crop: none can be left open while the reader moves on.
+- **Also in this commit, by the PM's order:** `ContinuousScrollingUITests.testTheDisplayPanelKeepsItsWordsWholeAtTheLargestTextSize` skips on a phone, with its reason, until its scrolling on the half-height sheet is mended (see "Display panel").
+
+| Check | Result |
+|---|---|
+| `SignaturePageFollowTests` (3) against a `follow` that did nothing | **Red: 4 issues** (the draft kept the page it was opened on; the signature was on page 3 and not on page 1). |
+| The same with the change | **3 passed.** |
+| `SignaturePageUITests` on the old behaviour, iPad Pro 13-inch, iPadOS 27.0 | **Failed, as QA found** (33.1 s): the preview said "Placement Preview, Page 3 of 3" with page 1 being read; the library had the signature on page 3 (1 object) and none on page 1. |
+| The same with the change, the same boot | **Passed** (26.0 s): the preview says page 1, and the library has the signature on page 1 and none on page 3. |
+| `SignatureCaptionUITests` (2), the panel's own class, the same boot | **2 passed** (28.4 s, 21.6 s). |
+| The Display words test in its committed form (the flick from the middle of the panel), the same boot | **Passed** (141.3 s): its first run on the iPad in that form. |
+| Full unit suite, clean copy, at `bb4ccb0` with this change | **2,846 tests passed** on the first run (18:55 to 18:57), no warning. HEAD moved by a sync commit while it ran; this change touches none of its files. |
+| App and UI tests built for the iPad simulator | **Built** (`TEST BUILD SUCCEEDED`), no warning. |
+| Not run | A phone: nothing changes there but the skip, which the next phone run shows as skipped with its reason. The Mac, where the panel is also beside the page: the same code, not looked at in the running app. Initials and the panel's other UI classes. Scrolling by hand to change the page with the panel open (the test uses the arrows; both set the page being read). |
+
 ## 2026-12-11 — Device scripts: Script 3, the seven sync fixes and an optional last step (Claude, release docs writer, PM team)
 
 Core engineer 2's three additions, sent through the shared notes on the PM's order, put into Script 3 of `docs/DEVICE_TEST_SCRIPTS.md`. Docs only; nothing run.

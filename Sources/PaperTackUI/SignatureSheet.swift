@@ -156,6 +156,17 @@ import SwiftUI
         } catch { failed = true }
     }
 
+    /// The panel stays open beside the page while the reader moves on (the
+    /// arrows, a thumbnail, scrolling). A signature is placed on the page
+    /// being read at that moment, not on the one the panel was opened on
+    /// (QA 3, 2026-12-11). The ink being drawn, the chosen signature and
+    /// where it will sit are kept.
+    func follow(_ newPage: Page) {
+        guard newPage.id != page.id else { return }
+        page = newPage
+        pageChanged = false
+    }
+
     func resize(width: Double? = nil, height: Double? = nil) {
         let w = min(max(width ?? target.width, 0.1), 1)
         let h = min(max(height ?? target.height, 0.05), 1)
@@ -221,6 +232,11 @@ struct SignatureSheet: View {
                 Text(draft.pageChanged ? L10n.markupChanged : L10n.signatureSaveFailed)
             }
             .task { await draft.load() }
+            // Open beside the page, the panel goes with the page being read.
+            // As a sheet it covers the page, which cannot change under it.
+            .onChange(of: draft.model.selectedPageID) { _, _ in
+                if isEmbedded, let page = draft.model.selectedPage { draft.follow(page) }
+            }
         .toolPanelAppearance(isEmbedded: isEmbedded)
         .proPaywall($proFeature)
         #if os(macOS)
@@ -451,6 +467,13 @@ struct SignatureSheet: View {
         }.padding(.vertical, 4)
     }
 
+    /// The preview says which page it shows: beside the page the panel goes
+    /// with the page being read, so the page is part of what is previewed.
+    private var previewLabel: String {
+        guard let index = draft.model.pages.firstIndex(where: { $0.id == draft.page.id }) else { return L10n.signaturePreview }
+        return L10n.signaturePreview + ", " + L10n.pageLabel(index + 1, of: draft.model.pages.count)
+    }
+
     private func placementPreview(_ signature: SavedSignature) -> some View {
         GeometryReader { container in
             let size = draft.page.geometry.pageSize
@@ -488,7 +511,7 @@ struct SignatureSheet: View {
                 draft.target.y = min(max(y - draft.target.height / 2, 0), 1 - draft.target.height)
             })
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(L10n.signaturePreview)
+            .accessibilityLabel(previewLabel)
             .accessibilityHint(isInitials ? L10n.initialsDrag : L10n.signatureDrag)
             .accessibilityValue(L10n.shapeCoordinates(Int(draft.target.x * 100), Int(draft.target.y * 100),
                 Int((draft.target.x + draft.target.width) * 100), Int((draft.target.y + draft.target.height) * 100)))

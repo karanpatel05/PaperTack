@@ -172,8 +172,16 @@ import PaperTackStore
     /// the first runs of this test, 13-inch iPad, 2026-12-11: "Continuo / us /
     /// Scrolling", "Wid / th", "larg / eur", "anc / ho", "Visualizacio / n".
     func testTheDisplayPanelKeepsItsWordsWholeAtTheLargestTextSize() async throws {
-        let directory = try await library()
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        // A test that fails for its own reasons must not sit in the suite
+        // failing (PM, 2026-12-11). On a phone the panel is a half-height
+        // sheet, and in some runs this test's flick is taken by the sheet,
+        // which rises and springs back, so the reading stops before the
+        // panel's end (five phone runs, never all three languages in one;
+        // no word was ever read broken). Until that is mended the phone's
+        // check is QA's own pictures; this skip comes out with the mend.
+        try XCTSkipUnless(isPad, "on a phone this test's scrolling is not reliable yet (the half-height sheet takes some flicks); QA reads the phone's panel from its own pictures")
+        let directory = try await library()
         // The panel's words, top to bottom. Fit to Width and Two Pages are an iPad's.
         let everywhere = [
             "en": ["Display", "Zoom", "Zoom to Fit", "Reading", "Night Mode",
