@@ -173,14 +173,6 @@ import PaperTackStore
     /// Scrolling", "Wid / th", "larg / eur", "anc / ho", "Visualizacio / n".
     func testTheDisplayPanelKeepsItsWordsWholeAtTheLargestTextSize() async throws {
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
-        // A test that fails for its own reasons must not sit in the suite
-        // failing (PM, 2026-12-11). On a phone the panel is a half-height
-        // sheet, and in some runs this test's flick is taken by the sheet,
-        // which rises and springs back, so the reading stops before the
-        // panel's end (five phone runs, never all three languages in one;
-        // no word was ever read broken). Until that is mended the phone's
-        // check is QA's own pictures; this skip comes out with the mend.
-        try XCTSkipUnless(isPad, "on a phone this test's scrolling is not reliable yet (the half-height sheet takes some flicks); QA reads the phone's panel from its own pictures")
         let directory = try await library()
         // The panel's words, top to bottom. Fit to Width and Two Pages are an iPad's.
         let everywhere = [
@@ -239,10 +231,19 @@ import PaperTackStore
                 // running started on Night Mode's switch and the reading
                 // stopped). Nor from either edge of a phone's screen, where a
                 // drag is the system's.
+                //
+                // A short, slow flick: a quarter of the panel at 400 points a
+                // second. On a phone the panel is a half-height sheet, and a
+                // fast flick (0.45 of the panel at 900) sometimes did not
+                // take; after that the sheet stayed stuck, stretching and
+                // springing back, and the reading stopped before the panel's
+                // end. Measured on the iPhone 17 Pro, 2026-12-11: the fast
+                // flick stuck in 1 round of 2, a slow system swipe in 2 of 2;
+                // this one moved about 97 points in each of 32 steps.
                 let start = app.coordinate(withNormalizedOffset: .zero).withOffset(
                     CGVector(dx: panel.frame.midX, dy: panel.frame.minY + panel.frame.height * 0.8))
-                start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -panel.frame.height * 0.45)),
-                            withVelocity: 900, thenHoldForDuration: 0.3)
+                start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -panel.frame.height * 0.25)),
+                            withVelocity: 400, thenHoldForDuration: 0.3)
                 usleep(600_000)
                 // Nothing moved twice running: the end of the panel. Once is
                 // not enough: one flick in a few does not take.

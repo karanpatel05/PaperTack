@@ -1,3 +1,15 @@
+## 2026-12-12 — Display words test on a phone: a short flick, and the skip comes out (Claude, feature engineer 2, PM team)
+
+`ContinuousScrollingUITests.testTheDisplayPanelKeepsItsWordsWholeAtTheLargestTextSize` reads the Display panel at AccessibilityXXXL in en, fr and es from pictures, a screenful at a time. On a phone the panel is a half-height sheet, and the test's fast held flick (velocity 900, 0.45 of the panel) sometimes left the sheet stuck, so the reading stopped early and `cb418cb` made the test skip on phones. The phone experiment of 2026-12-11 (`d826a51`) found one way that never lost a step: a quarter of the panel at 400 points a second, held 0.3 s. The test now flicks that way everywhere and runs on phones again. Test file only; nothing in the app changed.
+
+| Check | Result |
+|---|---|
+| iPhone 17 Pro (iOS 26.5), the test, first run | **Passed** (289.9 s; boot 14:01; result bundle `Test-PaperTack-iOS-2026.12.12_14-01-23`: 1 test, 1 passed). Built at `5c49d90` with this file (TEST BUILD SUCCEEDED, no warnings). |
+| iPhone 17 Pro (iOS 26.5), the test, second run | **Passed** (278.8 s): "Executed 1 test, with 0 failures (0 unexpected) in 278.827 (278.832) seconds". Phone shut down 14:11:56. |
+| iPad Pro 13-inch (iPadOS 27.0), the test | **Passed** (214.4 s), in the boot of 14:12:35 with `SyncCardUITests` (3 tests executed, 0 failures, 430.6 s). iPad shut down 14:20:32. |
+
+- **Still open:** whether a hand can get the phone's Display sheet stuck (QA with a pointer, the owner on the real iPhone). The test's change says nothing about that.
+
 ## 2026-12-12 — Docs and website: iCloud sync is Pro (Claude, release docs writer, PM team)
 
 The owner, through the PM: "icloud sync should be pro feature", as the brief's Pro list has it. The docs and the website said sync was free. Docs and pages only; nothing run.
