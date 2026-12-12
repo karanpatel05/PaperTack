@@ -1,3 +1,26 @@
+## 2026-12-12 — Docs: the sync card's words from `8884b5c`, and the untagged Pro tools "say so when used" (Claude, release docs writer, PM team)
+
+Feature engineer 2 sent the sync card's words, committed in `8884b5c`: the paywall when a free reader turns sync on, the paused lines, and Download from iCloud. The docs had marked these as still to come. Also QA 3's fix from the check of `74db8a7`, through the PM: most untagged Pro tools open and refuse at the action, and only Split refuses at the tap. Docs only, read against the en strings and `CloudSyncSettingsView` at `8884b5c`; nothing run. None of the card has been seen on a screen, since no simulator build has iCloud.
+
+**Changed:**
+- `docs/PRO_SUBSCRIPTIONS.md`:
+  - Turning sync on without Pro opens the paywall naming "iCloud sync across your devices", or says "Checking your PaperTack Pro subscription. Try again in a moment." (`turnOnRefusal`).
+  - The paused card says why, with Resume with Pro, or Manage Subscription for a billing problem.
+  - Download from iCloud: when it is offered (paused, or off with the account ready; never while syncing), its footer, and what it says afterwards and on an error.
+- `docs/PRODUCT_SPEC.md`: the 2026-12-12 decision and the expiry paragraph cite `8884b5c` instead of "still to come".
+- `docs/APP_REVIEW_NOTES.md`:
+  - §2's sync row says the paywall opens without Pro.
+  - §2's Pro-tag sentence reads "the others say so when used (Split as soon as it is tapped, the rest when their action runs)".
+  - §5 describes the paused card and Download from iCloud.
+  - The paste-in text is unchanged.
+- `docs/DEVICE_TEST_SCRIPTS.md` (Script 5 step 9):
+  - The free reader's paywall, and the "Checking" line.
+  - The paused line with Resume with Pro.
+  - Download from iCloud with its result and offline lines, and Pro back through Resume with Pro.
+  - The tester is asked to record what the card shows, since no one has seen it yet.
+
+**Not changed:** the website. The support page says sync pauses when Pro ends but doesn't mention Download from iCloud. Adding it is the PM's call, once the card has been seen on a device.
+
 ## 2026-12-12 — The sync card asks for Pro to turn sync on, says why sync is paused, and offers Download from iCloud (Claude, feature engineer 2, PM team)
 
 The owner made iCloud sync Pro (2026-12-12). Core engineer 2's `1f620e9` and `29f3ef5` gave `CloudSyncController` its gate (`EnableError.proRequired`, `.proNotYetKnown`), its pause (`pausedBecause`: `.proEnded`, `.billingProblem`) and a free one-time `downloadEverythingFromICloud()`. This is the card's side in Settings (`CloudSyncSettingsSections`), with the PM's wording and four changes.

@@ -360,12 +360,12 @@ Checklist item: "Storage-full, low-memory and interrupted-import recovery tested
 8. **On the Mac:** run the Mac app from Xcode and buy once.
    - Sign in to the sandbox under App Store → Settings when asked.
    - *Expected:* Pro unlocks; the Pro card at the bottom of Home and the lists disappears.
-9. **Sync and Pro** (sync is Pro since 2026-12-12; the sync controller's check is `1f620e9`). Use a build with the iCloud container, on a device signed in to iCloud, with a second device signed in to the same account if you have one.
-   - **A free reader:** turn on Settings → iCloud Sync → Sync with iCloud. *Expected:* sync stays off. *(The Pro offer at the switch is still to come from feature engineer 2: record what the screen shows.)*
+9. **Sync and Pro** (sync is Pro since 2026-12-12: the sync controller's check is `1f620e9`, the card's words `8884b5c`). This card has not been seen on a screen yet, since no simulator build has iCloud: record what it shows. Use a build with the iCloud container, on a device signed in to iCloud, with a second device signed in to the same account if you have one.
+   - **A free reader:** turn on Settings → iCloud Sync → Sync with iCloud. *Expected:* the paywall opens, naming "iCloud sync across your devices"; sync stays off. Right after launch, before the App Store has answered, the card may read "Checking your PaperTack Pro subscription. Try again in a moment." instead: wait and try again.
    - **After buying Pro:** turn it on again. *Expected:* sync turns on and reaches "Up to date".
-   - **When the subscription lapses** (cancel and wait, as in step 5): *Expected:* Settings → iCloud Sync reads "Paused" and its switch stays on; every document on the device stays; an edit made now waits on this device. Quit and reopen the app: still "Paused".
-   - **Pro back** (buy again, or Restore Purchases while a subscription is active): *Expected:* sync resumes and reaches "Up to date"; the edit made while paused reaches the other device.
-   - **Download from iCloud** while paused: *(Its button on the sync card is still to come from feature engineer 2. Details to fill in then.)*
+   - **When the subscription lapses** (cancel and wait, as in step 5): *Expected:* Settings → iCloud Sync reads "Paused" and its switch stays on. The card says "Sync is paused because PaperTack Pro has ended. Everything is still on this device, and your changes will upload when Pro is back.", with a **Resume with Pro** button. Every document on the device stays; an edit made now waits on this device. Quit and reopen the app: still "Paused".
+   - **Download from iCloud** while paused: the button sits below the paused line, with "Brings everything this library keeps in iCloud to this device, once. Free, and nothing is sent." under it. Tap it. *Expected:* the line then says how many documents and notebooks arrived (for example "Downloaded 2 documents and 3 notebooks."), or "Download complete." if nothing was new. With the device offline, it reads "iCloud could not be reached. Try again when you’re online."
+   - **Pro back:** tap **Resume with Pro** and buy again, or use Restore Purchases while a subscription is active. *Expected:* sync resumes and reaches "Up to date"; the edit made while paused reaches the other device.
 
 **TestFlight builds** always use the sandbox and are never charged. There, subscriptions renew daily, up to 6 times a week ([Apple: TestFlight subscriptions](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testing-subscriptions-and-in-app-purchases-in-testflight)).
 
