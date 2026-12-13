@@ -1025,6 +1025,10 @@ extension L10n {
     static var syncDownloadDone: String { tr("sync.download.done") }
     static func syncDownloadArrived(_ value0: String) -> String { tr("sync.download.arrived", value0) }
     static func syncDownloadAnd(_ value0: String, _ value1: String) -> String { tr("sync.download.and", value0, value1) }
+    static func syncDownloadList3(_ value0: String, _ value1: String, _ value2: String) -> String { tr("sync.download.list3", value0, value1, value2) }
+    static func syncDownloadArrivedBut(_ value0: String, _ value1: String) -> String { tr("sync.download.arrivedBut", value0, value1) }
+    static func syncDownloadFinishedBut(_ value0: String) -> String { tr("sync.download.finishedBut", value0) }
+    static func syncDownloadFileCount(_ count: Int) -> String { plural("sync.download.fileCount", count) }
     static var syncDownloadSignIn: String { tr("sync.download.signIn") }
     static var syncDownloadOtherAccount: String { tr("sync.download.otherAccount") }
     static var syncDownloadUnreachable: String { tr("sync.download.unreachable") }

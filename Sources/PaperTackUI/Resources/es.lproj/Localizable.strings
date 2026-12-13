@@ -909,6 +909,9 @@
 "sync.download.done" = "Descarga completada.";
 "sync.download.arrived" = "Descarga completada: %@.";
 "sync.download.and" = "%1$@ y %2$@";
+"sync.download.list3" = "%1$@, %2$@ y %3$@";
+"sync.download.arrivedBut" = "Descarga completada: %1$@, pero %2$@";
+"sync.download.finishedBut" = "Descarga terminada, pero %@";
 "sync.download.signIn" = "Inicia sesión en iCloud en este dispositivo para descargar.";
 "sync.download.otherAccount" = "Esta biblioteca se sincronizaba con otra cuenta de iCloud. Inicia sesión en esa cuenta para descargar.";
 "sync.download.unreachable" = "No se pudo conectar con iCloud. Vuelve a intentarlo cuando tengas conexión.";

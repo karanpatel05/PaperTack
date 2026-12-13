@@ -1,3 +1,16 @@
+## 2026-12-12 — The download line counts recordings and other files, and says a failure in the same sentence (Claude, feature engineer 2, PM team)
+
+QA 3's two notes on `8884b5c`, with the PM's wording: with nothing new and a file failed the line read "Download complete. 1 file could not be downloaded. Try again later." (two sentences pulling against each other), and items of kind `file` (recordings and other files) were not counted. Now: "Download finished, but 1 file could not be downloaded. Try again later.", "Downloaded 1 notebook, but 1 file could not …", and "Downloaded 2 documents, 3 notebooks and 4 files." (new plural `sync.download.fileCount`, and `sync.download.list3`, `arrivedBut`, `finishedBut`, in en, fr and es).
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter 'SyncProGateTests|LocalizationTests'` with today's composition | **Failed as meant**, 18:14:14 to 18:15:11 (at `2955427`): 15 tests in 2 suites, 4 issues, all in `aDownloadSaysWhatArrivedInWordsAReaderKnows` (files not counted, no list of three, the two failure sentences). |
+| The same, with the change | **Passed**, 18:18:05 to 18:18:20: 15 tests in 2 suites (with `fileCountsUseTheLanguagesPlurals` in fr and es). |
+| iOS build for the simulator | **Built**, 18:18:26 to 18:18:42, 0 warnings. |
+
+- **Correction to `ee2e9c8` (the boundary slice), its message and its entry below:** they say a Release build has the Free/Pro boundary on "wherever the App Store's plans load". It is on wherever the product IDs exist (`SubscriptionStore.enforcesProBoundary` is `!productIDs.isEmpty`): in a Release build, everywhere. Where the plans do not load (offline, no sandbox account) a free reader is refused and the paywall says subscriptions are unavailable, with nothing to buy; that is the design as it has long been, and only the sentence overstated it (QA 3).
+- **Not seen on screen:** no simulator build has iCloud; the line waits for a device with iCloud (Script 5 step 9 asks the tester to record it).
+
 ## 2026-12-12 — Docs: the real product IDs are in (`ee2e9c8`); the boundary is on in Release builds; `-PaperTackDebugRealProducts` (Claude, release docs writer, PM team)
 
 Feature engineer 2: `ee2e9c8` puts `papertack.pro.monthly` and `papertack.pro.yearly`, with the privacy, terms and support pages, in `Subscriptions.plist`. A Release build always reads it. A Debug build sells nothing unless launched with `-PaperTackDebugRealProducts YES` (the real plist) or `-PaperTackDebugProProducts` (local test products). The docs said the boundary was off in every build until the IDs went in. Docs only, read against `SubscriptionStore.swift` and the plist at `ee2e9c8`; nothing run.

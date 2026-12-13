@@ -51,15 +51,27 @@ import PaperTackSync
     }
 
     @Test func aDownloadSaysWhatArrivedInWordsAReaderKnows() {
-        #expect(CloudSyncSettingsSections.downloadText(newDocuments: 12, newNotebooks: 0, filesFailed: 0) == "Downloaded 12 documents.")
-        #expect(CloudSyncSettingsSections.downloadText(newDocuments: 1, newNotebooks: 0, filesFailed: 0) == "Downloaded 1 document.")
-        #expect(CloudSyncSettingsSections.downloadText(newDocuments: 2, newNotebooks: 3, filesFailed: 0)
-                == "Downloaded 2 documents and 3 notebooks.")
-        #expect(CloudSyncSettingsSections.downloadText(newDocuments: 0, newNotebooks: 1, filesFailed: 1)
-                == "Downloaded 1 notebook. 1 file could not be downloaded. Try again later.")
-        #expect(CloudSyncSettingsSections.downloadText(newDocuments: 0, newNotebooks: 0, filesFailed: 0) == "Download complete.")
-        #expect(CloudSyncSettingsSections.downloadText(newDocuments: 0, newNotebooks: 0, filesFailed: 2)
-                == "Download complete. 2 files could not be downloaded. Try again later.")
+        func text(_ documents: Int, _ notebooks: Int, _ files: Int, failed: Int = 0) -> String {
+            CloudSyncSettingsSections.downloadText(newDocuments: documents, newNotebooks: notebooks, newFiles: files, filesFailed: failed)
+        }
+        #expect(text(12, 0, 0) == "Downloaded 12 documents.")
+        #expect(text(1, 0, 0) == "Downloaded 1 document.")
+        #expect(text(2, 3, 0) == "Downloaded 2 documents and 3 notebooks.")
+        // Recordings and other files are counted too (QA 3).
+        #expect(text(0, 0, 1) == "Downloaded 1 file.")
+        #expect(text(2, 3, 4) == "Downloaded 2 documents, 3 notebooks and 4 files.")
+        #expect(text(0, 0, 0) == "Download complete.")
+        // A failure in the same sentence, not beside "complete" (QA 3).
+        #expect(text(0, 1, 0, failed: 1) == "Downloaded 1 notebook, but 1 file could not be downloaded. Try again later.")
+        #expect(text(0, 0, 0, failed: 2) == "Download finished, but 2 files could not be downloaded. Try again later.")
+    }
+
+    @Test(arguments: [("fr", "fichier", "fichiers"), ("es", "archivo", "archivos")])
+    func fileCountsUseTheLanguagesPlurals(language: String, file: String, files: String) throws {
+        let bundle = try LocalizationTests.bundle(language)
+        let format = bundle.localizedString(forKey: "sync.download.fileCount", value: nil, table: nil)
+        #expect(String(format: format, locale: Locale(identifier: language), 1) == "1 \(file)")
+        #expect(String(format: format, locale: Locale(identifier: language), 3) == "3 \(files)")
     }
 
     /// No "1 documents" in any language.

@@ -252,6 +252,7 @@ struct CloudSyncSettingsSections: View {
                 let after = await kindCounts()
                 downloadMessage = Self.downloadText(newDocuments: max(after.documents - before.documents, 0),
                                                     newNotebooks: max(after.notebooks - before.notebooks, 0),
+                                                    newFiles: max(after.files - before.files, 0),
                                                     filesFailed: report.filesFailed)
             } catch {
                 downloadMessage = Self.downloadErrorText(error)
@@ -259,10 +260,12 @@ struct CloudSyncSettingsSections: View {
         }
     }
 
-    /// The library's documents and notebooks, to say what a download brought.
-    private func kindCounts() async -> (documents: Int, notebooks: Int) {
-        guard let store = session.environment?.store, let items = try? await store.items(in: .all) else { return (0, 0) }
-        return (items.filter { $0.item.kind == .document }.count, items.filter { $0.item.kind == .notebook }.count)
+    /// The library's documents, notebooks and other files (recordings
+    /// among them), to say what a download brought.
+    private func kindCounts() async -> (documents: Int, notebooks: Int, files: Int) {
+        guard let store = session.environment?.store, let items = try? await store.items(in: .all) else { return (0, 0, 0) }
+        func count(_ kind: ItemKind) -> Int { items.filter { $0.item.kind == kind }.count }
+        return (count(.document), count(.notebook), count(.file))
     }
 
     private func accountText(_ availability: CloudSyncController.Availability) -> String {
@@ -340,14 +343,25 @@ struct CloudSyncSettingsSections: View {
         paused || (!enabled && availability == .ready)
     }
 
-    static func downloadText(newDocuments: Int, newNotebooks: Int, filesFailed: Int) -> String {
+    /// "Downloaded 2 documents, 3 notebooks and 1 file." and, when files
+    /// failed, one sentence: "Downloaded 2 documents, but 1 file could not be
+    /// downloaded…" or "Download finished, but …" (PM, from QA 3's notes:
+    /// "Download complete." beside a failure pulled against it; recordings
+    /// and other files were not counted).
+    static func downloadText(newDocuments: Int, newNotebooks: Int, newFiles: Int, filesFailed: Int) -> String {
         var parts: [String] = []
         if newDocuments > 0 { parts.append(L10n.syncDownloadDocumentCount(newDocuments)) }
         if newNotebooks > 0 { parts.append(L10n.syncDownloadNotebookCount(newNotebooks)) }
-        var text = parts.isEmpty ? L10n.syncDownloadDone
-            : L10n.syncDownloadArrived(parts.count == 2 ? L10n.syncDownloadAnd(parts[0], parts[1]) : parts[0])
-        if filesFailed > 0 { text += " " + L10n.syncDownloadFilesFailed(filesFailed) }
-        return text
+        if newFiles > 0 { parts.append(L10n.syncDownloadFileCount(newFiles)) }
+        let list: String? = switch parts.count {
+        case 0: nil
+        case 1: parts[0]
+        case 2: L10n.syncDownloadAnd(parts[0], parts[1])
+        default: L10n.syncDownloadList3(parts[0], parts[1], parts[2])
+        }
+        guard filesFailed > 0 else { return list.map(L10n.syncDownloadArrived) ?? L10n.syncDownloadDone }
+        let failed = L10n.syncDownloadFilesFailed(filesFailed)
+        return list.map { L10n.syncDownloadArrivedBut($0, failed) } ?? L10n.syncDownloadFinishedBut(failed)
     }
 
     static func downloadErrorText(_ error: Error) -> String {
