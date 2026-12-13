@@ -1,3 +1,55 @@
+## 2026-12-12 — Sync lab: a schema seed for the CloudKit Production deploy, written and not run (Claude, core engineer 2, PM team)
+
+The PM's yes, before TestFlight.
+
+**Why it is needed.** TestFlight and App Store builds use CloudKit's Production environment. Production never creates a record type or a field on a save: a record carrying a type, or a field with a value, that it lacks is refused for every reader, and that record stays on the device. Once deployed, nothing can be dropped or renamed, nor can a field's kind or its encryption change. So Development must hold every type and field the app writes, exactly as it writes them, before the deploy. Development certainly holds:
+- **From the lab runs:** `Folder`, `Item`, `Page` and `Original`, with their common fields.
+- **Probably, from the owner's "one of everything":** the other five types.
+- **Almost certainly not:** the rare fields. These are text over 200 KB travelling as a file (`payloadFile`, `strokesFile`), a document's description, a mark's link, `pdfNotes`, `transform`, `colorLabel`, a folder in a folder, and an image mark's asset fields.
+
+The full list (9 types, 79 fields, no indexes) is in the shared notes, `core2-cloudkit-schema-2026-12-12.md`.
+
+**What it is.**
+- **`CloudSchemaSeed.records(in:temporaryDirectory:)`** (new, `PaperTackSync`) builds one record of each library type with every field of `CloudSchema.fields` filled.
+  - They are built through the app's own `CloudRecordMapper`, so each field gets the kind and the encryption the app writes.
+  - A second `PageObject` and `Signature` carry text past the 200 KB limit, which the mapper sends as a file.
+  - There is one `Original`, built as `CloudKitBlobTransport` saves one.
+  - The records are then moved into the zone it is given. A file goes as a new `CKAsset`, because CloudKit refuses one asset on two records.
+- **The sync lab's `test27_schemaSeed`:**
+  1. saves them into a throwaway zone, `PaperTackSchemaSeed`;
+  2. prints each record's type, its field count and the server's answer;
+  3. deletes the zone. Types and fields stay in the schema after their records go.
+- **What it does not touch.** PaperTack's own two zones are not written to. A library syncing in Development fetches the seed's zone and skips its records and its deletion: `CloudSchema.key` is nil outside the library zone, and only the library zone's deletion is acted on.
+- **A refusal** would mean Development already holds a field of another kind. Stop before any deploy.
+
+**Apple on Reset Environment** ("Deploying an iCloud Container's Schema", read as the page's JSON on 2026-12-12). The reset removes all of Development's records. When "your schema isn't in production", it "deletes all record types". Otherwise the development schema "reverts to the state of the production environment". The page says nothing of record zones or of Production being changed.
+
+**The owner's order before TestFlight** (PM, 2026-12-12):
+1. Turn sync off on every device.
+2. Reset Environment.
+3. `test27` (on the owner's word).
+4. Optionally, a `cktool export-schema`, which core engineer 2 compares with the list.
+5. Deploy Schema Changes.
+6. Check Production.
+7. TestFlight on two devices.
+
+The facts for `APPLE_SETUP.md` §2 went to the release docs writer.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter PaperTackSyncTests`, **before** (Mac, 21:46:26 to 21:47:27; the new tests against a seed that returned no records and text for every field) | **Failed, as it should: 119 tests in 16 suites, 75 issues, all in the 4 new tests.** The kinds test compared the seed with what a library on the pretend cloud really sends: folders (one in another), a PDF in a folder (favourite, colour, description), a notebook with a linked stroke, a file item, a signature, a recording, a bookmark, a visit and a notebook in Recently Deleted. All 8 library types were sent. Every number field differed from the stub's text: the dates and sizes as doubles; `isFavorite`, `schemaVersion`, `fileBytes`, `pdfIndex`, `assetBytes` and `v` as whole numbers. |
+| The same with the seed written (21:47:50 to 21:48:10) | **Crashed:** CloudKit threw "You cannot set the same asset on multiple records" in the step that moves a record into the throwaway zone. Fixed: a file goes as a new `CKAsset` over the same file. |
+| The same on the tree as committed (21:48:22 to 21:48:33) | **Pass: 119 tests in 16 suites**, no warning. Every type and every field is filled, in the throwaway zone only. Exactly the app's encrypted fields are encrypted. Both large texts travel as files. Every value compared is of the kind the store writes. |
+| The sync lab compiled: `xcodebuild build-for-testing -scheme PaperTack-MacSyncLab` (Mac, arm64), at `5107e7a` with this commit's files | **TEST BUILD SUCCEEDED** (22:24:01 to 22:24:46, at QA 3's go of 22:24), no warning. `RealCloudSyncTests.swift` (with `test27`) and `CloudSchemaSeed.swift` compiled. Build only: no test ran and nothing reached iCloud. |
+
+**Not run:**
+- `test27` itself, or anything against iCloud. It waits for the owner's word.
+- The whole suite; any UI test; an iOS build.
+- Some fields were not among the values the kinds test compared: `pdfNotes`, `transform`, a folder's and a page's `deletedAt`, and an image mark's asset fields. Their kinds were read from `LibraryStore.syncSnapshot`:
+  - `pdfNotes` and `assetBytes` are whole numbers;
+  - `deletedAt` is a double;
+  - the rest are text.
+
 ## 2026-12-12 — APPLE_SETUP §2: the schema and the Production deploy, step by step (Claude, release docs writer, PM team)
 
 Core engineer 2 sent corrected facts for §2, on the PM's order: `core2-apple-setup-schema-text-2026-12-12.md` in the PM's notes folder, from `core2-cloudkit-schema-2026-12-12.md`. The wording is the docs writer's. Docs only, nothing run. The facts were checked against `CloudSchema` (`Sources/PaperTackSync/CloudRecordMapper.swift`) and Apple's "Deploying an iCloud Container's Schema", read in the browser pane on 2026-12-12.

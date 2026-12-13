@@ -1177,6 +1177,39 @@ import PaperTackTestSupport
         }
     }
 
+    // MARK: The schema, before it is deployed to Production
+
+    /// Makes Development's schema hold every record type and every field the
+    /// app saves, each of the kind and with the encryption the app writes
+    /// (`CloudSchemaSeed`), before the schema is deployed to Production,
+    /// where no save ever makes one. One record of each type (two of a mark
+    /// and of a signature, one with text past the size limit) goes into a
+    /// throwaway zone, `PaperTackSchemaSeed`, which is then deleted: types
+    /// and fields stay in the schema after their records go.
+    ///
+    /// PaperTack's own two zones are not written to. A library syncing in
+    /// Development fetches the seed's zone and skips its records and its
+    /// deletion (`CloudSchema.key` is nil outside the library zone). A
+    /// refusal means Development already holds a field of another kind:
+    /// stop and look before any deploy.
+    ///
+    /// Run only on the owner's word (PM, 2026-12-12): after Reset Environment
+    /// in CloudKit Console, with sync off on every device.
+    @Test func test27_schemaSeed() async throws {
+        let lab = try Lab()
+        let check = "schema seed"
+        let zone = CKRecordZone.ID(zoneName: "PaperTackSchemaSeed", ownerName: CKCurrentUserDefaultName)
+        let before = try await lab.cloud.allZoneNames()
+        print("SYNC LAB | \(check) | \(Lab.clock()) zones before: \(before)")
+        let (answers, gone) = try await lab.cloud.saveSchemaSeed(in: zone)
+        for answer in answers { print("SYNC LAB | \(check) | \(answer)") }
+        let after = try await lab.cloud.allZoneNames()
+        print("SYNC LAB | \(check) | \(Lab.clock()) the seed's zone \(gone ? "GONE" : "STILL THERE"); zones after: \(after)")
+        #expect(!answers.isEmpty && answers.allSatisfy { $0.hasSuffix(": saved") }, "not every record was saved: see the lines above")
+        #expect(gone, "the seed's zone was not deleted")
+        #expect(after == before.filter { $0 != zone.zoneName }, "the zones are not as they were")
+    }
+
     @Test(.disabled("A full iCloud cannot be provoked safely on the owner's account."))
     func test18_quota() {}
 
@@ -1514,6 +1547,48 @@ struct CloudLook: Sendable {
             token = page.changeToken
             if !page.moreComing { return counts }
         }
+    }
+
+    /// Saves the schema seed (`CloudSchemaSeed`) into `zone`, made for it,
+    /// then deletes the zone, whatever the saves did. Each record's type,
+    /// how many fields it fills and the server's answer ("saved", or the
+    /// refusal), and whether the zone is gone. Built here, so no record
+    /// crosses from the test's actor; no field's value is printed.
+    func saveSchemaSeed(in zone: CKRecordZone.ID) async throws -> (answers: [String], zoneGone: Bool) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("PaperTackSchemaSeed-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let records = try CloudSchemaSeed.records(in: zone, temporaryDirectory: directory)
+        var answers: [String] = []
+        var failure: (any Error)?
+        do {
+            let (zones, _) = try await database.modifyRecordZones(saving: [CKRecordZone(zoneID: zone)], deleting: [])
+            if case .failure(let error)? = zones[zone] { throw error }
+            let (saved, _) = try await database.modifyRecords(saving: records, deleting: [], savePolicy: .allKeys, atomically: false)
+            for record in records {
+                let fields = Set(record.allKeys()).union(record.encryptedValues.allKeys()).count
+                switch saved[record.recordID] {
+                case .success?: answers.append("\(record.recordType) (\(fields) fields): saved")
+                case .failure(let error)?:
+                    answers.append("\(record.recordType) (\(fields) fields): REFUSED, code \((error as? CKError)?.code.rawValue ?? -1): \(error.localizedDescription)")
+                case nil: answers.append("\(record.recordType) (\(fields) fields): NO ANSWER")
+                }
+            }
+        } catch {
+            failure = error
+        }
+        _ = try? await database.modifyRecordZones(saving: [], deleting: [zone])
+        // UNSURE: how soon a deleted zone stops being listed; asked for up to a minute, as the reset does.
+        var gone = false
+        for _ in 0..<30 {
+            if !(try await allZoneNames()).contains(zone.zoneName) { gone = true; break }
+            try await Task.sleep(for: .seconds(2))
+        }
+        if let failure {
+            throw LabFailure("SYNC LAB | schema seed | could not save: \(failure). The seed's zone \(gone ? "GONE" : "STILL THERE").")
+        }
+        return (answers, gone)
     }
 }
 
