@@ -90,8 +90,8 @@ Source: `Sources/PaperTackUI/ProFeature.swift` (the one list; the paywall is bui
 
 **The subscription:**
 - monthly and yearly auto-renewable products in one group, each with a free one-week introductory offer;
-- prices come from the App Store. `[OWNER: confirm the product IDs and prices; the owner's prices are US $0.99 a month and $7.99 a year]`;
-- the paywall shows the renewal terms, Restore Purchases, Terms of Use, Privacy Policy and Support. `[OWNER: the three URLs in Subscriptions.plist must be live before review]`.
+- product IDs `papertack.pro.monthly` and `papertack.pro.yearly` (`Subscriptions.plist`, `ee2e9c8`); prices come from the App Store. `[OWNER: confirm the prices, the free week and the territories in App Store Connect; the owner's prices are US $0.99 a month and $7.99 a year]`;
+- the paywall shows the renewal terms, Restore Purchases, Terms of Use, Privacy Policy and Support. The three URLs are in `Subscriptions.plist` (`ee2e9c8`) and on GitHub Pages, republished by the PM on 2026-12-12. `[OWNER: check they still open just before you submit]`.
 - **No sandbox tester note is needed:** there is no login, and App Review buys with its own sandbox account. `[OWNER: add one only if you want to point the reviewer at something specific]`
 
 **Where the paywall can be reached:**
@@ -191,5 +191,5 @@ Owner, 2026-12-04: version 1 ships with on-device AI. Everything runs on the dev
 ## Before submitting `[OWNER]`
 
 - Fill in the contact, and decide the sample files (§3), the sync state (§5) and the age-rating answer (§5).
-- Make sure the review build has the real subscription product IDs and live Terms, Privacy and Support URLs (`Sources/PaperTackUI/Resources/Subscriptions.plist`). Without them the paywall offers no purchase, and no ads show (§2, §5).
+- The review build is a Release build, so it reads the real product IDs and the Terms, Privacy and Support URLs from `Sources/PaperTackUI/Resources/Subscriptions.plist` (since `ee2e9c8`). Make sure the three pages still open when you submit; without both legal pages the build would sell nothing and show no ads (§2, §5).
 - Keep section 1 in step with what the review build really does. If a Pro feature, a permission or the ads change, this file and section 1 change with them.

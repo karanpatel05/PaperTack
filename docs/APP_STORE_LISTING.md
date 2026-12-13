@@ -27,7 +27,7 @@ Do these first. Each one blocks a later step.
 3. **The three web pages are live:** privacy, terms and support (addresses in section 5).
 4. **Export compliance answer** for each app, decided with an adviser (`docs/APPLE_SETUP.md` §7, item 5).
 5. **A build of each app,** archived and uploaded from Xcode (`docs/APPLE_SETUP.md` §6a for the Mac; the iOS scheme is `PaperTack-iOS`). You can fill in the whole listing before the build arrives, but you can't submit without one.
-6. **`Subscriptions.plist` holds the two product IDs and the three URLs** in the build you upload (`docs/APPLE_SETUP.md` §4). An empty list ships every Pro feature free.
+6. **`Subscriptions.plist` holds the two product IDs and the three URLs** in the build you upload (`docs/APPLE_SETUP.md` §4). Done since `ee2e9c8`: a Release build made from it reads them.
 
 ## 2. Create the app record
 
@@ -376,7 +376,7 @@ Política de privacidad: https://karanpatel05.github.io/PaperTack/privacy.html
 
 ### Subscriptions
 
-Group name: **PaperTack Pro**. The reference names and product IDs are yours to choose (`docs/APPLE_SETUP.md` §3).
+Group name: **PaperTack Pro**. The product IDs are `papertack.pro.monthly` and `papertack.pro.yearly`, as the owner made them and `Subscriptions.plist` has them (`docs/APPLE_SETUP.md` §3). The reference names are yours to choose.
 
 | | Display name (30) | Description (45) |
 |---|---|---|

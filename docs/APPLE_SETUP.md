@@ -85,7 +85,7 @@ build with the three lines above. The two-device checklist is in TEST_MATRIX.
 ## 3. App Store Connect (M5)
 
 - Create the app records for iOS and macOS under the same bundle ID (universal purchase).
-- Create **one subscription group** containing two auto-renewable subscriptions: Pro Monthly and Pro Annual. Choose the product IDs yourself; the code reads them from configuration, never hard-coded.
+- Create **one subscription group** containing two auto-renewable subscriptions: Pro Monthly and Pro Annual. Their product IDs are `papertack.pro.monthly` and `papertack.pro.yearly` (the owner's, made in App Store Connect); the code reads them from `Sources/PaperTackUI/Resources/Subscriptions.plist`, never hard-coded.
 - Prices:
   - **The US prices are the base:** US $0.99 a month and US $7.99 a year (owner, 2026-12-02).
   - **Every other storefront takes Apple's equivalent of them** (owner, 2026-12-10: "pricing in all countires will be USD equivalent"). No storefront gets a price set by hand; the brief's CA$5.49 / CA$34.99 are dropped.
@@ -167,9 +167,13 @@ These are real URLs you host. The app won't ship placeholder links:
 
 ### Turning on purchases and the Free/Pro boundary
 
-- **The boundary is off in every build until `Sources/PaperTackUI/Resources/Subscriptions.plist` has the product IDs** (`SubscriptionStore.enforcesProBoundary`, `allows(_:)`). Shipped with the list empty, every free reader has every Pro feature, no export carries the PaperTack mark, and no ads show.
-- **The trap beside it.** With product IDs but no Privacy and Terms URLs, the boundary is on but nothing can be bought (`SubscriptionConfiguration.canPurchase` needs both URLs). Every Pro feature is locked for everyone, with no way to unlock it.
-- **So the IDs and the URLs go in together.** Add the two real product IDs and the three `https` addresses (`PrivacyURL`, `TermsURL` and `SupportURL`, as listed above) in one change. Then check the boundary in a Release build (`docs/RELEASE_CHECKLIST.md`).
+- **The product IDs and the pages are in** (`ee2e9c8`, 2026-12-12): `Sources/PaperTackUI/Resources/Subscriptions.plist` has `papertack.pro.monthly` and `papertack.pro.yearly`, and the three `https` addresses listed above.
+- **A Release build always reads it,** so the Free/Pro boundary is on in every Release, TestFlight and App Store build (`SubscriptionStore.enforcesProBoundary`, `allows(_:)`), and turning iCloud sync on there needs Pro. The boundary does not wait for the App Store's plans: where they don't load (offline at first launch, a StoreKit error), a free reader's Pro features stay locked, nothing can be bought, and no ads show.
+- **A Debug build sells nothing unless asked** (the PM, 2026-12-11). With no argument it has no products: every feature is open, no export carries the PaperTack mark, no ads show, and the UI tests run as before. Two Debug-only arguments change that:
+  - `-PaperTackDebugRealProducts YES` reads the real plist, for a sandbox try on a device (`docs/DEVICE_TEST_SCRIPTS.md`, Script 5);
+  - `-PaperTackDebugProProducts id1,id2` uses Xcode's local test products (the `PaperTack-Subscriptions` scheme).
+- **IDs without the legal pages are refused.** `SubscriptionConfiguration.read(plist:)` accepts product IDs only with both the privacy and terms pages (`https`, no placeholder host). A build whose plist it refuses sells nothing and locks nothing. Change the IDs and the pages together all the same.
+- **Still to do:** check the boundary in a Release build (`docs/RELEASE_CHECKLIST.md`).
 
 ## 5. Release-time declarations
 

@@ -1,3 +1,37 @@
+## 2026-12-12 — Docs: the real product IDs are in (`ee2e9c8`); the boundary is on in Release builds; `-PaperTackDebugRealProducts` (Claude, release docs writer, PM team)
+
+Feature engineer 2: `ee2e9c8` puts `papertack.pro.monthly` and `papertack.pro.yearly`, with the privacy, terms and support pages, in `Subscriptions.plist`. A Release build always reads it. A Debug build sells nothing unless launched with `-PaperTackDebugRealProducts YES` (the real plist) or `-PaperTackDebugProProducts` (local test products). The docs said the boundary was off in every build until the IDs went in. Docs only, read against `SubscriptionStore.swift` and the plist at `ee2e9c8`; nothing run.
+
+**What the code does** (written from the code, not the commit message): `enforcesProBoundary` is just "there are product IDs", and `allows` is "no boundary, or StoreKit access". So in a Release build the boundary is on even where the App Store's plans don't load (offline at first launch, a StoreKit error). There a free reader's Pro features stay locked, nothing can be bought, and no ads show. `read(plist:)` refuses product IDs without both the privacy and terms pages. A build whose plist it refuses sells nothing and locks nothing, so the old "IDs without URLs lock everything" trap is gone.
+
+**Changed:**
+- `docs/APPLE_SETUP.md`:
+  - §3 names the two product IDs.
+  - §4's boundary part says the IDs and pages are in, a Release build reads them, and a Debug build sells nothing unless given one of the two arguments.
+  - The trap is replaced by the refusal. The Release-build check is left to do.
+- `docs/RELEASE_CHECKLIST.md`:
+  - The M5 owner line says the products are in.
+  - The plist item says "done in `ee2e9c8`" and stays unticked, because its Release-build boundary check is still to run.
+- `docs/DEVICE_TEST_SCRIPTS.md`:
+  - Script 0: a build from Xcode is Debug and sells nothing.
+  - Script 3: Release needs Pro on both devices; runs from Xcode need no new argument.
+  - Script 5 step 2: (a) a Debug build with `-PaperTackDebugRealProducts YES`, untried, so record what happens; or (b) TestFlight. The untried `-PaperTackDebugProProducts <real IDs>` route is dropped. The Record line matches.
+  - Script 5 step 9: run it in step 2's build, since a plain Debug build would let a free reader sync.
+  - Script 6: the plist precondition is met.
+- `docs/PRO_SUBSCRIPTIONS.md`:
+  - The boundary intro, the ads line, the two local-test lines and the sync line follow the code.
+  - "Required owner/App Store Connect setup — release blocked" becomes "done in `ee2e9c8`".
+  - The App Store Connect paragraph is unchanged.
+- `docs/PRODUCT_SPEC.md`: the Free and Pro heading, "When the boundary applies", and the 2026-12-12 decision.
+- `docs/APP_REVIEW_NOTES.md`:
+  - §2 names the product IDs. The owner's marker now asks only about prices, the free week and territories.
+  - The URLs line says they are in the plist and published, and asks the owner to check they open before submitting.
+  - The before-submitting item follows the code.
+  - The paste-in text is unchanged.
+- `docs/APP_STORE_LISTING.md`: item 6 is done, and the Subscriptions part names the product IDs.
+
+**Not changed:** `docs/REFERENCE_FEATURE_INVENTORY.md` row 48 still says "release blocked". It is a dated inventory, so the docs writer left it for the PM.
+
 ## 2026-12-12 — The boundary slice: the real product IDs, read by a Release build; a Debug build sells nothing unless asked (Claude, feature engineer 2, PM team)
 
 The owner made the two subscriptions in App Store Connect (`papertack.pro.monthly`, `papertack.pro.yearly`). The PM's design of 2026-12-11, one change:

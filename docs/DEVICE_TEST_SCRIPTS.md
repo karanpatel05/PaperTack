@@ -49,7 +49,7 @@ Then tick the matching item in `docs/RELEASE_CHECKLIST.md` only when every step 
 **Expected:**
 - The build finishes with no warnings.
 - PaperTack opens on the device and Home appears.
-- With `Subscriptions.plist` still empty, every feature is unlocked, no Pro offer can be bought, and no ads appear. That is the normal state before release.
+- A build run from Xcode is a Debug build, which sells nothing unless asked (since `ee2e9c8`): every feature is unlocked, no Pro offer can be bought, and no ads appear. A TestFlight or App Store build has the Free/Pro boundary on (`docs/APPLE_SETUP.md` §4).
 
 **Record:**
 - device model and OS version;
@@ -139,7 +139,7 @@ Checklist item: "M3 notebooks verified, including Apple Pencil on hardware".
   3. Add the three iCloud lines to `Config/Signing.local.xcconfig`, run `xcodegen generate`, and rebuild.
 - **For a build run from Xcode**, the Development environment creates its record types the first time each kind of thing is saved; step 2 below does that.
 - **For a TestFlight build**, the schema must first be deployed to **Production** in CloudKit Console. That deploy is your step to approve (`docs/APPLE_SETUP.md`, "Production").
-- **Pro on both devices, in a TestFlight or App Store build.** Sync is Pro (owner, 2026-12-12). A build with the product IDs in `Subscriptions.plist` needs Pro, or the free week, on both devices to sync. A build without them, such as today's Debug builds from Xcode, has the boundary off and syncs without Pro.
+- **Pro on both devices, in a TestFlight or App Store build.** Sync is Pro (owner, 2026-12-12). A Release build (TestFlight or the App Store) reads the product IDs in `Subscriptions.plist` (since `ee2e9c8`) and needs Pro, or the free week, on both devices to sync. A Debug build run from Xcode ignores them unless launched with `-PaperTackDebugRealProducts YES`, so it has the boundary off and syncs without Pro: runs of steps 15 to 20 from Xcode need no new argument.
 - **Two devices** (or a device and a Mac) signed in to the same Apple Account, each running a build made with those lines.
 - **For steps 15 to 20, a build with today's seven sync fixes** (2026-12-11), on both devices:
   - `51b2423`: learning that iCloud's data was deleted no longer ends the app;
@@ -332,9 +332,9 @@ Checklist item: "Storage-full, low-memory and interrupted-import recovery tested
    - a sandbox tester under Users and Access → Sandbox → (+), using an email address never used for an Apple Account ([create a sandbox account](https://developer.apple.com/help/app-store-connect/test-in-app-purchases/create-a-sandbox-apple-account/)).
 
    Product changes can take up to an hour to reach the sandbox.
-2. **A way for the build to offer Pro.** Either:
-   - **(a) The release way.** Put the two real product IDs and published `https://` privacy and terms addresses in `Sources/PaperTackUI/Resources/Subscriptions.plist`. This waits on hosting the site (see the release docs report).
-   - **(b) Debug only, before the site exists.** Keep the **PaperTack-iOS** scheme, which has no local StoreKit file, and add `-PaperTackDebugProProducts <monthly ID>,<yearly ID>` with your real IDs to its Run arguments. This should load the real products from the sandbox; **it hasn't been tried yet**, so record what happens.
+2. **A build that offers Pro.** `Sources/PaperTackUI/Resources/Subscriptions.plist` has the real product IDs (`papertack.pro.monthly` and `papertack.pro.yearly`) and the published privacy, terms and support pages since `ee2e9c8`. Either:
+   - **(a) A Debug build from Xcode on the device.** A Debug build sells nothing unless asked, so keep the **PaperTack-iOS** scheme, which has no local StoreKit file, and add `-PaperTackDebugRealProducts YES` to its Run arguments. The build then reads the real plist and loads the products from the sandbox. **It hasn't been tried yet**, so record what happens.
+   - **(b) A TestFlight build.** A Release build always reads the plist, so it needs no argument. TestFlight purchases use the sandbox and are never charged.
    - Don't use the `PaperTack-Subscriptions` scheme on a device. It runs against local test products and a `/tmp` library meant for the Simulator.
 3. **Ads in this debug build are Google's test ads** (script 0). As soon as Pro can be bought, a free user sees ads, labelled "Test mode". A debug build requests your live ads only with `-PaperTackDebugLiveAds YES`, so **don't add it**.
 
@@ -360,7 +360,7 @@ Checklist item: "Storage-full, low-memory and interrupted-import recovery tested
 8. **On the Mac:** run the Mac app from Xcode and buy once.
    - Sign in to the sandbox under App Store → Settings when asked.
    - *Expected:* Pro unlocks; the Pro card at the bottom of Home and the lists disappears.
-9. **Sync and Pro** (sync is Pro since 2026-12-12: the sync controller's check is `1f620e9`, the card's words `8884b5c`). This card has not been seen on a screen yet, since no simulator build has iCloud: record what it shows. Use a build with the iCloud container, on a device signed in to iCloud, with a second device signed in to the same account if you have one.
+9. **Sync and Pro** (sync is Pro since 2026-12-12: the sync controller's check is `1f620e9`, the card's words `8884b5c`). This card has not been seen on a screen yet, since no simulator build has iCloud: record what it shows. Run it in the build from step 2. A plain Debug build has the boundary off, so sync would turn on for a free reader there. Use a build with the iCloud container, on a device signed in to iCloud, with a second device signed in to the same account if you have one.
    - **A free reader:** turn on Settings → iCloud Sync → Sync with iCloud. *Expected:* the paywall opens, naming "iCloud sync across your devices"; sync stays off. Right after launch, before the App Store has answered, the card may read "Checking your PaperTack Pro subscription. Try again in a moment." instead: wait and try again.
    - **After buying Pro:** turn it on again. *Expected:* sync turns on and reaches "Up to date".
    - **When the subscription lapses** (cancel and wait, as in step 5): *Expected:* Settings → iCloud Sync reads "Paused" and its switch stays on. The card says "Sync is paused because PaperTack Pro has ended. Everything is still on this device, and your changes will upload when Pro is back.", with a **Resume with Pro** button. Every document on the device stays; an edit made now waits on this device. Quit and reopen the app: still "Paused".
@@ -370,7 +370,7 @@ Checklist item: "Storage-full, low-memory and interrupted-import recovery tested
 **TestFlight builds** always use the sandbox and are never charged. There, subscriptions renew daily, up to 6 times a week ([Apple: TestFlight subscriptions](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testing-subscriptions-and-in-app-purchases-in-testflight)).
 
 **Record:**
-- way (a) or (b);
+- way (a), a Debug build with `-PaperTackDebugRealProducts YES`, or (b), TestFlight;
 - storefront;
 - each step's result;
 - the time Pro took to unlock and to end.
@@ -391,7 +391,7 @@ Checklist item: "M5 subscriptions: purchase, restore, renewal, expiry, refund/re
 
 **Needed first for a TestFlight build to request real ads:**
 - Your AdMob app ID and the banner and interstitial unit IDs in the archive's build settings. They are already in `Signing.local.xcconfig`.
-- `Subscriptions.plist` with the real product IDs and `https://` privacy and terms addresses. Without them nobody sees ads, because nobody could buy Pro.
+- `Subscriptions.plist` with the real product IDs and `https://` privacy and terms addresses: in since `ee2e9c8`, and a TestFlight build always reads them. Without them nobody would see ads, because nobody could buy Pro.
 - The products in App Store Connect.
 - Ads serve only partly until the App Store listing is linked in AdMob and `app-ads.txt` is published on the developer website ([AdMob: app-ads.txt](https://support.google.com/admob/answer/9363762)).
 - The GDPR message published under AdMob → Privacy & messaging, for users in Europe.

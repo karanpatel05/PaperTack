@@ -66,12 +66,12 @@ iPhone and iPad open Settings from the library's ⋯ menu; the Mac uses the stan
 - **About:** version and build, and the statement that documents are processed on the device and their contents are never used for ads or tracking. (It said "no ads and no tracking" until the free version got ads on 2026-11-29.) Update it when sync ships.
 - Not shown until real: iCloud sync status (M2), Pro plan / Restore Purchases / Manage Subscription (M5), and support/privacy/terms links (release-blocked until the pages exist).
 
-## Free and Pro (built; enforced once `Subscriptions.plist` has the product IDs)
+## Free and Pro (built; enforced in Release builds since `ee2e9c8`)
 
 Pro is one subscription covering iPhone, iPad and Mac (universal purchase). Prices are configured in App Store Connect and never hard-coded. The paywall displays prices supplied by StoreKit.
 
 - **What Pro unlocks.** `Sources/PaperTackUI/ProFeature.swift` is the one list of what Pro unlocks; everything else is free. The details, and how the boundary is switched on, are in `docs/PRO_SUBSCRIPTIONS.md`.
-- **When the boundary applies.** It holds only once `Sources/PaperTackUI/Resources/Subscriptions.plist` has the product IDs. With the list empty, every feature is open, no export carries the mark and no ads show.
+- **When the boundary applies.** `Sources/PaperTackUI/Resources/Subscriptions.plist` has the product IDs since `ee2e9c8`, and a Release build (TestFlight, the App Store) always reads it, so the boundary holds there. A Debug build from Xcode has no products unless launched with `-PaperTackDebugRealProducts YES` or `-PaperTackDebugProProducts`: every feature is open, no export carries the mark and no ads show.
 
 | Free | Pro (the `ProFeature` case) |
 |---|---|
@@ -98,7 +98,7 @@ New subscribers start with a free week (below).
 - Add Pages from a PDF file stays free, and Merge in the library is Pro.
 - The PM's call: filling the blanks on a flat form stays Pro.
 
-**Decided by the owner on 2026-12-12:** iCloud sync is Pro ("icloud sync should be pro feature"), as the brief's Pro list has it. The sync controller enforces it since `1f620e9`; Settings → iCloud Sync opens the paywall when a free reader turns sync on, says why sync is paused, and offers Download from iCloud (`8884b5c`). The boundary stays off in every build until the product IDs go in.
+**Decided by the owner on 2026-12-12:** iCloud sync is Pro ("icloud sync should be pro feature"), as the brief's Pro list has it. The sync controller enforces it since `1f620e9`; Settings → iCloud Sync opens the paywall when a free reader turns sync on, says why sync is paused, and offers Download from iCloud (`8884b5c`). The boundary is on in Release builds since `ee2e9c8`.
 
 Details are in `docs/PRO_SUBSCRIPTIONS.md`.
 
