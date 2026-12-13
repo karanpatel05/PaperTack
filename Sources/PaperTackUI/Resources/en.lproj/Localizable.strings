@@ -419,6 +419,12 @@
 "first.devices.onPad" = "PaperTack is also on iPhone and Mac";
 "first.devices.onMac" = "PaperTack is also on iPhone and iPad";
 "first.devices.detail" = "Get it from the App Store on your other devices. One Pro subscription covers them all. With Pro, iCloud sync keeps your documents on every one.";
+"first.pencil.title" = "Do you write with an Apple Pencil?";
+"first.pencil.detail" = "This sets what your finger does on a page. %@ changes it any time.";
+"first.pencil.yes" = "Yes, I use Apple Pencil";
+"first.pencil.yesDetail" = "Pencil writes; your finger scrolls.";
+"first.pencil.finger" = "No, I’ll use my finger";
+"first.pencil.fingerDetail" = "Your finger writes and draws.";
 "welcome.noAccount" = "No account needed.";
 "welcome.import.detail" = "Import PDFs, images and other files.";
 "welcome.mac.subtitle" = "Import a document, start a note, and keep everything together.";

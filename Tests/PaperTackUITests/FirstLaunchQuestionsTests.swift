@@ -48,9 +48,20 @@ import PaperTackCore
         #expect(FirstLaunch.uses("").isEmpty && FirstLaunch.uses("nonsense,pdfs") == [.pdfs])
     }
 
-    /// The welcome, where else PaperTack is, then the use question.
+    /// The welcome, where else PaperTack is, then the use question; on
+    /// iPad the Pencil question last.
     @Test func theStepsAfterGetStarted() {
         #expect(FirstLaunch.steps(isPad: false) == [.welcome, .devices, .uses])
+        #expect(FirstLaunch.steps(isPad: true) == [.welcome, .devices, .uses, .pencil])
+    }
+
+    /// A document opens with the finger drawing only on an iPad whose
+    /// stored answer (the Pencil question, or the last flip) says so.
+    @Test func theFingerDrawsWhenTheIPadsAnswerSaysSo() {
+        #expect(FingerDrawingDefault.initial(isPad: true, stored: true))
+        #expect(!FingerDrawingDefault.initial(isPad: true, stored: false))
+        #expect(!FingerDrawingDefault.initial(isPad: false, stored: true))
+        #expect(!FingerDrawingDefault.initial(isPad: false, stored: false))
     }
 
     /// Each device names the other two, each in a sentence of its own.
@@ -89,6 +100,7 @@ import PaperTackCore
         #expect(FirstLaunch.key("home.uses", defaults) == "home.uses")
         defaults.set("welcome-1", forKey: "PaperTackDebugWelcomeKey")
         #expect(FirstLaunch.key("home.uses", defaults) == "welcome-1.home.uses")
+        #expect(FirstLaunch.key(FingerDrawingDefault.baseKey, defaults) == "welcome-1.ink.fingerDrawsByDefault")
     }
     #endif
 }

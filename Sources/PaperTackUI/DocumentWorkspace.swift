@@ -9,6 +9,9 @@ import PaperTackCore
     let textSession: InlineTextSession
     let undoManager = UndoManager()
     var zoom: CGFloat = 1
+    /// Draw with Finger, this tab's own: a switch in another tab never
+    /// changes it (the PM, 2026-12-12). Nil until its document opens.
+    var fingerDrawing: Bool?
     var signatureDrafts: [PageID: SignatureDraft] = [:]
     var formSession: PDFFormSession?
     var pageToolBusy = false

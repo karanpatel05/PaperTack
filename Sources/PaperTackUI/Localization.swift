@@ -222,6 +222,12 @@ enum L10n {
     static var firstDevicesOnPad: String { tr("first.devices.onPad") }
     static var firstDevicesOnMac: String { tr("first.devices.onMac") }
     static var firstDevicesDetail: String { tr("first.devices.detail") }
+    static var firstPencilTitle: String { tr("first.pencil.title") }
+    static var firstPencilDetail: String { tr("first.pencil.detail", drawWithFinger) }
+    static var firstPencilYes: String { tr("first.pencil.yes") }
+    static var firstPencilYesDetail: String { tr("first.pencil.yesDetail") }
+    static var firstPencilFinger: String { tr("first.pencil.finger") }
+    static var firstPencilFingerDetail: String { tr("first.pencil.fingerDetail") }
     static var welcomeNoAccount: String { tr("welcome.noAccount") }
 
     static func tr(_ key: String) -> String {

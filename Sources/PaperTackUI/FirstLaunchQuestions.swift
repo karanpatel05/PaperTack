@@ -57,7 +57,7 @@ enum HomeUse: String, CaseIterable, Sendable {
 /// The first-launch screens, in order: the welcome, where else PaperTack
 /// is (owner, 2026-12-12), then the use question.
 enum FirstLaunchStep: String, Equatable, Sendable {
-    case welcome, devices, uses
+    case welcome, devices, uses, pencil
 }
 
 enum FirstLaunch {
@@ -75,7 +75,10 @@ enum FirstLaunch {
         return base
     }
 
-    static func steps(isPad: Bool) -> [FirstLaunchStep] { [.welcome, .devices, .uses] }
+    /// On iPad the Pencil question comes last (commit B, 2026-12-13).
+    static func steps(isPad: Bool) -> [FirstLaunchStep] {
+        isPad ? [.welcome, .devices, .uses, .pencil] : [.welcome, .devices, .uses]
+    }
 
     @MainActor static var isPad: Bool {
         #if os(iOS)
@@ -135,6 +138,7 @@ struct FirstLaunchFlow: View {
         switch step {
         case .welcome: WelcomeView { advance() }
         case .devices: OtherDevicesScreen(next: advance)
+        case .pencil: PencilQuestion(next: advance)
         case .uses: FirstUseQuestion(next: advance)
         }
     }
@@ -345,5 +349,109 @@ struct OtherDevicesScreen: View {
         .scrollIndicatorsFlash(onAppear: true)
         .safeAreaInset(edge: .bottom, spacing: 0) { FirstLaunchContinueBar(action: next) }
         .background(Theme.libraryBackground)
+    }
+}
+
+/// What a finger does on a page when a document opens, on iPad: the Pencil
+/// question's answer, and since then the last flip of Draw with Finger
+/// (the PM, 2026-12-12). Each open document then keeps its own switch.
+/// Phones and the Mac are left as they were: off, and on a phone a markup
+/// tool turns it on for that document.
+enum FingerDrawingDefault {
+    static let baseKey = "ink.fingerDrawsByDefault"
+
+    /// The value a document starts with.
+    static func initial(isPad: Bool, stored: Bool) -> Bool { isPad && stored }
+
+    @MainActor static var initial: Bool {
+        initial(isPad: FirstLaunch.isPad, stored: UserDefaults.standard.bool(forKey: FirstLaunch.key(baseKey)))
+    }
+
+    /// Kept for the documents opened after this one (iPad only).
+    @MainActor static func record(_ on: Bool) {
+        guard FirstLaunch.isPad else { return }
+        UserDefaults.standard.set(on, forKey: FirstLaunch.key(baseKey))
+    }
+}
+
+/// iPad only: "Do you write with an Apple Pencil?" Either card ends the
+/// question and sets what a finger does when a document opens; Skip leaves
+/// it as it is (the finger scrolls, the Pencil writes). Draw with Finger
+/// changes it any time.
+struct PencilQuestion: View {
+    let next: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        CentredScrollView { _ in
+            VStack(alignment: .leading, spacing: 20) {
+                Text(L10n.firstPencilTitle)
+                    .font(.app(.largeTitle).bold())
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("first-pencil-title")
+                Text(L10n.firstPencilDetail)
+                    .foregroundStyle(Theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("first-pencil-detail")
+                // Side by side, or one above the other at the accessibility sizes.
+                let cards = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+                cards {
+                    card(L10n.firstPencilYes, L10n.firstPencilYesDetail, symbol: "applepencil",
+                         id: "first-pencil-yes", fingerDraws: false)
+                    card(L10n.firstPencilFinger, L10n.firstPencilFingerDetail, symbol: "hand.draw",
+                         id: "first-pencil-finger", fingerDraws: true)
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: 600, alignment: .leading)
+        }
+        .scrollIndicatorsFlash(onAppear: true)
+        .safeAreaInset(edge: .top, spacing: 0) { skipBar }
+        .background(Theme.libraryBackground)
+    }
+
+    private func card(_ title: String, _ detail: String, symbol: String, id: String, fingerDraws: Bool) -> some View {
+        Button { choose(fingerDraws) } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                Image(systemName: symbol)
+                    .font(.system(size: 30, weight: .regular))
+                    .foregroundStyle(Theme.accent)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(.app(.headline))
+                    .foregroundStyle(Theme.primaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(detail)
+                    .font(.app(.subheadline))
+                    .foregroundStyle(Theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .modifier(PremiumCard())
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(id)
+    }
+
+    private var skipBar: some View {
+        HStack {
+            Spacer()
+            Button(L10n.firstSkip) { next() }
+                .font(.app(.body))
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("first-skip")
+        }
+        .padding(.horizontal, 20)
+        .background(Theme.libraryBackground)
+    }
+
+    private func choose(_ fingerDraws: Bool) {
+        UserDefaults.standard.set(fingerDraws, forKey: FirstLaunch.key(FingerDrawingDefault.baseKey))
+        next()
     }
 }

@@ -177,6 +177,10 @@ struct DocumentView: View {
         _ = DocumentUtilitiesStorage.freshStartForThrowawayLibrary
         let document = retainedState?.model ?? DocumentModel(itemID: itemID, session: session)
         _zoom = State(initialValue: retainedState?.zoom ?? 1)
+        // The tab's own switch when it has one; a document opening starts
+        // from the stored default (iPad: the Pencil question, then the last
+        // flip of Draw with Finger; elsewhere off).
+        _isFingerDrawing = State(initialValue: retainedState?.fingerDrawing ?? FingerDrawingDefault.initial)
         _model = State(initialValue: document)
         #if os(iOS)
         // Open beside the page wherever that leaves the page room (owner,
@@ -403,6 +407,10 @@ struct DocumentView: View {
             // top of their own buttons.
             .overlay(alignment: .topTrailing) { if isHidingChrome { showToolbarsButton } }
             .onChange(of: zoom) { _, value in retainedState?.zoom = value }
+            .onChange(of: isFingerDrawing) { _, on in
+                retainedState?.fingerDrawing = on
+                FingerDrawingDefault.record(on)
+            }
             .navigationTitle(model.item?.name ?? "")
             // The title's ▾ menu, as in the mockups.
             .toolbarTitleMenu { titleMenu }

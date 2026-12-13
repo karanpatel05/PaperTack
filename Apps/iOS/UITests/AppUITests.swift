@@ -1990,6 +1990,7 @@ final class AppUITests: XCTestCase {
             app.buttons["first-continue"].tap()
             XCTAssertTrue(app.buttons["first-skip"].waitForExistence(timeout: 10))
             app.buttons["first-skip"].tap()
+            app.skipThePencilQuestionOnIPad()
             XCTAssertTrue(app.buttons["home-see-all"].waitForExistence(timeout: 10))
             app.terminate()
             app = launch(args, libraryPath: library, language: language, skipWelcome: false)
@@ -2020,6 +2021,7 @@ final class AppUITests: XCTestCase {
         app.buttons["first-continue"].tap()
         XCTAssertTrue(app.buttons["first-skip"].waitForExistence(timeout: 10))
         app.buttons["first-skip"].tap()
+        app.skipThePencilQuestionOnIPad()
         XCTAssertTrue(app.buttons["home-see-all"].waitForExistence(timeout: 10))
         app.terminate()
     }

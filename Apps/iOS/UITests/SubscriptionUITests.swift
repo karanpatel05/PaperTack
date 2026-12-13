@@ -14,6 +14,7 @@ import XCTest
         app.buttons["first-continue"].tap()
         XCTAssertTrue(app.buttons["first-skip"].waitForExistence(timeout: 10))
         app.buttons["first-skip"].tap()
+        app.skipThePencilQuestionOnIPad()
         XCTAssertTrue(app.buttons["home-profile"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["pro-purchase"].exists)
         app.buttons["home-profile"].tap()

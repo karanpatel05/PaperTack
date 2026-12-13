@@ -5,7 +5,9 @@
 /// is not read as a scroll. That reservation only makes sense when a finger is
 /// allowed to draw in the first place.
 ///
-/// On iPad it often is not: "Draw with Finger" defaults to **off**, which runs
+/// On iPad it often is not: "Draw with Finger" starts **off** unless the reader
+/// said in the first-launch Pencil question, or by a later flip, that the
+/// finger draws (`FingerDrawingDefault`); off runs
 /// PencilKit at `.pencilOnly`. Reserving the finger there took it away from
 /// the scroll view and gave it to a canvas that refuses it — so with the Pen
 /// armed the finger could neither draw nor scroll, and the page would not move

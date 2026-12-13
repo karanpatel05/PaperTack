@@ -73,6 +73,7 @@ import StoreKitTest
         getStarted(app)
         for use in ["pdfs", "study"] { app.buttons["first-use-\(use)"].tap() }
         app.buttons["first-continue"].tap()
+        app.skipThePencilQuestionOnIPad()
         XCTAssertTrue(app.descendants(matching: .any)["home-templates"].firstMatch.waitForExistence(timeout: 15), "Home did not come after the question")
         let order = homeOrder(app)
         XCTAssertEqual(order.first, "home-import", "Import File does not lead Home: \(order)")
@@ -91,6 +92,7 @@ import StoreKitTest
         defer { app.terminate() }
         getStarted(app)
         app.buttons["first-skip"].tap()
+        app.skipThePencilQuestionOnIPad()
         XCTAssertTrue(app.descendants(matching: .any)["home-templates"].firstMatch.waitForExistence(timeout: 15))
         let expected = (isPad ? ["home-scan"] : []) + ["home-new-note", "home-templates", "home-import", "home-new-folder"]
         XCTAssertEqual(homeOrder(app), expected)
@@ -111,6 +113,12 @@ import StoreKitTest
             let ids = ["first-uses-title", "first-uses-detail"] + ["notes", "scanning", "pdfs", "study", "work"].map { "first-use-\($0)" }
             broken += try wordsNotWhole(app, language, ids, under: app.buttons["first-skip"])
             XCTAssertTrue(app.buttons["first-skip"].isHittable, "\(language): Skip out of reach")
+            if isPad {
+                app.buttons["first-skip"].tap()
+                XCTAssertTrue(app.staticTexts["first-pencil-title"].waitForExistence(timeout: 10), "\(language): no Pencil question")
+                broken += try wordsNotWhole(app, language, ["first-pencil-title", "first-pencil-detail", "first-pencil-yes", "first-pencil-finger"],
+                                            under: app.buttons["first-skip"])
+            }
             app.terminate()
         }
         XCTAssertTrue(broken.isEmpty, "Not whole at the largest text size:\n" + broken.joined(separator: "\n"))
@@ -128,7 +136,8 @@ import StoreKitTest
         for id in ids {
             let element = app.descendants(matching: .any)[id].firstMatch
             var upper: CGFloat { top?.frame.maxY ?? app.frame.minY }
-            var lower: CGFloat { app.buttons["first-continue"].frame.minY }
+            // Above Continue, or the screen's foot where there is none (the Pencil question).
+            var lower: CGFloat { app.buttons["first-continue"].exists ? app.buttons["first-continue"].frame.minY : app.frame.maxY }
             func inSight() -> Bool {
                 element.exists && element.frame.minY >= upper - 1 && element.frame.maxY <= lower + 1
             }
@@ -186,8 +195,19 @@ import StoreKitTest
         sleep(5)
         XCTAssertFalse(app.buttons["pro-purchase"].exists || app.buttons["pro-close"].exists, "the Pro offer landed on the question")
         app.buttons["first-skip"].tap()
+        app.skipThePencilQuestionOnIPad()
         guard app.buttons["pro-close"].waitForExistence(timeout: 20) else {
             throw XCTSkip("the Pro offer did not come after the question; the local test store's plans may not have loaded in this launch")
         }
+    }
+}
+
+extension XCUIApplication {
+    /// On iPad the Pencil question follows the use question (2026-12-13):
+    /// a test that is not about it skips it.
+    func skipThePencilQuestionOnIPad() {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { return }
+        XCTAssertTrue(staticTexts["first-pencil-title"].waitForExistence(timeout: 10), "no Pencil question on iPad")
+        buttons["first-skip"].tap()
     }
 }

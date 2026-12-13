@@ -35,8 +35,12 @@ enum WordsOnScreen {
     /// line, on the 13-inch at the largest size, 2026-12-12). A broken word is
     /// still on two lines, so this never passes a break.
     private static let lookalikes: [Character: Character] = [
-        "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y", "х": "x", "і": "i", "ј": "j", "ѕ": "s",
-        "α": "a", "ο": "o", "ρ": "p", "ι": "i", "κ": "k", "ν": "v",
+        "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y", "х": "x", "і": "l", "ј": "j", "ѕ": "s",
+        "α": "a", "ο": "o", "ρ": "p", "ι": "l", "κ": "k", "ν": "v",
+        // A capital I, a small l and a 1 can look alike in the app's font:
+        // "No, I’ll use my finger", whole on its line, was read as
+        // "No, l'Il use my finger" (13-inch, 2026-12-13). Read as one letter.
+        "i": "l", "1": "l",
     ]
 
     /// Whether `word` is somewhere in `line`, both plain. In a word of six

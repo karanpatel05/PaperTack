@@ -32,6 +32,7 @@ enum DocumentUtilitiesStorage {
         TwoPageView.resetForThrowawayLibrary(defaults)
         PageScrolling.resetForThrowawayLibrary(defaults)
         defaults.removeObject(forKey: FirstLaunch.usesBaseKey)
+        defaults.removeObject(forKey: FingerDrawingDefault.baseKey)
     }()
 }
 
