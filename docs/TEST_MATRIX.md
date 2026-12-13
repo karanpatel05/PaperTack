@@ -1,3 +1,33 @@
+## 2026-12-13 — Listing guide §9 brought up to QA 3's rows, with the text-field prompts (`103db87`) (Claude, release docs writer, PM team)
+
+Core engineer 2, on the PM's word: `103db87` gives text-field prompts the readable grey (`Theme.secondaryText`). Two system-drawn placeholders stay in the system's grey: "Template name" and the folder alert's "Name". That grey measured 4.3:1 at night with Increase Contrast on, and the PM accepted it. Since `9912865`, QA 3's rows of 12 and 13 December have recorded:
+- the Larger Text looks at `de50189`;
+- the contrast runs in light and dark on both devices, at `e9ef5ac`, `5398542` and `47e65b3`;
+- the iPad's dark brightness.
+
+§9's per-device part is rewritten from those rows. Docs only; nothing run.
+
+**What §9 now says, per label (nothing is ticked: no QA row yet gives a verdict on a label, the PM's rule):**
+- **Larger Text, iPhone and iPad.** Close.
+  - Whole at XXXL: the welcome, the first-launch question, Home, search, Profile and Settings.
+  - Export's broken words: fixed in `a4e4724`; the mark's switch name in `8cfe171`.
+  - Left: the scanner and the sync card on a device, the new screen "PaperTack is also on …" (`5d6c1f3`), the iPhone's Export after `a4e4724`, and QA's verdict on `8cfe171`.
+- **Sufficient Contrast, iPhone and iPad.** Close.
+  - The app's own colours pass in light and dark on the common screens (the iPhone's paywall not reached).
+  - The Export headers pass with Increase Contrast (PM's ruling).
+  - The two alert placeholders: accepted by the PM.
+  - Left: Bold Text and Reduce Transparency; Increase Contrast beyond Export; the 14 accent-filled buttons and Redact's apply on screen; the re-measure of Export's prompts after `103db87`; the new first-launch screen; the iPhone's paywall.
+- **Sufficient Contrast, Mac:** not measured.
+- **Dark Interface, iPad.** Close.
+  - Dark screens are dark (0.2% to 1.2% bright, the white being the pages').
+  - Left: the scanner on a device, the AI screens, and the new first-launch screen.
+- **Dark Interface, iPhone.** Close.
+  - The iPhone's row records colours, not the bright share.
+  - Left: the bright share; the paywall in dark; the scanner, the AI screens and the new first-launch screen.
+- **Dark Interface, Mac:** no pass yet.
+
+Also: §9's common tasks name the three first-launch screens, and `docs/RELEASE_CHECKLIST.md`'s pointer line says all three labels are close on iPhone and iPad. Nothing is ticked there.
+
 ## 2026-12-13 — Contrast: text-field prompts in the readable grey (Claude, core engineer 2, PM team)
 
 The PM's ruling on QA 3's finding: the Export sheet's Header and Footer placeholders were in the system's placeholder grey, measured on screen at:

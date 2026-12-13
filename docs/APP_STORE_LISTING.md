@@ -432,7 +432,7 @@ What Apple's overview adds:
 - **Voluntary for now:** the labels are voluntary today; Apple says they will become required for new apps and updates later.
 
 **PaperTack's common tasks** for this check:
-- first launch (the welcome screens);
+- first launch: the welcome, the first-launch question (`b90beab`) and "PaperTack is also on …" (`5d6c1f3`);
 - scan;
 - import and open a document, and read it;
 - search;
@@ -446,90 +446,108 @@ There is no sign-in. Apple's rule leaves out third-party content outside the com
 
 ### Per device: what the record supports today
 
+Updated 2026-12-13 from QA 3's rows of 12 and 13 December in `docs/TEST_MATRIX.md`. A label is ticked here only from QA's rows (the PM, 2026-12-12). None of those rows yet gives a verdict on a label, so nothing is ticked.
+
 | Label | iPhone | iPad | Mac |
 |---|---|---|---|
-| Larger Text | Not yet: close (five looks, below) | Not yet: close (four looks, below) | Not offered for Mac apps |
-| Sufficient Contrast | Not yet | Not yet | Not yet |
-| Dark Interface | Not yet | Not yet | Not yet |
+| Larger Text | Not yet: close (looks below) | Not yet: close (looks below) | Not offered for Mac apps |
+| Sufficient Contrast | Not yet: close (runs below) | Not yet: close (runs below) | Not yet: not measured |
+| Dark Interface | Not yet: close (looks below) | Not yet: close (looks below) | Not yet: no dark pass |
 
-**Larger Text: not yet, but close, on iPhone and iPad.**
+**Larger Text.**
 
-Apple's criteria: text enlarges to at least 200% through the common tasks, with no overlapping and no severe truncation. iOS's AX3 size is past 200%, and AX5 is past 300%.
+Apple's criteria: text enlarges to at least 200% through the common tasks, with no overlapping and no severe truncation. iOS's AX3 size is past 200%, and AX5, which is AccessibilityXXXL, is past 300%.
 
-`docs/TEST_MATRIX.md` records the largest size, AccessibilityXXXL (AX5), on iPhone 17 Pro and iPad Pro 13-inch, in English, French and Spanish. The app's font changed on 2026-11-23 (Plus Jakarta Sans), so a run from before then is old evidence:
-- **First launch, Home, shapes, a notebook and an import:** the largest-size tests in `AppUITests` passed in QA 3's sweep of all 75 on the iPad (2026-12-11).
-- **Home and library:** Home and its cards (2026-12-09), the sidebar (12-08), and the Files tab and library (accessibility slice 5, 12-04).
-- **Export:** `WatermarkExportUITests` (French at the largest size) passed with the editor's classes on the iPad (2026-12-10).
-- **The AI screens:** Summarize, Ask and Key Details in French and Spanish at the largest size (2026-12-07, 12-08).
-- **Mark up:** signatures (`EditorWorkspaceUITests`, with the editor's classes on both devices, 2026-12-10), Find & Redact (12-04), and the Display panel and its rows (12-11).
-- **Settings, Profile and the browser:** the iPhone audit probe at XXXL (slices 2 and 4).
-- **The paywall:**
-  - Spanish at XXXL still reaches Continue with Free (`SubscriptionUITests`);
-  - the reach test at XXXL (`PaywallPlansUITests`, iPad);
-  - every refusal's name and every list line whole at XXXL (`ProWordsUITests`, iPhone, 2026-12-12);
-  - QA 3's look at the largest size (iPhone 18 Pro, 12-12).
-- The audits still raise "Dynamic Type" flags on text in the app's own font. Slice 2 judged them not real, because that font scales.
+Recorded at AccessibilityXXXL, in English:
+- **QA 3's looks at `de50189`, on iPhone 17 Pro and iPad Pro 13-inch:** the welcome, the first-launch question, Home, search with results, Profile, and Settings scrolled to its end. Every word was whole, nothing was cut at a side, and every button could be reached.
+- **Export:**
+  - QA's looks found broken words in the Export bar and in the document's name; `a4e4724` fixed them (QA 3: yes, on the iPad).
+  - QA then found the PaperTack mark's switch name broken on the iPad, which `8cfe171` fixes.
+- **Earlier runs:**
+  - the largest-size tests of `AppUITests` in QA's iPad sweep (2026-12-11);
+  - signatures, on both devices (12-10);
+  - the AI screens, on both devices (12-07, 12-08);
+  - the library and the Files tab, the Display panel, Find & Redact, and the paywall (12-04 to 12-12).
+- The audits' "Dynamic Type" flags on text in the app's own font are false: that font scales (accessibility slice 2).
 
-The looks still to do at the largest size, in English at least:
-- **iPhone:**
-  - the welcome screens (last named run on 2026-11-13, before the font change);
-  - the scanner and its settings (2026-11-16 and 11-19, before it);
-  - search (nothing recorded);
-  - the Export sheet since its bar moved below the form (`5fa863f`; QA 3's look is open);
-  - the sync card's new lines, on a device with iCloud (no simulator build has it).
-- **iPad:**
-  - the scanner and its settings (as on the iPhone);
-  - search;
-  - Settings (the audit probe ran on the iPhone only);
-  - the sync card's new lines.
+Still to look at:
+- **both devices:**
+  - the scanner, on a device (a simulator has no camera);
+  - the sync card's lines, on a device with iCloud;
+  - the first-launch screen "PaperTack is also on …" (`5d6c1f3`), which came after QA's looks;
+- **iPhone:** the Export sheet after `a4e4724`;
+- **iPad:** QA's verdict on `8cfe171`.
 
-When these pass, tick Larger Text on that device.
-
-**Sufficient Contrast: not yet, on any device.**
+**Sufficient Contrast.**
 
 Apple's criteria:
 - the text and controls of the common tasks meet about 4.5:1 by default (3:1 for non-text), in light and in dark;
 - otherwise, Increase Contrast must bring them there;
 - test with Increase Contrast, Bold Text and Reduce Transparency on.
 
-What the record has:
-- every theme text colour clears 4.5:1 on every surface, by day and at night (`DesignTokenTests`, since `28bd963`);
-- a selected plan's price line: 11.53:1 by day, 10.08:1 at night (slice 8);
-- the purchase button's words: 5.3:1 by day, about 8:1 at night (`b2a4af3`, with QA 3's iPad pictures);
-- the contrast audit on iPhone 17 Pro, English, light appearance, default size: 44 flags, each judged as passing, disabled, or seen through a sheet or menu (slice 7).
+QA 3 measures each static text and each enabled button from the pictures, as WCAG's ratio (`QA3ProbeContrastUITests`). The screens:
+- the welcome and the first-launch question;
+- Home and search;
+- Profile;
+- Settings, scrolled to its end;
+- Export;
+- the paywall;
+- a notebook and its tool settings;
+- a page whose original is missing.
 
-What is missing:
-- **73 views still colour text with SwiftUI's `.secondary`**, mostly in the editor's sheets, which are part of mark-up. `DesignTokenTests` caps them at 73 but none was measured. Where `.secondary` was measured, on Profile, it was 3.12:1.
-- **No contrast audit in dark appearance** ("Not run" in slice 7), and none on the iPad, where `ContrastUITests` skips.
-- **No run with Increase Contrast, Bold Text or Reduce Transparency on.**
-- **The Mac:** not looked at (slice 7).
+What changed and what QA recorded:
+- **`de50189`:** 70 of the 73 uses of `.secondary` move to `Theme.secondaryText`, with eight uses the count could not see. The three left are pictures, whose meaning the words beside them also carry.
+- **Accent buttons:**
+  - `5398542` fixed Profile's Upgrade to Pro and the Export bar's tiles (QA 3 measured before and after);
+  - `8182fe0` and `47e65b3` fixed Signature's Place and Redact's apply, judged by reading and by unit tests.
+- **iPad Pro 13-inch, light and dark, Increase Contrast off** (`e9ef5ac`, then `5398542`): the app's own colours pass in both appearances. Exempt as disabled: the Scan card on a simulator, and Split in a one-page notebook.
+- **iPhone 17 Pro, light and dark** (`47e65b3`), the same screens but the paywall, whose plans did not load: the app's own colours pass in both appearances.
+- **System greys:**
+  - The Export form's section headers measure 3.3:1 by day as drawn (6.2:1 at night). With Increase Contrast they reach 5.7:1 by day and 8.0:1 at night, so they pass by the PM's ruling (2026-12-12), as Apple's criteria allow.
+- **Text-field prompts** (`103db87`): they now use `Theme.secondaryText`.
+  - Two prompts stay in the system's placeholder grey, inside system alerts the app cannot colour: "Template name" under Save Page as Template, and "Name" in the New Folder and Rename Folder alerts. That grey measured 4.3:1 at night with Increase Contrast on, on the Export fields. The PM accepted these two.
+  - The other nine alert fields show no prompt, because their alert says what goes in.
 
-To tick it:
-1. Move those 73 to `Theme.secondaryText`, or measure each one.
-2. Run the contrast audit through the common tasks in light and dark on iPhone and iPad.
-3. Look at the Mac's common tasks in both appearances.
+Still to run:
+- **both devices:**
+  - Bold Text and Reduce Transparency on, and Increase Contrast on beyond Export;
+  - on screen, the 14 accent-filled buttons the probe does not reach, and Redact's apply;
+  - QA 3's re-measure of Export's Header and Footer prompts after `103db87`;
+  - the first-launch screen "PaperTack is also on …";
+- **iPhone:** the paywall;
+- **Mac:** everything.
 
-**Dark Interface: not yet, on any device.**
+**Dark Interface.**
 
 Apple's criteria: with Dark Mode on, the interface stays dark through every common task, with no bright flashes. Third-party content and the person's own content are excluded.
 
 What the code shows:
 - The app follows the system appearance, and every theme colour has a night value (unit-tested).
 - The scanner and its sheets are always dark.
-- **One screen stays light:** the ink canvas, because "Paper is always white" (`InkCanvas.swift`). So in mark-up a white page fills the screen at night. **The PM's ruling (2026-12-12):** a notebook page that stays white at night is the reader's own document, like an imported PDF or a scan, so it is not a Dark Interface finding. Apple's rule excludes the person's own content. To read pages light-on-dark, use **Display → Night Mode**.
+- **One screen stays light:** the ink canvas, because "Paper is always white" (`InkCanvas.swift`). So the page stays white at night.
 
-What the record shows:
-- **Seen in dark since the 2026-11-23 redesign:**
-  - the paywall, by day and at night (iPad, 2026-12-12);
-  - the templates gallery (iPhone, iPad and Mac, 12-08);
-  - the Mac's Home (12-09).
-- **Older checks:** dark checks of the scanner, the editor, Redact and the annotation sheets (2026-11-05 to 11-18, iPhone and iPad) came before the redesign.
-- **Missing:**
-  - a dark pass through first launch, scan, open, mark up, export, Settings and the paywall on any device since the redesign;
-  - the Mac's editor, export and Settings in dark.
-- **Ads:** Google's full-screen ad after an export is third-party content outside the common tasks, so Apple's rule leaves it out. It can still be bright; the owner should know.
+**The PM's ruling (2026-12-12):** a notebook page that stays white at night is the reader's own document, like an imported PDF or a scan, so it is not a Dark Interface finding. Apple's rule excludes the person's own content. To read pages light-on-dark, use **Display → Night Mode**.
 
-To tick it: one pass per device in dark appearance through the common tasks, with pictures, noting any bright screen outside the pages themselves.
+Recorded:
+- **iPad Pro 13-inch, dark** (`e9ef5ac`, QA 3), on the same screens as the contrast runs: dark screens are dark, with 0.2% to 1.2% of each picture bright. The white is the pages' own.
+- **iPhone 17 Pro, dark** (`47e65b3`), the same screens but the paywall: QA's row records the colours. Unlike the iPad's row, it does not give the bright share.
+- **Earlier:**
+  - the paywall at night (iPad);
+  - the templates gallery (iPhone, iPad, Mac);
+  - the Mac's Home;
+  - the Mac's Settings in dark (feature engineer 2's pictures with `ccbd874`).
+
+Still to look at:
+- **both devices:**
+  - the scanner, on a device (the code holds it dark);
+  - the AI screens;
+  - the first-launch screen "PaperTack is also on …";
+- **iPhone:** the paywall in dark, and the bright share of each picture, as on the iPad;
+- **Mac:** a dark pass through the common tasks.
+
+**Ads:** Google's full-screen ad after an export is third-party content outside the common tasks, so Apple's rule leaves it out. It can still be bright; the owner should know.
+
+To tick a label on a device: QA's rows for what is still to look at, or the PM's word that a recorded run is enough.
 
 ### VoiceOver, later
 
