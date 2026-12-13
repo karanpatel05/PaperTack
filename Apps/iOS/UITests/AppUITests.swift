@@ -221,9 +221,12 @@ final class AppUITests: XCTestCase {
     func testSettingsShowsTheLibraryAndExportsABackup() throws {
         continueAfterFailure = false
         let app = launch([])
-        XCTAssertTrue(app.descendants(matching: .any)["Crop target, 1 page"].waitForExistence(timeout: 15))
         // The gear is in All Documents' tool bar; Home has the profile instead.
+        // The seeded document is looked for there too, not in Home's recents,
+        // which the tests run before this one can push it out of (QA 3,
+        // 2026-12-11).
         showAllDocuments(app)
+        XCTAssertTrue(app.descendants(matching: .any)["Crop target, 1 page"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["library-settings"].waitForExistence(timeout: 10))
         app.buttons["library-settings"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
@@ -1300,9 +1303,20 @@ final class AppUITests: XCTestCase {
         }
     }
 
-    func testShapeUndoOnImportedDocument() throws {
+    func testShapeUndoOnImportedDocument() async throws {
         continueAfterFailure = false
-        let app = launch(["-PaperTackDebugOpenItem", "Markup target"], libraryPath: "/tmp/papertack-text-markup-library")
+        // Its own library: the test ends on Redo, so in the shared markup
+        // library its shape stayed, and the next run found Manage Markup not
+        // empty (QA 3, 2026-12-11).
+        let root = URL(fileURLWithPath: "/tmp/papertack-shape-undo-ui-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+        let store = try LibraryStore(directory: root)
+        let asset = try store.assets.store(SyntheticDocuments.textPDF(pages: ["Markup target"]), kind: .pdf,
+                                           originalFilename: "Markup target.pdf")
+        _ = try await store.createItem(kind: .document, name: "Markup target", pages: [
+            .init(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: 0)),
+        ], assets: [asset])
+        let app = launch(["-PaperTackDebugOpenItem", "Markup target"], libraryPath: root.path)
         XCTAssertTrue(app.navigationBars["Markup target"].waitForExistence(timeout: 15))
         revealEditorTool(app, identifier: "editor-shapes")
         app.buttons["editor-shapes"].tap()

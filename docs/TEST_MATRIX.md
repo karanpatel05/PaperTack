@@ -1,3 +1,12 @@
+## 2026-12-12 — Two AppUITests stand alone (Claude, feature engineer 2, PM team)
+
+From QA 3's AppUITests sweep: `testShapeUndoOnImportedDocument` ended on Redo and left its shape in `/tmp/papertack-text-markup-library`, which other tests share, so a repeat found Manage Markup not empty; it now seeds its own library (a "Markup target" PDF, `SyntheticDocuments`) and removes it after. `testSettingsShowsTheLibraryAndExportsABackup` expected "Crop target" in Home's recents, which earlier tests can push it out of; it now opens All Documents first and looks there. Test file only.
+
+| Check | Result |
+|---|---|
+| `testShapeUndoOnImportedDocument` twice on HEAD's file (13-inch, iPadOS 27.0, libraries seeded) | **Failed as meant on the second run** (built at `f53b4c7`, 19:41:23 to 19:41:46, 0 warnings; boot 19:42:01, libraries re-seeded): the first run passed (37.9 s) and left its shape; the second failed at line 1319, Manage Markup not empty ("Executed 1 test, with 1 failure"). |
+| With this change: the shape test twice, then `testSymbolStampsEnglishLifecycle` and `testSettingsShowsTheLibraryAndExportsABackup` | **All passed** (built 19:49:28 to 19:49:36, 0 warnings; the same boot): the shape test 31.1 s and `testSymbolStampsEnglishLifecycle` 97.0 s ("Executed 2 tests, with 0 failures … 128.112"), then the shape test again 31.4 s and `testSettingsShowsTheLibraryAndExportsABackup` 20.8 s ("Executed 2 tests, with 0 failures … 52.223"). iPad shut down 19:53:15. |
+
 ## 2026-12-12 — The paywall selects the yearly plan when it opens (Claude, feature engineer 2, PM team)
 
 The owner chose "Yearly" (via the PM, 2026-12-12). The paywall used to select the first plan with a free week for this reader (Monthly, in the order the App Store gives them); it now selects the yearly plan, with or without its free week, and the billing line says its price. The cards keep their order (Monthly, then Yearly). One function, `ProPaywallView.defaultPlanID(_:eligibleForTrial:)`, with a unit test.
