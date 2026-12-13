@@ -145,6 +145,7 @@ struct ExportWatermarkSection: View {
     /// False for a free user: switching the mark off opens the paywall.
     let canRemoveBrandMark: Bool
     let refuseRemoval: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private static let presets: [WatermarkPreset?] = [nil, .paperTack, .confidential, .draft, .approved, .custom]
 
@@ -203,11 +204,23 @@ struct ExportWatermarkSection: View {
     /// The small PaperTack mark. On for a free user, who meets the paywall
     /// on switching it off; off by default for Pro, who may turn it on.
     private var brandMarkRow: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Toggle(L10n.exportWatermarkMark, isOn: Binding(get: { includesBrandMark }, set: { on in
-                if !on && !canRemoveBrandMark { refuseRemoval() } else { includesBrandMark = on }
-            }))
-            .accessibilityIdentifier("export-watermark-brand-mark")
+        let toggle = Toggle(L10n.exportWatermarkMark, isOn: Binding(get: { includesBrandMark }, set: { on in
+            if !on && !canRemoveBrandMark { refuseRemoval() } else { includesBrandMark = on }
+        }))
+        .accessibilityIdentifier("export-watermark-brand-mark")
+        return VStack(alignment: .leading, spacing: 4) {
+            if dynamicTypeSize.isAccessibilitySize {
+                // The name on a line of its own, the switch under it: beside
+                // the switch in the iPad's tool column at the largest size,
+                // "PaperTack" broke as "PaperTa / ck" (QA 3). VoiceOver still
+                // finds one switch with this name.
+                Text(L10n.exportWatermarkMark)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(true)
+                toggle.labelsHidden()
+            } else {
+                toggle
+            }
             Text(canRemoveBrandMark ? L10n.exportWatermarkMarkPro : L10n.exportWatermarkMarkFree)
                 .font(.app(.caption))
                 .foregroundStyle(Theme.secondaryText)
