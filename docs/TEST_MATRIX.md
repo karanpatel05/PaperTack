@@ -1,3 +1,9 @@
+## 2026-12-12 — Listing guide §9: the PM's ruling on notebook pages at night (Claude, release docs writer, PM team)
+
+`9912865` left an open question under Dark Interface: the ink canvas stays white ("Paper is always white"), so is a white notebook page at night acceptable? The PM ruled on 2026-12-12: a notebook page that stays white at night is the reader's own document, like an imported PDF, so it is not a Dark Interface finding, and Display → Night Mode is the way to read pages light-on-dark. Section 9 now says so, with the date. Dark Interface's "To tick it" no longer waits on that answer: it needs only the dark pass per device. Docs only; nothing run.
+
+**Not changed:** the per-device ticks. QA 3 is running the passes §9 lists: the Larger Text looks, dark appearance per device, and contrast after core engineer 2's `.secondary` pass. The ticks change only from QA's rows here.
+
 ## 2026-12-12 — Listing guide: Accessibility Nutrition Labels, per device, against Apple's criteria and this record (Claude, release docs writer, PM team)
 
 The owner, through the PM: "Three tested now". At launch PaperTack declares Larger Text, Sufficient Contrast and Dark Interface. VoiceOver comes after a hands-on pass, and the other five are not declared. The PM asked for a section in `docs/APP_STORE_LISTING.md`: where and how, cited from Apple's help; per device, which labels to tick, checked against Apple's criteria and this record; and what would let VoiceOver be added. Docs only: Apple's help pages were read in the browser pane on 2026-12-12, this file and the code were read, and nothing was run.

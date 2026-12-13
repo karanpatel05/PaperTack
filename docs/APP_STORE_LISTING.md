@@ -442,7 +442,7 @@ What Apple's overview adds:
 - Settings and Profile;
 - the paywall and a purchase.
 
-There is no sign-in. Apple's rule leaves out third-party content outside the common tasks: web pages in the browser and Google's ads. An imported PDF or a scan is the person's own content. A notebook's paper (blank, lined, grid, the templates) is supplied by the app: see Dark Interface.
+There is no sign-in. Apple's rule leaves out third-party content outside the common tasks: web pages in the browser and Google's ads. An imported PDF, a scan and a notebook's pages are the person's own content (for notebooks, the PM's ruling of 2026-12-12: see Dark Interface).
 
 ### Per device: what the record supports today
 
@@ -516,7 +516,7 @@ Apple's criteria: with Dark Mode on, the interface stays dark through every comm
 What the code shows:
 - The app follows the system appearance, and every theme colour has a night value (unit-tested).
 - The scanner and its sheets are always dark.
-- **One screen stays light:** the ink canvas, because "Paper is always white" (`InkCanvas.swift`). So in mark-up a white page fills the screen at night. For an imported PDF or a scan, that page is the person's own content, which Apple excludes. A notebook's paper is supplied by the app, and note-taking is marketed. **Open question for the owner:** is a white notebook page at night acceptable under this label? Display → Night Mode is a reading setting; nothing records whether it also covers notebooks or mark-up.
+- **One screen stays light:** the ink canvas, because "Paper is always white" (`InkCanvas.swift`). So in mark-up a white page fills the screen at night. **The PM's ruling (2026-12-12):** a notebook page that stays white at night is the reader's own document, like an imported PDF or a scan, so it is not a Dark Interface finding. Apple's rule excludes the person's own content. To read pages light-on-dark, use **Display → Night Mode**.
 
 What the record shows:
 - **Seen in dark since the 2026-11-23 redesign:**
@@ -529,7 +529,7 @@ What the record shows:
   - the Mac's editor, export and Settings in dark.
 - **Ads:** Google's full-screen ad after an export is third-party content outside the common tasks, so Apple's rule leaves it out. It can still be bright; the owner should know.
 
-To tick it: the owner's answer on notebook paper (or a dark paper for notebooks at night), then one pass per device in dark appearance through the common tasks, with pictures, noting any bright screen.
+To tick it: one pass per device in dark appearance through the common tasks, with pictures, noting any bright screen outside the pages themselves.
 
 ### VoiceOver, later
 
