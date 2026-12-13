@@ -74,7 +74,8 @@ final class SettingsModel {
 }
 
 /// App settings. iPhone and iPad present it as a sheet from the library;
-/// the Mac shows it in the standard Settings window (⌘,). iCloud Sync shows
+/// the Mac shows it in the standard Settings window (⌘,), in tabs
+/// (`SettingsTab`). iCloud Sync shows
 /// its real state, including "not available in this build"; the Pro section
 /// arrives with milestone M5 and nothing here pretends to offer it.
 public struct SettingsView: View {
@@ -88,6 +89,9 @@ public struct SettingsView: View {
     @Environment(AppLock.self) private var appLock: AppLock?
     #if os(iOS)
     @Environment(\.openURL) private var openURL
+    #else
+    /// The Mac's Settings tab, kept between openings (`SettingsTab.select`).
+    @AppStorage(SettingsTab.storageKey) private var macTab: SettingsTab = .general
     #endif
 
     public init(session: LibrarySession) {
@@ -97,7 +101,7 @@ public struct SettingsView: View {
     public var body: some View {
         #if os(iOS)
         NavigationStack {
-            form
+            withEffects(form)
                 .navigationTitle(L10n.settingsTitle)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -107,11 +111,18 @@ public struct SettingsView: View {
                 }
         }
         #else
-        form
-            .frame(width: 480)
-            .fixedSize(horizontal: false, vertical: true)
-            // The Mac's Settings window is a scene of its own, outside RootView.
-            .modifier(AppTypography())
+        // One column of every section was taller than the screen (1,579
+        // points, 2026-12-12): the Mac's window has the system's tabs, each
+        // as tall as its own sections up to `SettingsTab.maxHeight`.
+        withEffects(TabView(selection: $macTab) {
+            ForEach(SettingsTab.allCases) { tab in
+                SettingsTabPage { sections(tab) }
+                    .tabItem { Label(tab.title, systemImage: tab.symbol) }
+                    .tag(tab)
+            }
+        })
+        // The Mac's Settings window is a scene of its own, outside RootView.
+        .modifier(AppTypography())
         #endif
     }
 
@@ -162,7 +173,7 @@ public struct SettingsView: View {
         } header: {
             Text(L10n.settingsRecognitionLanguages).foregroundStyle(Color.primary)
         } footer: {
-            Text(L10n.settingsRecognitionLanguagesFooter).foregroundStyle(Color.primary)
+            Text(L10n.settingsRecognitionLanguagesFooter).foregroundStyle(Color.primary).settingsFooter()
         }
     }
 
@@ -184,68 +195,103 @@ public struct SettingsView: View {
     }
     #endif
 
+    #if os(iOS)
+    /// iPhone and iPad: every section in one form.
     private var form: some View {
         Form {
-            Section {
-                LabeledContent(L10n.settingsDocuments, value: model.usage.map { $0.documents.formatted() } ?? "—")
-                LabeledContent(L10n.pages, value: model.usage.map { $0.pages.formatted() } ?? "—")
-                LabeledContent(L10n.settingsSpaceUsed,
-                               value: model.usage.map { ByteCountFormatter.string(fromByteCount: $0.bytes, countStyle: .file) } ?? "—")
-            } header: {
-                Text(L10n.settingsStorage)
-            } footer: {
-                Text(L10n.settingsStorageFooter(days: RetentionPolicy.recentlyDeletedDays))
-            }
-
-            Section {
-                backupRow
-            } footer: {
-                Text(L10n.settingsExportAllFooter)
-            }
-
+            storageSection
+            exportAllSection
             if let appLock { AppLockSettingsSection(lock: appLock) }
-            #if os(iOS)
             filesFolderSection
-            #endif
-
             // After the rows above, so they keep their place on screen.
             autoBackupSection
-
             CloudSyncSettingsSections(session: model.session)
-
-            Section {
-                LabeledContent(L10n.settingsLanguage, value: Self.currentLanguageName)
-                #if os(iOS)
-                Button(L10n.settingsChangeLanguage) {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                }
-                #endif
-            } footer: {
-                #if os(macOS)
-                Text(L10n.settingsLanguageMac)
-                #endif
-            }
-
+            languageSection
             recognitionLanguages
-
-            Section(L10n.settingsAbout) {
-                LabeledContent(L10n.settingsVersion, value: Self.version)
-                Text(L10n.settingsPrivacy)
-                    .font(.app(.footnote))
-                    .foregroundStyle(Theme.secondaryText)
-            }
+            aboutSection
         }
         .formStyle(.grouped)
-        // Refresh whenever the library changes (the Mac window stays open).
-        .task(id: model.session.changeToken) { await model.refresh() }
-        .onDisappear { model.cancelBackup() }
-        .modifier(SaveExportedFiles(isPresented: $isShowingSaver, output: readyOutput, format: .pdf) {
-            model.finishBackup()
-        })
-        .fileImporter(isPresented: $isChoosingBackupFolder, allowedContentTypes: [.folder]) { result in
-            guard case .success(let url) = result else { return }
-            try? AutoBackup.shared.chooseFolder(url)
-            AutoBackup.shared.runIfDue(model.session)
+    }
+    #else
+    /// The Mac: one tab's sections, in the order the one column had them.
+    @ViewBuilder private func sections(_ tab: SettingsTab) -> some View {
+        switch tab {
+        case .general:
+            storageSection
+            languageSection
+            recognitionLanguages
+        case .backups:
+            exportAllSection
+            autoBackupSection
+        case .sync:
+            CloudSyncSettingsSections(session: model.session)
+        case .privacy:
+            if let appLock { AppLockSettingsSection(lock: appLock) }
+        case .about:
+            aboutSection
+        }
+    }
+    #endif
+
+    /// What the whole window needs once, whichever tab is showing: switching
+    /// tabs must not cancel a backup or drop the save panel.
+    private func withEffects(_ content: some View) -> some View {
+        content
+            // Refresh whenever the library changes (the Mac window stays open).
+            .task(id: model.session.changeToken) { await model.refresh() }
+            .onDisappear { model.cancelBackup() }
+            .modifier(SaveExportedFiles(isPresented: $isShowingSaver, output: readyOutput, format: .pdf) {
+                model.finishBackup()
+            })
+            .fileImporter(isPresented: $isChoosingBackupFolder, allowedContentTypes: [.folder]) { result in
+                guard case .success(let url) = result else { return }
+                try? AutoBackup.shared.chooseFolder(url)
+                AutoBackup.shared.runIfDue(model.session)
+            }
+    }
+
+    private var storageSection: some View {
+        Section {
+            LabeledContent(L10n.settingsDocuments, value: model.usage.map { $0.documents.formatted() } ?? "—")
+            LabeledContent(L10n.pages, value: model.usage.map { $0.pages.formatted() } ?? "—")
+            LabeledContent(L10n.settingsSpaceUsed,
+                           value: model.usage.map { ByteCountFormatter.string(fromByteCount: $0.bytes, countStyle: .file) } ?? "—")
+        } header: {
+            Text(L10n.settingsStorage)
+        } footer: {
+            Text(L10n.settingsStorageFooter(days: RetentionPolicy.recentlyDeletedDays)).settingsFooter()
+        }
+    }
+
+    private var exportAllSection: some View {
+        Section {
+            backupRow
+        } footer: {
+            Text(L10n.settingsExportAllFooter).settingsFooter()
+        }
+    }
+
+    private var languageSection: some View {
+        Section {
+            LabeledContent(L10n.settingsLanguage, value: Self.currentLanguageName)
+            #if os(iOS)
+            Button(L10n.settingsChangeLanguage) {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            }
+            #endif
+        } footer: {
+            #if os(macOS)
+            Text(L10n.settingsLanguageMac).settingsFooter()
+            #endif
+        }
+    }
+
+    private var aboutSection: some View {
+        Section(L10n.settingsAbout) {
+            LabeledContent(L10n.settingsVersion, value: Self.version)
+            Text(L10n.settingsPrivacy)
+                .font(.app(.footnote))
+                .foregroundStyle(Theme.secondaryText)
         }
     }
 
@@ -276,7 +322,7 @@ public struct SettingsView: View {
         } header: {
             Text(L10n.autoBackupTitle)
         } footer: {
-            Text(L10n.autoBackupFooter)
+            Text(L10n.autoBackupFooter).settingsFooter()
         }
     }
 
@@ -357,3 +403,89 @@ public struct SettingsView: View {
         return "\(short) (\(build))"
     }
 }
+
+extension View {
+    /// A Settings section's footer paragraph. On the Mac a grouped form
+    /// centres it, which reads oddly under a section in a Settings window
+    /// (the PM, 2026-12-12): there it sits at the leading edge. iPhone and
+    /// iPad forms already place it the system's way, so they are left alone.
+    func settingsFooter() -> some View {
+        #if os(macOS)
+        multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        #else
+        self
+        #endif
+    }
+}
+
+#if os(macOS)
+/// The Mac Settings window's tabs (owner, 2026-12-12: the one column was
+/// "too big"; the PM approved these five). Every section the column had is
+/// in exactly one of them. There is no Pro tab: Pro is under Profile.
+enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
+    case general, backups, sync, privacy, about
+
+    var id: String { rawValue }
+
+    /// Where the window's last tab is kept.
+    static let storageKey = "settings.mac.tab"
+    /// The window's width, as the one column had it.
+    static let width: CGFloat = 480
+    /// The tallest a tab gets; its sections scroll past it. Well inside the
+    /// visible height of a 1080-point screen (941 points with menu bar and Dock).
+    static let maxHeight: CGFloat = 600
+
+    var title: String {
+        switch self {
+        case .general: L10n.settingsTabGeneral
+        case .backups: L10n.settingsTabBackups
+        // The tab's own short names in French and Spanish: the row of five
+        // must fit the 480-point window ("Synchronisation iCloud" and
+        // "Confidentialité et sécurité" pushed About behind »).
+        case .sync: L10n.settingsTabSync
+        case .privacy: L10n.settingsTabPrivacy
+        case .about: L10n.settingsAbout
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .general: "gearshape"
+        case .backups: "externaldrive"
+        case .sync: "icloud"
+        case .privacy: "lock"
+        case .about: "info.circle"
+        }
+    }
+
+    /// The window opens on `tab` next time, or switches to it if it is open:
+    /// the sync card's way in lands on iCloud Sync, not the last tab used.
+    static func select(_ tab: SettingsTab, in defaults: UserDefaults = .standard) {
+        defaults.set(tab.rawValue, forKey: storageKey)
+    }
+
+    /// How tall a tab is for sections `content` points tall.
+    static func height(forContent content: CGFloat) -> CGFloat {
+        min(content, maxHeight)
+    }
+}
+
+/// One tab of the Mac's Settings window: its sections at their own height,
+/// up to `SettingsTab.maxHeight`, past which they scroll inside the tab.
+struct SettingsTabPage<Content: View>: View {
+    @ViewBuilder let content: Content
+    @State private var contentHeight: CGFloat?
+
+    var body: some View {
+        ScrollView {
+            Form { content }
+                .formStyle(.grouped)
+                .scrollDisabled(true)
+                .fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+        }
+        .frame(width: SettingsTab.width, height: contentHeight.map(SettingsTab.height(forContent:)))
+    }
+}
+#endif

@@ -148,7 +148,7 @@ struct CloudSyncSettingsSections: View {
         } header: {
             Text(L10n.syncSettingsTitle)
         } footer: {
-            Text(L10n.syncSettingsFooter)
+            Text(L10n.syncSettingsFooter).settingsFooter()
         }
         .confirmationDialog(L10n.syncAccountChangedTitle, isPresented: $isConfirmingAccount, titleVisibility: .visible) {
             Button(L10n.syncAccountUseCurrent) { resolve(.syncWithCurrentAccount, sync) }
@@ -165,7 +165,7 @@ struct CloudSyncSettingsSections: View {
                     set: { wanted in Task { await sync.setDownloadsOnDemand(wanted) } }))
                     .accessibilityIdentifier("sync-on-demand")
             } footer: {
-                Text(L10n.syncSettingsOnDemandFooter)
+                Text(L10n.syncSettingsOnDemandFooter).settingsFooter()
             }
         }
     }

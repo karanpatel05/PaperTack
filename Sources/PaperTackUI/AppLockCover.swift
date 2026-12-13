@@ -218,6 +218,7 @@ struct AppLockSettingsSection: View {
             Text(L10n.appLockSection)
         } footer: {
             Text(lock.availability == .cannotAsk ? Self.unavailable : Self.footer)
+                .settingsFooter()
                 .accessibilityIdentifier("settings-app-lock-footer")
         }
         if lock.policy.isEnabled {

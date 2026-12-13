@@ -420,6 +420,11 @@ enum L10n {
     static var settingsChangeLanguage: String { tr("settings.language.change") }
     static var settingsLanguageMac: String { tr("settings.language.mac", Brand.displayName) }
     static var settingsAbout: String { tr("settings.about") }
+    // The Mac Settings window's tabs (2026-12-12).
+    static var settingsTabGeneral: String { tr("settings.tab.general") }
+    static var settingsTabBackups: String { tr("settings.tab.backups") }
+    static var settingsTabSync: String { tr("settings.tab.sync") }
+    static var settingsTabPrivacy: String { tr("settings.tab.privacy") }
     static var settingsVersion: String { tr("settings.version") }
     static var settingsPrivacy: String { tr("settings.privacy", Brand.displayName) }
 

@@ -135,6 +135,10 @@
 "settings.language.change" = "Change Language…";
 "settings.language.mac" = "To use a different language in %@, choose it in System Settings > General > Language & Region > Applications.";
 "settings.about" = "About";
+"settings.tab.general" = "General";
+"settings.tab.backups" = "Backups";
+"settings.tab.privacy" = "Privacy & Security";
+"settings.tab.sync" = "iCloud Sync";
 "settings.version" = "Version";
 "settings.privacy" = "%@ processes your documents on this device. Their contents are never used for ads or tracking.";
 

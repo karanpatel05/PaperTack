@@ -494,6 +494,8 @@ public struct RootView: View {
         #if os(iOS)
         model.isShowingSettings = true
         #else
+        // The window keeps the tab last used; this way in is about sync.
+        SettingsTab.select(.sync)
         openSettings()
         #endif
     }
@@ -851,6 +853,23 @@ public struct RootView: View {
                 if sidebarBinding.wrappedValue == .library(.all) { break }
             }
         }
+        #if os(macOS)
+        // Screenshot hook: `-PaperTackDebugShowSettings <tab>` opens the
+        // Settings window on that tab (`SettingsTab`: general, backups, sync,
+        // privacy, about); `cycle` shows every tab in turn, four seconds
+        // each, so one launch gives a picture of each; any other value opens
+        // it on the tab last used.
+        if let name = UserDefaults.standard.string(forKey: "PaperTackDebugShowSettings") {
+            if let tab = SettingsTab(rawValue: name) { SettingsTab.select(tab) }
+            openSettings()
+            if name == "cycle" {
+                for tab in SettingsTab.allCases {
+                    SettingsTab.select(tab)
+                    try? await Task.sleep(for: .seconds(4))
+                }
+            }
+        }
+        #endif
         // Looked up until the library answers, and opened again if the split
         // view took Home back over it just after launch (`DebugLaunch`).
         guard let name = UserDefaults.standard.string(forKey: "PaperTackDebugOpenItem"),
