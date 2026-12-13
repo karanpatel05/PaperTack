@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on `03f16c0` (the paywall opens with Yearly selected), `8e75c9e` (two AppUITests stand alone) and the docs `89afbcb`; the Mac menus by hand not done (QA 3, PM team, 2026-12-12). COMMITTED in the commit that carries this line; not pushed; files free. No code.** On the 13-inch, from Profile and from a refusal, the billing line reads "7 days free, then $7.99 per year, billed annually.". Full suite 2,903 at `89afbcb`. The Mac dev app was opened on a throwaway library, but driving its menus needs the owner's approval, which did not come; QA quit the app.
+
 **Claude released — the paywall's yearly plan selected (`03f16c0`), the download line's new words (`ab519e6`) and the "unavailable" line in the docs (release docs writer, PM team, 2026-12-12). COMMITTED in the commit that carries this line, not pushed; files free.** PRO_SUBSCRIPTIONS, Script 5 (steps 1, 2 and 9) and APPLE_SETUP §4 follow the code. The Mac paywall pictures still show Monthly selected; no release doc uses them. Details: TEST_MATRIX "the paywall opens with Yearly selected".
 
 **Claude released — two `AppUITests` stand alone (feature engineer 2, PM team, 2026-12-12; QA 3's sweep). COMMITTED in the commit that carries this line, not pushed; file free (`Apps/iOS/UITests/AppUITests.swift`, two tests).** `testShapeUndoOnImportedDocument` seeds its own library; `testSettingsShowsTheLibraryAndExportsABackup` looks for its document in All Documents. Test file only. Details: TEST_MATRIX "two AppUITests stand alone".
