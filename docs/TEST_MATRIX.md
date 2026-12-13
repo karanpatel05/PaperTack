@@ -8,6 +8,9 @@ The PM, from the Mac picture of commit C's "PaperTack is also on …" screen: it
 | iPad Pro 13-inch (iPadOS 27.0), booted by QA, RED on `037a265`'s two view files with the new check, 03:46:35 to 03:47:13 (compile 03:45:59 to 03:46:31) | **Failed as meant**: "the screen's words sit at 172.75, the room's middle is 636.0" (463 points off). |
 | iPad Pro 13-inch, the change, 03:47:40 to 03:49:47 (compile 03:47:18 to 03:47:34, 0 warnings) | **All 4 passed**: the devices test with the centring check (11.4 s), the welcome and relaunch in three languages (68.9 s), the largest-text welcome (14.6 s), the welcome starts no trial (23.8 s). Picture: `feature2-devices-screen-centred-ipad-en-2026-12-13.png`. |
 | iPhone 17 Pro (iOS 26.5), booted by QA, 03:55:01 to 03:57:14 (compile 03:50:33 to 03:50:48, 0 warnings): the three welcome tests, as the welcome's scroll body changed | "Executed 3 tests, with 0 failures": welcome and relaunch (69.0 s), largest-text welcome (15.6 s), welcome starts no trial (20.1 s). The simulator was left booted for QA. |
+| QA 3: full `./scripts/test.sh` at `84e9544` (it holds this commit), QA's probes out, 05:11:00 to 05:13:28 on 13 December | **2,931 tests, 1 failure:** `MediaPlaybackTests/itPlaysToTheEndAndStartsAgain` ("never started": playback did not begin within 10 s). The suite alone passed 3 of 3 right after (05:13:55 to 05:14:37, 16 tests each), and feature engineer 2's two full suites that night passed it (00:33, 05:02). A timing failure of the run in parallel; `84e9544` and the commits before it touch no media code. |
+| QA 3's looks at `84e9544` on iPad Pro 13-inch: AccessibilityXXXL 05:18:59 to 05:28:38, Bold Text and Reduce Transparency 05:28:41 to 06:11:27, 13 December | **Whole.** The welcome, "PaperTack is also on …" and the question read whole at the largest size and with the two settings on; Continue and Skip in reach; Home reached after. |
+| QA 3's verdict on `84e9544` | **YES.** |
 
 ## 2026-12-13 — Listing guide §9: when a label is ticked, and Bold Text and Reduce Transparency (Claude, release docs writer, PM team)
 
@@ -19,6 +22,8 @@ The PM ruled on the two questions from `2114975`, and §9 now carries both rulin
 - While any piece is still left, the label stays unticked.
 
 **Bold Text and Reduce Transparency:** one light pass, one boot per device over the main screens. Sufficient Contrast stays on Apple's rule: default contrast, or Increase Contrast where the system's colours fall short. These two settings block the label only if something gets worse with them on: text lighter, cut off or overlapping.
+
+**QA 3, 13 December: yes (docs only).** The two rulings are written as the PM gave them.
 
 ## 2026-12-13 — Listing guide §9 brought up to QA 3's rows, with the text-field prompts (`103db87`) (Claude, release docs writer, PM team)
 
@@ -49,6 +54,8 @@ Core engineer 2, on the PM's word: `103db87` gives text-field prompts the readab
 - **Dark Interface, Mac:** no pass yet.
 
 Also: §9's common tasks name the three first-launch screens, and `docs/RELEASE_CHECKLIST.md`'s pointer line says all three labels are close on iPhone and iPad. Nothing is ticked there.
+
+**QA 3, 13 December: yes (docs only).** It matches the rows. One correction for the next update: the scanner's own screens can be looked at on a simulator. The app's debug stand-ins open them, `-PaperTackDebugScannerCamera <picture>` for the capture screen and `-PaperTackDebugScannerImages <pictures>` for the review (`ScannerWorkspaceUITests` uses them). Only the system's real camera feed needs a device. QA 3 is adding them to its looks.
 
 ## 2026-12-13 — Contrast: text-field prompts in the readable grey (Claude, core engineer 2, PM team)
 
@@ -99,6 +106,9 @@ Placeholder text is text a reader is meant to read, and at night it stays under 
 | The same with the ceiling at 2 after the PM's ruling on alert fields, **before** the alert fields changed (02:18:54 to 02:19:10) | **Failed, as it should: 19 tests, 2 issues.** 11 fields in the system's grey against a ceiling of 2 (the 11 alert fields), and the watermark's prompt, which was still waiting. |
 | The same on the tree as committed, at `8cfe171` (02:49:32 to 02:50:29) | **Pass: 30 tests in 3 suites** (`DesignTokenTests\|LocalizationTests\|AppFontTests`), no warning. No string left unused: the dropped placeholders' words are the alert fields' VoiceOver labels. |
 | iOS Simulator compile of `PaperTackUI` on 63992C10, build only | **BUILD SUCCEEDED** (02:50:33 to 02:51:06, at QA 3's go), no warning. The iOS-only branches compiled, the scanner's field among them. |
+| QA 3: full `./scripts/test.sh` at `84e9544` (it holds this commit), QA's probes out, 05:11:00 to 05:13:28 on 13 December | **2,931 tests, 1 failure:** `MediaPlaybackTests/itPlaysToTheEndAndStartsAgain` ("never started": playback did not begin within 10 s). The suite alone passed 3 of 3 right after (05:13:55 to 05:14:37, 16 tests each), and feature engineer 2's two full suites that night passed it (00:33, 05:02). A timing failure of the run in parallel; `84e9544` and the commits before it touch no media code. |
+| QA 3's re-measure from the pictures (`QA3ProbeContrastUITests` now measures every empty field's prompt against the field), build at `103db87`: iPhone 17 Pro light 03:57 to 04:04 and dark 04:04 to 04:29, iPad Pro 13-inch light 03:02 to 03:09 and dark 03:09 to 03:44, 13 December, Increase Contrast off | **Fixed.** Export's Header, Footer and Password fields: 62636E on white, 5.95:1, by day (they were 1.7:1) and A1A1A6 on 2C2C2E, 5.42:1, at night (they were 2.4:1, and 4.3:1 with Increase Contrast on). Home's search: 5.95:1 by day, 6.61:1 at night, on both devices. Not checked on screen: the alert fields' VoiceOver labels, and the Mac (unchanged by reading: `namePrompt` gives the Mac nothing). |
+| QA 3's verdict on `103db87` | **YES.** |
 
 **Not run:**
 - **Not seen on screen.** No prompt in the app was coloured before this. Whether iOS honours a prompt's colour (iOS 17 and later) is QA 3's re-measure of `export-page-header` and `export-page-footer` at night. A passing guard proves the source, not the screen.
@@ -132,6 +142,10 @@ The owner (via the PM, 2026-12-12): "also add to download all three apps after w
 | iPhone 17 Pro, run 2 02:15:23 to 02:35:06 (compile 02:15:00 to 02:15:18, 0 warnings) | The words test **passed** (120.1 s, en, fr and es, this screen and the question). |
 | iPad Pro 13-inch, the words test with that reader, 02:39:39 to 02:46:02 (compile 02:35:44 to 02:35:49, 0 warnings; booted 02:36:02) | **Passed** (82.9 s). |
 | Mac dev app (build 02:46:26 to 02:46:41, 0 warnings), launched in the background with `-PaperTackDebugSkipWelcome NO -PaperTackDebugFirstLaunchStep devices`, dark, en; `screencapture -l` of the window at 02:46:55, quit at 02:46:58 once not frontmost | The screen as approved: the iPhone and iPad symbols, "PaperTack is also on iPhone and iPad", the detail, Continue. Pictures in the PM's notes folder: `feature2-devices-screen-mac-en-dark-2026-12-13.png`, and from the words test at the largest size `feature2-devices-screen-{phone,ipad}-xxxl-2026-12-13.png` (en, fr, es; the full-screen pictures of the iOS runs went with their pruned result bundles). |
+| QA 3: full `./scripts/test.sh` at `84e9544` (it holds this commit), QA's probes out, 05:11:00 to 05:13:28 on 13 December | **2,931 tests, 1 failure:** `MediaPlaybackTests/itPlaysToTheEndAndStartsAgain` ("never started": playback did not begin within 10 s). The suite alone passed 3 of 3 right after (05:13:55 to 05:14:37, 16 tests each), and feature engineer 2's two full suites that night passed it (00:33, 05:02). A timing failure of the run in parallel; `84e9544` and the commits before it touch no media code. |
+| QA 3, by reading | **Yes.** The steps are welcome, devices, uses; the screen names the other two kinds of device, a whole sentence each in en/fr/es; the debug hook `-PaperTackDebugFirstLaunchStep` sits inside `#if DEBUG`. |
+| QA 3's looks of the new screen (`QA3ProbeLabelsUITests`, build at `103db87` and `84e9544`): iPhone 17 Pro dark (04:04 to 04:29) and with Bold Text and Reduce Transparency (04:29 to 05:01); iPad Pro 13-inch dark (03:09 to 03:44), at AccessibilityXXXL (05:18 to 05:28) and with Bold Text and Reduce Transparency (05:28 to 06:11), 13 December | **Whole on both devices,** at the largest size, at night, and with the two settings on: every word whole, nothing cut, Continue in reach; the dark screens are dark. |
+| QA 3's verdict on `5d6c1f3` | **YES.** |
 
 ## 2026-12-13 — Contrast: Redact's apply button has a red fill of its own (Claude, core engineer 2, PM team)
 
