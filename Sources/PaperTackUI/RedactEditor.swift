@@ -250,7 +250,7 @@ struct RedactEditor: View {
                             .multilineTextAlignment(.center)
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(Theme.danger)
+                    .tint(Theme.dangerFill)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("redact-apply")
                 }

@@ -186,6 +186,31 @@ import UIKit
         #expect(offenders.isEmpty, "use .buttonStyle(.filledAccent): \(offenders.sorted())")
     }
 
+    /// A destructive button's red fill: its white words at 4.5:1, and the
+    /// button itself at 3:1 against the bar it sits on (`EditorChrome.surface`),
+    /// by day and at night.
+    @MainActor @Test(arguments: [false, true])
+    func theDestructiveFillIsReadable(dark: Bool) {
+        let fill = Self.rgb(Theme.dangerFill, dark: dark)
+        let words = Self.contrast(Self.rgb(Color.white, dark: dark), fill)
+        let shape = Self.contrast(fill, Self.rgb(Theme.surface, dark: dark))
+        #expect(words >= 4.5, "white on the destructive fill is \(words):1 \(dark ? "at night" : "by day")")
+        #expect(shape >= 3, "the destructive fill is \(shape):1 on the bar \(dark ? "at night" : "by day")")
+    }
+
+    /// `Theme.danger` is for words: at night it is a light red, on which a
+    /// filled button's white words were 3.4:1 (Redact's apply, 2026-12-13).
+    /// A red-filled button uses `Theme.dangerFill`.
+    @Test func redFilledButtonsUseTheFillRed() throws {
+        let lines = try Self.sourceLines()
+        var offenders: [String] = []
+        for (index, line) in lines.enumerated() where line.text.contains(".buttonStyle(.borderedProminent)") {
+            let window = lines[index...min(index + 2, lines.count - 1)].filter { $0.file == line.file }.map(\.text).joined()
+            if window.contains(".tint(Theme.danger)") { offenders.append("\(line.file):\(line.number)") }
+        }
+        #expect(offenders.isEmpty, "tint a red-filled button with Theme.dangerFill: \(offenders.sorted())")
+    }
+
     /// `.filledAccent` colours its button's words on the label, and a colour
     /// set inside the label wins: Signature's Place kept white of its own,
     /// 1.9:1 on the accent at night (2026-12-13). So a file with an

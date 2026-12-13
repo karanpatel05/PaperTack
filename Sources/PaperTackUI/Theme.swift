@@ -67,6 +67,10 @@ enum Theme {
     static let success = adaptive(0x15803D, 0x4CC38A)
     /// Failed, or about to delete.
     static let danger = adaptive(0xC81E1E, 0xF2555A)
+    /// The fill of a destructive button, with the system's white words: the
+    /// danger red by day, a deeper red at night than `danger`'s, on which
+    /// white was 3.4:1 (Redact's apply, QA 3 and the PM, 2026-12-13).
+    static let dangerFill = adaptive(0xC81E1E, 0xD03030)
     // Home dashboard, owner palette of 2026-11-13. The dark values are this
     // app's own: the brief gives light colours and asks for native dark mode.
     static let deepAccent = adaptive(0x5521CB, 0x9A7BFF)
@@ -143,7 +147,7 @@ struct PremiumButtonStyle: ButtonStyle {
 /// bar: the system's prominent button on `Theme.accent`, its words in
 /// `Theme.onAccent` whatever tint or foreground the screen around it sets.
 /// A button filled with another colour (`Theme.filledAction`,
-/// `Theme.danger`, the scanner's violet) keeps `.borderedProminent` with its
+/// `Theme.dangerFill`, the scanner's violet) keeps `.borderedProminent` with its
 /// own tint and the system's white words (`DesignTokenTests`).
 struct FilledAccentButtonStyle: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {

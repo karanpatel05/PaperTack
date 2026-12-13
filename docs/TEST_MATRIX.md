@@ -1,3 +1,33 @@
+## 2026-12-13 — Contrast: Redact's apply button has a red fill of its own (Claude, core engineer 2, PM team)
+
+The PM's order, after QA 3's dark audit and core engineer 2's note on `5398542`.
+
+**The fault.** Redact's apply button (`redact-apply`) was `.borderedProminent` tinted with `Theme.danger`. That colour is for words: at night it is a light red (`F2555A`), and the system's white words on it were 3.37:1.
+
+**The change.** A new token, `Theme.dangerFill`, is the fill of a destructive button, with the system's white words:
+- by day it is `C81E1E`, the danger red: white is 5.74:1, and the button is 5.74:1 against the bar;
+- at night it is `D03030`, deeper than `danger`'s night red: white is 5.06:1, and the button is 3.36:1 against the bar (`EditorChrome.surface`). It still reads as a red, destructive button.
+
+**Other red buttons:**
+- Redact's apply is the only button filled red.
+- `DesignTokenTests.redFilledButtonsUseTheFillRed` now refuses a `.borderedProminent` tinted with `Theme.danger`.
+- The scanner's Delete is a bordered (unfilled) destructive button: red words on a red wash over the scanner's dark chrome, about 4.2 to 4.6:1 by arithmetic. It was given to QA 3 to measure, not changed.
+
+**Two looks for filled buttons at night: accepted (PM, 2026-12-13).**
+- Accent-filled buttons (`.filledAccent`, `5398542`) have navy words on the accent's lavender.
+- Fills of another colour keep the system's white words where white passes: `Theme.filledAction` 6.63:1, `Theme.dangerFill` 5.06:1, and the scanner's fixed violet.
+- What the Sufficient Contrast label needs is that every one passes, not that they match.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter DesignTokenTests` at QA 3's go, beside its 13-inch re-audit, load under 6, **before** (Mac, 00:17:20 to 00:18:07; at `8182fe0` with the token and the two checks, the button not yet changed) | **Failed, as it should: 17 tests in 1 suite, 1 issue.** `redFilledButtonsUseTheFillRed` named `RedactEditor.swift:252`. `theDestructiveFillIsReadable` passed on its first run, by day and at night. |
+| The same on the tree as committed (00:18:10 to 00:18:29) | **Pass: 17 tests in 1 suite**, no warning. |
+
+**Not run:**
+- QA 3's re-audit of `redact-apply`, by day and at night.
+- An iOS compile. The one changed line is built on both platforms, and the Mac test build compiles it.
+- The whole suite; any UI test.
+
 ## 2026-12-13 — Contrast: Signature's Place takes the filled style's words, a follow-up to `5398542` (Claude, core engineer 2, PM team)
 
 Found while listing for QA 3 where each of `5398542`'s 16 buttons appears; not from a measurement. `.filledAccent` sets its words' colour on the label: white by day, navy at night. But Signature's Place set `.foregroundStyle(.white)` on its own words, and a colour set inside a label wins. So with `5398542` the button stayed white on the accent's night lavender, about 1.9:1. The same button reads "Place Initials" in the Initials sheet.
