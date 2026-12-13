@@ -2,6 +2,8 @@
 
 Core engineer 2 committed the seed as `34d9bb8` (not run). `5107e7a` had placed `test27_schemaSeed` in `CloudSchemaSeed.swift` and said it would come in the next commit. In fact, the test is in the sync lab's `Apps/Mac/SyncLabTests/RealCloudSyncTests.swift`, and `Sources/PaperTackSync/CloudSchemaSeed.swift` builds the records it saves. Step 3 now quotes the log as the code prints it: one line per record ending ": saved", then the throwaway zone "GONE". It saves eleven records: the eight library types and `Original`, plus a large mark and a large signature, built from `spillingFields`. Checked by reading `34d9bb8`; docs only, nothing run.
 
+**QA 3, 12 December: yes (docs only).** The test is in `Apps/Mac/SyncLabTests/RealCloudSyncTests.swift` and prints one line per record ending ": saved", eleven of them, then "GONE" for the zone, as `test27_schemaSeed` is written.
+
 ## 2026-12-12 — Sync lab: a schema seed for the CloudKit Production deploy, written and not run (Claude, core engineer 2, PM team)
 
 The PM's yes, before TestFlight.
@@ -45,6 +47,10 @@ The facts for `APPLE_SETUP.md` §2 went to the release docs writer.
 | The same with the seed written (21:47:50 to 21:48:10) | **Crashed:** CloudKit threw "You cannot set the same asset on multiple records" in the step that moves a record into the throwaway zone. Fixed: a file goes as a new `CKAsset` over the same file. |
 | The same on the tree as committed (21:48:22 to 21:48:33) | **Pass: 119 tests in 16 suites**, no warning. Every type and every field is filled, in the throwaway zone only. Exactly the app's encrypted fields are encrypted. Both large texts travel as files. Every value compared is of the kind the store writes. |
 | The sync lab compiled: `xcodebuild build-for-testing -scheme PaperTack-MacSyncLab` (Mac, arm64), at `5107e7a` with this commit's files | **TEST BUILD SUCCEEDED** (22:24:01 to 22:24:46, at QA 3's go of 22:24), no warning. `RealCloudSyncTests.swift` (with `test27`) and `CloudSchemaSeed.swift` compiled. Build only: no test ran and nothing reached iCloud. |
+| QA 3, by reading: every field of `CloudSchema.fields`, type by type, against what `LibraryStore.syncSnapshot` sends (`SyncRecords.swift`), since `theSeedsKindsAreTheStoresKinds` compares only the fields its calls fill | **The seed's kinds are the app's, for all of them.** Whole numbers: `isFavorite`, `schemaVersion`, `fileBytes`, `pdfIndex`, `assetBytes` (page, mark and recording), `pdfNotes` and the layout version, as `CloudSchemaSeed.intFields` has them. Doubles: exactly `CloudSchema.doubleFields`. Everything else is text. The original's `bytes` is an `Int64`, as `CloudKitBlobTransport` saves it. Eleven records: the nine types, and a second mark and signature past 200 KB. |
+| QA 3, by reading: what a device that syncs makes of the seed's zone | **Nothing.** A record from outside the library zone comes in as nothing (`CloudRecordMapper.incoming` and `CloudSchema.key` check the zone), and a deleted zone counts as "iCloud data deleted" only when it is the library zone (`CloudKitSyncBackend.handleEvent`). So the seed's zone, its records and its deletion pass a syncing device by. |
+| QA 3: full `./scripts/test.sh` at `e9ef5ac` (it holds this commit), QA's probes out, 22:59:31 to 23:01:58 | **2,915 tests passed, no warnings** (900, 119, 427, 369, 397, 551, 152): the 2,911 of `de50189` and the 4 new. Nothing ran against iCloud. |
+| QA 3's verdict on `34d9bb8` | **YES.** It adds code that only the sync lab and the tests call; `test27_schemaSeed` stays unrun until the owner's word. |
 
 **Not run:**
 - `test27` itself, or anything against iCloud. It waits for the owner's word.
@@ -74,6 +80,8 @@ Core engineer 2 sent corrected facts for §2, on the PM's order: `core2-apple-se
 - **Values:** none from `Config/Signing.local.xcconfig` are written; the steps name its keys `PAPERTACK_TEAM_ID` and `PAPERTACK_ICLOUD_CONTAINER`.
 
 **Not changed:** Script 3's "make one of everything" (step 2) is a sync test, not a way to build the schema.
+
+**QA 3, 12 December: yes (docs only).** Read against `CloudRecordMapper.swift`: nine record types, eight of them in `PaperTackLibrary` and `Original` in `PaperTackOriginals`; the twelve encrypted fields as listed; dates sent as doubles. Its one wrong pointer (where the seed's test lives) is corrected by `e9ef5ac`.
 
 ## 2026-12-12 — Contrast: secondary text uses `Theme.secondaryText`, not SwiftUI's `.secondary` (Claude, core engineer 2, PM team)
 

@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on `34d9bb8` (the sync lab's schema seed, not run) and the docs `5107e7a`, `e9ef5ac` (QA 3, PM team, 2026-12-12). COMMITTED in the commit that carries this line; not pushed; files free. No code.** By reading, every field the seed fills is of the kind the app sends, and a syncing device passes the seed's zone and its deletion by. Full suite at `e9ef5ac`: 2,915 passed, no warnings. Nothing ran against iCloud.
+
 **Claude released — yes on `b90beab` (first launch: one question after the welcome) and the docs `9912865`, `9a2a5bc`; what ran on `de50189`, whose verdict comes with the contrast audit; the Larger Text looks at XXXL so far (QA 3, PM team, 2026-12-12). COMMITTED in the commit that carries this line; not pushed; files free. No code.** First launch on the 13-inch and the iPhone 17 Pro: answers reorder Home and the gallery as the commit says; quitting on the question reopens on the welcome; the welcome test the slice saw fail once passed every time on the build with the commit and on the build before it. Larger Text at XXXL: whole on both devices but for the Export sheet, whose bar breaks words on both (feature engineer 2 has the fix in hand).
 
 **Claude released — APPLE_SETUP §2's seed lines, from `34d9bb8` (release docs writer, PM team, 2026-12-12). COMMITTED in the commit that carries this line, not pushed; files free.** §2 now gives where the seed is (`test27_schemaSeed` in the sync lab's `RealCloudSyncTests.swift`, records built by `CloudSchemaSeed.swift`) and its log lines (": saved" eleven times, then "GONE"). Details: TEST_MATRIX "the schema seed's place and log".
