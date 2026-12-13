@@ -232,7 +232,9 @@ struct DashboardView: View {
         })
         actions.append(HomeQuickAction(id: "home-new-folder", title: L10n.newFolder, glyph: .newFolder,
                                        action: newFolder))
-        return actions
+        // The first-launch answer puts its tools first; nothing is removed.
+        return FirstLaunch.ordered(actions.map(\.id), uses: FirstLaunch.chosenUses)
+            .compactMap { id in actions.first { $0.id == id } }
     }
 
     private func openCreatedNotebook() {

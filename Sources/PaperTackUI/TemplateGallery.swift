@@ -23,7 +23,15 @@ struct TemplateGalleryView: View {
     @State private var previewing: DocumentTemplate?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var templates: [DocumentTemplate] { DocumentTemplate.templates(in: category) }
+    /// Under All, the categories the first-launch answer suggests come
+    /// first; a chosen category shows its own templates as always.
+    private var templates: [DocumentTemplate] {
+        let all = DocumentTemplate.templates(in: category)
+        guard category == nil, !suggested.isEmpty else { return all }
+        return all.filter { suggested.contains($0.category) } + all.filter { !suggested.contains($0.category) }
+    }
+
+    private var suggested: [DocumentTemplate.Category] { FirstLaunch.suggestedCategories(FirstLaunch.chosenUses) }
 
     private var columns: [GridItem] {
         dynamicTypeSize.isAccessibilitySize
@@ -37,7 +45,9 @@ struct TemplateGalleryView: View {
                 chips
                 LazyVGrid(columns: columns, alignment: .leading, spacing: Theme.Space.sm) {
                     ForEach(templates) { template in
-                        Button { previewing = template } label: { TemplateCard(template: template) }
+                        Button { previewing = template } label: {
+                            TemplateCard(template: template, suggested: suggested.contains(template.category))
+                        }
                             .buttonStyle(PremiumButtonStyle())
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel(template.title)
@@ -108,6 +118,8 @@ struct TemplateGalleryView: View {
 /// its name, and its category and length.
 private struct TemplateCard: View {
     let template: DocumentTemplate
+    /// Suggested by the first-launch answer: said in the caption.
+    var suggested = false
     @Environment(\.colorScheme) private var colorScheme
     private static let sheetStep: CGFloat = 3
 
@@ -134,7 +146,7 @@ private struct TemplateCard: View {
                 Text(template.title)
                     .font(.app(.subheadline).weight(.semibold))
                     .foregroundStyle(Theme.primaryText)
-                Text(template.category.title + " · " + L10n.pageCount(template.pages.count))
+                Text((suggested ? L10n.gallerySuggested + " · " : "") + template.category.title + " · " + L10n.pageCount(template.pages.count))
                     .font(.app(.caption))
                     .foregroundStyle(Theme.secondaryText)
             }

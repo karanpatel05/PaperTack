@@ -208,6 +208,16 @@ enum L10n {
     static var welcomeOrganizeTitle: String { tr("welcome.organize.title") }
     static var welcomeOrganizeDetail: String { tr("welcome.organize.detail") }
     static var welcomeContinue: String { tr("welcome.continue") }
+    static var firstUsesTitle: String { tr("first.uses.title") }
+    static var firstUsesDetail: String { tr("first.uses.detail") }
+    static var firstUseNotes: String { tr("first.use.notes") }
+    static var firstUseScanning: String { tr("first.use.scanning") }
+    static var firstUsePDFs: String { tr("first.use.pdfs") }
+    static var firstUseStudy: String { tr("first.use.study") }
+    static var firstUseWork: String { tr("first.use.work") }
+    static var firstContinue: String { tr("first.continue") }
+    static var firstSkip: String { tr("first.skip") }
+    static var gallerySuggested: String { tr("gallery.suggested") }
     static var welcomeNoAccount: String { tr("welcome.noAccount") }
 
     static func tr(_ key: String) -> String {

@@ -401,6 +401,16 @@
 "welcome.organize.title" = "Retrouvez l’essentiel";
 "welcome.organize.detail" = "Classez vos documents dans des dossiers et recherchez dans votre bibliothèque.";
 "welcome.continue" = "Commencer";
+"first.uses.title" = "Pour quoi utiliserez-vous PaperTack ?";
+"first.uses.detail" = "Choisissez tout ce qui vous correspond. L’accueil placera leurs outils en premier. Rien n’est masqué.";
+"first.use.notes" = "Notes et écriture manuscrite";
+"first.use.scanning" = "Scanner du papier";
+"first.use.pdfs" = "PDF et documents";
+"first.use.study" = "Études";
+"first.use.work" = "Travail";
+"first.continue" = "Continuer";
+"first.skip" = "Passer";
+"gallery.suggested" = "Suggéré";
 "welcome.noAccount" = "Aucun compte nécessaire.";
 "welcome.import.detail" = "Importez des PDF, des images et d’autres fichiers.";
 "welcome.mac.subtitle" = "Importez un document, commencez une note et rassemblez le tout.";

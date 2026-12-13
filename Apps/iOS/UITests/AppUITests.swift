@@ -1985,6 +1985,9 @@ final class AppUITests: XCTestCase {
             shot.lifetime = .keepAlways
             add(shot)
             start.tap()
+            // The first-launch question follows Get started (2026-12-12).
+            XCTAssertTrue(app.buttons["first-skip"].waitForExistence(timeout: 10))
+            app.buttons["first-skip"].tap()
             XCTAssertTrue(app.buttons["home-see-all"].waitForExistence(timeout: 10))
             app.terminate()
             app = launch(args, libraryPath: library, language: language, skipWelcome: false)
@@ -2002,7 +2005,7 @@ final class AppUITests: XCTestCase {
                          language: "fr", skipWelcome: false)
         let start = app.buttons["welcome-continue"]
         XCTAssertTrue(start.waitForExistence(timeout: 15))
-        XCTAssertTrue(start.isHittable)
+        XCTAssertTrue(start.isHittable, "Get started at \(start.frame) in \(app.frame)")
         let scroll = app.scrollViews["welcome-content"]
         scroll.swipeUp()
         let shot = XCTAttachment(screenshot: app.screenshot())
@@ -2010,6 +2013,9 @@ final class AppUITests: XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
         start.tap()
+        // The first-launch question follows Get started (2026-12-12).
+        XCTAssertTrue(app.buttons["first-skip"].waitForExistence(timeout: 10))
+        app.buttons["first-skip"].tap()
         XCTAssertTrue(app.buttons["home-see-all"].waitForExistence(timeout: 10))
         app.terminate()
     }

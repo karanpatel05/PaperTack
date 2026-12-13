@@ -9,6 +9,9 @@ import XCTest
         app.launch()
         XCTAssertTrue(app.buttons["welcome-continue"].waitForExistence(timeout: 20))
         app.buttons["welcome-continue"].tap()
+        // The first-launch question follows Get started (2026-12-12).
+        XCTAssertTrue(app.buttons["first-skip"].waitForExistence(timeout: 10))
+        app.buttons["first-skip"].tap()
         XCTAssertTrue(app.buttons["home-profile"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["pro-purchase"].exists)
         app.buttons["home-profile"].tap()

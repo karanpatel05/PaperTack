@@ -31,6 +31,7 @@ enum DocumentUtilitiesStorage {
         NightMode.resetForThrowawayLibrary(defaults)
         TwoPageView.resetForThrowawayLibrary(defaults)
         PageScrolling.resetForThrowawayLibrary(defaults)
+        defaults.removeObject(forKey: FirstLaunch.usesBaseKey)
     }()
 }
 

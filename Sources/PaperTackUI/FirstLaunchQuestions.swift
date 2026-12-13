@@ -1,0 +1,258 @@
+import PaperTackCore
+import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
+
+/// What PaperTack will be used for, asked once after the welcome screen's
+/// Get started (owner, 2026-12-12; the PM's approved wording). The answer
+/// stays in this device's settings: it is not in the library, not synced,
+/// and nothing leaves the device. It only reorders and suggests: Home puts
+/// the chosen tools first and the template gallery shows the matching
+/// templates first. Nothing is ever hidden, and Skip (or no choice) leaves
+/// everything as it was.
+enum HomeUse: String, CaseIterable, Sendable {
+    case notes, scanning, pdfs, study, work
+
+    var title: String {
+        switch self {
+        case .notes: L10n.firstUseNotes
+        case .scanning: L10n.firstUseScanning
+        case .pdfs: L10n.firstUsePDFs
+        case .study: L10n.firstUseStudy
+        case .work: L10n.firstUseWork
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .notes: "pencil.and.scribble"
+        case .scanning: "doc.viewfinder"
+        case .pdfs: "doc.richtext"
+        case .study: "graduationcap"
+        case .work: "briefcase"
+        }
+    }
+
+    /// The Home card this use puts first, if any.
+    var homeActionID: String? {
+        switch self {
+        case .notes: "home-new-note"
+        case .scanning: "home-scan"
+        case .pdfs: "home-import"
+        case .study, .work: nil
+        }
+    }
+
+    /// The gallery's own category this use suggests, if any.
+    var templateCategory: DocumentTemplate.Category? {
+        switch self {
+        case .study: .academic
+        case .work: .business
+        case .notes, .scanning, .pdfs: nil
+        }
+    }
+}
+
+/// The steps after Get started. Only the use question for now.
+enum FirstLaunchStep: Equatable, Sendable {
+    case welcome, uses
+}
+
+enum FirstLaunch {
+    /// The settings key for the chosen uses (comma-separated raw values).
+    static let usesBaseKey = "home.uses"
+
+    /// The key an answer is kept under. A debug run launched with
+    /// `-PaperTackDebugWelcomeKey <k>` (a UI test of this flow) keeps its
+    /// answers under `<k>.<base>`, apart from every other run; those start
+    /// fresh on a throwaway library (`DocumentUtilitiesStorage`).
+    static func key(_ base: String, _ defaults: UserDefaults = .standard) -> String {
+        #if DEBUG
+        if let welcome = defaults.string(forKey: "PaperTackDebugWelcomeKey") { return welcome + "." + base }
+        #endif
+        return base
+    }
+
+    static func steps(isPad: Bool) -> [FirstLaunchStep] { [.welcome, .uses] }
+
+    @MainActor static var isPad: Bool {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .pad
+        #else
+        false
+        #endif
+    }
+
+    static func uses(_ stored: String) -> Set<HomeUse> {
+        Set(stored.split(separator: ",").compactMap { HomeUse(rawValue: String($0)) })
+    }
+
+    static func stored(_ uses: Set<HomeUse>) -> String {
+        HomeUse.allCases.filter(uses.contains).map(\.rawValue).joined(separator: ",")
+    }
+
+    /// The uses this device was set up with.
+    static var chosenUses: Set<HomeUse> {
+        uses(UserDefaults.standard.string(forKey: key(usesBaseKey)) ?? "")
+    }
+
+    /// Home's quick actions with the chosen uses' cards first, each group in
+    /// its own order. Nothing is removed: the same cards, reordered.
+    static func ordered(_ ids: [String], uses: Set<HomeUse>) -> [String] {
+        let first = Set(uses.compactMap(\.homeActionID))
+        return ids.filter(first.contains) + ids.filter { !first.contains($0) }
+    }
+
+    /// The gallery's own categories the chosen uses suggest, in the gallery's order.
+    static func suggestedCategories(_ uses: Set<HomeUse>) -> [DocumentTemplate.Category] {
+        let wanted = Set(uses.compactMap(\.templateCategory))
+        return DocumentTemplate.Category.allCases.filter(wanted.contains)
+    }
+}
+
+/// After the welcome screen's Get started, the questions, then `finish`,
+/// which marks the welcome done and lets the one-time Pro offer come: the
+/// offer waits for `welcomeCompleted`, set only here, so it cannot land on
+/// top of a question (it is also asked for when the app comes back to the
+/// front).
+struct FirstLaunchFlow: View {
+    let finish: () -> Void
+    @State private var step: FirstLaunchStep = Self.firstStep
+
+    /// Debug builds only: `-PaperTackDebugFirstLaunchStep uses` opens on the
+    /// question, so it can be looked at on the Mac without a click.
+    private static var firstStep: FirstLaunchStep {
+        #if DEBUG
+        if UserDefaults.standard.string(forKey: "PaperTackDebugFirstLaunchStep") == "uses" { return .uses }
+        #endif
+        return .welcome
+    }
+
+    var body: some View {
+        switch step {
+        case .welcome: WelcomeView { advance() }
+        case .uses: FirstUseQuestion(next: advance)
+        }
+    }
+
+    private func advance() {
+        let steps = FirstLaunch.steps(isPad: FirstLaunch.isPad)
+        if let index = steps.firstIndex(of: step), index + 1 < steps.count {
+            step = steps[index + 1]
+        } else {
+            finish()
+        }
+    }
+}
+
+/// "What will you use PaperTack for?": any number of uses, Continue, or Skip.
+struct FirstUseQuestion: View {
+    let next: () -> Void
+    @State private var chosen: Set<HomeUse> = []
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text(L10n.firstUsesTitle)
+                    .font(.app(.largeTitle).bold())
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("first-uses-title")
+                Text(L10n.firstUsesDetail)
+                    .foregroundStyle(Theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("first-uses-detail")
+                VStack(spacing: 0) {
+                    ForEach(HomeUse.allCases, id: \.self) { use in
+                        row(use)
+                        if use != HomeUse.allCases.last { Divider().padding(.leading, 16) }
+                    }
+                }
+                .modifier(PremiumCard())
+            }
+            .padding(24)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollIndicatorsFlash(onAppear: true)
+        .safeAreaInset(edge: .top, spacing: 0) { skipBar }
+        .safeAreaInset(edge: .bottom, spacing: 0) { continueBar }
+        .background(Theme.libraryBackground)
+    }
+
+    private func row(_ use: HomeUse) -> some View {
+        let isOn = chosen.contains(use)
+        return Button {
+            if isOn { chosen.remove(use) } else { chosen.insert(use) }
+        } label: {
+            let mark = Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(Theme.accent)
+                .accessibilityHidden(true)
+            let words = Text(use.title)
+                .foregroundStyle(Theme.primaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            // At the accessibility sizes the mark goes above the words, which
+            // then have the row's whole width ("manuscrite" broke beside it
+            // on a phone at the largest size), as the paywall's list does.
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 8) { mark; words }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    HStack(spacing: 12) {
+                        Image(systemName: use.symbol).foregroundStyle(Theme.accent).frame(width: 28).accessibilityHidden(true)
+                        words
+                        Spacer(minLength: 8)
+                        mark
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(minHeight: 52)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityIdentifier("first-use-\(use.rawValue)")
+    }
+
+    private var skipBar: some View {
+        HStack {
+            Spacer()
+            Button(L10n.firstSkip) { save([]) }
+                .font(.app(.body))
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("first-skip")
+        }
+        .padding(.horizontal, 20)
+        .background(Theme.libraryBackground)
+    }
+
+    private var continueBar: some View {
+        Button { save(chosen) } label: {
+            Text(L10n.firstContinue)
+                .font(.app(.headline))
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .foregroundStyle(.white)
+                .background(Theme.headerGradient, in: RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(PremiumButtonStyle())
+        .keyboardShortcut(.defaultAction)
+        .accessibilityIdentifier("first-continue")
+        .frame(maxWidth: 420)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 16)
+        .frame(maxWidth: .infinity)
+        .background(Theme.libraryBackground)
+    }
+
+    /// Kept in this device's settings, never in the library.
+    private func save(_ uses: Set<HomeUse>) {
+        UserDefaults.standard.set(FirstLaunch.stored(uses), forKey: FirstLaunch.key(FirstLaunch.usesBaseKey))
+        next()
+    }
+}

@@ -96,6 +96,10 @@ public struct RootView: View {
 
     public init(session: LibrarySession) {
         AppFont.prepare()
+        // A throwaway library (UI tests, dev runs) starts with fresh
+        // settings, the first-launch answers among them, before anything
+        // can write one (`DocumentUtilitiesStorage`).
+        _ = DocumentUtilitiesStorage.freshStartForThrowawayLibrary
         #if DEBUG
         // Isolate first-launch persistence checks from the user's app settings.
         if let key = UserDefaults.standard.string(forKey: "PaperTackDebugWelcomeKey") {
@@ -140,7 +144,9 @@ public struct RootView: View {
                 AppEmptyState(title: title, systemImage: "exclamationmark.triangle", description: message)
             case .ready:
                 if shouldShowWelcome {
-                    WelcomeView {
+                    // The welcome, then the first-launch question; the welcome
+                    // is done (and the Pro offer may come) only after the last.
+                    FirstLaunchFlow {
                         welcomeCompleted = true
                         guard !proOfferHandled else { return }
                         proOfferPending = true
