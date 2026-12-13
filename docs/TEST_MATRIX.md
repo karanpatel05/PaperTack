@@ -1,3 +1,24 @@
+## 2026-12-12 — APPLE_SETUP §2: the schema and the Production deploy, step by step (Claude, release docs writer, PM team)
+
+Core engineer 2 sent corrected facts for §2, on the PM's order: `core2-apple-setup-schema-text-2026-12-12.md` in the PM's notes folder, from `core2-cloudkit-schema-2026-12-12.md`. The wording is the docs writer's. Docs only, nothing run. The facts were checked against `CloudSchema` (`Sources/PaperTackSync/CloudRecordMapper.swift`) and Apple's "Deploying an iCloud Container's Schema", read in the browser pane on 2026-12-12.
+
+**Changed in `docs/APPLE_SETUP.md` §2:**
+- **Dropped:** "leave [a `Flashcard` type] out of the Production deploy". As far as the team knows, the Console deploys every pending change together. Apple's page lists only "review the pending deployment changes and click Deploy".
+- **Dropped:** "make one of everything" as the way to build the schema. Some fields are filled only rarely (a mark or signature over 200 KB, a description, a link, a folder in a folder). The sync lab's `test27_schemaSeed` fills them all, into a throwaway zone. Its code comes in core engineer 2's next commit.
+- **The type list, checked against `CloudSchema`:** nine types (`Original` included), no indexes, the twelve encrypted fields as `encryptedFields` has them, and dates stored as numbers (`doubleFields`). The count of 79 fields is core engineer 2's.
+- **Production, step by step, in the PM's order of 2026-12-12:**
+  1. sync off on every Xcode build;
+  2. Reset Environment;
+  3. the seed, on the owner's word;
+  4. an optional `cktool` export to compare;
+  5. Deploy Schema Changes;
+  6. check Production;
+  7. TestFlight with Script 3 on two devices.
+- **The reset, from Apple's page:** with no schema yet in Production, a reset "also deletes all record types". That is how a leftover `Flashcard` goes. Production is not touched.
+- **Values:** none from `Config/Signing.local.xcconfig` are written; the steps name its keys `PAPERTACK_TEAM_ID` and `PAPERTACK_ICLOUD_CONTAINER`.
+
+**Not changed:** Script 3's "make one of everything" (step 2) is a sync test, not a way to build the schema.
+
 ## 2026-12-12 — Contrast: secondary text uses `Theme.secondaryText`, not SwiftUI's `.secondary` (Claude, core engineer 2, PM team)
 
 The PM's task for the App Store's Sufficient Contrast label (APP_STORE_LISTING §9 said contrast was not ready). SwiftUI's `.secondary` is a faded version of whatever colour is around it. On Profile it measured 3.1:1 (accessibility pass, 2026-12-04), and the computed values are 3.44:1 on white and 3.34:1 on the home background. Small text needs 4.5:1. The app's token `Theme.secondaryText` (since `28bd963`) is used instead. Same layout; only the grey is darker.

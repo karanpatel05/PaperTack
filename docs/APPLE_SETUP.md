@@ -61,23 +61,51 @@ PAPERTACK_MAC_ENTITLEMENTS = Apps/Mac/PaperTack.iCloud.entitlements
 That gives both apps `icloud-services = CloudKit`, the container, `aps-environment` (silent pushes), and on the Mac
 `network.client`. `UIBackgroundModes = remote-notification` is already in the iOS Info.plist.
 
-**The schema.** In the Development environment CloudKit creates record types as the app first saves them, so run
-the app once on a signed-in device with sync on and make one of everything (a folder, a notebook with a stroke, an
-imported PDF, a file item, a saved signature, a recording in a notebook, a bookmark and a page opened in the web
-browser). The types are `Folder`, `Item`, `Page`, `PageObject`, `Signature`, `Recording` (since 2026-12-01),
-`WebBookmark` and `WebVisit` (since 2026-12-02) in zone
-`PaperTackLibrary`, and `Original` in zone `PaperTackOriginals`. Nothing is queried, so **no indexes are
-needed**. The fields `name`, `payload`, `strokes`, `fileName`, `assetName`, `link`, and since 2026-12-01 the
-document description's `docTitle`, `docAuthor`, `docSubject` and `docKeywords` (on `Item`), and since 2026-12-02 the
-web browser's `pageURL` and `pageTitle` (on `WebBookmark` and `WebVisit`), are written as *encrypted* fields; that
-choice cannot be changed for a field once the schema is in Production. **No `Flashcard` type** (flashcards were
-removed on 2026-12-04, before any Production deploy): there is nothing to create or deploy for them. If a
-Development schema already has one from an earlier build, leave it out of the Production deploy.
+**The schema.**
+- **Production makes nothing on a save.** Unlike Development, it never creates a record type or a field when the app saves one. A record whose type or field Production lacks is refused for every TestFlight and App Store reader. That record stays on the device, and sync says it needs attention.
+- **A deploy is permanent.** Afterwards, a type or field can't be removed or renamed, and a field's kind and encryption can't change. Deploying copies the record types, fields and indexes, never the records, and each later deploy only adds ([Apple: Deploying an iCloud Container's Schema](https://developer.apple.com/documentation/cloudkit/deploying-an-icloud-container-s-schema), read 2026-12-12).
+- **So Development must hold every type and every field, exactly as the app writes them, before the deploy.**
 
-**Production.** App Store and TestFlight builds use the Production environment, which starts **empty**: nothing
-syncs for real users until the schema is deployed. CloudKit Console → the container → Deploy Schema Changes →
-review → deploy. Production only ever gains types and fields; it cannot drop or rename them. This is an explicit
-release step that needs your approval. Claude will not deploy it.
+**What the app writes** (`CloudSchema`, in `Sources/PaperTackSync/CloudRecordMapper.swift`):
+- **Nine record types, with 79 fields in all** (core engineer 2's count):
+  - `Folder`, `Item`, `Page`, `PageObject`, `Signature`, `Recording`, `WebBookmark` and `WebVisit`, in zone `PaperTackLibrary`;
+  - `Original`, in zone `PaperTackOriginals`.
+- **No indexes:** the app never queries.
+- **Encrypted fields:** `name`, `payload`, `strokes`, `fileName`, `assetName`, `link`, `docTitle`, `docAuthor`, `docSubject`, `docKeywords`, `pageURL` and `pageTitle`.
+- **Dates are stored as numbers** (DOUBLE), not as timestamps.
+- **No `Flashcard` type.** Flashcards were removed on 2026-12-04, before any deploy. A Development schema from an earlier build may still have one; the reset below removes it.
+
+**Making one of everything by hand is not enough.** Some fields are filled only rarely:
+- a mark or a signature over 200 KB, which travels as a file (`payloadFile`, `strokesFile`);
+- a document's description;
+- a mark's link;
+- a folder inside a folder.
+
+The sync lab's `test27_schemaSeed` fills them all:
+1. It saves one record of each type, with every field set, built by the app's own code, into a throwaway zone.
+2. It then deletes that zone.
+
+The types and fields stay in the schema after their records go. The seed's code, `Sources/PaperTackSync/CloudSchemaSeed.swift`, comes in core engineer 2's next commit.
+
+**Production, step by step** (the PM's decisions of 2026-12-12). App Store and TestFlight builds use Production, which starts **empty**: nothing syncs for real readers until the schema is deployed. Every step is yours. Claude never deploys, and runs the seed only on your word. None of these steps has been run yet.
+1. **Sync off:** turn off Settings → iCloud Sync → Sync with iCloud on every device running a build from Xcode.
+2. **Reset Development.**
+   - CloudKit Console → CloudKit Database → the app's container → **Reset Environment** (on the left) → read the warning, tick the box → **Reset**.
+   - With nothing yet in Production, this deletes every Development record and every record type, including a leftover `Flashcard`. Apple: if your schema isn't in production, resetting "also deletes all record types".
+   - Production is not touched.
+3. **The seed:** on your word, Claude runs `test27_schemaSeed` on the Mac. Its log says "saved" for each of eleven records: one of each type, plus a second mark and a second signature with text over 200 KB. It also says the throwaway zone is gone.
+4. **Optional, the exact check.**
+   - Make a CloudKit management token in the Console.
+   - In your own Terminal, run `xcrun cktool save-token --type management`.
+   - Then run `xcrun cktool export-schema --team-id <Team ID> --container-id <container> --environment development --output-file <file>`. The Team ID (`PAPERTACK_TEAM_ID`) and the container (`PAPERTACK_ICLOUD_CONTAINER`, which is `iCloud.` followed by the bundle ID) are both in `Config/Signing.local.xcconfig`.
+   - Claude compares the file with the app's list. The file holds the schema, no records.
+5. **Deploy:** CloudKit Console → **Deploy Schema Changes…** → read the list → **Deploy**. This cannot be undone. As far as the team knows, the Console deploys every pending Development change together, with no way to leave one out.
+6. **Check Production:** Production → Schema → Record Types should show the nine types and their fields. For the exact check, export Production the same way (`--environment production`), and Claude compares it with Development's export.
+7. **TestFlight:** run Script 3 (`docs/DEVICE_TEST_SCRIPTS.md`) on two devices, each with Pro or the free week. If anything stays on "Sync needs attention", Production → **Logs** in the Console names the refused type and field.
+
+**Later releases.** A new record type or field must be in Development, and deployed to Production, before the build that writes it reaches TestFlight.
+
+**After the reset.** A build from Xcode can turn sync on again later. It then sends its library again, into Development.
 
 **Testing** needs at least two devices (or a device and a Mac) signed in to the same Apple Account, each running a
 build with the three lines above. The two-device checklist is in TEST_MATRIX.
