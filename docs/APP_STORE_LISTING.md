@@ -446,7 +446,12 @@ There is no sign-in. Apple's rule leaves out third-party content outside the com
 
 ### Per device: what the record supports today
 
-Updated 2026-12-13 from QA 3's rows of 12 and 13 December in `docs/TEST_MATRIX.md`. A label is ticked here only from QA's rows (the PM, 2026-12-12). None of those rows yet gives a verdict on a label, so nothing is ticked.
+Updated 2026-12-13 from QA 3's rows of 12 and 13 December in `docs/TEST_MATRIX.md`. None of QA's rows yet gives a verdict on a label, so nothing is ticked.
+
+**When a label is ticked** (the PM, 2026-12-13):
+- **A QA verdict that names the label and the device.** A label is ticked for a device only on a QA 3 verdict that names that label and that device. While any piece is still left, the label stays unticked.
+- **Code instead of a screen, where a simulator can't reach.** QA may base part of a verdict on reading the code, for what a simulator can't reach, such as the scanner's camera view, which the code keeps dark. The verdict must say which parts came from the code. Those parts go on the owner's device list.
+- **Bold Text and Reduce Transparency.** They get one light pass: one boot per device, over the main screens. The rule for Sufficient Contrast stays Apple's: default contrast, or Increase Contrast where the system's colours fall short. These two settings block the label only if something gets worse with them on: text lighter, cut off or overlapping.
 
 | Label | iPhone | iPad | Mac |
 |---|---|---|---|
@@ -510,7 +515,7 @@ What changed and what QA recorded:
 
 Still to run:
 - **both devices:**
-  - Bold Text and Reduce Transparency on, and Increase Contrast on beyond Export;
+  - the light pass with Bold Text and Reduce Transparency on (blocking only if something gets worse), and Increase Contrast on beyond Export;
   - on screen, the 14 accent-filled buttons the probe does not reach, and Redact's apply;
   - QA 3's re-measure of Export's Header and Footer prompts after `103db87`;
   - the first-launch screen "PaperTack is also on …";
@@ -547,7 +552,7 @@ Still to look at:
 
 **Ads:** Google's full-screen ad after an export is third-party content outside the common tasks, so Apple's rule leaves it out. It can still be bright; the owner should know.
 
-To tick a label on a device: QA's rows for what is still to look at, or the PM's word that a recorded run is enough.
+To tick a label on a device: QA 3's verdict naming that label and device, once nothing is left (the rule above).
 
 ### VoiceOver, later
 

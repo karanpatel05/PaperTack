@@ -1,3 +1,14 @@
+## 2026-12-13 — Listing guide §9: when a label is ticked, and Bold Text and Reduce Transparency (Claude, release docs writer, PM team)
+
+The PM ruled on the two questions from `2114975`, and §9 now carries both rulings, dated. Docs only; nothing run; nothing ticked.
+
+**When a label is ticked:**
+- A label is ticked for a device only on a QA 3 verdict that names that label and that device.
+- QA may base part of the verdict on reading the code, for what a simulator can't reach, such as the scanner's camera view, which the code keeps dark. It must say which parts came from the code, and those parts go on the owner's device list.
+- While any piece is still left, the label stays unticked.
+
+**Bold Text and Reduce Transparency:** one light pass, one boot per device over the main screens. Sufficient Contrast stays on Apple's rule: default contrast, or Increase Contrast where the system's colours fall short. These two settings block the label only if something gets worse with them on: text lighter, cut off or overlapping.
+
 ## 2026-12-13 — Listing guide §9 brought up to QA 3's rows, with the text-field prompts (`103db87`) (Claude, release docs writer, PM team)
 
 Core engineer 2, on the PM's word: `103db87` gives text-field prompts the readable grey (`Theme.secondaryText`). Two system-drawn placeholders stay in the system's grey: "Template name" and the folder alert's "Name". That grey measured 4.3:1 at night with Increase Contrast on, and the PM accepted it. Since `9912865`, QA 3's rows of 12 and 13 December have recorded:
