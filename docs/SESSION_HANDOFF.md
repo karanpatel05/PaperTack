@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on `8cfe171` (the PaperTack mark's switch at the largest sizes); its open test settled (QA 3, PM team, 2026-12-13). COMMITTED in the commit that carries this line; not pushed; files free. No code.** `testCustomAsksForTextBeforeItExports` fails the same way on the 13-inch before and after this commit, because of the headless iPad's keyboard, so it is not this commit's.
+
 **Claude released — yes on `5d6c1f3` (commit C), `103db87` (prompts in the readable grey), `84e9544` (the devices screen centred) and the docs `2114975`, `037a265` (QA 3, PM team, 2026-12-13). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Full suite at `84e9544`: 2,931 tests, one timing failure in `MediaPlaybackTests` that passed 3 of 3 alone. Export's Header and Footer prompts now measure 5.95:1 by day and 5.42:1 at night. `8cfe171` and the label verdicts follow after QA's last looks (the scanner's screens, the phone's paywall, Export at the largest size on the iPad).
 
 **Claude released — the "PaperTack is also on …" screen sits in the middle, as the welcome does (feature engineer 2, PM team, 2026-12-13; the PM, from the Mac picture). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/WelcomeView.swift` (its centring moved into a shared `CentredScrollView`), `Sources/PaperTackUI/FirstLaunchQuestions.swift` (the devices screen), `Apps/iOS/UITests/FirstLaunchQuestionsUITests.swift` (a centring check)).** Details: TEST_MATRIX "devices screen sits in the middle".
