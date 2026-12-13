@@ -73,6 +73,17 @@ import SwiftUI
         #expect(ShapeAnnotationSheet.proFeature(stampsOnly: false) == .markup)
     }
 
+    /// The yearly plan is selected first, with or without its free week
+    /// (owner, 2026-12-12).
+    @Test func theYearlyPlanIsSelectedFirst() {
+        let plans = [(id: "papertack.pro.monthly", isAnnual: false), (id: "papertack.pro.yearly", isAnnual: true)]
+        #expect(ProPaywallView.defaultPlanID(plans, eligibleForTrial: ["papertack.pro.monthly", "papertack.pro.yearly"]) == "papertack.pro.yearly")
+        #expect(ProPaywallView.defaultPlanID(plans, eligibleForTrial: ["papertack.pro.monthly"]) == "papertack.pro.yearly")
+        #expect(ProPaywallView.defaultPlanID(plans, eligibleForTrial: []) == "papertack.pro.yearly")
+        #expect(ProPaywallView.defaultPlanID([plans[0]], eligibleForTrial: []) == "papertack.pro.monthly")
+        #expect(ProPaywallView.defaultPlanID([], eligibleForTrial: []) == nil)
+    }
+
     @Test func sharingExtractedDetailsIsRefusedWithoutPro() {
         let free = SubscriptionStore(configuration: .init(productIDs: ["test.papertack.details"]))
         #expect(DetailsSheet.refusal(free) == .keyDetails)

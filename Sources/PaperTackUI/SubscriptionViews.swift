@@ -14,7 +14,18 @@ struct ProPaywallView: View {
     /// has none, nor in the iPad build running on a Mac.
     @MainActor static var listsNoAds: Bool { Ads.service != nil }
 
-    private var selected: Product? { store.products.first { $0.id == selectedID } ?? store.products.first { store.eligibleTrialIDs.contains($0.id) } ?? store.products.first }
+    private var selected: Product? {
+        let chosen = selectedID ?? Self.defaultPlanID(store.products.map { (id: $0.id, isAnnual: $0.isAnnual) }, eligibleForTrial: store.eligibleTrialIDs)
+        return store.products.first { $0.id == chosen } ?? store.products.first
+    }
+
+    /// The plan selected when the paywall opens: the yearly one, whether
+    /// or not this reader can have its free week (owner, 2026-12-12:
+    /// "Yearly"); the billing line then says its price. The cards keep their
+    /// order (Monthly, then Yearly); only the selection is chosen here.
+    static func defaultPlanID(_ plans: [(id: String, isAnnual: Bool)], eligibleForTrial: Set<String>) -> String? {
+        plans.first { $0.isAnnual }?.id ?? plans.first?.id
+    }
     private var trial: Bool { selected.map { store.eligibleTrialIDs.contains($0.id) } ?? false }
 
     /// At the ordinary text sizes the plans, the billing line and the

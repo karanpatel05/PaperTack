@@ -1,3 +1,16 @@
+## 2026-12-12 — The paywall selects the yearly plan when it opens (Claude, feature engineer 2, PM team)
+
+The owner chose "Yearly" (via the PM, 2026-12-12). The paywall used to select the first plan with a free week for this reader (Monthly, in the order the App Store gives them); it now selects the yearly plan, with or without its free week, and the billing line says its price. The cards keep their order (Monthly, then Yearly). One function, `ProPaywallView.defaultPlanID(_:eligibleForTrial:)`, with a unit test.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter 'ProFeatureListTests|SubscriptionStateTests'` with today's rule | **Failed as meant**, 19:40:15 to 19:40:54 (at `f53b4c7`): 17 tests in 2 suites, 3 issues, all in `theYearlyPlanIsSelectedFirst` (Monthly was selected where it had the free week). |
+| The same, with the change | **Passed**, 19:41:02 to 19:41:16: 17 tests in 2 suites. |
+| iOS build for the simulator | **Built**, 19:41:23 to 19:41:46, 0 warnings. |
+| The paywall at opening, iPad Pro 13-inch (iPadOS 27.0), from Profile (`PaywallPlansUITests/testThePlansAreInSightWhenThePaywallOpens`, its picture) | **Passed** (74.0 s) and its picture shows **Yearly selected**, the cards in their order (Monthly left, Yearly right) and "7 days free, then $7.99 per year, billed annually." above "Start 7-day free trial". |
+
+- **For the docs:** the Mac paywall pictures in `docs/screenshots/` (`paywall-plans-mac-light.png`, `-dark.png`) show Monthly selected; they are out of date for this (release docs writer told).
+
 ## 2026-12-12 — On a phone the Export sheet's bar sits below the form, so a tap under its buttons reaches nothing (Claude, feature engineer 2, PM team)
 
 QA 3 (iPhone 18 Pro, iOS 27.0, 2026-12-11 22:14, with pictures: `qa3-export-pinned-bar-phone-2026-12-11.jpg` in the PM's notes folder, `/tmp/qa3-export-bar.jpg`): the Export sheet's bar (Save to Files, Copy, Share), pinned at the foot with `safeAreaInset`, was painted to the screen's edge but took touches only as far as its buttons; a tap at the centre of the "Allow copying" switch, at about y 872 (its frame y 858 to 886 on a screen 874 high), in the blank strip under the buttons, switched it 1 to 0, behind the bar where the reader could not see it. The bar now sits below the form in a `VStack`: no part of the form lies under the bar or under the home indicator's strip.

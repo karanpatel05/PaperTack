@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the paywall selects the yearly plan when it opens (feature engineer 2, PM team, 2026-12-12; the owner's "Yearly"). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/SubscriptionViews.swift` (the selected plan only), `Tests/PaperTackUITests/ProFeatureListTests.swift`).** `ProPaywallView.defaultPlanID(_:eligibleForTrial:)`: the yearly plan, else the first; card order unchanged. Details: TEST_MATRIX "yearly plan is selected".
+
 **Claude released — the Mac's menu bar in the Free and Pro pass, by reading, and a correction to QA's `1feba56` paragraph (QA 3, PM team, 2026-12-12). COMMITTED in the commit that carries this line; not pushed; files free. No code.** No Mac menu item is a Pro action by itself; Export and the template gallery lead to the same gates the pass saw on iOS. Not clicked in a running Mac app (it would open a window on the owner's screen).
 
 **Claude released — the open question on the phone's Display sheet, checked with a hand-like pointer (QA 3, PM team, 2026-12-12). COMMITTED in the commit that carries this line; not pushed; files free. No code.** iPhone 17 Pro, iOS 26.5, at the largest and the ordinary size: eased touch paths released while moving, as a finger flicks. The sheet never stayed stuck. One repeatable oddity: from rest, a very short quick flick makes the next ordinary flick drop (both times tried), and the gesture after it works. A paragraph at the end of the open question's entry.
