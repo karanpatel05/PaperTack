@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the paywall's yearly plan selected (`03f16c0`), the download line's new words (`ab519e6`) and the "unavailable" line in the docs (release docs writer, PM team, 2026-12-12). COMMITTED in the commit that carries this line, not pushed; files free.** PRO_SUBSCRIPTIONS, Script 5 (steps 1, 2 and 9) and APPLE_SETUP §4 follow the code. The Mac paywall pictures still show Monthly selected; no release doc uses them. Details: TEST_MATRIX "the paywall opens with Yearly selected".
+
 **Claude released — two `AppUITests` stand alone (feature engineer 2, PM team, 2026-12-12; QA 3's sweep). COMMITTED in the commit that carries this line, not pushed; file free (`Apps/iOS/UITests/AppUITests.swift`, two tests).** `testShapeUndoOnImportedDocument` seeds its own library; `testSettingsShowsTheLibraryAndExportsABackup` looks for its document in All Documents. Test file only. Details: TEST_MATRIX "two AppUITests stand alone".
 
 **Claude released — the paywall selects the yearly plan when it opens (feature engineer 2, PM team, 2026-12-12; the owner's "Yearly"). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/SubscriptionViews.swift` (the selected plan only), `Tests/PaperTackUITests/ProFeatureListTests.swift`).** `ProPaywallView.defaultPlanID(_:eligibleForTrial:)`: the yearly plan, else the first; card order unchanged. Details: TEST_MATRIX "yearly plan is selected".

@@ -340,8 +340,8 @@ Checklist item: "Storage-full, low-memory and interrupted-import recovery tested
 
 **Steps:**
 1. Launch PaperTack and open Profile, then the Pro offer.
-   *Expected:* both plans, with prices from the App Store, not typed into the app. A free trial appears only if you set one up in App Store Connect.
-2. Choose the yearly plan.
+   *Expected:* both plans, Monthly then Yearly, with Yearly selected (`03f16c0`), and prices from the App Store, not typed into the app. A free trial appears only if you set one up in App Store Connect: then the billing line reads "7 days free, then … per year, billed annually." If the plans don't load, it says "Subscriptions are unavailable right now. You can continue with Free.": record it, and try Retry.
+2. Keep the yearly plan selected.
    *Expected:* Apple's purchase sheet shows **[Environment: Sandbox]**. If it doesn't, stop: you're not in the sandbox.
    - Sign in with the sandbox tester when asked. After the first attempt, the device's Settings → Developer shows a Sandbox Apple Account entry.
    - Confirm the purchase.
@@ -364,7 +364,7 @@ Checklist item: "Storage-full, low-memory and interrupted-import recovery tested
    - **A free reader:** turn on Settings → iCloud Sync → Sync with iCloud. *Expected:* the paywall opens, naming "iCloud sync across your devices"; sync stays off. Right after launch, before the App Store has answered, the card may read "Checking your PaperTack Pro subscription. Try again in a moment." instead: wait and try again.
    - **After buying Pro:** turn it on again. *Expected:* sync turns on and reaches "Up to date".
    - **When the subscription lapses** (cancel and wait, as in step 5): *Expected:* Settings → iCloud Sync reads "Paused" and its switch stays on. The card says "Sync is paused because PaperTack Pro has ended. Everything is still on this device, and your changes will upload when Pro is back.", with a **Resume with Pro** button. Every document on the device stays; an edit made now waits on this device. Quit and reopen the app: still "Paused".
-   - **Download from iCloud** while paused: the button sits below the paused line, with "Brings everything this library keeps in iCloud to this device, once. Free, and nothing is sent." under it. Tap it. *Expected:* the line then says how many documents and notebooks arrived (for example "Downloaded 2 documents and 3 notebooks."), or "Download complete." if nothing was new. With the device offline, it reads "iCloud could not be reached. Try again when you’re online."
+   - **Download from iCloud** while paused: the button sits below the paused line, with "Brings everything this library keeps in iCloud to this device, once. Free, and nothing is sent." under it. Tap it. *Expected:* the line then says what arrived, counting documents, notebooks, and other files such as recordings (for example "Downloaded 2 documents, 3 notebooks and 4 files."), or "Download complete." if nothing was new. If some files could not be downloaded, the same sentence says so ("…, but 1 file could not be downloaded. Try again later."). With the device offline, it reads "iCloud could not be reached. Try again when you’re online."
    - **Pro back:** tap **Resume with Pro** and buy again, or use Restore Purchases while a subscription is active. *Expected:* sync resumes and reaches "Up to date"; the edit made while paused reaches the other device.
 
 **TestFlight builds** always use the sandbox and are never charged. There, subscriptions renew daily, up to 6 times a week ([Apple: TestFlight subscriptions](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testing-subscriptions-and-in-app-purchases-in-testflight)).

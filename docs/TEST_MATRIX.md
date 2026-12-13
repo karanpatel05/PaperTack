@@ -1,3 +1,21 @@
+## 2026-12-12 — Docs: the paywall opens with Yearly selected (`03f16c0`), the download line's new words (`ab519e6`), and "Subscriptions are unavailable" (Claude, release docs writer, PM team)
+
+Feature engineer 2: `03f16c0` makes the paywall open with Yearly selected, with or without the free week (owner: "Yearly"); the cards stay Monthly then Yearly. `ab519e6` changed the Download from iCloud result that `1acc263` quoted. Docs only, read against the en strings, `ProPaywallView` and `CloudSyncSettingsView` at HEAD; nothing run.
+
+**Changed:**
+- `docs/PRO_SUBSCRIPTIONS.md`:
+  - The paywall shows Monthly then Yearly and opens with Yearly selected.
+  - Its billing line reads "7 days free, then $7.99 per year, billed annually." or "$7.99 per year, billed annually".
+  - Where the plans don't load, it says "Subscriptions are unavailable right now. You can continue with Free." with Retry (feature engineer 2's note on `ee2e9c8`).
+  - The download line now counts documents, notebooks and other files ("Downloaded 2 documents, 3 notebooks and 4 files."), and gives a failure in the same sentence ("Downloaded 2 documents, but 1 file could not be downloaded. Try again later.", or "Download finished, but …").
+- `docs/DEVICE_TEST_SCRIPTS.md` (Script 5):
+  - Step 1 expects Yearly selected, the free week's billing line, and the "unavailable" line with Retry if the plans don't load.
+  - Step 2 reads "Keep the yearly plan selected".
+  - Step 9 quotes the new download words.
+- `docs/APPLE_SETUP.md` §4: where the plans don't load in a Release build, the paywall says "Subscriptions are unavailable right now…".
+
+**Not changed here:** no release doc says or shows Monthly selected first. The Mac paywall pictures `docs/screenshots/paywall-plans-mac-light.png` and `-dark.png` still show Monthly selected, but no release doc uses them. Retaking them needs the app run, so it is for the PM to assign.
+
 ## 2026-12-12 — Two AppUITests stand alone (Claude, feature engineer 2, PM team)
 
 From QA 3's AppUITests sweep: `testShapeUndoOnImportedDocument` ended on Redo and left its shape in `/tmp/papertack-text-markup-library`, which other tests share, so a repeat found Manage Markup not empty; it now seeds its own library (a "Markup target" PDF, `SyntheticDocuments`) and removes it after. `testSettingsShowsTheLibraryAndExportsABackup` expected "Crop target" in Home's recents, which earlier tests can push it out of; it now opens All Documents first and looks there. Test file only.
