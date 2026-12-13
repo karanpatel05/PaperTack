@@ -85,7 +85,7 @@ The sync lab's `test27_schemaSeed` fills them all:
 1. It saves one record of each type, with every field set, built by the app's own code, into a throwaway zone.
 2. It then deletes that zone.
 
-The types and fields stay in the schema after their records go. The seed's code, `Sources/PaperTackSync/CloudSchemaSeed.swift`, comes in core engineer 2's next commit.
+The types and fields stay in the schema after their records go. The seed is `test27_schemaSeed` in the sync lab's `Apps/Mac/SyncLabTests/RealCloudSyncTests.swift`. `Sources/PaperTackSync/CloudSchemaSeed.swift` builds the records it saves (`34d9bb8`, not yet run).
 
 **Production, step by step** (the PM's decisions of 2026-12-12). App Store and TestFlight builds use Production, which starts **empty**: nothing syncs for real readers until the schema is deployed. Every step is yours. Claude never deploys, and runs the seed only on your word. None of these steps has been run yet.
 1. **Sync off:** turn off Settings → iCloud Sync → Sync with iCloud on every device running a build from Xcode.
@@ -93,7 +93,7 @@ The types and fields stay in the schema after their records go. The seed's code,
    - CloudKit Console → CloudKit Database → the app's container → **Reset Environment** (on the left) → read the warning, tick the box → **Reset**.
    - With nothing yet in Production, this deletes every Development record and every record type, including a leftover `Flashcard`. Apple: if your schema isn't in production, resetting "also deletes all record types".
    - Production is not touched.
-3. **The seed:** on your word, Claude runs `test27_schemaSeed` on the Mac. Its log says "saved" for each of eleven records: one of each type, plus a second mark and a second signature with text over 200 KB. It also says the throwaway zone is gone.
+3. **The seed:** on your word, Claude runs `test27_schemaSeed` on the Mac. Its log prints one line per record ending ": saved", for eleven records: one of each type, plus a second mark and a second signature with text over 200 KB. Then it says the throwaway zone is "GONE".
 4. **Optional, the exact check.**
    - Make a CloudKit management token in the Console.
    - In your own Terminal, run `xcrun cktool save-token --type management`.

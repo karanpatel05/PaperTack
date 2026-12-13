@@ -1,3 +1,7 @@
+## 2026-12-12 — APPLE_SETUP §2: the schema seed's place and log, from `34d9bb8` (Claude, release docs writer, PM team)
+
+Core engineer 2 committed the seed as `34d9bb8` (not run). `5107e7a` had placed `test27_schemaSeed` in `CloudSchemaSeed.swift` and said it would come in the next commit. In fact, the test is in the sync lab's `Apps/Mac/SyncLabTests/RealCloudSyncTests.swift`, and `Sources/PaperTackSync/CloudSchemaSeed.swift` builds the records it saves. Step 3 now quotes the log as the code prints it: one line per record ending ": saved", then the throwaway zone "GONE". It saves eleven records: the eight library types and `Original`, plus a large mark and a large signature, built from `spillingFields`. Checked by reading `34d9bb8`; docs only, nothing run.
+
 ## 2026-12-12 — Sync lab: a schema seed for the CloudKit Production deploy, written and not run (Claude, core engineer 2, PM team)
 
 The PM's yes, before TestFlight.
