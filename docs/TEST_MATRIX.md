@@ -1,3 +1,23 @@
+## 2026-12-12 — The boundary slice: the real product IDs, read by a Release build; a Debug build sells nothing unless asked (Claude, feature engineer 2, PM team)
+
+The owner made the two subscriptions in App Store Connect (`papertack.pro.monthly`, `papertack.pro.yearly`). The PM's design of 2026-12-11, one change:
+
+- **`Subscriptions.plist`:** the two product IDs, and `PrivacyURL` https://karanpatel05.github.io/PaperTack/privacy.html, `TermsURL` …/terms.html, `SupportURL` …/support.html.
+- **A Release build always reads the plist**, so a Release build of this commit has the Free/Pro boundary on wherever the App Store's plans load (and, since core engineer 2's `1f620e9`, turning sync on there needs Pro).
+- **A Debug build sells nothing unless asked:** with no argument there are no products and the boundary is off, as every UI test expects; `-PaperTackDebugProProducts id1,id2` keeps its meaning (Xcode's local test products); NEW `-PaperTackDebugRealProducts YES` reads the real plist, for a sandbox try on a device. Nothing is simulated. So the owner's Debug device builds keep sync unlocked for the two-device test.
+- **One reading:** `SubscriptionConfiguration.read(plist:)` refuses product IDs that come without both legal pages (https, no placeholder host): a build whose plist it refuses sells nothing rather than locking features it cannot sell.
+- **Checked before building (the PM asked):** nothing reads the bundled configuration outside `SubscriptionConfiguration.bundled` (only `SubscriptionStore.shared` uses it; every test makes its own); every test scheme builds Debug, only the archive actions build Release; no script builds Release. **No UI test file changed** (none needed the argument).
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter 'SubscriptionConfigurationTests|SubscriptionStateTests|ProFirmAnswerTests'` with the plist empty and today's reading (at `1acc263`) | **Failed as meant**, 17:42:10 to 17:42:44: 27 tests in 3 suites, 11 issues: the five refusals did not throw, the shipped plist had nothing, the Debug argument read nothing. |
+| The same, with this change | **Passed**, 17:42:54 to 17:43:13: 27 tests in 3 suites. |
+| iOS build for the simulator | **Built**, 17:43:19 to 17:43:47, 0 warnings. |
+| `./scripts/test.sh` (full) | **Passed**, 18:01:59 to 18:03:54: 2,899 tests (890, 113, 427, 369, 397, 551, 152), no failures, no warnings. |
+
+- **Not run here:** a Release build (QA 3 checks the boundary in one before the push, as `docs/RELEASE_CHECKLIST.md` asks); the real plans in a sandbox on a device (the owner, with a Debug build launched with `-PaperTackDebugRealProducts YES`); the Free and Pro UI classes against the real product IDs (the simulator has no sandbox account; they run against Xcode's local test products as before).
+- **For the docs (release docs writer):** `docs/APPLE_SETUP.md` §4, `docs/RELEASE_CHECKLIST.md`, `docs/DEVICE_TEST_SCRIPTS.md` Script 5: a Debug build on a device shows no paywall unless launched with `-PaperTackDebugRealProducts YES`.
+
 ## 2026-12-12 — Docs: the sync card's words from `8884b5c`, and the untagged Pro tools "say so when used" (Claude, release docs writer, PM team)
 
 Feature engineer 2 sent the sync card's words, committed in `8884b5c`: the paywall when a free reader turns sync on, the paused lines, and Download from iCloud. The docs had marked these as still to come. Also QA 3's fix from the check of `74db8a7`, through the PM: most untagged Pro tools open and refuse at the action, and only Split refuses at the tap. Docs only, read against the en strings and `CloudSyncSettingsView` at `8884b5c`; nothing run. None of the card has been seen on a screen, since no simulator build has iCloud.

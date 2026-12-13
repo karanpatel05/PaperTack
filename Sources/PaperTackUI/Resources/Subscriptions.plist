@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<!-- Release inputs: real App Store Connect product IDs and published legal URLs. -->
-<key>ProductIDs</key><array/>
-<key>PrivacyURL</key><string></string>
-<key>TermsURL</key><string></string>
-<key>SupportURL</key><string></string>
+<!-- Release inputs: real App Store Connect product IDs and published legal URLs.
+     A Release build always reads this file, so the Free/Pro boundary is on there.
+     A Debug build reads it only with -PaperTackDebugRealProducts YES. -->
+<key>ProductIDs</key><array>
+<string>papertack.pro.monthly</string>
+<string>papertack.pro.yearly</string>
+</array>
+<key>PrivacyURL</key><string>https://karanpatel05.github.io/PaperTack/privacy.html</string>
+<key>TermsURL</key><string>https://karanpatel05.github.io/PaperTack/terms.html</string>
+<key>SupportURL</key><string>https://karanpatel05.github.io/PaperTack/support.html</string>
 </dict></plist>

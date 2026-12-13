@@ -17,26 +17,51 @@ struct SubscriptionConfiguration: Sendable {
     var isLocalTestStore = false
     var canPurchase: Bool { !productIDs.isEmpty && (isLocalTestStore || (privacyURL != nil && termsURL != nil)) }
 
-    static var bundled: Self {
+    enum ReadError: Error, Equatable { case unreadable, missingLegalPages }
+
+    static var bundled: Self { bundled(UserDefaults.standard) }
+
+    /// The configuration this build sells with. A Release build always reads
+    /// `Subscriptions.plist`, so the Free/Pro boundary is on wherever the App
+    /// Store's plans load. A Debug build sells nothing unless asked (the PM,
+    /// 2026-12-11): every UI test runs with the boundary off, as it always
+    /// has. `-PaperTackDebugProProducts id1,id2` asks for Xcode's local test
+    /// products; `-PaperTackDebugRealProducts YES` reads the real plist, for a
+    /// sandbox try on a device. Nothing is simulated in either.
+    static func bundled(_ defaults: UserDefaults) -> Self {
         #if DEBUG
-        // `-PaperTackDebugProProducts id1,id2` turns the Free/Pro boundary on
-        // in a development build. The products must exist in the StoreKit
-        // configuration the scheme runs with; nothing is simulated here.
-        if let ids = UserDefaults.standard.string(forKey: "PaperTackDebugProProducts")?
+        if let ids = defaults.string(forKey: "PaperTackDebugProProducts")?
             .split(separator: ",").map(String.init), !ids.isEmpty {
             return Self(productIDs: ids, isLocalTestStore: true)
         }
+        guard defaults.bool(forKey: "PaperTackDebugRealProducts") else { return Self(productIDs: []) }
         #endif
-        let url = ResourceBundle.ui.url(forResource: "Subscriptions", withExtension: "plist")
-        let values = url.flatMap { try? Data(contentsOf: $0) }.flatMap { try? PropertyListSerialization.propertyList(from: $0, format: nil) } as? [String: Any] ?? [:]
+        // A plist this build cannot use sells nothing rather than locking
+        // features it cannot sell (the shipped file is checked by a test).
+        guard let url = ResourceBundle.ui.url(forResource: "Subscriptions", withExtension: "plist"),
+              let data = try? Data(contentsOf: url), let loaded = try? read(plist: data) else { return Self(productIDs: []) }
+        return loaded
+    }
+
+    /// The one reading of `Subscriptions.plist`. Product IDs come only with
+    /// both legal pages (privacy and terms, `https`, no placeholder host):
+    /// Apple asks for both before a subscription is sold, and a build that
+    /// locked features with nothing it could sell would be worse than one
+    /// with no boundary.
+    static func read(plist data: Data) throws -> Self {
+        guard let values = (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String: Any] else {
+            throw ReadError.unreadable
+        }
         func link(_ key: String) -> URL? {
             guard let text = values[key] as? String, let url = URL(string: text),
                   url.scheme == "https", let host = url.host, !host.isEmpty,
                   !host.contains("example.") else { return nil }
             return url
         }
-        return Self(productIDs: (values["ProductIDs"] as? [String] ?? []).filter { !$0.isEmpty },
-                    privacyURL: link("PrivacyURL"), termsURL: link("TermsURL"), supportURL: link("SupportURL"))
+        let ids = (values["ProductIDs"] as? [String] ?? []).filter { !$0.isEmpty }
+        let configuration = Self(productIDs: ids, privacyURL: link("PrivacyURL"), termsURL: link("TermsURL"), supportURL: link("SupportURL"))
+        if !ids.isEmpty, configuration.privacyURL == nil || configuration.termsURL == nil { throw ReadError.missingLegalPages }
+        return configuration
     }
 }
 
