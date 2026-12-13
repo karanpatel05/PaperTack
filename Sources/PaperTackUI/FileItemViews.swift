@@ -144,7 +144,7 @@ struct FileDetailsSheet: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(request.summary.item.name).font(.app(.headline))
                                 Text(verbatim: FileKind.size(payload.byteCount))
-                                    .font(.app(.subheadline)).foregroundStyle(.secondary)
+                                    .font(.app(.subheadline)).foregroundStyle(Theme.secondaryText)
                             }
                         }
                         .accessibilityElement(children: .combine)
@@ -181,7 +181,7 @@ struct FileDetailsSheet: View {
                             if let photosResult {
                                 Text(photosResult)
                                     .font(.app(.footnote))
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Theme.secondaryText)
                                     .accessibilityIdentifier("file-photos-result")
                             }
                         }

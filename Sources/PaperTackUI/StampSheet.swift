@@ -349,7 +349,7 @@ struct StampSheet: View {
                         .scaledToFit()
                         .frame(maxWidth: 280, maxHeight: 96)
                 } else {
-                    Text(L10n.textStampMissing).font(.app(.callout)).foregroundStyle(.secondary)
+                    Text(L10n.textStampMissing).font(.app(.callout)).foregroundStyle(Theme.secondaryText)
                 }
                 Spacer(minLength: 0)
             }

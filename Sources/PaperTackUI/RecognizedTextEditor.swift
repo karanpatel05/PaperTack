@@ -146,7 +146,7 @@ struct RecognizedTextEditor: View {
         return HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(verbatim: "\(index + 1)")
                 .font(.app(.caption).monospacedDigit())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
                 .frame(minWidth: 22, alignment: .trailing)
                 .accessibilityHidden(true)
             TextField(L10n.ocrCorrectLine(index + 1), text: $texts[index], axis: .vertical)
@@ -183,7 +183,7 @@ struct RecognizedTextEditor: View {
             HStack(spacing: 12) {
                 Text(L10n.ocrCorrectChangedCount(changedCount))
                     .font(.app(.caption))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .accessibilityIdentifier("ocr-correct-count")
                     .accessibilityValue(String(changedCount))
                 Spacer(minLength: 8)

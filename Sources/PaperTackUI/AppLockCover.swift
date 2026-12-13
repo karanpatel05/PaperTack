@@ -153,7 +153,7 @@ struct AppLockScreen: View {
                         .accessibilityAddTraits(.isHeader)
                     if lock.lastAttemptFailed && !lock.isAuthenticating {
                         Text(L10n.appLockStillLocked)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.secondaryText)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("app-lock-failed")
@@ -211,7 +211,7 @@ struct AppLockSettingsSection: View {
                 .accessibilityIdentifier("settings-app-lock")
             if unchanged {
                 Text(L10n.appLockUnchanged)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .accessibilityIdentifier("settings-app-lock-unchanged")
             }
         } header: {

@@ -302,7 +302,7 @@ struct ExportSheet: View {
                 if !permissions.allowsCopying {
                     Text(L10n.restrictedExportNote)
                         .font(.app(.caption))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                         .accessibilityIdentifier("export-restricted-note")
                 }
             }
@@ -324,7 +324,7 @@ struct ExportSheet: View {
                 Section {
                     Label(L10n.exportWatermarkNotSupported, systemImage: "info.circle")
                         .font(.app(.caption))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                         .accessibilityIdentifier("export-watermark-unsupported")
                 } header: {
                     Text(L10n.exportWatermarkTitle)
@@ -420,7 +420,7 @@ struct ExportSheet: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(itemName).font(.app(.headline)).fixedSize(horizontal: false, vertical: true)
-                Text(L10n.pageCount(pages.count)).font(.app(.subheadline)).foregroundStyle(.secondary)
+                Text(L10n.pageCount(pages.count)).font(.app(.subheadline)).foregroundStyle(Theme.secondaryText)
             }
         }
         .accessibilityElement(children: .combine)
@@ -519,7 +519,7 @@ struct ExportSheet: View {
     private var wordsOnlyNote: some View {
         Text(L10n.exportWordsOnlyNote)
             .font(.app(.caption))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.secondaryText)
             .accessibilityIdentifier("export-words-only-note")
     }
 
@@ -546,7 +546,7 @@ struct ExportSheet: View {
                 } else {
                     Text(L10n.exportDocxImagesNote)
                         .font(.app(.caption))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                         .accessibilityIdentifier("export-docx-images-note")
                 }
             }
@@ -581,7 +581,7 @@ struct ExportSheet: View {
             } footer: {
                 Text(L10n.exportPasswordFooter)
                     .font(.app(.caption))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
     }
@@ -595,7 +595,7 @@ struct ExportSheet: View {
             } footer: {
                 archivalNote
                     .font(.app(.caption))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
     }
@@ -656,7 +656,7 @@ struct ExportSheet: View {
                     Text(L10n.readerLimitsFooter)
                 }
                 .font(.app(.caption))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
             }
         }
     }
@@ -762,7 +762,7 @@ struct ExportSheet: View {
                     Text(L10n.exportVectorNote)
                 }
                 .font(.app(.caption))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
             }
         } else if options.format == .docx {
             // Word page images: each page is a JPEG on a Word page, so the
@@ -777,7 +777,7 @@ struct ExportSheet: View {
                 }
             } footer: {
                 if options.paperSize != .original {
-                    Text(L10n.paperNote).font(.app(.caption)).foregroundStyle(.secondary)
+                    Text(L10n.paperNote).font(.app(.caption)).foregroundStyle(Theme.secondaryText)
                 }
             }
         } else {
@@ -873,7 +873,7 @@ struct ExportSheet: View {
             } header: {
                 Text(L10n.exportPreviewTitle)
             } footer: {
-                Text(ExportPreview.caption(page: number, of: pages.count)).font(.app(.caption)).foregroundStyle(.secondary)
+                Text(ExportPreview.caption(page: number, of: pages.count)).font(.app(.caption)).foregroundStyle(Theme.secondaryText)
             }
         }
     }
@@ -896,13 +896,13 @@ struct ExportSheet: View {
         case .words(let words):
             Text(verbatim: words.isEmpty ? L10n.exportPreviewNoWords : words)
                 .font(.app(.caption).monospaced())
-                .foregroundStyle(words.isEmpty ? .secondary : .primary)
+                .foregroundStyle(words.isEmpty ? Theme.secondaryText : Color.primary)
                 .lineLimit(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("export-preview")
         case nil:
             Text(L10n.exportPreviewWorking)
-                .font(.app(.caption)).foregroundStyle(.secondary)
+                .font(.app(.caption)).foregroundStyle(Theme.secondaryText)
                 .accessibilityIdentifier("export-preview-working")
         }
     }
@@ -914,12 +914,12 @@ struct ExportSheet: View {
             EmptyView()
         case .working:
             Text(L10n.exportSizeWorking)
-                .font(.app(.caption)).foregroundStyle(.secondary)
+                .font(.app(.caption)).foregroundStyle(Theme.secondaryText)
                 .accessibilityIdentifier("export-size-estimate")
         case .ready(let estimate):
             let size = ByteCountFormatter.string(fromByteCount: estimate.byteCount, countStyle: .file)
             Text(estimate.isExact ? L10n.exportSizeExact(size) : L10n.exportSizeAbout(size))
-                .font(.app(.caption)).foregroundStyle(.secondary)
+                .font(.app(.caption)).foregroundStyle(Theme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("export-size-estimate")
         }
@@ -934,10 +934,10 @@ struct ExportSheet: View {
                 Text(L10n.exportInvalidRange).font(.app(.caption)).foregroundStyle(Theme.danger)
             }
             if producesArchive {
-                Text(L10n.exportCopyUnavailable).font(.app(.caption)).foregroundStyle(.secondary)
+                Text(L10n.exportCopyUnavailable).font(.app(.caption)).foregroundStyle(Theme.secondaryText)
                 #if os(iOS)
                 if writesPictures {
-                    Text(L10n.photosArchive).font(.app(.caption)).foregroundStyle(.secondary)
+                    Text(L10n.photosArchive).font(.app(.caption)).foregroundStyle(Theme.secondaryText)
                         .accessibilityIdentifier("export-photos-archive")
                 }
                 #endif
@@ -1300,7 +1300,7 @@ struct ChoiceTile: View {
                 if let subtitle {
                     Text(verbatim: subtitle)
                         .font(.app(.caption))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }

@@ -250,7 +250,7 @@ private struct DocumentPicker: View {
                 if isLoading {
                     ProgressView()
                 } else if items.isEmpty {
-                    Text(L10n.toolsNoDocuments).foregroundStyle(.secondary)
+                    Text(L10n.toolsNoDocuments).foregroundStyle(Theme.secondaryText)
                 }
                 ForEach(items) { summary in
                     let usable = tool.accepts(summary)
@@ -260,9 +260,9 @@ private struct DocumentPicker: View {
                                 .foregroundStyle(usable ? .primary : .secondary)
                             Spacer()
                             Text(L10n.pageCount(summary.pageCount))
-                                .font(.app(.caption)).foregroundStyle(.secondary)
+                                .font(.app(.caption)).foregroundStyle(Theme.secondaryText)
                             Image(systemName: selection.contains(summary.id) ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(selection.contains(summary.id) ? Theme.accent : .secondary)
+                                .foregroundStyle(selection.contains(summary.id) ? Theme.accent : Theme.secondaryText)
                         }
                         .frame(minHeight: 44)
                         .padding(10)
@@ -350,7 +350,7 @@ private struct ToolCardLabel: View {
             if let detail {
                 Text(detail)
                     .font(.app(.subheadline))
-                    .foregroundStyle(Color.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

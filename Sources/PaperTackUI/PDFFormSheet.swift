@@ -178,7 +178,7 @@ struct PDFFormSheet: View {
                                 }
                             }
                         }
-                        Section { Text(L10n.formExportHelp).font(.app(.callout)).foregroundStyle(.secondary) }
+                        Section { Text(L10n.formExportHelp).font(.app(.callout)).foregroundStyle(Theme.secondaryText) }
                         if draft.failed { Section { Label(L10n.saveFailed, systemImage: "exclamationmark.triangle") } }
                     }
                     .formStyle(.grouped)
@@ -248,7 +248,7 @@ struct PDFFormSheet: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: field.name).font(.app(.headline))
                 Text(verbatim: field.value)
-                Text(L10n.formUnsupported).font(.app(.caption)).foregroundStyle(.secondary)
+                Text(L10n.formUnsupported).font(.app(.caption)).foregroundStyle(Theme.secondaryText)
             }.accessibilityIdentifier("form-unsupported-\(field.name)")
         } else if case .date(let pattern) = field.kind, let format = PDFDateFormat(pattern) {
             dateRow(field, format)
@@ -287,7 +287,7 @@ struct PDFFormSheet: View {
                     .accessibilityIdentifier("form-date-\(field.name)")
                 HStack(spacing: 12) {
                     Text(L10n.formDateWrittenAs(text.wrappedValue))
-                        .font(.app(.caption)).foregroundStyle(.secondary)
+                        .font(.app(.caption)).foregroundStyle(Theme.secondaryText)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier("form-date-written-\(field.name)")
                         .accessibilityValue(Text(verbatim: text.wrappedValue))
@@ -299,7 +299,7 @@ struct PDFFormSheet: View {
                 if !text.wrappedValue.isEmpty {
                     Text(verbatim: text.wrappedValue)
                     Text(L10n.formDateNotADate(format.pattern))
-                        .font(.app(.caption)).foregroundStyle(.secondary)
+                        .font(.app(.caption)).foregroundStyle(Theme.secondaryText)
                 }
                 Button(L10n.formDateChoose) { text.wrappedValue = format.string(from: Date()) }
                     .buttonStyle(.borderless)
@@ -344,7 +344,7 @@ struct PDFFormSheet: View {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(verbatim: field.name).font(.app(.headline))
-                        Text(verbatim: current).foregroundStyle(.secondary)
+                        Text(verbatim: current).foregroundStyle(Theme.secondaryText)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.right")

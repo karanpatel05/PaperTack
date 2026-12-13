@@ -158,7 +158,7 @@ struct RedactEditor: View {
                     .accessibilityIdentifier("redact-restricted")
             } else {
                 Text(L10n.redactHint)
-                    .font(.app(.caption)).foregroundStyle(.secondary)
+                    .font(.app(.caption)).foregroundStyle(Theme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 12) {

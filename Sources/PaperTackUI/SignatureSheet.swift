@@ -347,7 +347,7 @@ struct SignatureSheet: View {
                     .accessibilityIdentifier("signature-name")
                 if draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Text(isInitials ? L10n.initialsNameRequired : L10n.signatureNameRequired)
-                        .font(.app(.caption)).foregroundStyle(.secondary)
+                        .font(.app(.caption)).foregroundStyle(Theme.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("signature-name-required")
                 }

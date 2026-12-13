@@ -54,11 +54,11 @@ struct SearchPageHitsList: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Text(Self.attributed(hit.snippet))
                     .font(.app(.callout))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .lineLimit(3)
                 Text(Self.sourceName(hit.source, mayBeMisread: hit.mayBeMisread))
                     .font(.app(.caption))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Theme.secondaryText)
             }
             Spacer(minLength: 0)
             if hit.source == .handwritten, let preview {
@@ -158,11 +158,11 @@ struct SearchSpokenHitsList: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Text(SearchPageHitsList.attributed(hit.snippet))
                     .font(.app(.callout))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .lineLimit(3)
                 Text(SearchPageHitsList.sourceName(.spoken))
                     .font(.app(.caption))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Theme.secondaryText)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")

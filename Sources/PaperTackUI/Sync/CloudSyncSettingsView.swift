@@ -24,7 +24,7 @@ struct CloudSyncSettingsSections: View {
                 Section {
                     Text(L10n.syncSettingsNotConfigured)
                         .font(.app(.footnote))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                         .accessibilityIdentifier("sync-not-configured")
                     // A library can carry the reason sync went off into a
                     // build made without iCloud (it came from one that had
@@ -64,7 +64,7 @@ struct CloudSyncSettingsSections: View {
             if sync.availability == .accountChanged {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(L10n.syncAccountChangedTitle).font(.app(.subheadline).weight(.semibold))
-                    Text(L10n.syncAccountChangedMessage).font(.app(.footnote)).foregroundStyle(.secondary)
+                    Text(L10n.syncAccountChangedMessage).font(.app(.footnote)).foregroundStyle(Theme.secondaryText)
                     HStack {
                         Button(L10n.syncAccountUseCurrent) { isConfirmingAccount = true }
                         Spacer()
@@ -195,7 +195,7 @@ struct CloudSyncSettingsSections: View {
 
     private func troubleshooting(_ sync: CloudSyncController) -> some View {
         Section {
-            Text(L10n.syncTroubleText).font(.app(.footnote)).foregroundStyle(.secondary)
+            Text(L10n.syncTroubleText).font(.app(.footnote)).foregroundStyle(Theme.secondaryText)
             if sync.isEnabled {
                 Button(L10n.syncDeleteCloud, role: .destructive) { isConfirmingCloudDelete = true }
                     .disabled(sync.isChangingState || sync.availability != .ready)

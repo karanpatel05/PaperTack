@@ -35,7 +35,7 @@ struct NotebookCover: View {
                     Image(systemName: "doc")
                     Text(L10n.pageCount(summary.pageCount))
                     if summary.item.isFavorite { Image(systemName: "star.fill").foregroundStyle(Theme.accent) }
-                }.font(.app(.caption)).foregroundStyle(.secondary)
+                }.font(.app(.caption)).foregroundStyle(Theme.secondaryText)
             }.padding(.leading, 22).padding(.trailing, 12).padding(.vertical, 14)
                 .frame(maxWidth: .infinity, minHeight: 106, alignment: .topLeading)
         }

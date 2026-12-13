@@ -78,11 +78,11 @@ struct DocumentOutlineSheet: View {
                 // can still list pages of their own.
                 VStack(spacing: 12) {
                     Text(L10n.outlineEmpty)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                         .accessibilityIdentifier("outline-empty")
                     Text(L10n.bookmarkEmptyDetail)
                         .font(.app(.footnote))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                     addPageButton
                 }
                 .multilineTextAlignment(.center)
@@ -164,7 +164,7 @@ struct DocumentOutlineSheet: View {
             if let detail {
                 Text(detail)
                     .font(.app(.caption))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
         .padding(.vertical, 10)

@@ -184,7 +184,7 @@ struct ExportWatermarkSection: View {
                     if isPDF { Text(L10n.exportWatermarkPDFNote) }
                 }
                 .font(.app(.caption))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("export-watermark-note")
             }
@@ -210,7 +210,7 @@ struct ExportWatermarkSection: View {
             .accessibilityIdentifier("export-watermark-brand-mark")
             Text(canRemoveBrandMark ? L10n.exportWatermarkMarkPro : L10n.exportWatermarkMarkFree)
                 .font(.app(.caption))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("export-watermark-brand-mark-note")
         }
@@ -231,7 +231,7 @@ struct ExportWatermarkSection: View {
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(L10n.exportWatermarkOpacity)
-                Text(verbatim: WatermarkDraft.percent(draft.opacity)).font(.app(.caption)).foregroundStyle(.secondary)
+                Text(verbatim: WatermarkDraft.percent(draft.opacity)).font(.app(.caption)).foregroundStyle(Theme.secondaryText)
             }
         }
 
@@ -245,7 +245,7 @@ struct ExportWatermarkSection: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(L10n.exportWatermarkRotation)
                 Text(verbatim: WatermarkDraft.degrees(draft.rotation, width: .narrow))
-                    .font(.app(.caption)).foregroundStyle(.secondary)
+                    .font(.app(.caption)).foregroundStyle(Theme.secondaryText)
             }
         }
 

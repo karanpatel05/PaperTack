@@ -264,7 +264,7 @@ struct TranscriptPanel: View {
             Section {
                 Text(L10n.transcriptPrivacy)
                     .font(.app(.subheadline))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .accessibilityIdentifier("transcript-privacy")
             }
             Section(L10n.transcriptLanguage) {
@@ -299,7 +299,7 @@ struct TranscriptPanel: View {
                 if let message = model.message {
                     Text(message)
                         .font(.app(.footnote))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                         .accessibilityIdentifier("transcript-message")
                 }
             }

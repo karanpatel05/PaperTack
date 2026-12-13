@@ -85,7 +85,7 @@ struct TextAnnotationSheet: View {
                             .accessibilityValue(selection.contains(index) ? L10n.selectionOn : L10n.selectionOff)
                         }
                     } else {
-                        Text(L10n.annotationNoText).foregroundStyle(.secondary)
+                        Text(L10n.annotationNoText).foregroundStyle(Theme.secondaryText)
                         Button(L10n.recognizeText) {
                             guard SubscriptionStore.shared.allows(.textRecognition) else { proFeature = .textRecognition; return }
                             Task {

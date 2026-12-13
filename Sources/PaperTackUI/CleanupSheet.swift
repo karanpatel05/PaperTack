@@ -198,14 +198,14 @@ struct CleanupSheet: View {
     private var suggestions: some View {
         Section {
             if model.suggestions.isEmpty {
-                Text(L10n.cleanupNone).foregroundStyle(.secondary).accessibilityIdentifier("cleanup-none")
+                Text(L10n.cleanupNone).foregroundStyle(Theme.secondaryText).accessibilityIdentifier("cleanup-none")
             }
             // Inline rows: "Página 9: parecida a la página 2 (revísala)" is long.
             ForEach(model.suggestions, id: \.page) { suggestion in
                 Button { model.toggle(suggestion.page) } label: {
                     HStack(alignment: .top, spacing: 12) {
                         Image(systemName: model.selected.contains(suggestion.page) ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(model.selected.contains(suggestion.page) ? Color.accentColor : Color.secondary)
+                            .foregroundStyle(model.selected.contains(suggestion.page) ? Color.accentColor : Theme.secondaryText)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(verbatim: model.describe(suggestion)).foregroundStyle(.primary)
                             ForEach(model.losses(suggestion), id: \.self) { loss in

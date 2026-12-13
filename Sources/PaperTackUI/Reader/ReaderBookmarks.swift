@@ -231,7 +231,7 @@ struct BookmarksSheet: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if model.session.sync?.isEnabled == true {
                 Text(L10n.bookmarkLocalOnly)
-                    .font(.app(.footnote)).foregroundStyle(.secondary)
+                    .font(.app(.footnote)).foregroundStyle(Theme.secondaryText)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 20).padding(.vertical, 10)
                     .frame(maxWidth: .infinity)
@@ -276,7 +276,7 @@ struct BookmarksSheet: View {
                     .accessibilityHidden(true)
                 Text(L10n.bookmarkEmpty).font(.app(.headline))
                 Text(L10n.bookmarkEmptyDetail)
-                    .font(.app(.subheadline)).foregroundStyle(.secondary)
+                    .font(.app(.subheadline)).foregroundStyle(Theme.secondaryText)
                     .multilineTextAlignment(.center)
             }
             .padding(24)
@@ -305,7 +305,7 @@ struct BookmarksSheet: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: title).multilineTextAlignment(.leading)
                         if !bookmark.name.isEmpty, let page {
-                            Text(verbatim: page).font(.app(.caption)).foregroundStyle(.secondary)
+                            Text(verbatim: page).font(.app(.caption)).foregroundStyle(Theme.secondaryText)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

@@ -248,7 +248,7 @@ struct CompareSheet: View {
                 pageBody(page)
                 navigation(count: comparison.pages.count)
             }
-            Text(L10n.compareLimits).font(.app(.footnote)).foregroundStyle(.secondary)
+            Text(L10n.compareLimits).font(.app(.footnote)).foregroundStyle(Theme.secondaryText)
                 .accessibilityIdentifier("compare-limits")
         }
     }
@@ -279,18 +279,18 @@ struct CompareSheet: View {
                     .accessibilityValue(String(model.position + 1) + "/" + String(count))
                 Spacer()
                 Text(verbatim: status(page)).font(.app(.subheadline).weight(.semibold))
-                    .foregroundStyle(page.kind == .same && !page.moved ? Color.secondary : Color.primary)
+                    .foregroundStyle(page.kind == .same && !page.moved ? Theme.secondaryText : Color.primary)
                     .accessibilityIdentifier("compare-page-status")
                     .accessibilityValue(page.kind.rawValue + (page.moved ? ",moved" : ""))
             }
-            Text(verbatim: pageNumbers(page)).font(.app(.footnote)).foregroundStyle(.secondary)
+            Text(verbatim: pageNumbers(page)).font(.app(.footnote)).foregroundStyle(Theme.secondaryText)
             if let method = page.method {
                 Text(verbatim: describe(method)).font(.app(.footnote))
                     .accessibilityIdentifier("compare-method")
                     .accessibilityValue(methodValue(method))
             }
             if page.sizesDiffer {
-                Text(L10n.compareSizesDiffer).font(.app(.footnote)).foregroundStyle(.secondary)
+                Text(L10n.compareSizesDiffer).font(.app(.footnote)).foregroundStyle(Theme.secondaryText)
             }
         }
     }
@@ -340,7 +340,7 @@ struct CompareSheet: View {
     private func textChanges(_ page: PageComparison) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             if page.textChanges.isEmpty {
-                Text(L10n.compareNoTextChanges).foregroundStyle(.secondary)
+                Text(L10n.compareNoTextChanges).foregroundStyle(Theme.secondaryText)
                     .accessibilityIdentifier("compare-no-text-changes")
             }
             ForEach(Array(page.textChanges.enumerated()), id: \.offset) { index, change in
@@ -449,7 +449,7 @@ private struct ComparePageView: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            Text(verbatim: title).font(.app(.caption).weight(.semibold)).foregroundStyle(.secondary)
+            Text(verbatim: title).font(.app(.caption).weight(.semibold)).foregroundStyle(Theme.secondaryText)
             content
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: title))
@@ -478,7 +478,7 @@ private struct ComparePageView: View {
                 .background(Color.white)
                 .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
         } else if page == nil {
-            Text(L10n.compareMissing).font(.app(.footnote)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(L10n.compareMissing).font(.app(.footnote)).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, minHeight: 160)
                 .background(RoundedRectangle(cornerRadius: 6).strokeBorder(.secondary.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [4])))
         } else {
@@ -495,7 +495,7 @@ private struct CompareDocumentList: View {
     var body: some View {
         List {
             if model.candidates.isEmpty {
-                Text(L10n.compareNoDocuments).foregroundStyle(.secondary)
+                Text(L10n.compareNoDocuments).foregroundStyle(Theme.secondaryText)
             }
             ForEach(model.candidates, id: \.id) { item in
                 Button {

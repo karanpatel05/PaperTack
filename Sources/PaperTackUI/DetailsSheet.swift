@@ -242,7 +242,7 @@ struct DetailsSheet: View {
         Section {
             ForEach(model.kind.fields, id: \.self) { field in
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: model.label(field)).font(.app(.caption)).foregroundStyle(.secondary)
+                    Text(verbatim: model.label(field)).font(.app(.caption)).foregroundStyle(Theme.secondaryText)
                     TextField(model.label(field), text: Binding(get: { model.texts[field] ?? "" },
                                                                 set: { model.texts[field] = $0 }))
                         .accessibilityIdentifier("details-field-\(field.rawValue)")

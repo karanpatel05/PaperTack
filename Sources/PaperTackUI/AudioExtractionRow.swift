@@ -151,7 +151,7 @@ struct AudioExtractionRow: View {
             if let result = job.result {
                 Text(result)
                     .font(.app(.footnote))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .accessibilityIdentifier("file-extract-result")
             }
         }

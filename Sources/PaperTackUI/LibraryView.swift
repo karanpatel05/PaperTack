@@ -396,7 +396,7 @@ struct LibraryView: View {
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.app(.body).weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .frame(width: 36, height: 36)
                     .contentShape(Rectangle())
             }

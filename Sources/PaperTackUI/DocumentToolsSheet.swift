@@ -69,7 +69,7 @@ struct DocumentToolsSheet: View {
                                     // which stays visible in an iPad form sheet.
                                     Text(summary.item.name)
                                         .accessibilityIdentifier("merge-row-\(index)")
-                                    Text(L10n.pageCount(summary.pageCount)).font(.app(.caption)).foregroundStyle(.secondary)
+                                    Text(L10n.pageCount(summary.pageCount)).font(.app(.caption)).foregroundStyle(Theme.secondaryText)
                                 }.frame(maxWidth: .infinity, alignment: .leading)
                                 Button { orderedItems.swapAt(index, index - 1) } label: {
                                     Image(systemName: "arrow.up")

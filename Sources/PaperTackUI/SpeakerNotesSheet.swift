@@ -30,7 +30,7 @@ struct SpeakerNotesSheet: View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 8) {
                 Text(L10n.pageLabel(request.pageNumber, of: request.pageCount))
-                    .font(.app(.subheadline)).foregroundStyle(.secondary)
+                    .font(.app(.subheadline)).foregroundStyle(Theme.secondaryText)
                 TextEditor(text: $text)
                     .focused($focused)
                     .scrollContentBackground(.hidden)
@@ -38,7 +38,7 @@ struct SpeakerNotesSheet: View {
                     .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
                     .overlay(alignment: .topLeading) {
                         if text.isEmpty {
-                            Text(L10n.speakerNotesPlaceholder).foregroundStyle(.secondary)
+                            Text(L10n.speakerNotesPlaceholder).foregroundStyle(Theme.secondaryText)
                                 .padding(.horizontal, 13).padding(.vertical, 16).allowsHitTesting(false) // odd on purpose: 8 padding + the editor's 5-pt text inset
                                 .accessibilityHidden(true)
                         }

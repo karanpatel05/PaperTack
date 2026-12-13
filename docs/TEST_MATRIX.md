@@ -1,3 +1,61 @@
+## 2026-12-12 — Contrast: secondary text uses `Theme.secondaryText`, not SwiftUI's `.secondary` (Claude, core engineer 2, PM team)
+
+The PM's task for the App Store's Sufficient Contrast label (APP_STORE_LISTING §9 said contrast was not ready). SwiftUI's `.secondary` is a faded version of whatever colour is around it. On Profile it measured 3.1:1 (accessibility pass, 2026-12-04), and the computed values are 3.44:1 on white and 3.34:1 on the home background. Small text needs 4.5:1. The app's token `Theme.secondaryText` (since `28bd963`) is used instead. Same layout; only the grey is darker.
+
+**What moved.**
+- **70 of the 73 uses `DesignTokenTests` counts** (`.foregroundStyle(.secondary)`), in 26 files, most of them the editor's sheets. They include two icon-only buttons, the library row's "more" menu and Read Aloud's close button, because there the icon alone says what the button does.
+- **8 uses the count cannot see:**
+  - Search hits' source captions, which were `.tertiary` (two).
+  - Compare's "same page" status.
+  - The Export preview's "no words" line.
+  - The detail line of a Tools card.
+  - The empty selection circle in Cleanup and in Tools: the circle alone says "not selected".
+  - The failure text drawn on a page. The page is white by day even when the app is dark, so that text is pinned to the light appearance (`PageImageView`).
+
+**What stays, and why.**
+- **The 3 that `systemSecondaryCeiling` now counts.** These are pictures whose meaning the words beside them carry too:
+  - `LibraryView` — the page icon in place of a missing thumbnail, shown with the item's name.
+  - `PDFFormSheet` — the chevron at the end of a choice row, after the field's name and value.
+  - `ReaderBookmarks` — the bookmark picture above "No bookmarks", hidden from VoiceOver.
+- **Uses the count does not see:**
+  - `ToolsSheet` — a document's name in a row the tool cannot take. The row is `.disabled`, an inactive control that WCAG leaves out, and the grey is what says so.
+  - `.tertiary` chevrons at the end of rows — `SearchPageHits` (two, hidden from VoiceOver) and `CompareSheet`.
+  - Icons beside their words — `RedactEditor`'s warning icon, and `MarkupManagerSheet`'s row pictures (hidden from VoiceOver).
+  - Tile icon colours used when no colour is given — `ExportSheet`, `ExportWatermarkSection`.
+  - Not text at all:
+    - `LibraryView` — the Import button's tint; its words are `.primary`.
+    - `MacInkCanvas` — a pointer colour.
+    - `StampSheet`, `SearchPageHits` — two faint fills.
+  - Seen in passing, out of scope: `WebPageSheet` dims a disabled control with `Theme.secondaryText.opacity(0.5)`.
+- **Feature engineer 2's files** (`LibraryHome`, `RootView`, `TemplateGallery`, `DocumentUtilitiesSidebar`, `FirstLaunchQuestions`) hold no `.secondary` text. They already use `Theme.secondaryText`, or `EditorChrome.secondaryText`, which is the same token. Nothing is left for them.
+
+**The token at night.** `secondaryTextIsReadable` now also covers sidebar, canvas and preview. A new test, `secondaryTextIsReadableOnSystemBackgrounds`, covers:
+- the iOS backgrounds behind the sheets' forms and lists: system, secondary, grouped and secondary grouped, by day, at night, and at night in a sheet ("elevated"). These are Apple's values, written out because a Mac run cannot resolve `UIColor`;
+- the Mac's window and control backgrounds, resolved on the Mac.
+
+Computed ratios (python, the WCAG formula the test uses):
+
+| | By day | At night |
+|---|---|---|
+| The app's own backgrounds | 5.19:1 (lavender) to 5.95:1 (surface) | 5.73:1 (lavender) to 7.45:1 (sidebar) |
+| iOS system backgrounds, in a sheet included | 5.33:1 to 5.95:1 | 5.42:1 (2C2C2E) to 8.16:1 (black) |
+
+**Not covered: `Theme.selection`** — 4.47:1 by day, 4.32:1 at night. No secondary text sits on a selected row or card today; the paywall's selected plan uses navy (`planPricesAreReadable`).
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter DesignTokenTests`, **before** (Mac, 20:57:49 to 20:58:45, at `b90beab` with only the test file changed: ceiling 73 → 3 and the new contrast test) | **Failed, as it should: 11 tests in 1 suite, 1 issue.** `systemSecondaryTextDoesNotGrow` failed with "73 views colour text with .secondary". Both contrast tests passed, old and new, by day and at night: the token already clears 4.5:1 everywhere it is tested. |
+| `./scripts/test.sh --filter "DesignTokenTests\|LocalizationTests\|AppFontTests"` on the tree as committed (20:58:57 to 20:59:26) | **Pass: 22 tests in 3 suites**, no warning. 3 uses of `.foregroundStyle(.secondary)` are left. |
+| `xcodebuild -project PaperTack.xcodeproj -scheme PaperTackUI -destination 'platform=iOS Simulator,id=63992C10-…' build` (20:59:34 to 21:00:25; build only, no boot) | **BUILD SUCCEEDED**, arm64 only, no warning. The `#if os(iOS)` lines compiled: `ExportSheet`, `SpeakerNotesSheet`, `AppLockCover`. |
+
+All three ran at QA 3's go of 20:57, one after another, with a load under 15.
+
+**Not run:**
+- Any UI test, the app by hand, a screenshot. Nothing changed on screen was looked at.
+- QA 3's contrast audit, which comes after this commit.
+- The whole suite.
+- `PageImageView`'s failure text in a dark app: compiled only. A failed page is hard to produce.
+
 ## 2026-12-12 — First launch: one question after the welcome; Home and the gallery put the answer first (Claude, feature engineer 2, PM team)
 
 The owner's first-launch questions (via the PM, 2026-12-12), commit A of three (C: "PaperTack is also on …" after the welcome; B: the iPad's Pencil question). After Get started comes "What will you use PaperTack for?" (notes and handwriting, scanning paper, PDFs and documents, study, work; any number; Continue or Skip). The answer is kept in this device's settings only. It reorders Home's quick actions (chosen tools first, none removed) and, under All, puts the gallery's Academic (study) and Business (work) templates first with "Suggested" in their caption. The welcome is marked done, and the one-time Pro offer may come, only after the question. Every device sees this one question for now. A throwaway library starts without an answer.

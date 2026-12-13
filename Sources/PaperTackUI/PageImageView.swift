@@ -66,7 +66,10 @@ struct PageImageView: View {
                         .font(.app(.caption))
                         .multilineTextAlignment(.center)
                 }
-                .foregroundStyle(isNight ? AnyShapeStyle(Color.white.opacity(0.7)) : AnyShapeStyle(.secondary))
+                .foregroundStyle(isNight ? AnyShapeStyle(Color.white.opacity(0.7)) : AnyShapeStyle(Theme.secondaryText))
+                // The paper is white by day even when the app is dark, so the
+                // grey is the one made for white.
+                .environment(\.colorScheme, .light)
                 .padding(8)
             } else {
                 ProgressView().controlSize(.small)

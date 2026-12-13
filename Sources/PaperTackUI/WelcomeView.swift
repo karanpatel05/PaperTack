@@ -86,7 +86,7 @@ struct WelcomeView: View {
             .accessibilityIdentifier("welcome-continue")
             Text(L10n.welcomeNoAccount)
                 .font(.app(.footnote))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: 420)
@@ -141,7 +141,7 @@ struct WelcomeView: View {
                 .accessibilityIdentifier("welcome-title")
             Text(welcomeSubtitle)
                 .font(.app(.body))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -175,7 +175,7 @@ struct WelcomeView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.app(.headline))
-                Text(detail).font(.app(.subheadline)).foregroundStyle(.secondary)
+                Text(detail).font(.app(.subheadline)).foregroundStyle(Theme.secondaryText)
             }
             .fixedSize(horizontal: false, vertical: true)
         }

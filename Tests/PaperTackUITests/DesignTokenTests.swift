@@ -20,7 +20,14 @@ import UIKit
     /// whatever is around it: on Profile it measured 3.1:1 on white
     /// (accessibility pass, 2026-12-04). New code uses `Theme.secondaryText`;
     /// when you replace some, lower this number to the new count.
-    static let systemSecondaryCeiling = 73
+    ///
+    /// The text-contrast pass (2026-12-12) moved every text use, and every
+    /// icon that alone carries its meaning. The three left are pictures whose
+    /// meaning the words beside them carry too:
+    /// - `LibraryView`: the page icon in place of a missing thumbnail, with the item's name;
+    /// - `PDFFormSheet`: the chevron at the end of a choice row, after the field's name and value;
+    /// - `ReaderBookmarks`: the bookmark picture above "No bookmarks", hidden from VoiceOver.
+    static let systemSecondaryCeiling = 3
 
     /// Paddings and stack spacing sit on a 2-point grid (`Theme.Space` for new
     /// code). A line that needs an odd value says why with "odd on purpose".
@@ -88,14 +95,48 @@ import UIKit
 
     /// Secondary text is read at caption and footnote sizes, so the theme's
     /// colour for it needs 4.5:1 on every surface it sits on, by day and at night.
+    ///
+    /// Not here: `Theme.selection` (4.47:1 by day, 4.32:1 at night), so no
+    /// secondary text sits on a selected row or card; the paywall's selected
+    /// plan uses navy instead (`planPricesAreReadable`).
     @MainActor @Test(arguments: [false, true])
     func secondaryTextIsReadable(dark: Bool) {
         for (name, background) in [("surface", Theme.surface), ("homeBackground", Theme.homeBackground),
                                    ("libraryBackground", Theme.libraryBackground), ("raised", Theme.raised),
-                                   ("lavender", Theme.lavender)] {
+                                   ("lavender", Theme.lavender), ("sidebar", Theme.sidebar),
+                                   ("canvas", Theme.canvas), ("preview", Theme.preview)] {
             let ratio = Self.contrast(Self.rgb(Theme.secondaryText, dark: dark), Self.rgb(background, dark: dark))
             #expect(ratio >= 4.5, "secondary text on \(name) is \(ratio):1 \(dark ? "at night" : "by day")")
         }
+    }
+
+    /// The same on the backgrounds the system draws behind the sheets' forms
+    /// and lists, where most secondary text is. iOS's values are Apple's
+    /// published ones, written out because a Mac run cannot resolve `UIColor`:
+    /// light, dark, and dark in a sheet ("elevated"). The Mac's own window and
+    /// control backgrounds are resolved here, on the Mac.
+    @MainActor @Test(arguments: [false, true])
+    func secondaryTextIsReadableOnSystemBackgrounds(dark: Bool) {
+        let iOS: [(name: String, light: Int, dark: Int, elevated: Int)] = [
+            ("systemBackground", 0xFFFFFF, 0x000000, 0x1C1C1E),
+            ("secondarySystemBackground", 0xF2F2F7, 0x1C1C1E, 0x2C2C2E),
+            ("systemGroupedBackground", 0xF2F2F7, 0x000000, 0x1C1C1E),
+            ("secondarySystemGroupedBackground", 0xFFFFFF, 0x1C1C1E, 0x2C2C2E),
+        ]
+        let text = Self.rgb(Theme.secondaryText, dark: dark)
+        for background in iOS {
+            for (level, hex) in dark ? [("", background.dark), (" in a sheet", background.elevated)] : [("", background.light)] {
+                let ratio = Self.contrast(text, Self.rgb(hex: hex))
+                #expect(ratio >= 4.5, "secondary text on iOS \(background.name)\(level) is \(ratio):1 \(dark ? "at night" : "by day")")
+            }
+        }
+        #if os(macOS)
+        for (name, background) in [("windowBackgroundColor", Color(nsColor: .windowBackgroundColor)),
+                                   ("controlBackgroundColor", Color(nsColor: .controlBackgroundColor))] {
+            let ratio = Self.contrast(text, Self.rgb(background, dark: dark))
+            #expect(ratio >= 4.5, "secondary text on the Mac's \(name) is \(ratio):1 \(dark ? "at night" : "by day")")
+        }
+        #endif
     }
 
     /// The paywall's plan prices: grey on a plain card, navy on a selected one
@@ -188,6 +229,10 @@ import UIKit
         c.getRed(&r, green: &g, blue: &b, alpha: &a)
         return (Double(r), Double(g), Double(b))
         #endif
+    }
+
+    static func rgb(hex: Int) -> RGB {
+        (Double((hex >> 16) & 0xFF) / 255, Double((hex >> 8) & 0xFF) / 255, Double(hex & 0xFF) / 255)
     }
 
     static func contrast(_ a: RGB, _ b: RGB) -> Double {

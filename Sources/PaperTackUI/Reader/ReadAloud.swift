@@ -617,7 +617,7 @@ struct ReadAloudBar: View {
             Button { readAloud.stop() } label: {
                 Image(systemName: "xmark.circle.fill")
                     .font(.app(.title3))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .frame(minWidth: 44, minHeight: 44)
             }
             .buttonStyle(.plain)
