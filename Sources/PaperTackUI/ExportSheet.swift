@@ -180,22 +180,29 @@ struct ExportSheet: View {
     private var standalone: some View {
         #if os(iOS)
         NavigationStack {
-            form
-                .navigationTitle(L10n.exportTitle)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button { close() } label: { Image(systemName: "xmark") }
-                            .accessibilityLabel(L10n.cancel)
-                            .accessibilityIdentifier("export-close")
-                    }
+            // The bar sits below the form, not over it: no part of the form
+            // lies under the bar or under the home indicator's strip beneath
+            // it, so a tap there reaches nothing. Laid over the form, the bar
+            // took touches only as far as its buttons, and a tap in the strip
+            // below them switched off "Allow copying", hidden behind the bar
+            // (QA 3); a background reaching into the strip did not stop it.
+            VStack(spacing: 0) {
+                form
+                footer
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity)
+                    .background(EditorChrome.surface)
+            }
+            .navigationTitle(L10n.exportTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { close() } label: { Image(systemName: "xmark") }
+                        .accessibilityLabel(L10n.cancel)
+                        .accessibilityIdentifier("export-close")
                 }
-                .safeAreaInset(edge: .bottom) {
-                    footer
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 12)
-                        .background(EditorChrome.surface)
-                }
+            }
         }
         #else
         VStack(alignment: .leading, spacing: 0) {

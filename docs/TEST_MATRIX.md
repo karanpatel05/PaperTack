@@ -1,3 +1,19 @@
+## 2026-12-12 — On a phone the Export sheet's bar sits below the form, so a tap under its buttons reaches nothing (Claude, feature engineer 2, PM team)
+
+QA 3 (iPhone 18 Pro, iOS 27.0, 2026-12-11 22:14, with pictures: `qa3-export-pinned-bar-phone-2026-12-11.jpg` in the PM's notes folder, `/tmp/qa3-export-bar.jpg`): the Export sheet's bar (Save to Files, Copy, Share), pinned at the foot with `safeAreaInset`, was painted to the screen's edge but took touches only as far as its buttons; a tap at the centre of the "Allow copying" switch, at about y 872 (its frame y 858 to 886 on a screen 874 high), in the blank strip under the buttons, switched it 1 to 0, behind the bar where the reader could not see it. The bar now sits below the form in a `VStack`: no part of the form lies under the bar or under the home indicator's strip.
+
+**The red was seen by QA 3's run above and by one run of mine on the iPhone 17 Pro (iOS 26.5), NOT by the test as committed.** `ExportBarTouchesUITests` in its final form (taps down the strip every 6 points at the switch's x; fails if the switch changes) passed on the bar as it was too: it is a guard against the bar ever lying over the form again, not a proof of the fault. The PM time-boxed the test (one red, one green) and asked for this to be said plainly.
+
+| Check | Result |
+|---|---|
+| The test's runs on the bar as it was, iPhone 17 Pro, boot from 18:36 | **Run 1 passed for the wrong reason** (tapped the row's middle, x 201: a Toggle's words, which a Form does not flip); **run 2 passed for the wrong reason** (x 346, y 858: the top edge of the knob); **run 3 FAILED, reproducing the fault**: aiming at the knob's centre, kept inside the strip, "Allow copying" went 1 to 0 ("Executed 1 test, with 1 failure"). |
+| A first fix, the bar's background as a view reaching down through the strip (`ignoresSafeArea(edges: .bottom)`), the same boot | **Did not stop it:** the same tap still switched it off ("Executed 3 tests, with 1 failure"); `ReaderLimitsUITests` 2 of 2 passed. Not kept. |
+| This change (the bar below the form), boot from 18:49 | `ReaderLimitsUITests` **2 of 2 passed** (210.4 s). The test as it then was failed for its own reason: it asked for the switch already behind the bar, where it no longer is. |
+| The test rewritten, on the bar as it was, boot from 18:57 | Three tries **passed** and proved nothing: a tap clamped to y 870 (the home indicator's own gesture zone on iOS 26.5); a 19-point drag that landed as a tap on the password field and lost the switch; drags that could not place the knob in the 44-point strip. The final form, the sweep from y 834 to 870 at x 346, **passed** (26.2 s): no tap reached the switch in that run. |
+| The sweep with this change, the same boot | **Passed** (built at `ada5ab2` with this change, 19:08:10 to 19:08:27, 0 warnings): "Executed 1 test, with 0 failures (0 unexpected) in 30.060". Phone shut down 19:09:16. |
+
+- **Not checked here:** the iPhone 18 Pro (QA 3 runs its strip-tap case there in both directions, on the bar as it was and on this change); the Export sheet at the largest text size with the bar below the form (QA 3 looks); the iPad and Mac sheets, laid out differently (the embedded panel already stacks its bar below the form).
+
 ## 2026-12-12 — Sync: a Sync Now that gets through clears the note a failed one left (Claude, core engineer 2, PM team)
 
 From core engineer 2's after-release list, taken now by the PM because it is small. Found by reading on 2026-12-11 (`CloudSyncController.syncNow`), not seen in the app.
