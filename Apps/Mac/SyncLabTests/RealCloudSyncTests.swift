@@ -1101,6 +1101,82 @@ import PaperTackTestSupport
         }
     }
 
+    /// iCloud sync is Pro (2026-12-12). Pro ends: sync pauses, edits and a
+    /// deletion wait, iCloud is not touched. Pro back: they go up. One Mac can
+    /// judge it, by looking at iCloud directly before and after.
+    @Test func test25_pausedWhileProHasEndedThenResumed() async throws {
+        try await withLab { lab in
+            let check = "paused, then resumed"
+            try await lab.claimCloud()
+            let a = try await lab.open("A", fresh: true, syncOn: false)
+            let kept = try await a.makeNotebook("Lab kept \(Lab.tag())")
+            let doomed = try await a.makeNotebook("Lab deleted while paused \(Lab.tag())")
+            let stayedAt = try await turnSyncOn(a, lab: lab, check: check)
+            try #require(stayedAt > 0, "sync would not stay on in A")
+            let before = Set(try await lab.cloud.recordNames(in: CloudSchema.libraryZone))
+            let doomedName = CloudSchema.recordID(SyncRecordKey(.item, doomed.id.rawValue)).recordName
+            try #require(before.contains(doomedName), "the notebook to delete never reached iCloud")
+
+            await a.sync.setEntitlement(.notEntitled(.proEnded))
+            print("SYNC LAB | \(check) | \(Lab.clock()) paused: status \(a.sync.status.rawValue), switch \(a.sync.isEnabled ? "on" : "off")")
+            let written = try await a.makeNotebook("Lab written while paused \(Lab.tag())")
+            _ = try await a.store.rename(kept.id, to: "Lab renamed while paused \(Lab.tag())")
+            try await a.store.moveToRecentlyDeleted([doomed.id])
+            _ = try await a.store.deletePermanently([doomed.id])
+            a.changed()
+            for _ in 0..<5 {
+                await a.sync.syncNow()
+                try await Task.sleep(for: .seconds(3))
+            }
+            let whilePaused = Set(try await lab.cloud.recordNames(in: CloudSchema.libraryZone))
+            await a.sync.refresh()
+            print("SYNC LAB | \(check) | \(Lab.clock()) after 15 s paused: iCloud \(whilePaused == before ? "UNCHANGED" : "CHANGED") (\(whilePaused.count) records); waiting here \(a.sync.counts.pendingChanges)")
+            #expect(whilePaused == before, "iCloud changed while sync was paused")
+            #expect(a.sync.status == .paused && a.sync.isEnabled)
+
+            await a.sync.setEntitlement(.entitled)
+            try await lab.wait(check, "A resumed and sent what waited") { a.hasNothingToSend && a.sync.status == .upToDate ? nil : a.state }
+            let after = Set(try await lab.cloud.recordNames(in: CloudSchema.libraryZone))
+            let writtenName = CloudSchema.recordID(SyncRecordKey(.item, written.id.rawValue)).recordName
+            print("SYNC LAB | \(check) | \(Lab.clock()) resumed: the new notebook \(after.contains(writtenName) ? "IS" : "is NOT") in iCloud; the deleted one \(after.contains(doomedName) ? "is STILL" : "is no longer") there")
+            #expect(after.contains(writtenName))
+            #expect(!after.contains(doomedName), "the deletion made while paused did not go up")
+        }
+    }
+
+    /// The recovery route: a paused library brings home, once, what another
+    /// library put in iCloud after it last read, files included, and sends
+    /// nothing. Judgeable on one Mac: it reads with direct questions.
+    @Test func test26_downloadFromICloudWhilePaused() async throws {
+        try await withLab { lab in
+            let check = "Download from iCloud"
+            try await lab.claimCloud()
+            let a = try await lab.open("A", fresh: true, syncOn: false)
+            _ = try await a.makeNotebook("Lab first \(Lab.tag())")
+            try #require(try await turnSyncOn(a, lab: lab, check: check) > 0, "sync would not stay on in A")
+            let b = try await lab.open("B", fresh: true, syncOn: false)
+            try #require(try await turnSyncOn(b, lab: lab, check: check) > 0, "sync would not stay on in B")
+            await b.sync.setEntitlement(.notEntitled(.proEnded))
+            let waiting = try await b.makeNotebook("Lab written in B while paused \(Lab.tag())")
+
+            let tag = Lab.tag()
+            let bytes = SyntheticDocuments.textPDF(pages: ["Sync lab \(tag), made in A after B paused"])
+            let later = try await a.makePDF("Lab made in A after B paused \(tag)", bytes: bytes, pages: 1)
+            try await lab.wait(check, "A sent its PDF") { a.hasEverything ? nil : a.state }
+            let before = Set(try await lab.cloud.recordNames(in: CloudSchema.libraryZone))
+
+            let report = try await b.sync.downloadEverythingFromICloud()
+            let after = Set(try await lab.cloud.recordNames(in: CloudSchema.libraryZone))
+            let has = try await b.store.item(later.id) != nil
+            let fileHere = try await b.whyNotHere(AssetFileStore.assetID(for: bytes)) == nil
+            print("SYNC LAB | \(check) | \(Lab.clock()) records \(report.records), files \(report.files) (failed \(report.filesFailed)); A's PDF in B: \(has), its file here: \(fileHere); iCloud \(after == before ? "UNCHANGED" : "CHANGED"); B \(b.sync.status.rawValue)")
+            #expect(has && fileHere)
+            #expect(after == before, "Download from iCloud sent something")
+            #expect(try await b.store.item(waiting.id) != nil)
+            #expect(b.sync.status == .paused)
+        }
+    }
+
     @Test(.disabled("A full iCloud cannot be provoked safely on the owner's account."))
     func test18_quota() {}
 
