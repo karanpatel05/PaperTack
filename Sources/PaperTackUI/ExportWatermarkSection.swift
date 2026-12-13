@@ -268,7 +268,7 @@ struct ExportWatermarkSection: View {
 
     private var textField: some View {
         VStack(alignment: .leading, spacing: 6) {
-            TextField(L10n.exportWatermarkText, text: $draft.text, prompt: Text(L10n.exportWatermarkTextPlaceholder))
+            TextField(L10n.exportWatermarkText, text: $draft.text, prompt: Theme.prompt(L10n.exportWatermarkTextPlaceholder))
                 .textFieldStyle(.roundedBorder)
                 .autocorrectionDisabled()
                 .onChange(of: draft.text) { _, typed in

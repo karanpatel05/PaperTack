@@ -243,7 +243,9 @@ struct BookmarksSheet: View {
         .frame(minWidth: 380, idealWidth: 420, minHeight: 320, idealHeight: 420)
         #endif
         .alert(L10n.bookmarkRenameTitle, isPresented: isRenaming, presenting: renaming) { bookmark in
-            TextField(L10n.renamePlaceholder, text: $renameText)
+            // The alert says what goes here: no placeholder in the system's grey (PM, 2026-12-13).
+            TextField(String(), text: $renameText)
+                .accessibilityLabel(L10n.renamePlaceholder)
             Button(L10n.cancel, role: .cancel) {}
             Button(L10n.ok) {
                 let name = renameText

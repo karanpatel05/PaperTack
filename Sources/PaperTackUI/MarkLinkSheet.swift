@@ -158,7 +158,7 @@ struct MarkLinkSheet: View {
 
     private var webSection: some View {
         Section {
-            TextField(L10n.markLinkAddress, text: $address, prompt: Text(L10n.markLinkAddressPlaceholder))
+            TextField(L10n.markLinkAddress, text: $address, prompt: Theme.prompt(L10n.markLinkAddressPlaceholder))
                 #if os(iOS)
                 .keyboardType(.URL)
                 .textInputAutocapitalization(.never)

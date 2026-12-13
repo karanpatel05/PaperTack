@@ -105,7 +105,9 @@ struct LibraryView: View {
                 await model.reload()
             }
             .alert(L10n.renameTitle, isPresented: renameBinding, presenting: renaming) { summary in
-                TextField(L10n.renamePlaceholder, text: $renameText)
+                // The alert says what goes here: no placeholder in the system's grey (PM, 2026-12-13).
+                TextField(String(), text: $renameText)
+                    .accessibilityLabel(L10n.renamePlaceholder)
                 Button(L10n.cancel, role: .cancel) {}
                 Button(L10n.ok) { Task { await model.rename(summary.id, to: renameText) } }
             }
@@ -832,7 +834,9 @@ struct PasswordPrompt: ViewModifier {
         content.alert(pending.map { L10n.passwordTitle($0.filename) } ?? "",
                       isPresented: Binding(get: { pending != nil && model.presentedError == nil }, set: { _ in }),
                       presenting: pending) { item in
-            SecureField(L10n.passwordField, text: $password)
+            // The alert says what goes here: no placeholder in the system's grey (PM, 2026-12-13).
+            SecureField(String(), text: $password)
+                .accessibilityLabel(L10n.passwordField)
             Button(L10n.cancel, role: .cancel) {
                 password = ""
                 model.cancelPassword(item)

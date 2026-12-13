@@ -1,3 +1,58 @@
+## 2026-12-13 — Contrast: text-field prompts in the readable grey (Claude, core engineer 2, PM team)
+
+The PM's ruling on QA 3's finding: the Export sheet's Header and Footer placeholders were in the system's placeholder grey, measured on screen at:
+- 1.7:1 by day and 2.4:1 at night with Increase Contrast off;
+- 4.5:1 and 4.3:1 with it on.
+
+Placeholder text is text a reader is meant to read, and at night it stays under 4.5:1 even with Increase Contrast on.
+
+**The change:**
+- **`Theme.prompt(_:in:)`** gives a field's prompt `Theme.secondaryText`. That colour is already tested on the forms' backgrounds (`secondaryTextIsReadableOnSystemBackgrounds`): 5.95:1 on white and 5.33:1 on `F2F2F7` by day; 6.61:1 on `1C1C1E` and 5.42:1 on `2C2C2E` (a sheet) at night.
+- **The fields that had a prompt** use it:
+  - Export's Header, Footer and Bates prefix (`ExportPageMarksSection`);
+  - Document Properties;
+  - Mark link's address;
+  - the signature's name;
+  - Export's watermark text (`ExportWatermarkSection`), changed after feature engineer 2's `8cfe171`, which had edits in that file.
+- **`Theme.namePrompt(_:in:)`** covers the 24 fields that show only their name while empty: Details (×3), Ask, the document name (four sheets), Export's password, Find & Redact, the import folder's name, Home's search, Measure (×2), OCR's page range, a PDF form's fields, recognized text and transcript lines, the signature caption's name, a text stamp, a text box, the web address, the reader's Find, and the sticker search.
+  - On iOS, which shows the name inside the empty field, it is a prompt with the same words in the readable grey.
+  - On the Mac it is nil. A Mac form shows the name beside the field, and a prompt would show it twice, so the Mac is as it was.
+- **The scanner's name field** sits on the scanner's own dark chrome in either appearance, so it takes the scanner's grey (white at 70%): 7.84:1 on `ScannerChrome.raised`.
+- **The guards:**
+  - `DesignTokenTests.textFieldPromptsAreInTheReadableGrey` refuses a field whose prompt does not go through one of the two, and more fields in the system's grey than `fieldsWithoutPromptCeiling` (2).
+  - `theScannersPromptIsReadable` checks the scanner's grey.
+
+**Fields in system alerts** are drawn by the system, and no prompt colour reaches them. The PM's ruling (2026-12-13): no sheets in their place.
+- **Placeholder dropped (9):** where the alert's title or message already says what goes in the field, the field shows no placeholder (`TextField(String(), …)`), and its old words stay its VoiceOver label (`.accessibilityLabel`). Whether an alert's field takes that label is not verified, since VoiceOver was never run.
+
+  | Alert | Where | Its field's VoiceOver label (en / fr / es) |
+  |---|---|---|
+  | Rename Document | the document (`DocumentView`), the library (`LibraryView`), Home (`LibraryHome`) | "Name" / "Nom" / "Nombre" (`L10n.renamePlaceholder`) |
+  | Rename Template | the document's templates (`DocumentView`) | "Template name" / "Nom du modèle" / "Nombre de la plantilla" (`L10n.templatesNameField`) |
+  | Rename Bookmark | the reader (`ReaderBookmarks`) and the web browser (`BrowserBookmarks`) | "Name" / "Nom" / "Nombre" |
+  | Add Bookmark, whose message speaks of the name | the document's outline (`DocumentOutlineSheet`) | "Name" / "Nom" / "Nombre" |
+  | Go to Page… | the document (`DocumentView`) | "Page Number" / "Numéro de page" / "Número de página" (`L10n.goToPageField`) |
+  | "… Is Password-Protected" ("Enter the password to open it.") | the library, opening a locked PDF (`LibraryView`) | "Password" / "Mot de passe" / "Contraseña" (`L10n.passwordField`) |
+- **Accepted as system-drawn (2):**
+  - "Template name" under "Save Page as Template", whose title and message don't say a name goes there;
+  - "Name" in the folder alert, whose "New Folder" doesn't say it (one field, with Rename Folder).
+
+  Both use the system's placeholder grey, measured on the Export fields at 4.3:1 at night with Increase Contrast on, and the PM accepted it.
+- `fieldsWithoutPromptCeiling` is 2, with both named in its comment.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter DesignTokenTests` at QA 3's go, load under 6 for each run, **before** (Mac, 02:13:30 to 02:14:27; at `d359ab3` with the helpers and the checks, no field changed) | **Failed, as it should: 19 tests in 1 suite, 2 issues.** `textFieldPromptsAreInTheReadableGrey` named the 5 prompts without the grey (Export's page marks, the watermark, Document Properties, Mark link, the signature name) and 35 fields without a prompt against the first ceiling of 11. `theScannersPromptIsReadable` passed on its first run. |
+| The same, interim (02:14:34 to 02:14:58; every prompt change but the watermark's, which waited for feature engineer 2's commit) | Compiles. 1 issue: only the watermark field's prompt, unstyled; the fields without a prompt down to the 11 alert fields. |
+| The same with the ceiling at 2 after the PM's ruling on alert fields, **before** the alert fields changed (02:18:54 to 02:19:10) | **Failed, as it should: 19 tests, 2 issues.** 11 fields in the system's grey against a ceiling of 2 (the 11 alert fields), and the watermark's prompt, which was still waiting. |
+| The same on the tree as committed, at `8cfe171` (02:49:32 to 02:50:29) | **Pass: 30 tests in 3 suites** (`DesignTokenTests\|LocalizationTests\|AppFontTests`), no warning. No string left unused: the dropped placeholders' words are the alert fields' VoiceOver labels. |
+| iOS Simulator compile of `PaperTackUI` on 63992C10, build only | **BUILD SUCCEEDED** (02:50:33 to 02:51:06, at QA 3's go), no warning. The iOS-only branches compiled, the scanner's field among them. |
+
+**Not run:**
+- **Not seen on screen.** No prompt in the app was coloured before this. Whether iOS honours a prompt's colour (iOS 17 and later) is QA 3's re-measure of `export-page-header` and `export-page-footer` at night. A passing guard proves the source, not the screen.
+- The Mac's placeholders, which are unchanged.
+- The whole suite; any UI test.
+
 ## 2026-12-13 — Export: the PaperTack mark's switch keeps its name whole at the largest text sizes (Claude, feature engineer 2, PM team)
 
 QA 3's finding (13-inch, iPadOS 27.0, AccessibilityXXXL, at `5398542`; picture `qa3-export-watermark-row-ipad-xxxl-2026-12-13.png`): further down the Export panel than the bar's test reaches, the watermark section's switch row read "PaperTa / ck mark": one long word beside a switch in the narrow tool column. At the accessibility sizes only, the name now has a line of its own and the switch sits under it; VoiceOver still finds one switch, `export-watermark-brand-mark`, with the same name (the line above is hidden from VoiceOver). Ordinary sizes and the Mac unchanged. Guard: `ExportLargestTextUITests/testTheMarksSwitchKeepsItsNameWholeAtTheLargestTextSize` scrolls the form to the switch (held flicks from the form's margin) and reads the name from a picture of the strip from the switch's bottom to 170 points above it, in en, fr and es. Also added, at QA's ask after its Share probe: `testCopyFromTheBarAtTheLargestTextSize` (Copy in the bar at the largest size copies).

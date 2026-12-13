@@ -263,7 +263,7 @@ struct DocumentPropertiesSheet: View {
             row(label, text.wrappedValue.isEmpty ? prompt : text.wrappedValue, id: id)
         } else {
             LabeledContent(label) {
-                TextField(label, text: text, prompt: Text(verbatim: prompt))
+                TextField(label, text: text, prompt: Theme.prompt(prompt))
                     .labelsHidden()
                     .multilineTextAlignment(.trailing)
                     .accessibilityIdentifier(id)

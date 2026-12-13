@@ -159,7 +159,7 @@ struct PDFFormSheet: View {
                             }.accessibilityIdentifier("form-saved")
                         }
                         Section {
-                            TextField(L10n.documentName, text: $draft.name)
+                            TextField(L10n.documentName, text: $draft.name, prompt: Theme.namePrompt(L10n.documentName))
                                 .focused($focusedField, equals: "copy-name")
                                 .accessibilityIdentifier("form-copy-name")
                                 .disabled(draft.savedName != nil)
@@ -264,7 +264,7 @@ struct PDFFormSheet: View {
                 Text(verbatim: field.name).font(.app(.headline))
                 TextField(field.name, text: Binding(get: {
                     if case .text(let value) = draft.values[field.name] { return value }; return ""
-                }, set: { draft.values[field.name] = .text($0) }), axis: .vertical)
+                }, set: { draft.values[field.name] = .text($0) }), prompt: Theme.namePrompt(field.name), axis: .vertical)
                 .focused($focusedField, equals: "field-" + field.name)
                 .lineLimit(1...5).accessibilityIdentifier("form-field-\(field.name)")
             }

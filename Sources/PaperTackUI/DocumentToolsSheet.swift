@@ -49,7 +49,7 @@ struct DocumentToolsSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField(L10n.documentName, text: $name)
+                    TextField(L10n.documentName, text: $name, prompt: Theme.namePrompt(L10n.documentName))
                         .accessibilityIdentifier("document-tools-name")
                 } footer: {
                     Text(L10n.toolsPreserveOriginals)

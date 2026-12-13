@@ -25,7 +25,7 @@ struct ImportLocationSheet: View {
                 .pickerStyle(.inline)
                 .accessibilityIdentifier("import-location-picker")
                 if location == .newFolder {
-                    TextField(L10n.renamePlaceholder, text: $folderName)
+                    TextField(L10n.renamePlaceholder, text: $folderName, prompt: Theme.namePrompt(L10n.renamePlaceholder))
                         .accessibilityIdentifier("import-location-new-folder")
                 }
             }

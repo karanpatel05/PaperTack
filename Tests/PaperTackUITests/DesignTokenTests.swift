@@ -186,6 +186,56 @@ import UIKit
         #expect(offenders.isEmpty, "use .buttonStyle(.filledAccent): \(offenders.sorted())")
     }
 
+    /// Text fields left with the system's placeholder grey, in a system alert
+    /// that draws its own field, where the placeholder says what the alert
+    /// does not (PM, 2026-12-13): "Template name" under "Save Page as
+    /// Template", and "Name" in the folder alert, whose "New Folder" does not
+    /// say it. Measured at 4.3:1 at night with Increase Contrast on, and
+    /// accepted. The other alert fields show no placeholder (`String()`).
+    static let fieldsWithoutPromptCeiling = 2
+
+    /// Each text field's call, up to three lines, stopping at the next field.
+    static func fieldCalls() throws -> [(place: String, text: String)] {
+        let lines = try sourceLines()
+        let start = try Regex(#"\b(?:TextField|SecureField)\("#)
+        var calls: [(place: String, text: String)] = []
+        for (index, line) in lines.enumerated() where line.text.contains(start) {
+            var text = String(line.text)
+            for next in lines[(index + 1)..<min(index + 4, lines.count)] {
+                guard next.file == line.file, !next.text.contains(start) else { break }
+                text += "\n" + next.text
+            }
+            calls.append((place: "\(line.file):\(line.number)", text: text))
+        }
+        return calls
+    }
+
+    /// A field's prompt is in the readable grey (`Theme.prompt`,
+    /// `Theme.namePrompt`): the system's placeholder grey was 1.7:1 by day
+    /// and 2.4:1 at night, and 4.3:1 at night even with Increase Contrast on
+    /// (the Export sheet's Header and Footer, QA 3, 2026-12-13).
+    @Test func textFieldPromptsAreInTheReadableGrey() throws {
+        let calls = try Self.fieldCalls()
+        #expect(calls.count > 30)
+        let unstyled = calls.filter { $0.text.contains("prompt:") && !$0.text.contains("prompt: Theme.prompt(")
+            && !$0.text.contains("prompt: Theme.namePrompt(") }.map(\.place)
+        #expect(unstyled.isEmpty, "give the prompt Theme.prompt: \(unstyled.sorted())")
+        let bare = calls.filter { !$0.text.contains("prompt:") && !$0.text.contains("Field(String(),") }.map(\.place)
+        #expect(bare.count <= Self.fieldsWithoutPromptCeiling,
+                "\(bare.count) fields show their name in the system's grey; give them prompt: Theme.namePrompt(…), or in an alert that says what goes there, no placeholder (String()): \(bare.sorted())")
+    }
+
+    /// The scanner's name field sits on the scanner's own dark chrome in
+    /// either appearance, so its prompt is the scanner's grey, not the theme's.
+    /// `ScannerChrome` is iOS-only: its two values are written out here.
+    @Test func theScannersPromptIsReadable() {
+        let raised: RGB = (0.165, 0.153, 0.235) // ScannerChrome.raised
+        let grey: RGB = (raised.red + (1 - raised.red) * 0.7, raised.green + (1 - raised.green) * 0.7,
+                         raised.blue + (1 - raised.blue) * 0.7) // ScannerChrome.secondaryText: white at 70%
+        let ratio = Self.contrast(grey, raised)
+        #expect(ratio >= 4.5, "the scanner's prompt is \(ratio):1")
+    }
+
     /// A destructive button's red fill: its white words at 4.5:1, and the
     /// button itself at 3:1 against the bar it sits on (`EditorChrome.surface`),
     /// by day and at night.

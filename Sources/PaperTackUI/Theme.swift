@@ -93,6 +93,26 @@ enum Theme {
     static let gradient = LinearGradient(colors: [adaptive(0x7545F8, 0x6839D8), adaptive(0x6737DA, 0x7545F8)], startPoint: .leading, endPoint: .trailing)
     static let headerGradient = LinearGradient(colors: [Color(red: 0.12, green: 0.21, blue: 0.38), Color(red: 0.39, green: 0.30, blue: 0.48)], startPoint: .topLeading, endPoint: .bottomTrailing)
 
+    /// A text field's prompt, in the readable grey: the system's placeholder
+    /// grey was 1.7:1 by day and 2.4:1 at night (the Export sheet's Header
+    /// and Footer, QA 3, 2026-12-13). Every field's prompt goes through here
+    /// or `namePrompt` (`DesignTokenTests`).
+    static func prompt(_ text: String, in colour: Color = Theme.secondaryText) -> Text {
+        Text(text).foregroundStyle(colour)
+    }
+
+    /// For a field whose name is all it shows while empty. iOS shows the name
+    /// inside the empty field, in the placeholder grey: there it becomes a
+    /// prompt in the readable grey. A Mac form shows the name beside the
+    /// field, where a prompt would show it a second time: nil, the Mac as it was.
+    static func namePrompt(_ title: String, in colour: Color = Theme.secondaryText) -> Text? {
+        #if os(iOS)
+        return prompt(title, in: colour)
+        #else
+        return nil
+        #endif
+    }
+
     static func adaptive(_ light: UInt32, _ dark: UInt32) -> Color {
         func components(_ hex: UInt32) -> (CGFloat, CGFloat, CGFloat) {
             (CGFloat((hex >> 16) & 255) / 255, CGFloat((hex >> 8) & 255) / 255, CGFloat(hex & 255) / 255)

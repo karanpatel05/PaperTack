@@ -50,7 +50,9 @@ struct DocumentOutlineSheet: View {
                 .task(id: model.pages.count) { await load() }
                 .alert(L10n.bookmarkAdd, isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } }),
                        presenting: naming) { page in
-                    TextField(L10n.renamePlaceholder, text: $name)
+                    // The alert says what goes here: no placeholder in the system's grey (PM, 2026-12-13).
+                    TextField(String(), text: $name)
+                        .accessibilityLabel(L10n.renamePlaceholder)
                         .accessibilityIdentifier("contents-name")
                     Button(L10n.cancel, role: .cancel) {}
                     Button(L10n.ok) {

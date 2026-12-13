@@ -537,7 +537,9 @@ struct DocumentView: View {
                 }
             }
             .alert(L10n.renameTitle, isPresented: $isRenaming) {
-                TextField(L10n.renamePlaceholder, text: $renameText)
+                // The alert says what goes here: no placeholder in the system's grey (PM, 2026-12-13).
+                TextField(String(), text: $renameText)
+                    .accessibilityLabel(L10n.renamePlaceholder)
                 Button(L10n.cancel, role: .cancel) {}
                 Button(L10n.ok) {
                     let name = renameText
@@ -545,7 +547,9 @@ struct DocumentView: View {
                 }
             }
             .alert(L10n.goToPage, isPresented: $isShowingGoToPage) {
-                TextField(L10n.goToPageField, text: $goToPageText)
+                // The alert says what goes here: no placeholder in the system's grey (PM, 2026-12-13).
+                TextField(String(), text: $goToPageText)
+                    .accessibilityLabel(L10n.goToPageField)
                     #if os(iOS)
                     // A phone's number pad sits below the alert. An iPad's
                     // floats over it, and its first tap anywhere else only
@@ -681,7 +685,9 @@ struct DocumentView: View {
             } message: { Text(L10n.templatesSaveDetail) }
             .alert(L10n.templatesRenameTitle, isPresented: Binding(get: { renamingTemplate != nil },
                                                                    set: { if !$0 { renamingTemplate = nil } })) {
-                TextField(L10n.templatesNameField, text: $templateRename)
+                // The alert says what goes here: no placeholder in the system's grey (PM, 2026-12-13).
+                TextField(String(), text: $templateRename)
+                    .accessibilityLabel(L10n.templatesNameField)
                 Button(L10n.cancel, role: .cancel) {}
                 Button(L10n.rename) {
                     guard let template = renamingTemplate else { return }

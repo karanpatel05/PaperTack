@@ -43,7 +43,7 @@ struct ExportPageMarksSection: View {
                 }
                 .accessibilityIdentifier("export-number-start")
                 if marks.numbers == .bates {
-                    field(L10n.pageMarksPrefix, text: $marks.batesPrefix, prompt: Text(verbatim: "ABC"),
+                    field(L10n.pageMarksPrefix, text: $marks.batesPrefix, prompt: "ABC",
                           identifier: "export-bates-prefix")
                     Stepper(value: $marks.batesDigits, in: 3...10) {
                         Text(L10n.pageMarksDigits(marks.batesDigits))
@@ -51,9 +51,9 @@ struct ExportPageMarksSection: View {
                     .accessibilityIdentifier("export-bates-digits")
                 }
             }
-            field(L10n.pageMarksHeader, text: $marks.header, prompt: Text(L10n.pageMarksHeaderPlaceholder),
+            field(L10n.pageMarksHeader, text: $marks.header, prompt: L10n.pageMarksHeaderPlaceholder,
                   identifier: "export-page-header")
-            field(L10n.pageMarksFooter, text: $marks.footer, prompt: Text(L10n.pageMarksFooterPlaceholder),
+            field(L10n.pageMarksFooter, text: $marks.footer, prompt: L10n.pageMarksFooterPlaceholder,
                   identifier: "export-page-footer")
         } header: {
             Text(L10n.pageMarksTitle)
@@ -65,10 +65,10 @@ struct ExportPageMarksSection: View {
     /// A text field with its name above it. A form shows only the prompt, so
     /// once something is typed nothing would say which field it is; the name
     /// is also what VoiceOver reads for the field.
-    private func field(_ title: String, text: Binding<String>, prompt: Text, identifier: String) -> some View {
+    private func field(_ title: String, text: Binding<String>, prompt: String, identifier: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.app(.subheadline)).accessibilityHidden(true)
-            TextField(title, text: text, prompt: prompt)
+            TextField(title, text: text, prompt: Theme.prompt(prompt))
                 .accessibilityLabel(title)
                 .accessibilityIdentifier(identifier)
         }

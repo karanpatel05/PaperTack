@@ -15,7 +15,7 @@ struct NotebookCreationSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField(L10n.documentName, text: $name)
+                    TextField(L10n.documentName, text: $name, prompt: Theme.namePrompt(L10n.documentName))
                         .accessibilityIdentifier("notebook-name")
                 }
                 // A ready-made document instead of a paper: the gallery, in

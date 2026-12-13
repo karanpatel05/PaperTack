@@ -569,7 +569,7 @@ struct ExportSheet: View {
     @ViewBuilder private var passwordSection: some View {
         if options.format.canCarryPassword, !options.archival {
             Section {
-                SecureField(L10n.exportPasswordField, text: $password)
+                SecureField(L10n.exportPasswordField, text: $password, prompt: Theme.namePrompt(L10n.exportPasswordField))
                     .accessibilityIdentifier("export-password")
                 if let problem = passwordProblem {
                     Text(Self.message(for: problem))

@@ -279,7 +279,7 @@ struct DocumentAISheet: View {
     @ViewBuilder private var askSections: some View {
         Section {
             TextField(L10n.aiQuestionPlaceholder, text: Binding(get: { assistant.question }, set: { assistant.question = $0 }),
-                      axis: .vertical)
+                      prompt: Theme.namePrompt(L10n.aiQuestionPlaceholder), axis: .vertical)
                 .focused($questionFocused)
                 .submitLabel(.send)
                 .onSubmit { assistant.ask(document) }

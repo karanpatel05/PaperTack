@@ -411,7 +411,7 @@ struct StampSheet: View {
                 model.choose(.custom)
             }
             if model.choice == .custom {
-                TextField(L10n.textStampCustomPlaceholder, text: $model.customText)
+                TextField(L10n.textStampCustomPlaceholder, text: $model.customText, prompt: Theme.namePrompt(L10n.textStampCustomPlaceholder))
                     .accessibilityIdentifier("text-stamp-custom-text")
                 ForEach(StampStyle.allCases, id: \.self) { style in
                     optionRow(StampModel.name(of: style), selected: model.customStyle == style,

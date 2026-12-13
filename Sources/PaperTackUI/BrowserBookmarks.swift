@@ -170,7 +170,9 @@ struct BrowserBookmarksView: View {
         .accessibilityIdentifier("web-bookmarks")
         .alert(L10n.webBookmarksRenameTitle, isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
                presenting: renaming) { bookmark in
-            TextField(L10n.renamePlaceholder, text: $name)
+            // The alert says what goes here: no placeholder in the system's grey (PM, 2026-12-13).
+            TextField(String(), text: $name)
+                .accessibilityLabel(L10n.renamePlaceholder)
                 .accessibilityIdentifier("web-bookmark-name")
             Button(L10n.cancel, role: .cancel) {}
             Button(L10n.ok) { bookmarks.rename(bookmark, to: name) }

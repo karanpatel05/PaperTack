@@ -622,7 +622,7 @@ struct ScannerWorkspaceView: View {
     }
 
     private var nameField: some View {
-        TextField(L10n.documentName, text: $name)
+        TextField(L10n.documentName, text: $name, prompt: Theme.namePrompt(L10n.documentName, in: ScannerChrome.secondaryText))
             .textFieldStyle(.plain)
             .padding(.horizontal, 12).frame(minHeight: 44)
             .background(ScannerChrome.raised, in: RoundedRectangle(cornerRadius: 10))

@@ -340,7 +340,7 @@ struct SignatureSheet: View {
         PanelSection(title: isInitials ? L10n.initialsNew : L10n.signatureNew) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(L10n.signatureName).font(.app(.caption)).foregroundStyle(Theme.secondaryText)
-                TextField(L10n.signatureName, text: $draft.name, prompt: Text(Self.namePrompt))
+                TextField(L10n.signatureName, text: $draft.name, prompt: Theme.prompt(Self.namePrompt))
                     .textFieldStyle(.roundedBorder)
                     .focused($nameFocused)
                     .onSubmit { nameFocused = false }
@@ -443,7 +443,7 @@ struct SignatureSheet: View {
             .disabled(!draft.canAddCaptions)
             .accessibilityIdentifier("signature-add-name")
         if draft.addsName && draft.canAddCaptions {
-            TextField(L10n.signatureCaptionNameField, text: $draft.printedName)
+            TextField(L10n.signatureCaptionNameField, text: $draft.printedName, prompt: Theme.namePrompt(L10n.signatureCaptionNameField))
                 .textFieldStyle(.roundedBorder)
                 .accessibilityIdentifier("signature-printed-name")
         }

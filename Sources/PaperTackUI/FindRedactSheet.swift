@@ -94,7 +94,7 @@ struct FindRedactSheet: View {
             }
         }
         Section {
-            TextField(L10n.findRedactQuery, text: $model.query)
+            TextField(L10n.findRedactQuery, text: $model.query, prompt: Theme.namePrompt(L10n.findRedactQuery))
                 #if os(iOS)
                 .textInputAutocapitalization(.never)
                 #endif

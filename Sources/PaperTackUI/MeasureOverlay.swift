@@ -216,7 +216,7 @@ struct MeasureScaleSheet: View {
         NavigationStack {
             Form {
                 Section(L10n.measureOnPaper) {
-                    TextField(L10n.measureOnPaper, value: $paperLength, format: .number)
+                    TextField(L10n.measureOnPaper, value: $paperLength, format: .number, prompt: Theme.namePrompt(L10n.measureOnPaper))
                         .accessibilityIdentifier("measure-paper-length")
                         #if os(iOS)
                         .keyboardType(.decimalPad)
@@ -228,7 +228,7 @@ struct MeasureScaleSheet: View {
                     .accessibilityIdentifier("measure-paper-unit")
                 }
                 Section(L10n.measureInReality) {
-                    TextField(L10n.measureInReality, value: $realLength, format: .number)
+                    TextField(L10n.measureInReality, value: $realLength, format: .number, prompt: Theme.namePrompt(L10n.measureInReality))
                         .accessibilityIdentifier("measure-real-length")
                         #if os(iOS)
                         .keyboardType(.decimalPad)

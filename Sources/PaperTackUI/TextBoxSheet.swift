@@ -42,7 +42,7 @@ struct TextBoxSheet: View {
         NavigationStack {
             Form {
                 Section(L10n.textBoxText) {
-                    TextField(L10n.textBoxText, text: $text, axis: .vertical)
+                    TextField(L10n.textBoxText, text: $text, prompt: Theme.namePrompt(L10n.textBoxText), axis: .vertical)
                         .lineLimit(3...8)
                         .accessibilityIdentifier("text-box-text")
                 }

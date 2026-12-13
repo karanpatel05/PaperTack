@@ -244,7 +244,7 @@ struct DetailsSheet: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: model.label(field)).font(.app(.caption)).foregroundStyle(Theme.secondaryText)
                     TextField(model.label(field), text: Binding(get: { model.texts[field] ?? "" },
-                                                                set: { model.texts[field] = $0 }))
+                                                                set: { model.texts[field] = $0 }), prompt: Theme.namePrompt(model.label(field)))
                         .accessibilityIdentifier("details-field-\(field.rawValue)")
                     if model.needsCheck(field) {
                         Label(L10n.detailsCheck, systemImage: "exclamationmark.triangle").font(.app(.caption)).foregroundStyle(Theme.warning)
@@ -269,8 +269,8 @@ struct DetailsSheet: View {
         Section {
             ForEach($model.lineItems) { $item in
                 HStack {
-                    TextField(L10n.detailsDescription, text: $item.description)
-                    TextField(L10n.detailsAmount, text: $item.amount)
+                    TextField(L10n.detailsDescription, text: $item.description, prompt: Theme.namePrompt(L10n.detailsDescription))
+                    TextField(L10n.detailsAmount, text: $item.amount, prompt: Theme.namePrompt(L10n.detailsAmount))
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: 120)
                 }

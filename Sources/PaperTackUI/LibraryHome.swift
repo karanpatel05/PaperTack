@@ -58,7 +58,9 @@ struct DashboardView: View {
         }
         .sheet(item: $exporting) { ExportLoader(itemID: $0.id, currentPageID: nil) }
         .alert(L10n.renameTitle, isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { item in
-            TextField(L10n.renamePlaceholder, text: $renameText)
+            // The alert says what goes here: no placeholder in the system's grey (PM, 2026-12-13).
+            TextField(String(), text: $renameText)
+                .accessibilityLabel(L10n.renamePlaceholder)
             Button(L10n.cancel, role: .cancel) { renaming = nil }
             Button(L10n.ok) {
                 let name = renameText
@@ -135,7 +137,7 @@ struct DashboardView: View {
     private var searchField: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").foregroundStyle(Theme.secondaryText).accessibilityHidden(true)
-            TextField(L10n.homeSearchPlaceholder, text: $homeSearch)
+            TextField(L10n.homeSearchPlaceholder, text: $homeSearch, prompt: Theme.namePrompt(L10n.homeSearchPlaceholder))
                 .textFieldStyle(.plain)
                 .onSubmit(submitSearch)
                 .accessibilityIdentifier("home-search")
