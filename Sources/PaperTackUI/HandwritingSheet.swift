@@ -153,7 +153,7 @@ struct HandwritingSheet: View {
         let cancel = Button(L10n.cancel) { dismiss() }
             .accessibilityIdentifier("handwriting-cancel")
         let insertButton = Button(L10n.handwritingInsert) { insert() }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.filledAccent)
             .disabled(!canInsert)
             .accessibilityIdentifier("handwriting-insert")
         return ViewThatFits(in: .horizontal) {

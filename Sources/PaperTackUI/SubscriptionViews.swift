@@ -151,7 +151,7 @@ struct ProPaywallView: View {
                     Text(trial ? L10n.proTrialCTA : L10n.proSubscribe)
                         .font(.app(.headline)).foregroundStyle(Self.purchaseLabelColour)
                         .frame(maxWidth: .infinity, minHeight: 48)
-                }.buttonStyle(.borderedProminent)
+                }.buttonStyle(.filledAccent)
                     .disabled(store.isBusy || store.isLoading || !store.configuration.canPurchase || store.hasProAccess)
                     .accessibilityIdentifier("pro-purchase")
             }
@@ -191,8 +191,9 @@ struct ProPaywallView: View {
     /// The purchase button's words on the accent: set here, because a
     /// paywall opened from Profile took the navy its presenter set and read
     /// dark on purple (PM, 2026-12-12); and the system's white is about 1.9:1
-    /// on the accent's night lavender.
-    static let purchaseLabelColour = Theme.adaptive(0xFFFFFF, 0x172347)
+    /// on the accent's night lavender. Now every accent-filled button's
+    /// (`Theme.onAccent`, `.filledAccent`).
+    static let purchaseLabelColour = Theme.onAccent
 
     /// A plan's card. At the foot of the sheet it is compact: the mark
     /// beside the plan's name, the price under both, so the two cards stay
@@ -318,7 +319,7 @@ struct ProfileView: View {
                     Text(L10n.proRenews(date.formatted(date: .abbreviated, time: .omitted)))
                 }
                 if kind == .free || kind == .expired {
-                    Button(L10n.proUpgrade) { showPaywall = true }.buttonStyle(.borderedProminent)
+                    Button(L10n.proUpgrade) { showPaywall = true }.buttonStyle(.filledAccent)
                         .accessibilityIdentifier("profile-upgrade")
                 } else { ManageSubscriptionButton() }
             }

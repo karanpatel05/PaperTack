@@ -159,6 +159,51 @@ import UIKit
         #expect(ratio >= 4.5, "the purchase button's words are \(ratio):1 on the accent \(dark ? "at night" : "by day")")
     }
 
+    /// Words on a button filled with the accent (`.filledAccent`), by day
+    /// and at night.
+    @MainActor @Test(arguments: [false, true])
+    func wordsOnTheAccentAreReadable(dark: Bool) {
+        let ratio = Self.contrast(Self.rgb(Theme.onAccent, dark: dark), Self.rgb(Theme.accent, dark: dark))
+        #expect(ratio >= 4.5, "words on the accent are \(ratio):1 \(dark ? "at night" : "by day")")
+    }
+
+    /// A button filled with the accent says what colour its words are:
+    /// `.filledAccent`. The system's white is about 1.9:1 on the accent at
+    /// night, and a screen's own foreground reached the words of Profile's
+    /// Upgrade by day: navy on violet, 2.6:1 (QA 3, 2026-12-12).
+    /// `.borderedProminent` stays only with a tint of its own, on its line or
+    /// the next two.
+    @Test func accentFilledButtonsUseTheFilledAccentStyle() throws {
+        let lines = try Self.sourceLines()
+        var offenders: [String] = []
+        for (index, line) in lines.enumerated() where line.text.contains(".buttonStyle(.borderedProminent)") {
+            if line.file == "Theme.swift" { continue } // the style itself
+            let window = lines[index...min(index + 2, lines.count - 1)].filter { $0.file == line.file }.map(\.text).joined()
+            let ownTint = window.contains(".tint(") && !window.contains(".tint(Theme.accent)")
+                && !window.contains(".tint(EditorChrome.purple)")
+            if !ownTint { offenders.append("\(line.file):\(line.number)") }
+        }
+        #expect(offenders.isEmpty, "use .buttonStyle(.filledAccent): \(offenders.sorted())")
+    }
+
+    /// The Export bar's words on the accent's light wash: a bordered button
+    /// under the accent's tint, over the bar's own background
+    /// (`EditorChrome.surface`). How strong the system makes that wash is not
+    /// published: the accent's own words at QA 3's 4.1:1 by day put it near
+    /// 18%. Checked from 10% to 40%, by day and at night.
+    @MainActor @Test(arguments: [false, true])
+    func theExportBarsWordsAreReadable(dark: Bool) {
+        let surface = Self.rgb(Theme.surface, dark: dark), accent = Self.rgb(Theme.accent, dark: dark)
+        let words = Self.rgb(Theme.accentOnTint, dark: dark)
+        for wash in [0.10, 0.15, 0.20, 0.25, 0.30, 0.40] {
+            let fill: RGB = (surface.red + (accent.red - surface.red) * wash,
+                             surface.green + (accent.green - surface.green) * wash,
+                             surface.blue + (accent.blue - surface.blue) * wash)
+            let ratio = Self.contrast(words, fill)
+            #expect(ratio >= 4.5, "the Export bar's words are \(ratio):1 on a \(Int(wash * 100))% wash \(dark ? "at night" : "by day")")
+        }
+    }
+
     @Test func systemSecondaryTextDoesNotGrow() throws {
         let pattern = try Regex(#"\.foregroundStyle\(\.secondary\)"#)
         let count = try Self.sourceLines().reduce(0) { $0 + $1.text.matches(of: pattern).count }

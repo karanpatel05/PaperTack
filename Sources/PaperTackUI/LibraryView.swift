@@ -485,7 +485,7 @@ struct LibraryView: View {
         } else if model.contentKind == .notes {
             AppEmptyState(title: L10n.emptyNotesTitle, systemImage: "book.closed", description: L10n.emptyNotesMessage) {
                 Button(L10n.newNotebook) { creatingNotebook = true }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.filledAccent)
                     .accessibilityIdentifier("notes-create-empty")
             }
         } else {
@@ -877,7 +877,7 @@ struct CaptureActions: View {
             Label(L10n.scan, systemImage: "doc.viewfinder")
                 .font(.app(.headline)).frame(maxWidth: .infinity, minHeight: 28)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.filledAccent)
         .disabled(!DocumentCameraView.isSupported)
         .accessibilityIdentifier("library-scan")
         .accessibilityHint(DocumentCameraView.isSupported ? "" : L10n.scanUnsupported)

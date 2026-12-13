@@ -144,7 +144,7 @@ struct PDFFormSheet: View {
                     actions: {
                         // A form printed flat still has blanks: find them.
                         Button(L10n.fieldFillFind) { close(); findFields() }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(.filledAccent)
                             .accessibilityIdentifier("form-find-fields")
                         Button(L10n.textBox) { close(); useTextBox() }.accessibilityIdentifier("form-use-text")
                     }
@@ -200,7 +200,7 @@ struct PDFFormSheet: View {
                             closeButton
                         }
                         saveButton
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(.filledAccent)
                             .controlSize(.large)
                             .frame(maxWidth: .infinity, alignment: .trailing)
                     }

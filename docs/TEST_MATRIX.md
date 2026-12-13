@@ -1,3 +1,57 @@
+## 2026-12-12 — Contrast: words on accent-filled buttons and on the Export bar (Claude, core engineer 2, PM team)
+
+Two findings from QA 3's light-mode audit on the 13-inch, both blocking the Sufficient Contrast label. The PM's order; neither came from `de50189`.
+
+**1. Accent-filled buttons.** Profile's "Upgrade to Pro" was dark navy words on the violet fill, 2.6:1: the navy its screen sets reached the button's words, as it had reached the paywall's purchase button before `b2a4af3`. The same reading showed more:
+- Every `.borderedProminent` button without a tint of its own is filled with the app's tint, `Theme.accent`.
+- Its words are the system's white.
+- At night that is white on the accent's lavender (`C5AEFF`): **1.93:1, on every such button**. QA's audit was by day only.
+
+The change:
+- `b2a4af3`'s colours become `Theme.onAccent`: white by day, 5.30:1; navy at night, 7.95:1. `ProPaywallView.purchaseLabelColour` refers to it.
+- A shared style, `.filledAccent` (`FilledAccentButtonStyle`, in `Theme.swift`), sets the prominent style, `.tint(Theme.accent)` and the words' colour, on the label itself as `b2a4af3` did.
+- 16 buttons use it:
+  - Profile's Upgrade and the ads card's Upgrade;
+  - the paywall's purchase;
+  - Ask (AI);
+  - Redact's Done;
+  - the recognized-text editor's Save;
+  - Signature's Place;
+  - the Notes empty state's New Notebook;
+  - Scan;
+  - the Mac's Export Save;
+  - Mark link's Save;
+  - Key details' Done;
+  - Handwriting's Insert;
+  - Name suggestion's Use;
+  - PDF forms' Find Fields and Save.
+- **Buttons filled with another colour keep `.borderedProminent`** with their own tint and white words. They are `Theme.filledAction` (6.63:1 at night), `Theme.danger`, the scanner's violet and the presentation's translucent white.
+- `DesignTokenTests.accentFilledButtonsUseTheFilledAccentStyle` now refuses a `.borderedProminent` without a tint of its own on its line or the next two.
+
+**2. The Export bar.** On iOS its action buttons are `.bordered` under the sheet's `.tint(Theme.accent)`: violet words on the system's light wash of the violet, 4.1:1 by day at a small size.
+- How strong the system makes that wash is not published. The accent's violet on an 18% wash over the bar's background (`EditorChrome.surface`) computes to 4.09:1, QA's figure.
+- The words and symbol now have a colour of their own, `Theme.accentOnTint`: deep violet `5521CB` by day, pale lavender `E4DAFF` at night, and `Theme.secondaryText` when disabled, since a colour set on the label overrides the style's own dimming.
+- On an 18% wash that is 6.57:1 by day and 8.73:1 at night. The test checks washes from 10% to 40%; the lowest is 4.64:1, by day at 40%.
+- The tiles stay the system's compact bordered buttons (CLEAN_NATIVE_DESIGN: "The bar uses compact buttons"). There is no font or padding change, so the large-text rows (`a4e4724`) measure as before. Each button keeps its accessibility label and identifier.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter DesignTokenTests`, **before** (Mac, 23:56:03 to 23:57:13; at `a4e4724` with the tokens, the style and the tests, no button using the style yet) | **Failed, as it should: 14 tests in 1 suite, 1 issue.** `accentFilledButtonsUseTheFilledAccentStyle` named the 16 buttons. The ratio tests passed on their first run: `wordsOnTheAccentAreReadable` and `theExportBarsWordsAreReadable`, by day and at night. Their "before" is QA 3's on-screen 2.6:1 and 4.1:1, which no unit test can draw. |
+| `./scripts/test.sh --filter "DesignTokenTests\|LocalizationTests\|AppFontTests"` on the tree as committed (23:57:22 to 23:57:53) | **Pass: 25 tests in 3 suites**, no warning. |
+| `xcodebuild -project PaperTack.xcodeproj -scheme PaperTackUI -destination 'platform=iOS Simulator,id=63992C10-…' build` (23:58:43 to 23:59:16; build only, no boot; at QA 3's go of 23:59) | **BUILD SUCCEEDED**, no warning. The iOS-only lines compiled: the Export bar's tiles and the ads card. |
+
+Both unit runs went beside QA 3's 13-inch dark run, at QA 3's go, with the load under 15.
+
+**Not run:**
+- QA 3's re-audit, by day and at night.
+- `ExportLargestTextUITests`, `ExportBarTouchesUITests` and `ReaderLimitsUITests`: feature engineer 2 names them as the bar's guards.
+- The whole suite; any UI test; the app by hand.
+- Whether the words' colour takes effect on the Mac's buttons, which AppKit draws. It is not verified: running the Mac app would open it on the owner's screen.
+
+**Found, not fixed:**
+- Redact's apply button, filled with `Theme.danger`, is white on `F2555A` at night: 3.37:1. It is not accent-filled. QA 3 measures it when its probe reaches Redact.
+- `Theme.swift` says solid fills belong to `Theme.filledAction` (a darker violet at night, white words, 6.63:1). The PM chose `b2a4af3`'s lavender and navy for accent-filled buttons. So at night OCR's and Redact's filled buttons look different from the rest.
+
 ## 2026-12-12 — Export keeps its words whole at the largest text sizes: the document card and the bar of actions (Claude, feature engineer 2, PM team)
 
 QA 3's Larger Text finding (13-inch, iPadOS 27.0, AccessibilityXXXL, at `de50189`; QA's picture `qa3-export-panel-ipad-xxxl-2026-12-12.png`): in the Export panel the document's name broke beside its cover ("Stateme / nt") and the bar's tiles broke mid-word ("Sav / e t…", "Co / py", "Sh / are"). The iPhone 17 Pro's sheet broke the same way in the bar ("Save / to…", "Cop / y", "Shar / e"); its card was whole. At the accessibility sizes only: the card puts the cover above the name; the bar is a row per action (Save to Files, Copy, Share, and Save to Photos for pictures), icon then words while every name fits on one line beside its icon, otherwise every row has the words alone at the row's whole width, wrapping between words (never mixed); each button keeps its identifier and has its name as its accessibility label either way. Ordinary sizes keep the tiles. "PDF/A" wrapping after its slash on the phone is a proper break and is left (the PM). Guard: `ExportLargestTextUITests` reads the name and the three buttons from the picture (`WordsOnScreen`, which now reads Cyrillic and Greek lookalike letters as Latin) in en, fr and es at AccessibilityXXXL, and prints how much of the screen the bar takes.

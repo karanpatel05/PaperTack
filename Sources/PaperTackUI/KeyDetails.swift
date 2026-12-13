@@ -384,7 +384,7 @@ struct KeyDetailHighlightBar: View {
         Button { document.keyDetails.clearHighlight() } label: {
             Text(L10n.done).font(.app(.subheadline).weight(.semibold)).frame(minHeight: 32)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.filledAccent)
         .accessibilityIdentifier("key-detail-bar-done")
     }
 }

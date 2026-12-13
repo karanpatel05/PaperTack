@@ -287,7 +287,7 @@ struct DocumentAISheet: View {
             Button { assistant.ask(document); questionFocused = false } label: {
                 Text(L10n.aiAskButton).frame(maxWidth: .infinity, minHeight: 32)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.filledAccent)
             .disabled(assistant.question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || assistant.isAsking)
             .accessibilityIdentifier("ai-ask")
         } footer: {

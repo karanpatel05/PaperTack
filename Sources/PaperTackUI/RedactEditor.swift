@@ -325,7 +325,7 @@ struct RedactEditor: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier(identifier)
             Button(L10n.done) { dismiss() }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.filledAccent)
                 .accessibilityIdentifier("redact-done")
         }
         .padding(24)

@@ -184,7 +184,7 @@ struct MarkLinkSheet: View {
         let cancel = Button(L10n.cancel) { dismiss() }
             .accessibilityIdentifier("marklink-cancel")
         let link = Button(L10n.markLinkSave) { save() }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.filledAccent)
             .disabled(target == nil || isSaving)
             .accessibilityIdentifier("marklink-save")
         return ViewThatFits(in: .horizontal) {

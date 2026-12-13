@@ -190,7 +190,7 @@ struct RecognizedTextEditor: View {
                 Button { save() } label: {
                     Text(L10n.ocrCorrectSave).frame(minWidth: 80, minHeight: 32)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.filledAccent)
                 .keyboardShortcut(.defaultAction)
                 .disabled(!hasChanges || saving)
                 .accessibilityIdentifier("ocr-correct-save")

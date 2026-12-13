@@ -219,7 +219,7 @@ struct SignatureSheet: View {
             if let signature = draft.selected { placementSection(signature) }
         } footer: {
             if draft.drawing { PanelNote(text: isInitials ? L10n.initialsSaveThenPlace : L10n.signatureSaveThenPlace) }
-            placeButton.buttonStyle(.borderedProminent).controlSize(.large)
+            placeButton.buttonStyle(.filledAccent).controlSize(.large)
         }
             .disabled(draft.busy)
             .interactiveDismissDisabled(draft.busy || (draft.drawing && (!draft.strokes.isEmpty || !draft.capturePoints.isEmpty)))

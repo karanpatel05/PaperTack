@@ -80,7 +80,7 @@ struct ProUpgradeCard: View {
             }
             Spacer(minLength: 12)
             Button(L10n.proUpgrade) { showPaywall = true }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.filledAccent)
                 .accessibilityIdentifier("pro-upgrade-card-button")
         }
         .padding(.horizontal, 16).padding(.vertical, 12)

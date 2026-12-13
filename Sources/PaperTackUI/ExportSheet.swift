@@ -1058,7 +1058,7 @@ struct ExportSheet: View {
                         Label(L10n.exportToDisk, systemImage: "square.and.arrow.down")
                             .frame(maxWidth: .infinity, minHeight: 32)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.filledAccent)
                     .keyboardShortcut(.defaultAction)
                     .disabled(!actionsEnabled)
                     .accessibilityIdentifier("export-destination-save")
@@ -1118,29 +1118,35 @@ struct ExportSheet: View {
     private func actionButton(_ title: String, systemImage: String, enabled: Bool, identifier: String,
                               style: ActionStyle, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            switch style {
-            case .tile:
-                VStack(spacing: 4) {
-                    Image(systemName: systemImage).font(.title3)
-                    Text(title).font(.app(.caption).weight(.semibold))
-                        .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
-                }
-                .frame(maxWidth: .infinity, minHeight: 44)
-            case .rowWithIcon:
-                HStack(spacing: 10) {
-                    Image(systemName: systemImage).font(.title3)
-                    // One line: the bar falls back to words alone when a
-                    // name does not fit beside its icon.
-                    Text(title).font(.app(.caption).weight(.semibold)).fixedSize()
-                    Spacer(minLength: 0)
-                }
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            case .rowOfWords:
-                Text(title).font(.app(.caption).weight(.semibold))
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+            Group {
+                switch style {
+                case .tile:
+                    VStack(spacing: 4) {
+                        Image(systemName: systemImage).font(.title3)
+                        Text(title).font(.app(.caption).weight(.semibold))
+                            .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                    }
                     .frame(maxWidth: .infinity, minHeight: 44)
+                case .rowWithIcon:
+                    HStack(spacing: 10) {
+                        Image(systemName: systemImage).font(.title3)
+                        // One line: the bar falls back to words alone when a
+                        // name does not fit beside its icon.
+                        Text(title).font(.app(.caption).weight(.semibold)).fixedSize()
+                        Spacer(minLength: 0)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                case .rowOfWords:
+                    Text(title).font(.app(.caption).weight(.semibold))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
             }
+            // Words and symbol in a violet of their own: the tint's own violet
+            // was 4.1:1 on its wash by day (QA 3, 2026-12-12). A colour set
+            // here overrides the style's dimming, so a disabled one greys here.
+            .foregroundStyle(enabled ? Theme.accentOnTint : Theme.secondaryText)
         }
         .buttonStyle(.bordered)
         .disabled(!enabled)

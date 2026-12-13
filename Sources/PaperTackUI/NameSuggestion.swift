@@ -201,7 +201,7 @@ struct NameSuggestionBar: View {
         Button { Task { await suggestions.apply(to: document) } } label: {
             Text(L10n.nameSuggestionUse).font(.app(.subheadline).weight(.semibold)).frame(minHeight: 32)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.filledAccent)
         .disabled(suggestions.isApplying || document.isReadOnly)
         .accessibilityIdentifier("name-suggestion-apply")
     }

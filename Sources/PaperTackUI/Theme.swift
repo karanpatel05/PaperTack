@@ -74,6 +74,17 @@ enum Theme {
     static let homeBackground = adaptive(0xF7F7F5, 0x141415)
     static let border = adaptive(0xE6E6E3, 0x2E2E33)
     static let navy = adaptive(0x172347, 0xF6F2FF)
+    /// Words on a button filled with the accent (`.filledAccent`): white on
+    /// the violet by day, navy on the accent's lavender at night, where the
+    /// system's white is about 1.9:1. The paywall's purchase button first
+    /// (b2a4af3); then every such button, after Profile's Upgrade took its
+    /// screen's navy by day, 2.6:1 (QA 3, 2026-12-12).
+    static let onAccent = adaptive(0xFFFFFF, 0x172347)
+    /// Violet words on the accent's light wash, as a bordered button under
+    /// the accent's tint draws it (the Export bar): the deep violet by day,
+    /// a pale lavender at night. The accent's own violet was 4.1:1 there by
+    /// day (QA 3, 2026-12-12).
+    static let accentOnTint = adaptive(0x5521CB, 0xE4DAFF)
     // Filled actions retain contrast with their existing white labels in both appearances.
     static let gradient = LinearGradient(colors: [adaptive(0x7545F8, 0x6839D8), adaptive(0x6737DA, 0x7545F8)], startPoint: .leading, endPoint: .trailing)
     static let headerGradient = LinearGradient(colors: [Color(red: 0.12, green: 0.21, blue: 0.38), Color(red: 0.39, green: 0.30, blue: 0.48)], startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -126,4 +137,26 @@ struct PremiumButtonStyle: ButtonStyle {
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: configuration.isPressed)
     }
+}
+
+/// A button filled with the accent, the app's main action in a sheet or a
+/// bar: the system's prominent button on `Theme.accent`, its words in
+/// `Theme.onAccent` whatever tint or foreground the screen around it sets.
+/// A button filled with another colour (`Theme.filledAction`,
+/// `Theme.danger`, the scanner's violet) keeps `.borderedProminent` with its
+/// own tint and the system's white words (`DesignTokenTests`).
+struct FilledAccentButtonStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        // The colour on the label itself, as on the paywall's purchase
+        // button: a foreground set around the button reached its words.
+        Button(role: configuration.role, action: configuration.trigger) {
+            configuration.label.foregroundStyle(Theme.onAccent)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(Theme.accent)
+    }
+}
+
+extension PrimitiveButtonStyle where Self == FilledAccentButtonStyle {
+    static var filledAccent: FilledAccentButtonStyle { FilledAccentButtonStyle() }
 }
