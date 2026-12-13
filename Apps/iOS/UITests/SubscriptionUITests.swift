@@ -9,7 +9,9 @@ import XCTest
         app.launch()
         XCTAssertTrue(app.buttons["welcome-continue"].waitForExistence(timeout: 20))
         app.buttons["welcome-continue"].tap()
-        // The first-launch question follows Get started (2026-12-12).
+        // Where else PaperTack is, then the first-launch question (2026-12-12).
+        XCTAssertTrue(app.staticTexts["first-devices-title"].waitForExistence(timeout: 10))
+        app.buttons["first-continue"].tap()
         XCTAssertTrue(app.buttons["first-skip"].waitForExistence(timeout: 10))
         app.buttons["first-skip"].tap()
         XCTAssertTrue(app.buttons["home-profile"].waitForExistence(timeout: 10))

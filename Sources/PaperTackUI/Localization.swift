@@ -218,6 +218,10 @@ enum L10n {
     static var firstContinue: String { tr("first.continue") }
     static var firstSkip: String { tr("first.skip") }
     static var gallerySuggested: String { tr("gallery.suggested") }
+    static var firstDevicesOnPhone: String { tr("first.devices.onPhone") }
+    static var firstDevicesOnPad: String { tr("first.devices.onPad") }
+    static var firstDevicesOnMac: String { tr("first.devices.onMac") }
+    static var firstDevicesDetail: String { tr("first.devices.detail") }
     static var welcomeNoAccount: String { tr("welcome.noAccount") }
 
     static func tr(_ key: String) -> String {

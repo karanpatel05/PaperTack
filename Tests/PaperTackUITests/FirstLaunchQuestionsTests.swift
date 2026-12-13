@@ -1,5 +1,8 @@
 import Testing
 import Foundation
+#if os(macOS)
+import AppKit
+#endif
 import PaperTackCore
 @testable import PaperTackUI
 
@@ -45,10 +48,37 @@ import PaperTackCore
         #expect(FirstLaunch.uses("").isEmpty && FirstLaunch.uses("nonsense,pdfs") == [.pdfs])
     }
 
-    /// The Mac and the phone ask the use question only; the welcome comes first.
+    /// The welcome, where else PaperTack is, then the use question.
     @Test func theStepsAfterGetStarted() {
-        #expect(FirstLaunch.steps(isPad: false) == [.welcome, .uses])
+        #expect(FirstLaunch.steps(isPad: false) == [.welcome, .devices, .uses])
     }
+
+    /// Each device names the other two, each in a sentence of its own.
+    @Test func eachDeviceNamesTheOtherTwo() throws {
+        #expect(AppleDevice.iPhone.others == [.iPad, .mac])
+        #expect(AppleDevice.iPad.others == [.iPhone, .mac])
+        #expect(AppleDevice.mac.others == [.iPhone, .iPad])
+        #expect(Set(AppleDevice.allCases.map(\.alsoOnTitle)).count == 3)
+        let spanish = try LocalizationTests.table("es")
+        #expect(spanish["first.devices.onMac"]?.contains("iPhone e iPad") == true)
+    }
+
+    /// Sync is said only with Pro, in every language: it never reads as free.
+    @Test func syncIsNeverOfferedAsFree() throws {
+        for language in LocalizationTests.languages {
+            let detail = try #require(try LocalizationTests.table(language)["first.devices.detail"])
+            let sentences = detail.split(separator: ".").filter { $0.contains("iCloud") }
+            #expect(!sentences.isEmpty && sentences.allSatisfy { $0.contains("Pro") }, "\(language): \(detail)")
+        }
+    }
+
+    #if os(macOS)
+    @Test func theDevicesSymbolsExist() {
+        for device in AppleDevice.allCases {
+            #expect(NSImage(systemSymbolName: device.symbol, accessibilityDescription: nil) != nil, "\(device.symbol)")
+        }
+    }
+    #endif
 
     #if DEBUG
     /// A UI test of the flow keeps its answers apart from every other run.

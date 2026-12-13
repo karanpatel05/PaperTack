@@ -415,6 +415,10 @@
 "first.continue" = "Continue";
 "first.skip" = "Skip";
 "gallery.suggested" = "Suggested";
+"first.devices.onPhone" = "PaperTack is also on iPad and Mac";
+"first.devices.onPad" = "PaperTack is also on iPhone and Mac";
+"first.devices.onMac" = "PaperTack is also on iPhone and iPad";
+"first.devices.detail" = "Get it from the App Store on your other devices. One Pro subscription covers them all. With Pro, iCloud sync keeps your documents on every one.";
 "welcome.noAccount" = "No account needed.";
 "welcome.import.detail" = "Import PDFs, images and other files.";
 "welcome.mac.subtitle" = "Import a document, start a note, and keep everything together.";

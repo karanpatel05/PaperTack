@@ -54,9 +54,10 @@ enum HomeUse: String, CaseIterable, Sendable {
     }
 }
 
-/// The steps after Get started. Only the use question for now.
-enum FirstLaunchStep: Equatable, Sendable {
-    case welcome, uses
+/// The first-launch screens, in order: the welcome, where else PaperTack
+/// is (owner, 2026-12-12), then the use question.
+enum FirstLaunchStep: String, Equatable, Sendable {
+    case welcome, devices, uses
 }
 
 enum FirstLaunch {
@@ -74,7 +75,7 @@ enum FirstLaunch {
         return base
     }
 
-    static func steps(isPad: Bool) -> [FirstLaunchStep] { [.welcome, .uses] }
+    static func steps(isPad: Bool) -> [FirstLaunchStep] { [.welcome, .devices, .uses] }
 
     @MainActor static var isPad: Bool {
         #if os(iOS)
@@ -120,11 +121,12 @@ struct FirstLaunchFlow: View {
     let finish: () -> Void
     @State private var step: FirstLaunchStep = Self.firstStep
 
-    /// Debug builds only: `-PaperTackDebugFirstLaunchStep uses` opens on the
-    /// question, so it can be looked at on the Mac without a click.
+    /// Debug builds only: `-PaperTackDebugFirstLaunchStep devices` (or `uses`)
+    /// opens on that screen, so it can be looked at on the Mac without a click.
     private static var firstStep: FirstLaunchStep {
         #if DEBUG
-        if UserDefaults.standard.string(forKey: "PaperTackDebugFirstLaunchStep") == "uses" { return .uses }
+        if let step = UserDefaults.standard.string(forKey: "PaperTackDebugFirstLaunchStep")
+            .flatMap(FirstLaunchStep.init(rawValue:)) { return step }
         #endif
         return .welcome
     }
@@ -132,6 +134,7 @@ struct FirstLaunchFlow: View {
     var body: some View {
         switch step {
         case .welcome: WelcomeView { advance() }
+        case .devices: OtherDevicesScreen(next: advance)
         case .uses: FirstUseQuestion(next: advance)
         }
     }
@@ -233,7 +236,22 @@ struct FirstUseQuestion: View {
     }
 
     private var continueBar: some View {
-        Button { save(chosen) } label: {
+        FirstLaunchContinueBar { save(chosen) }
+    }
+
+    /// Kept in this device's settings, never in the library.
+    private func save(_ uses: Set<HomeUse>) {
+        UserDefaults.standard.set(FirstLaunch.stored(uses), forKey: FirstLaunch.key(FirstLaunch.usesBaseKey))
+        next()
+    }
+}
+
+/// Continue, pinned under a first-launch screen: the same button on each.
+struct FirstLaunchContinueBar: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
             Text(L10n.firstContinue)
                 .font(.app(.headline))
                 .frame(maxWidth: .infinity, minHeight: 52)
@@ -249,10 +267,81 @@ struct FirstUseQuestion: View {
         .frame(maxWidth: .infinity)
         .background(Theme.libraryBackground)
     }
+}
 
-    /// Kept in this device's settings, never in the library.
-    private func save(_ uses: Set<HomeUse>) {
-        UserDefaults.standard.set(FirstLaunch.stored(uses), forKey: FirstLaunch.key(FirstLaunch.usesBaseKey))
-        next()
+/// The devices PaperTack is on. One App Store record holds all three, so one
+/// Pro subscription covers them (the owner, 2026-12-12: the record shows
+/// iOS and macOS).
+enum AppleDevice: String, CaseIterable, Sendable {
+    case iPhone, iPad, mac
+
+    /// This device.
+    @MainActor static var current: AppleDevice {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .pad ? .iPad : .iPhone
+        #else
+        .mac
+        #endif
+    }
+
+    /// The two this one is not, in the order iPhone, iPad, Mac.
+    var others: [AppleDevice] { Self.allCases.filter { $0 != self } }
+
+    var symbol: String {
+        switch self {
+        case .iPhone: "iphone"
+        case .iPad: "ipad"
+        case .mac: "laptopcomputer"
+        }
+    }
+
+    /// "PaperTack is also on …" naming the other two: a whole sentence for
+    /// each device, because Spanish says "iPhone e iPad".
+    var alsoOnTitle: String {
+        switch self {
+        case .iPhone: L10n.firstDevicesOnPhone
+        case .iPad: L10n.firstDevicesOnPad
+        case .mac: L10n.firstDevicesOnMac
+        }
+    }
+}
+
+/// After the welcome: PaperTack is also on the reader's other kinds of
+/// device, from the App Store there (owner, 2026-12-12: no link, just ask).
+/// Pro is said with sync, so sync never reads as free. Continue only: there
+/// is nothing to skip.
+struct OtherDevicesScreen: View {
+    let next: () -> Void
+    private var device: AppleDevice { .current }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                HStack(spacing: 24) {
+                    ForEach(device.others, id: \.self) { other in
+                        Image(systemName: other.symbol)
+                            .font(.system(size: 44, weight: .light))
+                            .foregroundStyle(Theme.accent)
+                    }
+                }
+                // The title names them.
+                .accessibilityHidden(true)
+                Text(device.alsoOnTitle)
+                    .font(.app(.largeTitle).bold())
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("first-devices-title")
+                Text(L10n.firstDevicesDetail)
+                    .foregroundStyle(Theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("first-devices-detail")
+            }
+            .padding(24)
+            .frame(maxWidth: 560, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollIndicatorsFlash(onAppear: true)
+        .safeAreaInset(edge: .bottom, spacing: 0) { FirstLaunchContinueBar(action: next) }
+        .background(Theme.libraryBackground)
     }
 }

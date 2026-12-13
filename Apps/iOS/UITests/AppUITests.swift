@@ -1985,7 +1985,9 @@ final class AppUITests: XCTestCase {
             shot.lifetime = .keepAlways
             add(shot)
             start.tap()
-            // The first-launch question follows Get started (2026-12-12).
+            // Where else PaperTack is, then the first-launch question (2026-12-12).
+            XCTAssertTrue(app.staticTexts["first-devices-title"].waitForExistence(timeout: 10))
+            app.buttons["first-continue"].tap()
             XCTAssertTrue(app.buttons["first-skip"].waitForExistence(timeout: 10))
             app.buttons["first-skip"].tap()
             XCTAssertTrue(app.buttons["home-see-all"].waitForExistence(timeout: 10))
@@ -2013,7 +2015,9 @@ final class AppUITests: XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
         start.tap()
-        // The first-launch question follows Get started (2026-12-12).
+        // Where else PaperTack is, then the first-launch question (2026-12-12).
+        XCTAssertTrue(app.staticTexts["first-devices-title"].waitForExistence(timeout: 10))
+        app.buttons["first-continue"].tap()
         XCTAssertTrue(app.buttons["first-skip"].waitForExistence(timeout: 10))
         app.buttons["first-skip"].tap()
         XCTAssertTrue(app.buttons["home-see-all"].waitForExistence(timeout: 10))

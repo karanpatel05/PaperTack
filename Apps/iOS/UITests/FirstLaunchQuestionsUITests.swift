@@ -22,7 +22,28 @@ import StoreKitTest
         let start = app.buttons["welcome-continue"]
         XCTAssertTrue(start.waitForExistence(timeout: 20), "no welcome")
         start.tap()
-        XCTAssertTrue(app.staticTexts["first-uses-title"].waitForExistence(timeout: 10), "no use question after Get started")
+        XCTAssertTrue(app.staticTexts["first-devices-title"].waitForExistence(timeout: 10), "no devices screen after Get started")
+        app.buttons["first-continue"].tap()
+        XCTAssertTrue(app.staticTexts["first-uses-title"].waitForExistence(timeout: 10), "no use question after the devices screen")
+    }
+
+    /// After the welcome: the other two devices, no Skip, Continue to the question.
+    func testTheOtherDevicesScreenComesBeforeTheQuestion() throws {
+        let app = launch()
+        defer { app.terminate() }
+        let start = app.buttons["welcome-continue"]
+        XCTAssertTrue(start.waitForExistence(timeout: 20), "no welcome")
+        start.tap()
+        let title = app.staticTexts["first-devices-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "no devices screen after Get started")
+        XCTAssertEqual(title.label, isPad ? "PaperTack is also on iPhone and Mac" : "PaperTack is also on iPad and Mac")
+        XCTAssertTrue(app.staticTexts["first-devices-detail"].label.contains("With Pro, iCloud sync"))
+        XCTAssertFalse(app.buttons["first-skip"].exists, "the devices screen has nothing to skip")
+        XCTAssertTrue(app.buttons["first-continue"].isHittable)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "first-launch-devices"; shot.lifetime = .keepAlways; add(shot)
+        app.buttons["first-continue"].tap()
+        XCTAssertTrue(app.staticTexts["first-uses-title"].waitForExistence(timeout: 10), "no use question after Continue")
     }
 
     /// Home's quick action cards in reading order.
@@ -70,33 +91,65 @@ import StoreKitTest
         var broken: [String] = []
         for language in ["en", "fr", "es"] {
             let app = launch(language, size: "UICTContentSizeCategoryAccessibilityXXXL")
-            getStarted(app)
+            let start = app.buttons["welcome-continue"]
+            XCTAssertTrue(start.waitForExistence(timeout: 20), "no welcome")
+            start.tap()
+            XCTAssertTrue(app.staticTexts["first-devices-title"].waitForExistence(timeout: 10))
+            broken += try wordsNotWhole(app, language, ["first-devices-title", "first-devices-detail"], under: nil)
+            app.buttons["first-continue"].tap()
+            XCTAssertTrue(app.staticTexts["first-uses-title"].waitForExistence(timeout: 10))
             let ids = ["first-uses-title", "first-uses-detail"] + ["notes", "scanning", "pdfs", "study", "work"].map { "first-use-\($0)" }
-            for id in ids {
-                let element = app.descendants(matching: .any)[id].firstMatch
-                // In sight means between the Skip bar and the Continue button,
-                // which are pinned over the list (a row under the button was
-                // read with "Continue" over it).
-                func inSight() -> Bool {
-                    guard element.exists else { return false }
-                    let top = app.buttons["first-skip"].frame.maxY, bottom = app.buttons["first-continue"].frame.minY
-                    return element.frame.minY >= top - 1 && element.frame.maxY <= bottom + 1
-                }
-                for _ in 0..<12 where !inSight() {
-                    let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.6))
-                    start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -150)), withVelocity: 400, thenHoldForDuration: 0.3)
-                }
-                let shot = XCTAttachment(screenshot: element.screenshot())
-                shot.name = "\(language)-\(id)"; shot.lifetime = .keepAlways; add(shot)
-                let words = element.label.replacingOccurrences(of: "-", with: " ").split(whereSeparator: \.isWhitespace)
-                    .filter { WordsOnScreen.plain(String($0)).count > 2 }.joined(separator: " ")
-                let (missing, read) = try element.wordsNotWhole(of: [words])
-                if !missing.isEmpty { broken.append("\(language) \(id): \(missing) (read: \(read))") }
-            }
+            broken += try wordsNotWhole(app, language, ids, under: app.buttons["first-skip"])
             XCTAssertTrue(app.buttons["first-skip"].isHittable, "\(language): Skip out of reach")
             app.terminate()
         }
         XCTAssertTrue(broken.isEmpty, "Not whole at the largest text size:\n" + broken.joined(separator: "\n"))
+    }
+
+    /// Each element in sight (below `top`'s bar, if any, and above the pinned
+    /// Continue, which a row under it was once read through), pictured, and
+    /// its words checked whole on screen (`WordsOnScreen`).
+    private func wordsNotWhole(_ app: XCUIApplication, _ language: String, _ ids: [String], under top: XCUIElement?) throws -> [String] {
+        var broken: [String] = []
+        func flick(_ dy: CGFloat) {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: dy < 0 ? 0.6 : 0.3))
+            start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: dy)), withVelocity: 400, thenHoldForDuration: 0.3)
+        }
+        for id in ids {
+            let element = app.descendants(matching: .any)[id].firstMatch
+            var upper: CGFloat { top?.frame.maxY ?? app.frame.minY }
+            var lower: CGFloat { app.buttons["first-continue"].frame.minY }
+            func inSight() -> Bool {
+                element.exists && element.frame.minY >= upper - 1 && element.frame.maxY <= lower + 1
+            }
+            let words = element.label.replacingOccurrences(of: "-", with: " ").split(whereSeparator: \.isWhitespace)
+                .filter { WordsOnScreen.plain(String($0)).count > 2 }.joined(separator: " ")
+            var read: [String] = []
+            if element.exists && element.frame.height > lower - upper - 2 {
+                // Taller than the room between the bars (a French or Spanish
+                // paragraph on a phone at the largest size): read in parts,
+                // its top in sight first, then a flick at a time, each part
+                // overlapping the last; every word must be whole in one.
+                for _ in 0..<12 where element.frame.minY < upper - 1 { flick(150) }
+                for part in 0..<12 {
+                    let picture = element.screenshot()
+                    let shot = XCTAttachment(screenshot: picture)
+                    shot.name = "\(language)-\(id)-\(part)"; shot.lifetime = .keepAlways; add(shot)
+                    read += try WordsOnScreen.lines(in: picture.image)
+                    if element.frame.maxY <= lower + 1 { break }
+                    flick(-max(lower - upper - 140, 80))
+                }
+            } else {
+                for _ in 0..<12 where !inSight() { flick(-150) }
+                let picture = element.screenshot()
+                let shot = XCTAttachment(screenshot: picture)
+                shot.name = "\(language)-\(id)"; shot.lifetime = .keepAlways; add(shot)
+                read = try WordsOnScreen.lines(in: picture.image)
+            }
+            let missing = WordsOnScreen.notWhole(words, in: read)
+            if !missing.isEmpty { broken.append("\(language) \(id): \(missing) (read: \(read))") }
+        }
+        return broken
     }
 
     /// The one-time Pro offer never lands on top of the question, even when
