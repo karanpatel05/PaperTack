@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the Mac's menu bar by hand, as a free reader (QA 3, PM team, 2026-12-12). COMMITTED in the commit that carries this line; not pushed; files free. No code.** With the owner's yes to access the dev app, on a throwaway library: File > Export… with TXT brings the paywall, and from File > New from Template… a fourth notebook brings it too ("Unlimited notebooks"). The menus are as read. The app was quit afterwards.
+
 **Claude released — the PM's ruling on notebook pages at night in the listing guide's §9 (release docs writer, PM team, 2026-12-12). COMMITTED in the commit that carries this line, not pushed; files free.** A white notebook page at night is the reader's own document, not a Dark Interface finding; Display → Night Mode reads pages light-on-dark. §9's per-device ticks change only from QA 3's rows. Details: TEST_MATRIX "the PM's ruling on notebook pages at night".
 
 **Claude released — Accessibility Nutrition Labels in the listing guide (release docs writer, PM team, 2026-12-12; owner: "Three tested now"). COMMITTED in the commit that carries this line, not pushed; files free.** `docs/APP_STORE_LISTING.md` section 9 covers where and how to set the labels (Apple's help, read 2026-12-12), and checks each label per device against Apple's criteria and TEST_MATRIX. Today none of the three is ready to tick on any device. Larger Text is close on iPhone and iPad; Sufficient Contrast and Dark Interface each need a pass. VoiceOver waits for a hands-on pass. RELEASE_CHECKLIST points to it, and nothing is ticked. Details: TEST_MATRIX "Accessibility Nutrition Labels, per device".
