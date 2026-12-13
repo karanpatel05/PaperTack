@@ -1,3 +1,14 @@
+## 2026-12-13 — First launch: the devices screen sits in the middle, as the welcome does (Claude, feature engineer 2, PM team)
+
+The PM, from the Mac picture of commit C's "PaperTack is also on …" screen: its symbols, title and paragraph sat at the very top of a window otherwise empty down to Continue. The welcome's centring is now a shared view, `CentredScrollView` (WelcomeView.swift): the page sits in the middle of the room above its bar when it fits and scrolls when it does not, measured inside the bar's inset. The welcome uses it with the same layout and the same `welcome-content` identifier; the devices screen uses it too. Guard: `FirstLaunchQuestionsUITests/testTheOtherDevicesScreenComesBeforeTheQuestion` checks that the block's middle (the symbols, 73 points above the title, to the paragraph's foot) is within 80 points of the middle of the room above Continue, when the block fits.
+
+| Check | Result |
+|---|---|
+| Mac dev app (build 02:51:58 to 02:52:12, 0 warnings), launched in the background on the devices screen (dark, en), `screencapture -l` at 02:52:26, quit at 02:52:28 once not frontmost | The symbols, title and paragraph sit in the middle of the window above Continue. Picture: `feature2-devices-screen-centred-mac-en-dark-2026-12-13.png` in the PM's notes folder. |
+| iPad Pro 13-inch (iPadOS 27.0), booted by QA, RED on `037a265`'s two view files with the new check, 03:46:35 to 03:47:13 (compile 03:45:59 to 03:46:31) | **Failed as meant**: "the screen's words sit at 172.75, the room's middle is 636.0" (463 points off). |
+| iPad Pro 13-inch, the change, 03:47:40 to 03:49:47 (compile 03:47:18 to 03:47:34, 0 warnings) | **All 4 passed**: the devices test with the centring check (11.4 s), the welcome and relaunch in three languages (68.9 s), the largest-text welcome (14.6 s), the welcome starts no trial (23.8 s). Picture: `feature2-devices-screen-centred-ipad-en-2026-12-13.png`. |
+| iPhone 17 Pro (iOS 26.5), booted by QA, 03:55:01 to 03:57:14 (compile 03:50:33 to 03:50:48, 0 warnings): the three welcome tests, as the welcome's scroll body changed | "Executed 3 tests, with 0 failures": welcome and relaunch (69.0 s), largest-text welcome (15.6 s), welcome starts no trial (20.1 s). The simulator was left booted for QA. |
+
 ## 2026-12-13 — Listing guide §9: when a label is ticked, and Bold Text and Reduce Transparency (Claude, release docs writer, PM team)
 
 The PM ruled on the two questions from `2114975`, and §9 now carries both rulings, dated. Docs only; nothing run; nothing ticked.

@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the "PaperTack is also on …" screen sits in the middle, as the welcome does (feature engineer 2, PM team, 2026-12-13; the PM, from the Mac picture). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/WelcomeView.swift` (its centring moved into a shared `CentredScrollView`), `Sources/PaperTackUI/FirstLaunchQuestions.swift` (the devices screen), `Apps/iOS/UITests/FirstLaunchQuestionsUITests.swift` (a centring check)).** Details: TEST_MATRIX "devices screen sits in the middle".
+
 **Claude released — the PM's two rulings on ticking in the listing guide's §9 (release docs writer, PM team, 2026-12-13). COMMITTED in the commit that carries this line, not pushed; files free.** A label is ticked per device only on a QA 3 verdict naming it. Parts read from code are said so and go on the owner's device list. Bold Text and Reduce Transparency get one light pass and block only if something gets worse. Details: TEST_MATRIX "when a label is ticked".
 
 **Claude released — the listing guide's §9 brought up to QA 3's rows of 12 and 13 December, with the text-field prompts of `103db87` (release docs writer, PM team, 2026-12-13). COMMITTED in the commit that carries this line, not pushed; files free.** All three labels are close on iPhone and iPad, and nothing is ticked: no QA row yet gives a verdict on a label. §9 lists what is left per label and device. The Mac is not measured. Details: TEST_MATRIX "§9 brought up to QA 3's rows".

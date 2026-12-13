@@ -315,7 +315,10 @@ struct OtherDevicesScreen: View {
     private var device: AppleDevice { .current }
 
     var body: some View {
-        ScrollView {
+        // In the middle of the room above Continue, as the welcome is (the
+        // PM: at the top of an empty Mac window it looked unfinished); at the
+        // largest size on a phone it is taller than the room and scrolls.
+        CentredScrollView { _ in
             VStack(alignment: .leading, spacing: 20) {
                 HStack(spacing: 24) {
                     ForEach(device.others, id: \.self) { other in
@@ -338,7 +341,6 @@ struct OtherDevicesScreen: View {
             }
             .padding(24)
             .frame(maxWidth: 560, alignment: .leading)
-            .frame(maxWidth: .infinity)
         }
         .scrollIndicatorsFlash(onAppear: true)
         .safeAreaInset(edge: .bottom, spacing: 0) { FirstLaunchContinueBar(action: next) }

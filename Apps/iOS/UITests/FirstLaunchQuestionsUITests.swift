@@ -40,6 +40,16 @@ import StoreKitTest
         XCTAssertTrue(app.staticTexts["first-devices-detail"].label.contains("With Pro, iCloud sync"))
         XCTAssertFalse(app.buttons["first-skip"].exists, "the devices screen has nothing to skip")
         XCTAssertTrue(app.buttons["first-continue"].isHittable)
+        // Centred in the room above Continue, as the welcome is (the PM,
+        // 2026-12-13): the block's middle (from the symbols, 73 points above
+        // the title, to the paragraph's foot) is near the room's middle.
+        let detail = app.staticTexts["first-devices-detail"].frame
+        let roomTop = app.statusBars.firstMatch.exists ? app.statusBars.firstMatch.frame.maxY : app.frame.minY
+        let roomBottom = app.buttons["first-continue"].frame.minY - 16
+        if detail.maxY < roomBottom {
+            let block = (title.frame.minY - 73 + detail.maxY) / 2, room = (roomTop + roomBottom) / 2
+            XCTAssertLessThan(abs(block - room), 80, "the screen's words sit at \(block), the room's middle is \(room)")
+        }
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "first-launch-devices"; shot.lifetime = .keepAlways; add(shot)
         app.buttons["first-continue"].tap()

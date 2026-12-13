@@ -36,32 +36,27 @@ struct WelcomeView: View {
     }
 
     private func scrollBody(wide: Bool, inlineAction: Bool) -> some View {
-        GeometryReader { geometry in
-            let scale = illustrationScale(wide: wide, height: geometry.size.height)
-            ScrollView {
-                Group {
-                    if wide {
-                        HStack(spacing: 72) {
-                            VStack(alignment: .leading, spacing: 30) {
-                                introduction(illustrationScale: scale)
-                                if inlineAction { actionBlock }
-                            }
-                            .frame(maxWidth: 420)
-                            details.frame(maxWidth: 460)
-                        }
-                    } else {
-                        VStack(alignment: .leading, spacing: 28) {
+        CentredScrollView(identifier: "welcome-content") { room in
+            let scale = illustrationScale(wide: wide, height: room.height)
+            Group {
+                if wide {
+                    HStack(spacing: 72) {
+                        VStack(alignment: .leading, spacing: 30) {
                             introduction(illustrationScale: scale)
-                            details
+                            if inlineAction { actionBlock }
                         }
-                        .frame(maxWidth: 480)
+                        .frame(maxWidth: 420)
+                        details.frame(maxWidth: 460)
                     }
+                } else {
+                    VStack(alignment: .leading, spacing: 28) {
+                        introduction(illustrationScale: scale)
+                        details
+                    }
+                    .frame(maxWidth: 480)
                 }
-                .padding(wide ? 48 : 24)
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: geometry.size.height)
             }
-            .accessibilityIdentifier("welcome-content")
+            .padding(wide ? 48 : 24)
         }
     }
 
@@ -210,5 +205,30 @@ struct WelcomeView: View {
             .shadow(color: Theme.paperShadow, radius: 12, y: 8)
         }
         .frame(height: 190)
+    }
+}
+
+/// A page of words that sits in the middle of the room it has when it fits
+/// and scrolls when it does not: the welcome, and the first-launch screens
+/// after it (the PM, 2026-12-13: content at the very top of an otherwise
+/// empty window looked unfinished). It measures the room *inside* any bar
+/// inset below it, so the page is centred in the room left over.
+struct CentredScrollView<Content: View>: View {
+    var identifier: String?
+    @ViewBuilder let content: (CGSize) -> Content
+
+    var body: some View {
+        GeometryReader { geometry in
+            let page = ScrollView {
+                content(geometry.size)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: geometry.size.height)
+            }
+            if let identifier {
+                page.accessibilityIdentifier(identifier)
+            } else {
+                page
+            }
+        }
     }
 }
