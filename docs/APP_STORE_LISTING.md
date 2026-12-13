@@ -402,9 +402,155 @@ Group name: **PaperTack Pro**. The product IDs are `papertack.pro.monthly` and `
 - Check each storefront's status under App Availability → Manage (`docs/APPLE_SETUP.md` §7, item 1).
 - Buy the subscription once with a real account, then cancel, to see the trial wording and the price in your own storefront.
 - Put the store address into the website and, when you say so, into the marketing sheet.
+- Publish the Accessibility Nutrition Labels for each device (section 9). Apple publishes them only for a device whose version is live.
+
+## 9. Accessibility Nutrition Labels
+
+**The owner's decision (2026-12-12, "Three tested now"):**
+- **Declared at launch:** three labels, Larger Text, Sufficient Contrast and Dark Interface.
+- **Added later:** VoiceOver, after a hands-on VoiceOver pass.
+- **Not declared:** Voice Control, Reduced Motion, Differentiate Without Color Alone, Captions and Audio Descriptions.
+
+Below, each label is checked per device against Apple's criteria and against what `docs/TEST_MATRIX.md` records. Where the record falls short, the label stays unticked on that device until the missing check is run.
+
+### Where and how (Apple's help, read 2026-12-12)
+
+Sources: [Manage Accessibility Nutrition Labels](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/manage-accessibility-nutrition-labels/) and [Overview of Accessibility Nutrition Labels](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/overview-of-accessibility-nutrition-labels).
+
+1. Apps → PaperTack → sidebar **App Accessibility** → **Get Started**. This needs the Account Holder, Admin, Finance, App Manager or Marketing role.
+2. While the version is still editable (Prepare for Submission), choose the devices to answer for, then **Save**. Once a version is live, Apple detects the devices itself.
+3. For each device: **Add [Device] Support** → **Yes** (it supports at least one feature) → **Next** → tick the features → **Next**. The answers are saved as a draft.
+4. **Publish.** Apple publishes only for a device whose version is live on the App Store, so publish after release (section 8). With several devices, confirm which ones to publish. Published answers can take up to 24 hours to show.
+5. **Later changes:** App Accessibility → **Edit** beside the device → **Save** → **Publish**.
+6. **Accessibility URL** (optional): a link shown on the product page on every device except Apple TV. PaperTack has no accessibility page, so leave it empty unless the owner wants one.
+
+What Apple's overview adds:
+- **Per device:** labels are answered per device, and people see the labels for the device type they view the page on (iOS, iPadOS and macOS 26 or later).
+- **Common tasks:** a label means people can complete **all the common tasks** with that feature. Apple counts first launch, sign-in, purchase and settings, besides the app's own tasks.
+- **Accuracy:** answers must be accurate (App Review Guideline 2.3) and kept up to date with each release.
+- **Mac:** Larger Text isn't offered for Mac apps.
+- **Voluntary for now:** the labels are voluntary today; Apple says they will become required for new apps and updates later.
+
+**PaperTack's common tasks** for this check:
+- first launch (the welcome screens);
+- scan;
+- import and open a document, and read it;
+- search;
+- the on-device AI screens (Summarize, Ask, Key Details), where the device has Apple Intelligence;
+- mark up: pen and highlighter, shapes, text, signature;
+- export and share;
+- Settings and Profile;
+- the paywall and a purchase.
+
+There is no sign-in. Apple's rule leaves out third-party content outside the common tasks: web pages in the browser and Google's ads. An imported PDF or a scan is the person's own content. A notebook's paper (blank, lined, grid, the templates) is supplied by the app: see Dark Interface.
+
+### Per device: what the record supports today
+
+| Label | iPhone | iPad | Mac |
+|---|---|---|---|
+| Larger Text | Not yet: close (five looks, below) | Not yet: close (four looks, below) | Not offered for Mac apps |
+| Sufficient Contrast | Not yet | Not yet | Not yet |
+| Dark Interface | Not yet | Not yet | Not yet |
+
+**Larger Text: not yet, but close, on iPhone and iPad.**
+
+Apple's criteria: text enlarges to at least 200% through the common tasks, with no overlapping and no severe truncation. iOS's AX3 size is past 200%, and AX5 is past 300%.
+
+`docs/TEST_MATRIX.md` records the largest size, AccessibilityXXXL (AX5), on iPhone 17 Pro and iPad Pro 13-inch, in English, French and Spanish. The app's font changed on 2026-11-23 (Plus Jakarta Sans), so a run from before then is old evidence:
+- **First launch, Home, shapes, a notebook and an import:** the largest-size tests in `AppUITests` passed in QA 3's sweep of all 75 on the iPad (2026-12-11).
+- **Home and library:** Home and its cards (2026-12-09), the sidebar (12-08), and the Files tab and library (accessibility slice 5, 12-04).
+- **Export:** `WatermarkExportUITests` (French at the largest size) passed with the editor's classes on the iPad (2026-12-10).
+- **The AI screens:** Summarize, Ask and Key Details in French and Spanish at the largest size (2026-12-07, 12-08).
+- **Mark up:** signatures (`EditorWorkspaceUITests`, with the editor's classes on both devices, 2026-12-10), Find & Redact (12-04), and the Display panel and its rows (12-11).
+- **Settings, Profile and the browser:** the iPhone audit probe at XXXL (slices 2 and 4).
+- **The paywall:**
+  - Spanish at XXXL still reaches Continue with Free (`SubscriptionUITests`);
+  - the reach test at XXXL (`PaywallPlansUITests`, iPad);
+  - every refusal's name and every list line whole at XXXL (`ProWordsUITests`, iPhone, 2026-12-12);
+  - QA 3's look at the largest size (iPhone 18 Pro, 12-12).
+- The audits still raise "Dynamic Type" flags on text in the app's own font. Slice 2 judged them not real, because that font scales.
+
+The looks still to do at the largest size, in English at least:
+- **iPhone:**
+  - the welcome screens (last named run on 2026-11-13, before the font change);
+  - the scanner and its settings (2026-11-16 and 11-19, before it);
+  - search (nothing recorded);
+  - the Export sheet since its bar moved below the form (`5fa863f`; QA 3's look is open);
+  - the sync card's new lines, on a device with iCloud (no simulator build has it).
+- **iPad:**
+  - the scanner and its settings (as on the iPhone);
+  - search;
+  - Settings (the audit probe ran on the iPhone only);
+  - the sync card's new lines.
+
+When these pass, tick Larger Text on that device.
+
+**Sufficient Contrast: not yet, on any device.**
+
+Apple's criteria:
+- the text and controls of the common tasks meet about 4.5:1 by default (3:1 for non-text), in light and in dark;
+- otherwise, Increase Contrast must bring them there;
+- test with Increase Contrast, Bold Text and Reduce Transparency on.
+
+What the record has:
+- every theme text colour clears 4.5:1 on every surface, by day and at night (`DesignTokenTests`, since `28bd963`);
+- a selected plan's price line: 11.53:1 by day, 10.08:1 at night (slice 8);
+- the purchase button's words: 5.3:1 by day, about 8:1 at night (`b2a4af3`, with QA 3's iPad pictures);
+- the contrast audit on iPhone 17 Pro, English, light appearance, default size: 44 flags, each judged as passing, disabled, or seen through a sheet or menu (slice 7).
+
+What is missing:
+- **73 views still colour text with SwiftUI's `.secondary`**, mostly in the editor's sheets, which are part of mark-up. `DesignTokenTests` caps them at 73 but none was measured. Where `.secondary` was measured, on Profile, it was 3.12:1.
+- **No contrast audit in dark appearance** ("Not run" in slice 7), and none on the iPad, where `ContrastUITests` skips.
+- **No run with Increase Contrast, Bold Text or Reduce Transparency on.**
+- **The Mac:** not looked at (slice 7).
+
+To tick it:
+1. Move those 73 to `Theme.secondaryText`, or measure each one.
+2. Run the contrast audit through the common tasks in light and dark on iPhone and iPad.
+3. Look at the Mac's common tasks in both appearances.
+
+**Dark Interface: not yet, on any device.**
+
+Apple's criteria: with Dark Mode on, the interface stays dark through every common task, with no bright flashes. Third-party content and the person's own content are excluded.
+
+What the code shows:
+- The app follows the system appearance, and every theme colour has a night value (unit-tested).
+- The scanner and its sheets are always dark.
+- **One screen stays light:** the ink canvas, because "Paper is always white" (`InkCanvas.swift`). So in mark-up a white page fills the screen at night. For an imported PDF or a scan, that page is the person's own content, which Apple excludes. A notebook's paper is supplied by the app, and note-taking is marketed. **Open question for the owner:** is a white notebook page at night acceptable under this label? Display → Night Mode is a reading setting; nothing records whether it also covers notebooks or mark-up.
+
+What the record shows:
+- **Seen in dark since the 2026-11-23 redesign:**
+  - the paywall, by day and at night (iPad, 2026-12-12);
+  - the templates gallery (iPhone, iPad and Mac, 12-08);
+  - the Mac's Home (12-09).
+- **Older checks:** dark checks of the scanner, the editor, Redact and the annotation sheets (2026-11-05 to 11-18, iPhone and iPad) came before the redesign.
+- **Missing:**
+  - a dark pass through first launch, scan, open, mark up, export, Settings and the paywall on any device since the redesign;
+  - the Mac's editor, export and Settings in dark.
+- **Ads:** Google's full-screen ad after an export is third-party content outside the common tasks, so Apple's rule leaves it out. It can still be bright; the owner should know.
+
+To tick it: the owner's answer on notebook paper (or a dark paper for notebooks at night), then one pass per device in dark appearance through the common tasks, with pictures, noting any bright screen.
+
+### VoiceOver, later
+
+Apple's criteria: every common task can be done with VoiceOver alone, with no sighted help:
+- each element can be reached, has a short label, and gives its type and state;
+- all visible text is spoken;
+- text entry works;
+- the order is logical;
+- alerts are announced.
+
+What exists: accessibility slice 6 (2026-12-04) checked labels, values and order from the accessibility trees on the iPhone at the default size (`VoiceOverLabelsUITests`). That is a check of the trees, not a hands-on pass.
+
+What would let VoiceOver be added:
+1. A person runs VoiceOver by hand on each device, through first launch, scan, import and open, reading, search, mark-up (pen, shapes, text, signature), export and share, the AI screens, Settings, and the paywall with a sandbox purchase.
+2. On iPad and Mac, also with the rotor and a keyboard.
+3. Each task's result goes into `docs/TEST_MATRIX.md`. The pass also decides how drawing with ink counts as a task.
+4. Tick VoiceOver on each device that passed, and republish the labels.
 
 ## Sources and limits of this guide
 
 - Picture sizes and field limits follow Apple's [screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/) and [app information reference](https://developer.apple.com/help/app-store-connect/reference/app-information/), as recorded in this repository on 2026-12-04 and 2026-12-10. They were not read again on 2026-12-11. App Store Connect's menus change; if a name here doesn't match the screen, go by the screen.
 - The subscription display name and description limits (30 and 45) are from memory of Apple's form, not re-read; the form shows its own counter.
+- The Accessibility Nutrition Labels steps and criteria (section 9) are from Apple's help pages on managing the labels, their overview, and the evaluation criteria for Larger Text, Sufficient Contrast, Dark Interface and VoiceOver, all read 2026-12-12.
 - Nothing here is legal or tax advice.

@@ -1,3 +1,30 @@
+## 2026-12-12 — Listing guide: Accessibility Nutrition Labels, per device, against Apple's criteria and this record (Claude, release docs writer, PM team)
+
+The owner, through the PM: "Three tested now". At launch PaperTack declares Larger Text, Sufficient Contrast and Dark Interface. VoiceOver comes after a hands-on pass, and the other five are not declared. The PM asked for a section in `docs/APP_STORE_LISTING.md`: where and how, cited from Apple's help; per device, which labels to tick, checked against Apple's criteria and this record; and what would let VoiceOver be added. Docs only: Apple's help pages were read in the browser pane on 2026-12-12, this file and the code were read, and nothing was run.
+
+**From Apple's pages:**
+- the labels are set under App Accessibility, per device;
+- they can be drafted now, but are published only for a device whose version is live;
+- a label means every common task works with that feature, and Apple counts first launch, purchase and settings among them;
+- Larger Text is not offered for Mac apps.
+
+**What the record supports today** (section 9 has the evidence and the gaps):
+- **Larger Text:** not yet, but close, on iPhone and iPad. Recent largest-size runs cover the iPad's `AppUITests` sweep (2026-12-11), export, signatures, the AI screens, Home, the library, the Display panel and the paywall. Still to look at:
+  - **iPhone:** the welcome screens and the scanner (last run before the 2026-11-23 font change), search, the Export sheet since `5fa863f`, and the sync card;
+  - **iPad:** the scanner, search, Settings and the sync card.
+- **Sufficient Contrast:** not yet, on any device.
+  - 73 views still colour text with `.secondary`, mostly the editor's sheets, and none is measured.
+  - No contrast audit has run in dark appearance or on the iPad, and none with Increase Contrast, Bold Text or Reduce Transparency on.
+  - The Mac was not looked at.
+- **Dark Interface:** not yet, on any device.
+  - There has been no dark pass through the common tasks since the redesign.
+  - The ink canvas stays white ("Paper is always white"). For a notebook's paper, which the app supplies, that is an open question for the owner.
+  - Google's full-screen ad can be bright, though Apple's rule leaves it out.
+
+**Also:**
+- `docs/RELEASE_CHECKLIST.md`: one line under the accessibility item points to section 9. Nothing is ticked.
+- Section 8 now says to publish the labels after release.
+
 ## 2026-12-12 — Docs: the paywall opens with Yearly selected (`03f16c0`), the download line's new words (`ab519e6`), and "Subscriptions are unavailable" (Claude, release docs writer, PM team)
 
 Feature engineer 2: `03f16c0` makes the paywall open with Yearly selected, with or without the free week (owner: "Yearly"); the cards stay Monthly then Yearly. `ab519e6` changed the Download from iCloud result that `1acc263` quoted. Docs only, read against the en strings, `ProPaywallView` and `CloudSyncSettingsView` at HEAD; nothing run.
