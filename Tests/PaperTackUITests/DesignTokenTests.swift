@@ -186,6 +186,19 @@ import UIKit
         #expect(offenders.isEmpty, "use .buttonStyle(.filledAccent): \(offenders.sorted())")
     }
 
+    /// `.filledAccent` colours its button's words on the label, and a colour
+    /// set inside the label wins: Signature's Place kept white of its own,
+    /// 1.9:1 on the accent at night (2026-12-13). So a file with an
+    /// accent-filled button sets no white words.
+    @Test func accentFilledButtonsKeepTheStylesWords() throws {
+        let lines = try Self.sourceLines()
+        let files = Set(lines.filter { $0.text.contains(".buttonStyle(.filledAccent)") }.map(\.file))
+        let white = try Regex(#"\.foreground(?:Style|Color)\(\s*(?:Color)?\.white\s*\)"#)
+        let offenders = lines.filter { files.contains($0.file) && $0.text.contains(white) }.map { "\($0.file):\($0.number)" }
+        #expect(!files.isEmpty)
+        #expect(offenders.isEmpty, "the style sets these words' colour: \(offenders.sorted())")
+    }
+
     /// The Export bar's words on the accent's light wash: a bordered button
     /// under the accent's tint, over the bar's own background
     /// (`EditorChrome.surface`). How strong the system makes that wash is not

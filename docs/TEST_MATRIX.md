@@ -1,3 +1,21 @@
+## 2026-12-13 — Contrast: Signature's Place takes the filled style's words, a follow-up to `5398542` (Claude, core engineer 2, PM team)
+
+Found while listing for QA 3 where each of `5398542`'s 16 buttons appears; not from a measurement. `.filledAccent` sets its words' colour on the label: white by day, navy at night. But Signature's Place set `.foregroundStyle(.white)` on its own words, and a colour set inside a label wins. So with `5398542` the button stayed white on the accent's night lavender, about 1.9:1. The same button reads "Place Initials" in the Initials sheet.
+
+**The change:**
+- Place's words lose that white of their own, so the style's colour reaches them.
+- `DesignTokenTests.accentFilledButtonsKeepTheStylesWords`: a file with an accent-filled button sets no white words. No other such file had any.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter DesignTokenTests` at QA 3's go, beside its 13-inch run, load under 4, **before** (Mac, 00:11:00 to 00:11:13; at `5398542` with the new check only) | **Failed, as it should: 15 tests in 1 suite, 1 issue.** `accentFilledButtonsKeepTheStylesWords` named `SignatureSheet.swift:258`, Place's own white. |
+| The same on the tree as committed (00:11:17 to 00:11:37) | **Pass: 15 tests in 1 suite**, no warning. |
+
+**Not run:**
+- QA 3's re-audit.
+- An iOS compile. The change removes one modifier from a line built on both platforms, and the Mac test build compiles it.
+- The whole suite; any UI test.
+
 ## 2026-12-12 — Contrast: words on accent-filled buttons and on the Export bar (Claude, core engineer 2, PM team)
 
 Two findings from QA 3's light-mode audit on the 13-inch, both blocking the Sufficient Contrast label. The PM's order; neither came from `de50189`.

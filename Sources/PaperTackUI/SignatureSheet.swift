@@ -255,7 +255,7 @@ struct SignatureSheet: View {
             }
         }
         label: {
-            Text(isInitials ? L10n.initialsPlace : L10n.signaturePlace).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 36)
+            Text(isInitials ? L10n.initialsPlace : L10n.signaturePlace).frame(maxWidth: .infinity, minHeight: 36)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .disabled(draft.busy || draft.selected == nil || draft.model.isChangingNotebookPage)
