@@ -1,3 +1,18 @@
+## 2026-12-12 — Sync: a Sync Now that gets through clears the note a failed one left (Claude, core engineer 2, PM team)
+
+From core engineer 2's after-release list, taken now by the PM because it is small. Found by reading on 2026-12-11 (`CloudSyncController.syncNow`), not seen in the app.
+
+**The fault.** A Sync Now that failed while the device was online left `failure = .other("syncNow")`, shown as "Sync needs attention". Only the backend's `.recovered`, sent after a send that saved or deleted something, cleared it. On an idle library nothing is sent, so the note stayed until something was next saved.
+
+**The change.** When a Sync Now gets through, it clears that note (`.other(syncNowFailed)`) and only that note.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter PaperTackSyncTests`, **before** (Mac, 18:54:47 to 18:56:10): a copy of `ada5ab2` with the new suite `SyncNowNoteTests` | **Failed, as it should: 115 tests in 15 suites, 2 issues in 1 test**: after a failed Sync Now and one that got through with nothing to send, the note stayed and the status was still "Sync needs attention". The guard (a full iCloud is still said after a Sync Now that gets through) passed, as it must both ways. |
+| The same on the tree as committed (18:56:39 to 18:58:15) | **Pass: 115 tests in 15 suites**, no warning. |
+
+**Not run:** the app by hand; the sync lab (no real-iCloud path changes); the whole suite; any UI test; a device.
+
 ## 2026-12-12 — Sync as Pro on real iCloud: the lab's checks of `1f620e9` and `29f3ef5`; the owner's Delete iCloud Data reading (Claude, core engineer 2, PM team)
 
 **The owner's reading, Script 3's Delete iCloud Data steps, on `373c8ad`** (Debug, iCloud Development, the owner's iPad and iPhone; reported to the PM in words and in a question card; nothing run by an engineer). The owner: "i tested sync and delation is woirking on both device". Asked what the other device showed in Settings → iCloud Sync afterwards, the owner chose "Said data was removed": the card's message that the data PaperTack kept in iCloud was removed and sync was turned off, with sync off and Dismiss, the documents still there. So on two real devices, the device that did not delete learned of the deletion and turned sync off as designed. **Not ruled out:** which device deleted, and whether anything was waiting to be sent on the other, were not asked. If an edit was waiting, the same words could come from its save finding no zone (`7a02eeb`, `cf1d9c9`) rather than from being told by iCloud. The check that would not depend on being told (the marker) stays an after-release safeguard (PM).

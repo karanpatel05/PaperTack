@@ -490,6 +490,9 @@ public final class CloudSyncController {
         }
     }
 
+    /// The note a Sync Now leaves when it fails while online.
+    private static let syncNowFailed = "syncNow"
+
     /// Sends and fetches now. Returns when both have finished or failed.
     public func syncNow() async {
         guard let backend else { return }
@@ -513,11 +516,15 @@ public final class CloudSyncController {
             // may have left something to send.
             await runTransfersAndWait()
             if isRunning, (try? await store.syncCounts().pendingChanges) ?? 0 > 0 { try await backend.syncNow() }
+            // This Sync Now got through, so the note an earlier one left is no
+            // longer true. Only that note: another reason (a full iCloud, data
+            // that could not be stored) is cleared by what fixes it.
+            if failure == .other(Self.syncNowFailed) { failure = nil }
         } catch {
             // A pass cut short because sync was stopped under it (the
             // account changed, iCloud's data was deleted) did not fail.
             await finishHandedOverWork()
-            if isRunning, snapshot.isOnline { failure = failure ?? .other("syncNow") }
+            if isRunning, snapshot.isOnline { failure = failure ?? .other(Self.syncNowFailed) }
         }
         await refresh()
         await noteIfSettled()
