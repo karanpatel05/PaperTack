@@ -22,11 +22,22 @@ enum WordsOnScreen {
             .compactMap { $0.topCandidates(1).first?.string }
     }
 
-    /// A word as it is compared: its letters and digits, no case or accents.
+    /// A word as it is compared: its letters and digits, no case or accents,
+    /// and Cyrillic or Greek letters that look like Latin ones read as those.
     static func plain(_ word: String) -> String {
         String(word.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
-            .unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }.map(Character.init))
+            .unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }
+            .map { lookalikes[Character($0)] ?? Character($0) })
     }
+
+    /// Vision has read Latin letters as their Cyrillic twins even with only
+    /// English, French and Spanish asked for ("Copy" as "Соpy", whole on its
+    /// line, on the 13-inch at the largest size, 2026-12-12). A broken word is
+    /// still on two lines, so this never passes a break.
+    private static let lookalikes: [Character: Character] = [
+        "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y", "х": "x", "і": "i", "ј": "j", "ѕ": "s",
+        "α": "a", "ο": "o", "ρ": "p", "ι": "i", "κ": "k", "ν": "v",
+    ]
 
     /// Whether `word` is somewhere in `line`, both plain. In a word of six
     /// letters or more one letter may be read wrongly ("Favoritos" read as

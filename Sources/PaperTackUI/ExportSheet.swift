@@ -411,7 +411,12 @@ struct ExportSheet: View {
     }
 
     private var documentRow: some View {
-        HStack(spacing: 12) {
+        // At the accessibility sizes the cover goes above the name, which
+        // then has the row's whole width: beside it in the iPad's panel at
+        // the largest size, "Statement" broke as "Stateme / nt" (QA 3).
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
             if let cover = pages.first {
                 PageImageView(page: cover, pixelSize: 240)
                     .frame(width: 44, height: 60)
@@ -424,6 +429,7 @@ struct ExportSheet: View {
             }
         }
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("export-document")
     }
 
     /// Tiles side by side, or stacked when their labels don't fit (long
@@ -1010,19 +1016,21 @@ struct ExportSheet: View {
     @ViewBuilder
     private var actions: some View {
         #if os(iOS)
-        HStack(spacing: 10) {
-            actionButton(L10n.exportToFiles, systemImage: "folder", enabled: actionsEnabled,
-                         identifier: "export-destination-save") { perform(.save) }
-            actionButton(L10n.exportCopy, systemImage: "doc.on.doc", enabled: actionsEnabled && !producesArchive,
-                         identifier: "export-destination-copy") { perform(.copy) }
-            actionButton(L10n.exportShareTile, systemImage: "square.and.arrow.up", enabled: actionsEnabled,
-                         identifier: "export-destination-share") { perform(.share) }
-                .background(SystemSharePresenter(request: $shareRequest, finished: shareFinished))
-            // Pictures only, one per page: a ZIP or a PDF is not a photo.
-            if writesPictures {
-                actionButton(L10n.photosDestination, systemImage: "photo.on.rectangle",
-                             enabled: actionsEnabled && !producesArchive,
-                             identifier: "export-destination-photos") { perform(.photos) }
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                // A row each, as the Mac's panel has them: side by side at the
+                // largest size the tiles broke "Save to Files", "Copy" and
+                // "Share" mid-word (QA 3). Icon then words while every name
+                // fits on one line beside its icon; otherwise every row has
+                // the words alone, with the row's whole width, wrapping
+                // between words (in the iPad's tool column "Enregistrer" and
+                // "Compartir" broke beside an icon).
+                ViewThatFits(in: .horizontal) {
+                    VStack(spacing: 10) { actionButtons(.rowWithIcon) }
+                    VStack(spacing: 10) { actionButtons(.rowOfWords) }
+                }
+            } else {
+                HStack(spacing: 10) { actionButtons(.tile) }
             }
         }
         .accessibilityElement(children: .contain)
@@ -1086,18 +1094,59 @@ struct ExportSheet: View {
 
     #if os(iOS)
     /// Icon over name, the height of the Export button it replaces.
+    /// How an action button is drawn: a tile among tiles, or at the
+    /// accessibility sizes a row of its own, with its icon or words alone.
+    private enum ActionStyle { case tile, rowWithIcon, rowOfWords }
+
+    @ViewBuilder
+    private func actionButtons(_ style: ActionStyle) -> some View {
+        actionButton(L10n.exportToFiles, systemImage: "folder", enabled: actionsEnabled,
+                     identifier: "export-destination-save", style: style) { perform(.save) }
+        actionButton(L10n.exportCopy, systemImage: "doc.on.doc", enabled: actionsEnabled && !producesArchive,
+                     identifier: "export-destination-copy", style: style) { perform(.copy) }
+        actionButton(L10n.exportShareTile, systemImage: "square.and.arrow.up", enabled: actionsEnabled,
+                     identifier: "export-destination-share", style: style) { perform(.share) }
+            .background(SystemSharePresenter(request: $shareRequest, finished: shareFinished))
+        // Pictures only, one per page: a ZIP or a PDF is not a photo.
+        if writesPictures {
+            actionButton(L10n.photosDestination, systemImage: "photo.on.rectangle",
+                         enabled: actionsEnabled && !producesArchive,
+                         identifier: "export-destination-photos", style: style) { perform(.photos) }
+        }
+    }
+
     private func actionButton(_ title: String, systemImage: String, enabled: Bool, identifier: String,
-                              action: @escaping () -> Void) -> some View {
+                              style: ActionStyle, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 4) {
-                Image(systemName: systemImage).font(.title3)
+            switch style {
+            case .tile:
+                VStack(spacing: 4) {
+                    Image(systemName: systemImage).font(.title3)
+                    Text(title).font(.app(.caption).weight(.semibold))
+                        .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44)
+            case .rowWithIcon:
+                HStack(spacing: 10) {
+                    Image(systemName: systemImage).font(.title3)
+                    // One line: the bar falls back to words alone when a
+                    // name does not fit beside its icon.
+                    Text(title).font(.app(.caption).weight(.semibold)).fixedSize()
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            case .rowOfWords:
                 Text(title).font(.app(.caption).weight(.semibold))
-                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.bordered)
         .disabled(!enabled)
+        // The same name for VoiceOver however the button is drawn, with its
+        // icon or without.
+        .accessibilityLabel(Text(title))
         .accessibilityIdentifier(identifier)
     }
     #endif
