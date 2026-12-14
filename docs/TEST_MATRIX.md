@@ -1,3 +1,16 @@
+## 2026-12-14 — Manage Subscription opens StoreKit's own sheet on iPhone and iPad; the Mac keeps the link (Claude, feature engineer 2, PM team)
+
+The owner asked, testing the TestFlight build, how to cancel Pro. "Manage Subscription" (`SubscriptionViews.swift`) was a link to apps.apple.com/account/subscriptions, which Apple says does not list TestFlight purchases; StoreKit's Manage Subscriptions sheet does, and keeps a reader in the app. On iPhone and iPad the button now presents `.manageSubscriptionsSheet`, on PaperTack's subscription group when the plans have loaded (`subscriptionGroupID` of the loaded products), else without a group; the Mac keeps the link. Same words (`L10n.proManage`) and identifier (`pro-manage`); no new strings. The route is `ManageSubscriptionButton.route(onIOS:groupIDs:)`.
+
+**The real sheet needs a device signed in to the App Store: the simulator proves only the route (the app stays in front).** For the owner's device list: on the TestFlight build, Profile → Manage Subscription shows the sandbox subscription (QA 3's wording).
+
+| Check | Result |
+|---|---|
+| Mac, before the fix (`route` stubbed to always give the link) | `./scripts/test.sh --filter ManageSubscriptionTests` (verify copy), 13:43:55–13:45:00, load 11.4: **failed as meant**: "2 tests in 1 suite failed with 2 issues", namely both iOS expectations of `iPhoneAndIPadUseStoreKitsSheetOnTheGroup` (`.link` given where `.sheet` was expected); `theMacKeepsTheAppStoresPage` passed. That build had 6 warnings: "call to main actor-isolated static method 'route(onIOS:groupIDs:)' in a synchronous nonisolated context". The slice marks `route` and `accountURL` `nonisolated` (pure rules). |
+| Mac, with the fix | Same filter, 13:46:14–13:46:35, load 13.3: **2 tests in 1 suite passed**, 0 warnings. |
+| iPhone 17 Pro (iOS 26.5), before the fix (HEAD's `SubscriptionViews.swift`) | `ManageSubscriptionUITests` (Profile → Manage Subscription, then 3 s), 13:52:39–13:54:15: **failed as meant**, "Executed 1 test, with 1 failure": "Manage Subscription sent the reader to Safari" (Safari's state was 4, running in the foreground). Test build 13:46:44–13:47:24. |
+| iPhone 17 Pro, with the fix | Test build 13:56:20–13:56:38, no warnings. Run 14:02:46–14:03:35 (`--no-build`, load 2.6) with `ManageSubscriptionUITests` and `AccessibilityTargetsUITests/testSeeAllAndTheSubscriptionLinksAreAtLeast44PointsTall`: result bundle **Passed, 2 tests, 2 passed, 0 failed**; log status 0, 0 warnings. The test's picture (`manage-subscription`) shows a sheet presented over Profile inside PaperTack, blank because the simulator has no App Store account; Safari stayed in the background. The button still meets 44 pt. Run on base 6c3b8f5 plus the slice; HEAD then moved to ea54b78 (export compliance, build number 2, About's version), none of whose files the slice touches. Not run: the iPad (same `#if os(iOS)` code), and the real sheet on a device. |
+
 ## 2026-12-14 — Settings → About shows the version alone, "1.0.0", not "1.0.0 (1)" (Claude, core engineer 2, PM team)
 
 The owner, testing the first TestFlight build: "i want remove (1) from verion numbering". The PM's task.

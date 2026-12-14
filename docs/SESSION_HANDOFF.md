@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Manage Subscription opens StoreKit's own sheet on iPhone and iPad; the Mac keeps the link (feature engineer 2, PM team, 2026-12-14; the owner's TestFlight testing). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/SubscriptionViews.swift` (`ManageSubscriptionButton` only), new `Tests/PaperTackUITests/ManageSubscriptionTests.swift`, new `Apps/iOS/UITests/ManageSubscriptionUITests.swift`).** The real sheet needs a device signed in to the App Store. Details: TEST_MATRIX "Manage Subscription opens StoreKit's own sheet".
+
 **Claude released — yes on core engineer 2's `c9165f3`, About shows "1.0.0" (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** 37 unit tests passed. The Mac row reads "1.0.0" in the running app with build 2 in the bundle. The iOS compile has 0 warnings. From the code: the Mac's standard About panel still shows the build in brackets.
 
 **Claude released — Settings → About shows the version alone, "1.0.0", not "1.0.0 (1)" (core engineer 2, PM team, 2026-12-14; owner: "i want remove (1) from verion numbering", the PM's task). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/SettingsView.swift` (`version` only), new `Tests/PaperTackUITests/SettingsVersionTests.swift`, `docs/PRODUCT_SPEC.md`, `docs/DEVICE_TEST_SCRIPTS.md`).** The build number stays in both Info.plists. Details: TEST_MATRIX "Settings → About shows the version alone".

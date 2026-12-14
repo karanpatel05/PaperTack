@@ -345,10 +345,67 @@ private struct SubscriptionLinks: View {
 }
 
 struct ManageSubscriptionButton: View {
-    // Apple’s account subscription management route works on iOS and macOS.
+    /// Where a reader manages their subscription.
+    enum Route: Equatable {
+        /// StoreKit's own sheet, in the app: TestFlight purchases show there
+        /// and not on the App Store's account page (the owner's TestFlight
+        /// testing, 2026-12-14), and a reader stays in PaperTack.
+        case sheet(groupID: String?)
+        /// The App Store's account page: the Mac has no such sheet.
+        case link(URL)
+    }
+
+    nonisolated static let accountURL = URL(string: "https://apps.apple.com/account/subscriptions")!
+
+    /// iPhone and iPad: the sheet, opened on PaperTack's subscription group
+    /// when the plans have loaded. The Mac: the link.
+    nonisolated static func route(onIOS: Bool, groupIDs: [String]) -> Route {
+        onIOS ? .sheet(groupID: groupIDs.first) : .link(accountURL)
+    }
+
+    @State private var isManaging = false
+
     var body: some View {
-        Link(destination: URL(string: "https://apps.apple.com/account/subscriptions")!) { TapTargetText(L10n.proManage) }
-            .frame(minHeight: 44).accessibilityIdentifier("pro-manage")
+        switch Self.route(onIOS: Self.onIOS, groupIDs: Self.groupIDs) {
+        case .link(let url):
+            Link(destination: url) { TapTargetText(L10n.proManage) }
+                .frame(minHeight: 44).accessibilityIdentifier("pro-manage")
+        case .sheet(let groupID):
+            Button { isManaging = true } label: { TapTargetText(L10n.proManage) }
+                .frame(minHeight: 44).accessibilityIdentifier("pro-manage")
+                .modifier(ManageSubscriptionsSheet(isPresented: $isManaging, groupID: groupID))
+        }
+    }
+
+    private static var onIOS: Bool {
+        #if os(iOS)
+        true
+        #else
+        false
+        #endif
+    }
+
+    /// The subscription groups of the plans the store has loaded.
+    @MainActor private static var groupIDs: [String] {
+        SubscriptionStore.shared.products.compactMap { $0.subscription?.subscriptionGroupID }
+    }
+}
+
+/// StoreKit's Manage Subscriptions sheet, which exists on iPhone and iPad only.
+private struct ManageSubscriptionsSheet: ViewModifier {
+    @Binding var isPresented: Bool
+    let groupID: String?
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if let groupID {
+            content.manageSubscriptionsSheet(isPresented: $isPresented, subscriptionGroupID: groupID)
+        } else {
+            content.manageSubscriptionsSheet(isPresented: $isPresented)
+        }
+        #else
+        content
+        #endif
     }
 }
 
