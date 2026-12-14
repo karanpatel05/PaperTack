@@ -17,7 +17,7 @@ Add one entry at the top of `docs/TEST_MATRIX.md` for each session, in the same 
 ```markdown
 ## 2026-MM-DD — Device check: <script name> (owner)
 
-Device: <model>, iOS/iPadOS <version>. Build: <commit from `git rev-parse --short HEAD`>, <Debug from Xcode | TestFlight build number>.
+Device: <model>, iOS/iPadOS <version>. Build: <commit from `git rev-parse --short HEAD`>, <Debug from Xcode | TestFlight build number, as the TestFlight app shows it>.
 
 | Step | Result |
 |---|---|

@@ -1,3 +1,16 @@
+## 2026-12-14 — Settings → About shows the version alone, "1.0.0", not "1.0.0 (1)" (Claude, core engineer 2, PM team)
+
+The owner, testing the first TestFlight build: "i want remove (1) from verion numbering". The PM's task.
+- **What changed.** `SettingsView.versionText(info:)` returns `CFBundleShortVersionString` and nothing after it, with "—" if it is missing, as before. The row reads it from `Bundle.main.infoDictionary` on iPhone, iPad and the Mac. The build number (`CFBundleVersion`, 2 since `6eafd31`) stays in both Info.plists for App Store Connect. Only the text changed: the row keeps the Mac grey from `2990eb7`.
+- **Docs.** `PRODUCT_SPEC.md`'s About line now says "the version, such as "1.0.0"" instead of "version and build". The `DEVICE_TEST_SCRIPTS.md` template now says to read a TestFlight build number in the TestFlight app. No UI test checks the version row. Lines where "1.0.0 (1)" names the build rather than the screen are left alone: `RELEASE_CHECKLIST.md`, the Info.plist comments and older entries here. So are the two code comments that record QA 3's contrast readings of the old text.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter SettingsVersionTests`, **before** (Mac, 13:57:10 to 13:57:39, load 6.91; clean copy at `009850f`, `versionText` still building `"\(short) (\(build))"`) | **Failed, as it should: 3 tests in 1 suite, 4 issues.** Version 1.0.0 with build 1 or 12 did not read "1.0.0"; no version did not read "—". |
+| `SettingsVersionTests\|DesignTokenTests\|SettingsTabsMacTests` on the tree as committed (clean copy at `a0b9524` plus this change; 13:57:48 to 13:58:15, load 4.48) | **Pass: 32 tests in 3 suites**, no warning. |
+
+**Not run:** an iOS Simulator compile (the change has no platform code), and the row seen in the running app on iPhone, iPad or the Mac.
+
 ## 2026-12-14 — The compliance-key test holds the value to a real Boolean (Claude, release engineer, PM team)
 
 QA's nit on `009850f`: `EntitlementsTests.eachAppDeclaresItUsesNoNonExemptEncryption` passed `<integer>0</integer>` too, because a plist number bridges to `Bool`. App Store Connect expects a Boolean. The test now checks the value's Core Foundation type first (`CFGetTypeID(value) == CFBooleanGetTypeID()`), so only `<false/>` passes. Test code only; the plists already hold `<false/>`.

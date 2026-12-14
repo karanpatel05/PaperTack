@@ -397,11 +397,13 @@ public struct SettingsView: View {
         return name.prefix(1).uppercased() + name.dropFirst()
     }
 
-    private static var version: String {
-        let info = Bundle.main.infoDictionary
-        let short = info?["CFBundleShortVersionString"] as? String ?? "—"
-        let build = info?["CFBundleVersion"] as? String ?? "—"
-        return "\(short) (\(build))"
+    private static var version: String { versionText(info: Bundle.main.infoDictionary) }
+
+    /// The version people know, "1.0.0", without the build number after it
+    /// (owner, 2026-12-14: "i want remove (1) from verion numbering"). The
+    /// build number stays in each app's Info.plist for App Store Connect.
+    nonisolated static func versionText(info: [String: Any]?) -> String {
+        info?["CFBundleShortVersionString"] as? String ?? "—"
     }
 }
 

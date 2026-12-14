@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Settings → About shows the version alone, "1.0.0", not "1.0.0 (1)" (core engineer 2, PM team, 2026-12-14; owner: "i want remove (1) from verion numbering", the PM's task). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/SettingsView.swift` (`version` only), new `Tests/PaperTackUITests/SettingsVersionTests.swift`, `docs/PRODUCT_SPEC.md`, `docs/DEVICE_TEST_SCRIPTS.md`).** The build number stays in both Info.plists. Details: TEST_MATRIX "Settings → About shows the version alone".
+
 **Claude released — yes on the release engineer's `d9ca4a4`, the compliance-key test held to a real Boolean (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** QA's probe: an integer 0 now fails with 1 issue (isBoolean), and as committed the test gives 10 passed.
 
 **Claude released — the compliance-key test held to a real Boolean (QA's nit on `009850f`; release engineer, PM team, 2026-12-14). COMMITTED in the commit that carries this line, not pushed; files free. Test code only.** `<integer>0</integer>` now fails, and `<false/>` passes; 10 tests passed. Details: TEST_MATRIX "The compliance-key test holds the value to a real Boolean".

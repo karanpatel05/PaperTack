@@ -63,7 +63,7 @@ iPhone and iPad open Settings from the library's ⋯ menu; the Mac uses the stan
 - **Storage:** live documents and pages, space used on this device, and the Recently Deleted retention period.
 - **Export All Documents…:** a ZIP with every document (not Recently Deleted) as a PDF, as shown with edits applied, to save or share as a backup. Empty documents are skipped. Shows progress and can be cancelled.
 - **Language:** the current app language. iPhone/iPad: "Change Language…" opens the app's page in iOS Settings (per-app language). Mac: a note pointing to System Settings > General > Language & Region > Applications.
-- **About:** version and build, and the statement that documents are processed on the device and their contents are never used for ads or tracking. (It said "no ads and no tracking" until the free version got ads on 2026-11-29.) Update it when sync ships.
+- **About:** the version, such as "1.0.0" (the build number stays in each app's Info.plist for App Store Connect and is not shown: owner, 2026-12-14), and the statement that documents are processed on the device and their contents are never used for ads or tracking. (It said "no ads and no tracking" until the free version got ads on 2026-11-29.) Update it when sync ships.
 - Not shown until real: iCloud sync status (M2), Pro plan / Restore Purchases / Manage Subscription (M5), and support/privacy/terms links (release-blocked until the pages exist).
 
 ## Free and Pro (built; enforced in Release builds since `ee2e9c8`)
