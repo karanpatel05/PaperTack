@@ -1,3 +1,18 @@
+## 2026-12-14 — APPLE_SETUP §2: the CloudKit schema deployed to Production (steps 5 and 6) (Claude, release docs writer, PM team)
+
+The owner deployed the schema to Production on 2026-12-14. The source is the PM's note `pm-cloudkit-deploy-diff-2026-12-14.md`, in the PM's notes folder. §2's "Where it stands" now records steps 5 and 6 as done. Docs only; nothing run by the docs writer. No container ID or bundle ID is written.
+
+- **Step 5, the deploy.** Before clicking Deploy, the owner pasted the Diff View. The PM checked it line by line against `CloudSchema.fields`, `doubleFields` and `encryptedFields`:
+  - nine types and 79 fields (Folder 6, Item 19, Page 16, PageObject 12, Signature 6, Recording 9, WebBookmark 5, WebVisit 4, Original 2);
+  - all twelve encrypted names ENCRYPTED;
+  - no `Flashcard`.
+
+  The extras are CloudKit's own indexes on unencrypted fields (unused, removable later) and the public database's default grants (unused; the app uses the private database).
+- **Step 6, the check.** Production → Record Types shows the nine types and Apple's `Users`. Each count is the app's fields plus six system fields: Folder 12, Item 25, Original 8, Page 22, PageObject 18, Recording 15, Signature 12, WebBookmark 11, WebVisit 10.
+- **Step 4** (the `cktool` export) was not run.
+- **Next:** step 7, TestFlight with Script 3 on two devices, waits for the owner's word.
+- **Layout fix:** a blank line now separates the status list from the numbered steps.
+
 ## 2026-12-14 — APPLE_SETUP §2: where the Production steps stand after the seed ran (Claude, release docs writer, PM team)
 
 Core engineer 2's entry `ccf034e` records the seed run. The owner turned sync off and reset Development. Then the seed ran at 12:11: eleven records ": saved", then its zone "GONE", for nine types and 79 fields. A look-only listing showed only `_defaultZone` and 0 subscriptions. §2 said "None of these steps has been run yet". It now has a dated "Where it stands" note:

@@ -89,13 +89,26 @@ The types and fields stay in the schema after their records go. The seed is `tes
 
 **Production, step by step** (the PM's decisions of 2026-12-12). App Store and TestFlight builds use Production, which starts **empty**: nothing syncs for real readers until the schema is deployed. Every step is yours. Claude never deploys, and runs the seed only on your word.
 
-**Where it stands (2026-12-14, `ccf034e`):**
-- **Steps 1 to 3 are done.**
+**Where it stands (2026-12-14):**
+- **Steps 1 to 3 are done** (`ccf034e`).
   - The owner turned sync off on the iPad and the iPhone, and reset Development.
   - The seed ran at 12:11. It saved eleven records, each ": saved", then reported its zone "GONE". That made all nine types and 79 fields.
   - A look-only listing afterwards showed only `_defaultZone` and no subscriptions.
-- **Step 4** (the optional `cktool` export) is not recorded as run.
-- **Next: step 5, your Deploy, by hand.** The PM passes the Deploy list's screenshot for a check against the list above: nine types, 79 fields, the encrypted fields, and no `Flashcard`.
+- **Step 4** (the optional `cktool` export) was not run.
+- **Step 5 is done: the owner deployed the schema to Production.** Before clicking Deploy, the owner pasted the Diff View. The PM checked it line by line against `CloudSchema.fields`, `doubleFields` and `encryptedFields`:
+  - nine types and 79 fields;
+  - all twelve encrypted names marked ENCRYPTED;
+  - no `Flashcard`.
+
+  Two kinds of extra came with it, both harmless:
+  - **Indexes on the unencrypted fields:** CloudKit adds them by itself. The app never queries, so they go unused and can be removed later.
+  - **The public database's default grants:** the app doesn't use them, because it uses the private database.
+- **Step 6 is done.** Production → Record Types shows the nine types, plus Apple's own `Users`. Each count is the app's fields plus six system fields:
+  - Folder 12, Item 25, Original 8;
+  - Page 22, PageObject 18, Recording 15;
+  - Signature 12, WebBookmark 11, WebVisit 10.
+- **Next: step 7, TestFlight with Script 3 on two devices,** on your word.
+
 1. **Sync off:** turn off Settings → iCloud Sync → Sync with iCloud on every device running a build from Xcode.
 2. **Reset Development.**
    - CloudKit Console → CloudKit Database → the app's container → **Reset Environment** (on the left) → read the warning, tick the box → **Reset**.
