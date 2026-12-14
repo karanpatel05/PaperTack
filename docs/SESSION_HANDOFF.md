@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on core engineer 2's `ea19c24`, `eb39267` and `55af8ed` (the free watermark: None and Custom are Pro, the mark on a plate, kept files marked), plus the PM's owner-check wording for `9f60504` (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Full suite at `55af8ed`: 2,978 passed, 0 warnings. On the iPhone, the watermark, largest-text Export and file Share/Save UI tests pass, except `testFrenchAtTheLargestTextSizeKeepsEveryControlReachable`, which fails the same way on the build before these commits. It goes on the flaky/failing list.
+
 **Claude released — a free user's PDFs and pictures kept as files, and a PDF's attachments, go out with the PaperTack mark (core engineer 2, PM team, 2026-12-14; owner: no free export without the mark, backups excepted). COMMITTED in the commit that carries this line, not pushed; all files of my 15:37 claim are free.** Share, Save, bulk export and Wi-Fi Transfer; one that cannot be marked waits for Pro, said in one line. Details: TEST_MATRIX "kept as files".
 
 **Claude released — the free PaperTack mark on a light plate, readable on any page (core engineer 2, PM team, 2026-12-14; the PM's yes after showing the owner the picture). COMMITTED in the commit that carries this line, not pushed; these files free (`Sources/PaperTackExport/Watermark.swift`, `WatermarkDrawing.swift`, new `Tests/PaperTackExportTests/FreeMarkPlateTests.swift`, `WatermarkTests.swift`).** Part 2 of the free mark is still claimed above. Details: TEST_MATRIX "on a light plate".
