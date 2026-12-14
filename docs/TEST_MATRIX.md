@@ -1,3 +1,26 @@
+## 2026-12-14 — Export's watermark for a free user: None and Custom are Pro, PaperTack to start (Claude, core engineer 2, PM team)
+
+The owner: "also free users should not have option for custom watermark", then "only paid user should have none or custom option for watermark". The PM ruled that a free user starts at PaperTack.
+- **The tiles.** A free user's tap on **None** opens the paywall naming "Exports with no watermark" (`removeWatermark`). A tap on **Custom** names "Your own watermark text", a new `ProFeature.customWatermark`. The selection does not change. PaperTack, Confidential, Draft and Approved stay free. Like the TXT and Word tiles, these carry no Pro badge.
+- **Where a free user starts and falls back to.** `WatermarkDraft.settled`:
+  - a free user starts at PaperTack;
+  - None or Custom, kept from a subscription that lapsed with the sheet open, falls back to PaperTack;
+  - Pro confirmed after the sheet opened as free takes an untouched PaperTack back to None, while a choice the reader made stays.
+
+  The draft is not stored, so no earlier choice can carry over from another session.
+- **Checked again as the export starts.** `ExportSheet.proFeature(forWatermark:carried:)` checks None and Custom in any format that carries a watermark. Text formats are Pro for their own reason.
+- **Unchanged.** The corner PaperTack mark stays forced for a free user. Pro keeps every choice and starts at None. Bulk export, Compress, Print and Wi-Fi Transfer have no preset picker; they carry the corner mark only.
+- **The paywall.** The `removeWatermark` line now reads "Exports with no watermark" (fr "Exports sans filigrane", es "Exportar sin marca de agua"); it was "Exports without the PaperTack mark". `customWatermark` has a line of its own. In the strings files, only these lines change: one new key at the end, and the one changed value at line 1184. They are merged beside the uncommitted Playlists move, which stays uncommitted.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter WatermarkPresetsProTests`, **before** (Mac, 15:50:23 to 15:51:26, load 2.58; clean copy at `2a97de5`, with the tile rule, `settled` and the export check stubbed to let everything through and the old paywall line) | **Failed, as it should: 7 tests in 1 suite, 9 issues.** Only "Pro chooses anything" passed. |
+| The same plus `ProFeatureListTests\|SubscriptionStateTests\|LocalizationTests\|ReaderLimitsWorkflowTests\|ArchivalExportSheetTests\|WatermarkDraftTests\|DesignTokenTests`, on the tree as committed (15:51:56 to 15:52:21, load 13.74) | **Pass: 77 tests in 8 suites**, no warning. |
+
+A first try at green at 15:51:30 was refused by the load gate (19.26, from the red build) and was not run. It ran once the load was under 15.
+
+**Not run:** the Export sheet in the app on iPhone, iPad or the Mac (QA 3's), and the iOS Simulator compile. **Still to come** in this claim: the corner mark on a light plate, and kept PDFs and pictures marked for a free user.
+
 ## 2026-12-14 — Mac: an accent-filled button's words stay readable in an inactive window (Claude, feature engineer 2, PM team)
 
 QA 3 measured Profile's Upgrade to Pro on the Mac, in an inactive window (a background launch, `-PaperTackDebugShowProfile`, at `8e4f92a`). The Mac draws the system's prominent button there without the accent's fill, and `.filledAccent` kept its words in `Theme.onAccent`. By day they were white, rgb(254,254,255) at the darkest, on a white capsule (rgb(255,255,255) in most sampled pixels): 1.0:1, and OCR found nothing. At night they were navy, rgb(23,36,71), on rgb(94,94,96): 2.40:1. The PM ruled "fix it": unlike a greyed default button, the words vanish, and the owner sees it whenever another window is in front, the Settings window that Profile opens included.

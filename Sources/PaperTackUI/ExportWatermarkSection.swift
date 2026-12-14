@@ -19,6 +19,24 @@ struct WatermarkDraft: Equatable {
     var rotation = 0.0
     var includesDate = false
 
+    /// A free user's watermark: PaperTack to start with, and where None or
+    /// Custom fall back to (PM, 2026-12-14). Pro starts from None.
+    static var freeStart: WatermarkDraft {
+        var draft = WatermarkDraft()
+        draft.choose(.paperTack)
+        return draft
+    }
+
+    /// The draft for what this user may choose: a free user never keeps
+    /// None or Custom (a subscription that lapsed with the sheet open
+    /// included), and one whose Pro has just been confirmed goes back to
+    /// None if the free start was never touched.
+    func settled(allowsNone: Bool, allowsCustom: Bool, proJustConfirmed: Bool = false) -> WatermarkDraft {
+        if proJustConfirmed, allowsNone, self == Self.freeStart { return WatermarkDraft() }
+        if (preset == nil && !allowsNone) || (preset == .custom && !allowsCustom) { return Self.freeStart }
+        return self
+    }
+
     /// Starts again from `preset`'s own look and words. A switch of preset is
     /// a new watermark, so nothing typed for the last one is carried over.
     mutating func choose(_ preset: WatermarkPreset?) {
@@ -129,6 +147,24 @@ extension Watermark {
     }
 }
 
+/// What a tap on a watermark tile does: choose that preset, or open the
+/// paywall naming what was refused.
+enum WatermarkTileTap: Equatable {
+    case choose(WatermarkPreset?)
+    case refuse(ProFeature)
+
+    /// None and Custom are Pro (owner, 2026-12-14: "only paid user should
+    /// have none or custom option for watermark"); PaperTack, Confidential,
+    /// Draft and Approved stay free.
+    static func of(_ preset: WatermarkPreset?, allowsNone: Bool, allowsCustom: Bool) -> Self {
+        switch preset {
+        case nil where !allowsNone: .refuse(.removeWatermark)
+        case .custom? where !allowsCustom: .refuse(.customWatermark)
+        default: .choose(preset)
+        }
+    }
+}
+
 /// The export sheet's Watermark section: presets, then — once one is chosen —
 /// a live preview of the first page being exported and the controls that
 /// shape the mark.
@@ -145,6 +181,10 @@ struct ExportWatermarkSection: View {
     /// False for a free user: switching the mark off opens the paywall.
     let canRemoveBrandMark: Bool
     let refuseRemoval: () -> Void
+    /// False for a free user: None and Custom open the paywall.
+    var canUseNone = true
+    var canUseCustom = true
+    var refuse: (ProFeature) -> Void = { _ in }
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private static let presets: [WatermarkPreset?] = [nil, .paperTack, .confidential, .draft, .approved, .custom]
@@ -161,7 +201,10 @@ struct ExportWatermarkSection: View {
                                    iconColor: preset.map { Color(watermark: $0.color) } ?? .secondary,
                                    isSelected: draft.preset == preset,
                                    identifier: "export-watermark-\(preset?.rawValue ?? "none")") {
-                            draft.choose(preset)
+                            switch WatermarkTileTap.of(preset, allowsNone: canUseNone, allowsCustom: canUseCustom) {
+                            case .choose(let chosen): draft.choose(chosen)
+                            case .refuse(let feature): refuse(feature)
+                            }
                         }
                         // Said outright, as the design asks: the selected trait
                         // alone was seen to linger on a tile in these rows.

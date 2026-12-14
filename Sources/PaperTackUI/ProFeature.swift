@@ -27,7 +27,8 @@ enum ProFeature: String, CaseIterable, Identifiable, Sendable {
     case compress
     /// Redacting a page (Document Tools → Redact).
     case redact
-    /// Exporting without the small PaperTack mark free exports carry.
+    /// Exporting with no watermark: the None preset in Export, and without
+    /// the small PaperTack mark free exports carry (owner, 2026-12-14).
     case removeWatermark
     /// A receipt's, an invoice's or a card's details read by the on-device
     /// model (`KeyDetails`). Advertised only where that model can run.
@@ -44,6 +45,10 @@ enum ProFeature: String, CaseIterable, Identifiable, Sendable {
     case findRedact
     /// Limits on copying and printing in an exported PDF, without a password.
     case readerLimits
+    /// The Custom watermark, with the reader's own words (owner, 2026-12-14:
+    /// "only paid user should have none or custom option for watermark").
+    /// PaperTack, Confidential, Draft and Approved stay free.
+    case customWatermark
 
     static let freeNotebookAllowance = 3
 
@@ -73,6 +78,7 @@ enum ProFeature: String, CaseIterable, Identifiable, Sendable {
         case .handwriting: L10n.proFeatureHandwriting
         case .findRedact: L10n.findRedactTitle
         case .readerLimits: L10n.proFeatureReaderLimits
+        case .customWatermark: L10n.proFeatureCustomWatermark
         }
     }
 
@@ -109,6 +115,7 @@ enum ProFeature: String, CaseIterable, Identifiable, Sendable {
         case .handwriting: "pencil.and.scribble"
         case .findRedact: "text.magnifyingglass"
         case .readerLimits: "printer"
+        case .customWatermark: "textformat"
         }
     }
 

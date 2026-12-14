@@ -1181,7 +1181,7 @@
 "export.watermark.mark.pro" = "Adds a small %@ mark in the corner of each page.";
 "export.watermark.preview.markOnly" = "%@ mark in the corner";
 "export.watermark.preview.valueWithMark" = "%1$@, %2$@, opacity %3$@, and the %4$@ mark";
-"pro.feature.removeWatermark" = "Exports without the %@ mark";
+"pro.feature.removeWatermark" = "Exports with no watermark";
 "export.watermark.freeRedrawNote" = "Free exports carry the %@ mark, so every PDF page is redrawn to hold it: links and fillable form fields aren’t kept, and a copy may not be smaller.";
 "export.watermark.compressNoGainMarked" = "This copy is no smaller: it carries the %@ mark, which redraws every page.";
 "export.watermark.placement" = "Placement";
@@ -2285,3 +2285,6 @@
 
 /* Mac: PaperTack > About PaperTack (core engineer 2, 2026-12-14) */
 "menu.about" = "About %@";
+
+/* The Custom watermark is Pro (core engineer 2, 2026-12-14) */
+"pro.feature.customWatermark" = "Your own watermark text";

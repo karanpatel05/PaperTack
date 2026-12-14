@@ -174,6 +174,7 @@ struct ExportSheet: View {
         // opened with, so a paying user is never left marked.
         .onChange(of: SubscriptionStore.shared.allows(.removeWatermark)) { _, allowed in
             includesBrandMark = Self.defaultIncludesBrandMark(allowsRemoval: allowed)
+            settleWatermark(proJustConfirmed: allowed)
         }
     }
 
@@ -246,6 +247,7 @@ struct ExportSheet: View {
             rangeEnd = pages.count
             if !SubscriptionStore.shared.allows(.textExport) { options.includesRecognizedText = false }
             includesBrandMark = Self.defaultIncludesBrandMark(allowsRemoval: SubscriptionStore.shared.allows(.removeWatermark))
+            settleWatermark()
         }, onDisappear: {
             exportTask?.cancel()
             if case .ready(let output) = phase { output.removeTemporaryFiles() }
@@ -316,7 +318,10 @@ struct ExportSheet: View {
                                        paper: options.format == .pdf ? options.paperSize : .original,
                                        isPDF: options.format == .pdf, includesBrandMark: $includesBrandMark,
                                        canRemoveBrandMark: SubscriptionStore.shared.allows(.removeWatermark),
-                                       refuseRemoval: { proFeature = .removeWatermark })
+                                       refuseRemoval: { proFeature = .removeWatermark },
+                                       canUseNone: SubscriptionStore.shared.allows(.removeWatermark),
+                                       canUseCustom: SubscriptionStore.shared.allows(.customWatermark),
+                                       refuse: { proFeature = $0 })
             } else if watermarkDraft.preset != nil {
                 // Chosen, then a format with nowhere to draw it: said where
                 // the section was, rather than exporting without it in
@@ -710,6 +715,18 @@ struct ExportSheet: View {
     /// lapsed while the sheet was open does not export unmarked.
     nonisolated static func brandMarkToExport(switchOn: Bool, allowsRemoval: Bool) -> Bool {
         switchOn || !allowsRemoval
+    }
+
+    /// The Pro feature the chosen watermark needs, checked again as the
+    /// export starts: None (`removeWatermark`) and Custom (`customWatermark`)
+    /// where the format carries a watermark (owner, 2026-12-14).
+    nonisolated static func proFeature(forWatermark draft: WatermarkDraft, carried: Bool) -> ProFeature? {
+        guard carried else { return nil }
+        switch draft.preset {
+        case nil: return .removeWatermark
+        case .custom?: return .customWatermark
+        default: return nil
+        }
     }
 
     /// What each refusal means to someone reading it, rather than its name.
@@ -1253,11 +1270,21 @@ struct ExportSheet: View {
         }
     }
 
+    /// None and Custom are Pro: a free user's watermark starts at, and falls
+    /// back to, PaperTack (`WatermarkDraft.settled`).
+    private func settleWatermark(proJustConfirmed: Bool = false) {
+        watermarkDraft = watermarkDraft.settled(allowsNone: SubscriptionStore.shared.allows(.removeWatermark),
+                                                allowsCustom: SubscriptionStore.shared.allows(.customWatermark),
+                                                proJustConfirmed: proJustConfirmed)
+    }
+
     private func startExport(to target: Destination) {
         let options = Self.optionsToExport(options, watermark: watermarkDraft, includesBrandMark: Self.brandMarkToExport(
             switchOn: includesBrandMark, allowsRemoval: SubscriptionStore.shared.allows(.removeWatermark)),
             readerLimits: readerLimits)
-        if let needed = Self.proFeature(for: options, password: password), !SubscriptionStore.shared.allows(needed) {
+        if let needed = Self.proFeature(for: options, password: password)
+            ?? Self.proFeature(forWatermark: watermarkDraft, carried: options.canCarryWatermark),
+           !SubscriptionStore.shared.allows(needed) {
             proFeature = needed
             return
         }

@@ -1158,6 +1158,7 @@ extension L10n {
     static var proFeatureMeasure: String { tr("pro.feature.measure") }
     static var proFeatureHandwriting: String { tr("pro.feature.handwriting") }
     static var proFeatureReaderLimits: String { tr("pro.feature.readerLimits") }
+    static var proFeatureCustomWatermark: String { tr("pro.feature.customWatermark") }
     static var proFeatureSync: String { tr("pro.feature.sync") }
     // Summarize and Ask This Document (feature engineer, 2026-12-05)
     static var aiSummarize: String { tr("ai.summarize") }
@@ -1311,7 +1312,7 @@ extension L10n {
     static func exportWatermarkPreviewValueWithMark(_ preset: String, _ placement: String, _ opacity: String) -> String {
         tr("export.watermark.preview.valueWithMark", preset, placement, opacity, Brand.displayName)
     }
-    static var proFeatureRemoveWatermark: String { tr("pro.feature.removeWatermark", Brand.displayName) }
+    static var proFeatureRemoveWatermark: String { tr("pro.feature.removeWatermark") }
     static var exportWatermarkFreeRedrawNote: String { tr("export.watermark.freeRedrawNote", Brand.displayName) }
     static var exportWatermarkCompressNoGainMarked: String { tr("export.watermark.compressNoGainMarked", Brand.displayName) }
     static var exportWatermarkPlacement: String { tr("export.watermark.placement") }

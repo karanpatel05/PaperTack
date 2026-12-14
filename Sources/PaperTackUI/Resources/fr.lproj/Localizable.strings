@@ -1181,7 +1181,7 @@
 "export.watermark.mark.pro" = "Ajoute une petite marque %@ dans le coin de chaque page.";
 "export.watermark.preview.markOnly" = "Marque %@ dans le coin";
 "export.watermark.preview.valueWithMark" = "%1$@, %2$@, opacité %3$@, et la marque %4$@";
-"pro.feature.removeWatermark" = "Exports sans la marque %@";
+"pro.feature.removeWatermark" = "Exports sans filigrane";
 "export.watermark.freeRedrawNote" = "Les exports gratuits portent la marque %@, donc chaque page PDF est redessinée pour l’accueillir : les liens et les champs de formulaire ne sont pas conservés, et une copie peut ne pas être plus petite.";
 "export.watermark.compressNoGainMarked" = "Cette copie n’est pas plus petite : elle porte la marque %@, qui redessine chaque page.";
 "export.watermark.placement" = "Position";
@@ -2285,3 +2285,6 @@
 
 /* Mac: PaperTack > About PaperTack (core engineer 2, 2026-12-14) */
 "menu.about" = "À propos de %@";
+
+/* The Custom watermark is Pro (core engineer 2, 2026-12-14) */
+"pro.feature.customWatermark" = "Votre propre texte de filigrane";
