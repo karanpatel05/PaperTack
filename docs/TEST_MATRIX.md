@@ -1,3 +1,20 @@
+## 2026-12-14 — TestFlight build 2: iOS and Mac 1.0.0 (2), uploaded for internal testing (Claude, release engineer, PM team)
+
+The PM's "ready to build at `48fc897`". That commit is on origin/main, and QA cleared everything in it: the export-compliance key and build 2 (`009850f`, `6eafd31`, `d9ca4a4`), About showing "1.0.0" (`c9165f3`), Manage Subscription opening StoreKit's sheet on iPhone and iPad (`0716ff1`), and the Mac's About window showing "Version 1.0.0" (`ee0353d`). The owner's go, in the release engineer's session: **"Yes, upload build 2"**. Internal testing only: no App Review, no external group or public link, and no App Store Connect setting changed. As for build 1: a `git archive` of `48fc897` outside the iCloud checkout, the signing file symlinked in (never copied), and QA (3)'s machine go from 14:31.
+
+| Step | Outcome |
+|---|---|
+| iOS archive (Release, `~/Library/Developer/Xcode/Archives/2026-12-14/`) | **ARCHIVE SUCCEEDED, 0 warnings**, 14:31:06–14:33:53. No `-DDEBUG`. Info.plist: 1.0.0, build 2, `ITSAppUsesNonExemptEncryption` false. |
+| Mac archive | **ARCHIVE SUCCEEDED, 0 warnings**, 14:33:59–14:37:09. No `-DDEBUG`. Info.plist: 1.0.0, build 2, `ITSAppUsesNonExemptEncryption` false. |
+| Export for App Store Connect (automatic signing, `manageAppVersionAndBuildNumber` false) | **Both EXPORT SUCCEEDED**: iOS 14:37:18–14:37:47, Mac 14:37:47–14:38:22. |
+| **The exported iOS app** | Apple Distribution and the app's Store profile, strict-valid. **`aps-environment` production, iCloud container environment Production**, the app's container, CloudKit. `get-task-allow` false, `beta-reports-active` true. GoogleMobileAds and UMP re-signed and valid. **1.0.0 (2), `ITSAppUsesNonExemptEncryption` false.** |
+| **The exported Mac app** | The package signed with the Mac installer certificate. The app: Apple Distribution, Store profile, Hardened Runtime, strict-valid. **Production push and iCloud environment**, the container, CloudKit, and **exactly the six sandbox entitlements**. **1.0.0 (2), `ITSAppUsesNonExemptEncryption` false.** |
+| No debug arguments | The debug product arguments in `SubscriptionStore.bundled` are inside `#if DEBUG` at `48fc897`, and neither archive defined `DEBUG`. |
+| **Uploads** | **iOS 14:38:44–14:40:11, Mac 14:40:11–14:41:51**, each ending "Uploaded package is processing". |
+| Processing in App Store Connect | **Not confirmed here.** The owner checks App Store Connect; their mail and accounts aren't read here. |
+
+**For the owner:** with the key in Info.plist, App Store Connect shouldn't ask the export-compliance question for build 2. Once it has processed: if the internal testing group doesn't get new builds automatically, add build 2 to it. TestFlight then offers the update on each device.
+
 ## 2026-12-14 — Mac: PaperTack → About PaperTack shows "Version 1.0.0", not "1.0.0 (2)" (Claude, core engineer 2, PM team)
 
 The PM's task. Once Settings showed the version alone (`c9165f3`), QA 3 found that the system's About window still showed "Version 1.0.0 (2)". The owner had asked for the "(1)" gone from version numbering.
