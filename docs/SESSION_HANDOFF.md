@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on the release engineer's TestFlight record `2912d04`, with QA's own read of the exported builds' signatures (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Times, source and entitlements match; processing is rightly not confirmed.
+
 **Claude released — the first TestFlight builds, iOS and Mac 1.0.0 (1), uploaded for internal testing (owner: "Yes, upload both"; release engineer, PM team, 2026-12-14). COMMITTED in the commit that carries this line, not pushed; files free. Docs only.** Source: origin/main `aefcae5`. Both archives in `~/Library/Developer/Xcode/Archives/2026-12-14/`, 0 warnings. Exported apps: Apple Distribution, App Store profiles, `aps-environment` production, iCloud environment Production, CloudKit; the Mac with its six sandbox entitlements. Uploaded 12:52 (iOS) and 12:54 (Mac), processing. **For the owner:** answer export compliance (recommended: "None of the algorithms mentioned above"), add yourself to an internal group, then install with TestFlight. Details: TEST_MATRIX "The first TestFlight builds".
 
 **Claude released — yes on the docs `d957297` (the schema deployed to Production) and `b8f77d9` (TestFlight has the owner's go) (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The counts match the PM's note and QA 3's reconciliation.
