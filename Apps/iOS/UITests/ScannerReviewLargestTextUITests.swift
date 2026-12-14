@@ -14,10 +14,11 @@ import XCTest
         "es": ("Editar escaneo", "Guardar…"),
     ]
 
-    private var fixture: URL!
-
-    override func setUpWithError() throws {
-        fixture = URL(fileURLWithPath: "/tmp/papertack-scanner-review-\(UUID().uuidString).png")
+    /// The stand-in page, made in each test and removed after it. (Kept in a
+    /// stored property set from `setUpWithError`, which is not on the main
+    /// actor, it built with three warnings; QA 3, 2026-12-13.)
+    private func makeFixture() throws -> URL {
+        let fixture = URL(fileURLWithPath: "/tmp/papertack-scanner-review-\(UUID().uuidString).png")
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let image = UIGraphicsImageRenderer(size: CGSize(width: 240, height: 320), format: format).image { context in
@@ -25,11 +26,11 @@ import XCTest
             UIColor.darkGray.setFill(); context.fill(CGRect(x: 24, y: 36, width: 160, height: 12))
         }
         try XCTUnwrap(image.pngData()).write(to: fixture)
-        let file = fixture!
-        addTeardownBlock { try? FileManager.default.removeItem(at: file) }
+        addTeardownBlock { try? FileManager.default.removeItem(at: fixture) }
+        return fixture
     }
 
-    private func reviewAtTheLargestSize(_ language: String) -> XCUIApplication {
+    private func reviewAtTheLargestSize(_ language: String, fixture: URL) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-PaperTackLibraryPath", "/tmp/papertack-scanner-review-\(UUID().uuidString)",
                                "-PaperTackDebugSkipWelcome", "YES", "-AppleLanguages", "(\(language))",
@@ -47,9 +48,10 @@ import XCTest
     /// line: its button no taller than the name field below, one line of
     /// larger text. (A wrapped "…" is no letter, so reading cannot see it.)
     func testTheHeaderKeepsItsWordsWholeAtTheLargestTextSize() throws {
+        let fixture = try makeFixture()
         var broken: [String] = []
         for language in ["en", "fr", "es"] {
-            let app = reviewAtTheLargestSize(language)
+            let app = reviewAtTheLargestSize(language, fixture: fixture)
             let (titleText, saveText) = try XCTUnwrap(Self.words[language])
             let title = app.staticTexts[titleText].firstMatch
             if title.waitForExistence(timeout: 5) {
@@ -77,7 +79,8 @@ import XCTest
     /// corner, as at the ordinary sizes.)
     func testTheZoomControlsStayOffThePageOnAPhone() throws {
         guard UIDevice.current.userInterfaceIdiom == .phone else { throw XCTSkip("A phone's check") }
-        let app = reviewAtTheLargestSize("en")
+        let fixture = try makeFixture()
+        let app = reviewAtTheLargestSize("en", fixture: fixture)
         let preview = app.descendants(matching: .any)["scanner.preview"].firstMatch
         XCTAssertTrue(preview.waitForExistence(timeout: 10), "no page preview")
         var over: [String] = []

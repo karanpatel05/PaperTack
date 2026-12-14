@@ -1,3 +1,15 @@
+## 2026-12-13 — UI tests: the scanner review's test builds without warnings (Claude, core engineer 2, PM team)
+
+QA 3 found three warnings in `eb1cd5f`'s `ScannerReviewLargestTextUITests` (lines 20, 27 and 28) in the iOS UI-test build:
+- the stand-in picture was a stored property of the `@MainActor` class;
+- it was set from `setUpWithError`, which is not on the main actor.
+
+Now each test makes the picture itself (`makeFixture()`), and a teardown block removes it. The tests check the same things as before.
+
+**The compile.** On QA 3's order, one iOS compile follows the two contrast commits after this one and covers all three. Its warning count is in that entry. Until then this commit is not compiled.
+
+**Not run:** the test itself again; it reads nothing new.
+
 ## 2026-12-13 — Scanner: the review's header and zoom controls at the largest text sizes on a phone (Claude, core engineer 2, PM team)
 
 QA 3's finding on the iPhone 17 Pro at AccessibilityXXXL, through the stand-in pictures (`-PaperTackDebugScannerImages`). The iPad showed the screen whole. On the scanner's review screen:
