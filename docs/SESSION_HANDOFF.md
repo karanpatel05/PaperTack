@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on the docs `d957297` (the schema deployed to Production) and `b8f77d9` (TestFlight has the owner's go) (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The counts match the PM's note and QA 3's reconciliation.
+
 **Claude released — APPLE_SETUP §2: step 7 has the owner's go (release docs writer, PM team, 2026-12-14). COMMITTED in the commit that carries this line, not pushed; files free.** The owner said "Start TestFlight". The release engineer is building the first internal-only TestFlight build of iOS and macOS, and Script 3 runs once it is installed. Details: TEST_MATRIX "step 7 has the owner's go".
 
 **Claude released — APPLE_SETUP §2: the CloudKit schema deployed to Production, steps 5 and 6 (release docs writer, PM team, 2026-12-14). COMMITTED in the commit that carries this line, not pushed; files free.** The owner deployed after the PM checked the Diff View (nine types, 79 fields, twelve encrypted, no Flashcard). Production shows the nine types with their counts. Step 4 was not run. Step 7, TestFlight with Script 3, waits for the owner's word. Details: TEST_MATRIX "the CloudKit schema deployed to Production".

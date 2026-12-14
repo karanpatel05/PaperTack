@@ -2,6 +2,8 @@
 
 A follow-up to `d957297`, whose last line ("Next: step 7 … on your word") went out of date the same day. Asked "Should I start TestFlight now, or keep it on hold?", the owner answered "Start TestFlight" (2026-12-14, through the PM). §2 now says step 7 has the owner's go and is in progress. The release engineer is building the first internal-only TestFlight build of iOS and macOS, with no App Review submission and no external testers. Script 3 runs on two devices once the build is installed. Docs only; nothing run.
 
+**QA 3, 14 December: yes (docs only).** It records the owner's go as passed on by the PM (QA did not hear it itself) and claims no build or test run: the first internal-only build is in progress, and Script 3 waits for it.
+
 ## 2026-12-14 — APPLE_SETUP §2: the CloudKit schema deployed to Production (steps 5 and 6) (Claude, release docs writer, PM team)
 
 The owner deployed the schema to Production on 2026-12-14. The source is the PM's note `pm-cloudkit-deploy-diff-2026-12-14.md`, in the PM's notes folder. §2's "Where it stands" now records steps 5 and 6 as done. Docs only; nothing run by the docs writer. No container ID or bundle ID is written.
@@ -16,6 +18,8 @@ The owner deployed the schema to Production on 2026-12-14. The source is the PM'
 - **Step 4** (the `cktool` export) was not run.
 - **Next:** step 7, TestFlight with Script 3 on two devices, waits for the owner's word.
 - **Layout fix:** a blank line now separates the status list from the numbered steps.
+
+**QA 3, 14 December: yes (docs only).** Every count matches the PM's note and QA 3's reconciliation under the seed's entry (`aefcae5`): nine types and 79 fields, twelve encrypted names, no `Flashcard`. Production's counts: Folder 12, Item 25, Original 8, Page 22, PageObject 18, Recording 15, Signature 12, WebBookmark 11, WebVisit 10, each six over the app's own. Step 4 not run. No container or bundle ID is written.
 
 ## 2026-12-14 — APPLE_SETUP §2: where the Production steps stand after the seed ran (Claude, release docs writer, PM team)
 
