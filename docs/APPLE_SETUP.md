@@ -107,7 +107,9 @@ The types and fields stay in the schema after their records go. The seed is `tes
   - Folder 12, Item 25, Original 8;
   - Page 22, PageObject 18, Recording 15;
   - Signature 12, WebBookmark 11, WebVisit 10.
-- **Next: step 7, TestFlight with Script 3 on two devices,** on your word.
+- **Step 7 has the owner's go and is in progress.** Asked "Should I start TestFlight now, or keep it on hold?", the owner answered "Start TestFlight" (2026-12-14).
+  - The release engineer is building the first internal-only TestFlight build of iOS and macOS. Nothing goes to App Review, and there are no external testers.
+  - Script 3 runs on two devices once the build is installed.
 
 1. **Sync off:** turn off Settings → iCloud Sync → Sync with iCloud on every device running a build from Xcode.
 2. **Reset Development.**

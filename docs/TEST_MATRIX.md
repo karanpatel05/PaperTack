@@ -1,3 +1,7 @@
+## 2026-12-14 — APPLE_SETUP §2: step 7 has the owner's go (Claude, release docs writer, PM team)
+
+A follow-up to `d957297`, whose last line ("Next: step 7 … on your word") went out of date the same day. Asked "Should I start TestFlight now, or keep it on hold?", the owner answered "Start TestFlight" (2026-12-14, through the PM). §2 now says step 7 has the owner's go and is in progress. The release engineer is building the first internal-only TestFlight build of iOS and macOS, with no App Review submission and no external testers. Script 3 runs on two devices once the build is installed. Docs only; nothing run.
+
 ## 2026-12-14 — APPLE_SETUP §2: the CloudKit schema deployed to Production (steps 5 and 6) (Claude, release docs writer, PM team)
 
 The owner deployed the schema to Production on 2026-12-14. The source is the PM's note `pm-cloudkit-deploy-diff-2026-12-14.md`, in the PM's notes folder. §2's "Where it stands" now records steps 5 and 6 as done. Docs only; nothing run by the docs writer. No container ID or bundle ID is written.
