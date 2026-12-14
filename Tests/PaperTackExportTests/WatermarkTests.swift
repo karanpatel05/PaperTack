@@ -118,7 +118,8 @@ struct WatermarkBitmap: Equatable {
         #expect(mark.preset == .paperTack)
         #expect(mark.placement == .bottomLeft)
         #expect(mark.rotation == 0)
-        #expect(mark.opacity == 0.55)
+        #expect(mark.opacity == 1)
+        #expect(mark.onPlate)
         #expect(mark.text == "PaperTack")
     }
 
@@ -212,8 +213,8 @@ struct WatermarkBitmap: Equatable {
             for: Watermark.attribution(name: "PaperTack", logo: syntheticLogo()), pageSize: letter).first)
         #expect(abs(mark.boundingBox.minX - margin) < 0.5)
         #expect(abs(mark.boundingBox.maxY - (letter.height - margin)) < 0.5)
-        // Small: a line of type, not a banner.
-        #expect(mark.boundingBox.height < 20)
+        // Small: a line of type on its plate, not a banner.
+        #expect(mark.boundingBox.height < 24)
         #expect(mark.boundingBox.width < 120)
     }
 

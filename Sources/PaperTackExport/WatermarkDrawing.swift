@@ -208,9 +208,12 @@ public enum WatermarkDrawing {
         /// The `.brand` shape's logo and where it sits; nil for other shapes
         /// or a brand mark built without one.
         let logo: (mask: CGImage, frame: CGRect)?
+        /// Whether a light plate is drawn behind the mark (`Watermark.onPlate`).
+        let plate: Bool
 
         init(_ watermark: Watermark, fontSize: CGFloat) {
             self.fontSize = fontSize
+            plate = watermark.onPlate
             let shape = watermark.shape
             // Spaced capitals for a large word across the page, as the design
             // asks for CONFIDENTIAL; a little for the smaller shapes; the
@@ -226,11 +229,13 @@ public enum WatermarkDrawing {
             let logoGap: CGFloat = logoSide > 0 ? fontSize * 0.3 : 0
             let contentWidth = logoSide + logoGap + textWidth
             let contentHeight = max(textHeight, logoSide)
-            let padding: CGSize = switch shape {
+            var padding: CGSize = switch shape {
             case .text, .brand: .zero
             case .capsule: CGSize(width: fontSize * 0.85, height: fontSize * 0.55)
             case .stamp: CGSize(width: fontSize * 0.75, height: fontSize * 0.5)
             }
+            // The free mark's plate: room around the logo and name.
+            if watermark.onPlate { padding = CGSize(width: fontSize * 0.6, height: fontSize * 0.35) }
             size = CGSize(width: contentWidth + 2 * padding.width, height: contentHeight + 2 * padding.height)
             let textLeft = padding.width + logoSide + logoGap
             let textTop = padding.height + (contentHeight - textHeight) / 2
@@ -248,6 +253,21 @@ public enum WatermarkDrawing {
         func draw(shape: WatermarkShape, color: RGBAColor, in ctx: CGContext) {
             let ink = CGColor(srgbRed: color.red, green: color.green, blue: color.blue, alpha: 1)
             let frame = CGRect(origin: .zero, size: size)
+            if plate {
+                // White at 90% with a near-black outline at 40%: light under
+                // the ink on a dark page, edged on a white one.
+                let line = max(fontSize * 0.07, 0.5)
+                let inset = frame.insetBy(dx: line / 2, dy: line / 2)
+                let outline = CGPath(roundedRect: inset, cornerWidth: inset.height / 2, cornerHeight: inset.height / 2,
+                                     transform: nil)
+                ctx.addPath(outline)
+                ctx.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.9))
+                ctx.fillPath()
+                ctx.addPath(outline)
+                ctx.setStrokeColor(CGColor(srgbRed: 0.10, green: 0.10, blue: 0.14, alpha: 0.40))
+                ctx.setLineWidth(line)
+                ctx.strokePath()
+            }
             switch shape {
             case .text:
                 break

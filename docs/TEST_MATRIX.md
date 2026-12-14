@@ -1,3 +1,25 @@
+## 2026-12-14 — The free PaperTack mark on a light plate, readable on any page (Claude, core engineer 2, PM team)
+
+The owner's TestFlight export of a photo of a dark wooden desk looked unmarked. The mark was there: the brand's violet (`#5521CB`) at 55% measured **1.05:1** against that wood (RGB 87,55,57), and **3.0:1** even on white. Pictures before and after: `core2-free-mark-before-after-2026-12-14.png` in the PM's notes folder. The PM approved the plate after showing the owner the picture.
+- **What changed.** `Watermark.attribution`, the free mark, is now `onPlate` at opacity 1:
+  - a white plate at 90%;
+  - a near-black outline at 40%, about 0.07 × the letter size and at least 0.5 pt;
+  - the logo and name in full violet on top.
+
+  It keeps its size and corner. The plate's padding (0.6 × and 0.35 × the letter size) counts in the layout, so the plate stays inside the 24-unit margin.
+- **Measured contrast, by WCAG.** Violet on the plate: 8.5:1 on white, 7.2:1 on the owner's wood, 7.0:1 on darker wood, 6.8:1 on black. The plate stands 8.8:1 against the wood; on white, the outline shows its edge.
+- **What did not change.** Every preset draws as before; only `onPlate` marks get the plate. Exports, Print, Compress, bulk export, Wi-Fi Transfer and the export sheet's preview all draw the free mark through `WatermarkDrawing`, so all of them get it.
+- **Tests.**
+  - The new `FreeMarkPlateTests` render the free mark on a black page and on a white page, and require a light plate (luminance > 0.75) and ink against the plate ≥ 4.5:1.
+  - `WatermarkTests` pinned the old look; they now expect opacity 1, the plate, and a box under 24 points high (it was 20).
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter FreeMarkPlateTests`, **before** (Mac, clean copy at `ea19c24`, plate drawing in place but the free mark not on it) | First try at 15:53:47 **did not build**: a `switch` inside `?:` in the padding. Rewritten as an assignment. Second try, 15:54:02 to 15:54:51, load 4.32: **failed, as it should: 3 tests in 1 suite, 5 issues.** No plate and opacity 0.55. On black the lightest pixel was the ink's, and the ink against it was under 4.5:1 on both pages. |
+| `FreeMarkPlateTests\|WatermarkTests\|WatermarkExportTests\|PDFArchiveTests\|FormFieldFateTests\|DocumentPrintTests\|BulkExportTests\|TransferServerTests\|WatermarkDraftTests\|WatermarkPresetsProTests` on the tree as committed (15:54:55 to 15:55:12, load 6.47) | **Pass: 124 tests in 13 suites**, as two test runs (64 in 7, 60 in 6), no warning. |
+
+**Not run:** an export in the app on iPhone, iPad or the Mac with the plate seen (QA 3's), and the iOS Simulator compile.
+
 ## 2026-12-14 — Export's watermark for a free user: None and Custom are Pro, PaperTack to start (Claude, core engineer 2, PM team)
 
 The owner: "also free users should not have option for custom watermark", then "only paid user should have none or custom option for watermark". The PM ruled that a free user starts at PaperTack.

@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the free PaperTack mark on a light plate, readable on any page (core engineer 2, PM team, 2026-12-14; the PM's yes after showing the owner the picture). COMMITTED in the commit that carries this line, not pushed; these files free (`Sources/PaperTackExport/Watermark.swift`, `WatermarkDrawing.swift`, new `Tests/PaperTackExportTests/FreeMarkPlateTests.swift`, `WatermarkTests.swift`).** Part 2 of the free mark is still claimed above. Details: TEST_MATRIX "on a light plate".
+
 **Claude released — Export's watermark for a free user: None and Custom are Pro, a free user starts at PaperTack (core engineer 2, PM team, 2026-12-14; owner: "only paid user should have none or custom option for watermark"). COMMITTED in the commit that carries this line, not pushed; these files free (`ProFeature.swift`, `ExportWatermarkSection.swift`, `ExportSheet.swift`, `Localization.swift`, the three `Localizable.strings` (my lines only), new `Tests/PaperTackUITests/WatermarkPresetsProTests.swift`).** Parts 1 and 2 of the free mark are still claimed above. Details: TEST_MATRIX "None and Custom are Pro".
 
 **Claude released — yes on feature engineer 2's `9f60504` (accent-filled buttons' words readable in an inactive Mac window) and its docs fix `2542136` (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** In inactive windows, Profile's "Upgrade to Pro" now reads 15.18:1 by day and 5.87:1 at night, and Export's "Save to Disk" 15.21:1 and 5.87:1. 35 tests passed. Not pictured: the paywall's purchase button (no plans in debug), and key or `.active` windows (the owner's screen).

@@ -116,10 +116,14 @@ public struct Watermark: Hashable, Sendable {
     public var dateLine: String?
     /// Drawn beside the letters by the `.brand` shape; other shapes ignore it.
     public var logo: WatermarkLogo?
+    /// Drawn on a light rounded plate with a thin dark outline, so it reads
+    /// on any page, a dark photo included (the free mark, PM 2026-12-14:
+    /// at 55% in the brand's violet it was 1.05:1 on dark wood).
+    public var onPlate = false
 
     public init(preset: WatermarkPreset, text: String, placement: WatermarkPlacement? = nil,
                 opacity: Double? = nil, rotation: Double? = nil, dateLine: String? = nil,
-                logo: WatermarkLogo? = nil) {
+                logo: WatermarkLogo? = nil, onPlate: Bool = false) {
         self.preset = preset
         self.text = Self.limited(text)
         self.placement = placement ?? preset.defaultPlacement
@@ -127,13 +131,15 @@ public struct Watermark: Hashable, Sendable {
         self.rotation = Self.clamp(rotation ?? preset.defaultRotation, to: Self.rotationRange)
         self.dateLine = dateLine
         self.logo = logo
+        self.onPlate = onPlate
     }
 
     /// The mark free exports carry: the app's mark and name, small, in the
-    /// bottom-left corner of every page, upright and half-strength. One
-    /// definition, so the export sheet, bulk export and Compress agree.
+    /// bottom-left corner of every page, upright, at full strength on a
+    /// light plate so it reads on any page (PM, 2026-12-14). One definition,
+    /// so the export sheet, bulk export, Compress and Print agree.
     public static func attribution(name: String, logo: WatermarkLogo?) -> Watermark {
-        Watermark(preset: .paperTack, text: name, placement: .bottomLeft, opacity: 0.55, rotation: 0, logo: logo)
+        Watermark(preset: .paperTack, text: name, placement: .bottomLeft, opacity: 1, rotation: 0, logo: logo, onPlate: true)
     }
 
     public var shape: WatermarkShape { preset.shape }
