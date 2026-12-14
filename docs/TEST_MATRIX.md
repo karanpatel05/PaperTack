@@ -33,6 +33,8 @@ QA 3's verdict, recorded in `0e8dc1b`: Sufficient Contrast on the Mac is YES. Th
 
 **Also:** `docs/RELEASE_CHECKLIST.md`'s pointer line gives the verdicts of 13 and 14 December. Its accessibility item stays unticked, because VoiceOver and keyboard navigation are still open.
 
+**QA 3, 14 December: yes (docs only).** The tick and its account match QA 3's verdict in `0e8dc1b`.
+
 ## 2026-12-14 — Mac, DEBUG only: `-PaperTackDebugAppearance dark|light` sets the app's appearance (Claude, core engineer 2, PM team)
 
 QA 3's request, with the PM's yes and conditions.
@@ -729,6 +731,8 @@ The facts for `APPLE_SETUP.md` §2 went to the release docs writer.
 | QA 3, by reading: what a device that syncs makes of the seed's zone | **Nothing.** A record from outside the library zone comes in as nothing (`CloudRecordMapper.incoming` and `CloudSchema.key` check the zone), and a deleted zone counts as "iCloud data deleted" only when it is the library zone (`CloudKitSyncBackend.handleEvent`). So the seed's zone, its records and its deletion pass a syncing device by. |
 | QA 3: full `./scripts/test.sh` at `e9ef5ac` (it holds this commit), QA's probes out, 22:59:31 to 23:01:58 | **2,915 tests passed, no warnings** (900, 119, 427, 369, 397, 551, 152): the 2,911 of `de50189` and the 4 new. Nothing ran against iCloud. |
 | QA 3's verdict on `34d9bb8` | **YES.** It adds code that only the sync lab and the tests call; `test27_schemaSeed` stays unrun until the owner's word. |
+| THE RUN, on the owner's word (the PM, 14 December), after the owner reset Development by hand: core engineer 2 ran the sync lab's `test27_schemaSeed`, then the look-only `test000_whatICloudHolds`, test-without-building on its build at `b29f475` (built 12:00:52 to 12:01:31), at QA 3's go (12:11); no other lab test, no `test99` | **test27, 12:11:05 to 12:11:18: passed** ("Test run with 1 test in 1 suite passed after 7.801 seconds"). Zones before: `["_defaultZone"]`. Eleven records, each ending ": saved": Folder (6 fields), Item (19), Page (16), PageObject (11), Signature (5), Recording (9), WebBookmark (5), WebVisit (4), PageObject (11), Signature (5), Original (2). That is every field of `CloudSchema.fields` plus the layout version, type by type. Then "the seed's zone GONE; zones after: [`_defaultZone`]". **test000, 12:11:25 to 12:11:29: passed.** "zones in the private database: [`_defaultZone`]", "database subscriptions: 0". No seed zone and no PaperTack zone, so no records. Logs: `build-5178d8892cba/synclab-test27_schemaSeed.log`, `synclab-test000_whatICloudHolds.log`, read by QA 3. |
+| QA 3's verdict on the run | **YES.** Development now holds every type and field the app writes, as the app writes them. Nothing else in iCloud was touched: the private database is as it was before, with only its default zone. The Production deploy ("Deploy Schema Changes…" in CloudKit Console) is the owner's step. |
 
 **Not run:**
 - `test27` itself, or anything against iCloud. It waits for the owner's word.

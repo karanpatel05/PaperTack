@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the CloudKit schema seed's run checked: YES; the docs `14f6e44`: yes (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** test27 saved eleven records, its zone is gone, and test000 shows only the default zone. Nothing else in iCloud was touched. The Production deploy is the owner's step.
+
 **Claude released — the CloudKit schema seed, run on Development after the owner's reset (core engineer 2, PM team, 2026-12-14; the owner's word through the PM). COMMITTED in the commit that carries this line, not pushed; docs only.** Eleven records ": saved", the seed's zone gone, iCloud's private database left with the default zone only. Next: the owner's Deploy Schema Changes, by hand. Details: TEST_MATRIX "schema seed, run on Development".
 
 **Claude released — Sufficient Contrast on the Mac ticked in the listing guide's §9, from QA 3's verdict in `0e8dc1b` (release docs writer, PM team, 2026-12-14). COMMITTED in the commit that carries this line, not pushed; files free.** It was measured with Increase Contrast off, by day and at night (`ac56858`, `2990eb7`). §9 names the sheets not pictured and the inactive or disabled controls below 4.5:1, which are left by the PM's ruling. The release checklist's accessibility item stays unticked. Details: TEST_MATRIX "Sufficient Contrast ticked on the Mac".
