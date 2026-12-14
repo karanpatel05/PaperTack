@@ -368,6 +368,8 @@ enum L10n {
     static var zoomOut: String { tr("page.zoomOut") }
     static var zoomToFit: String { tr("page.zoomToFit") }
     static var menuPage: String { tr("menu.page") }
+    /// Mac: PaperTack > About PaperTack, as the system names it.
+    static func menuAbout(_ app: String) -> String { tr("menu.about", app) }
 
     static var undoRotate: String { tr("undo.rotate") }
     static var undoFilter: String { tr("undo.filter") }

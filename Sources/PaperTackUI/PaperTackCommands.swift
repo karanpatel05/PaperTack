@@ -1,3 +1,4 @@
+import PaperTackCore
 import SwiftUI
 
 /// Menu bar commands (Mac) and hardware-keyboard shortcuts (iPad).
@@ -36,6 +37,14 @@ public struct PaperTackCommands: Commands {
     }
 
     public var body: some Commands {
+        #if os(macOS)
+        // PaperTack > About PaperTack: the system's own window, with the
+        // version alone, "Version 1.0.0", not "1.0.0 (2)" (`AboutPanel`).
+        CommandGroup(replacing: .appInfo) {
+            Button(L10n.menuAbout(Brand.displayName)) { AboutPanel.show() }
+        }
+        #endif
+
         CommandGroup(after: .newItem) {
             // No key of its own: the gallery is a place to browse.
             Button(L10n.galleryMenu) { library?.isShowingTemplates = true }

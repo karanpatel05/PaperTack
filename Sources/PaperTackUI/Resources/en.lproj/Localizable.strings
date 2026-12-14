@@ -2282,3 +2282,6 @@
 "template.label.signatures" = "Signatures";
 "template.label.signature" = "Signature";
 "template.label.printedName" = "Name";
+
+/* Mac: PaperTack > About PaperTack (core engineer 2, 2026-12-14) */
+"menu.about" = "About %@";

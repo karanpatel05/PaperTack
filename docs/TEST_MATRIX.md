@@ -1,3 +1,19 @@
+## 2026-12-14 — Mac: PaperTack → About PaperTack shows "Version 1.0.0", not "1.0.0 (2)" (Claude, core engineer 2, PM team)
+
+The PM's task. Once Settings showed the version alone (`c9165f3`), QA 3 found that the system's About window still showed "Version 1.0.0 (2)". The owner had asked for the "(1)" gone from version numbering.
+- **What changed.** `PaperTackCommands` replaces the system's About item on the Mac (`CommandGroup(replacing: .appInfo)`, inside `#if os(macOS)`). The new item, `AboutPanel.show()`, opens the system's own window with `orderFrontStandardAboutPanel(options: [.version: ""])`. An empty build version is how AppKit leaves the brackets out. The version still comes from `CFBundleShortVersionString`, so no number is written in the code, and the build number stays in Info.plist for App Store Connect. iPad's menus are unchanged.
+- **The item's title.** A new key, `menu.about`: "About %@", "À propos de %@", "Acerca de %@", the system's own wording, filled with `Brand.displayName`. It sits in a block at the end of the three strings files. Only those lines are committed; the uncommitted Playlists move in the shared tree's strings files is left there as it was.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter 'AboutPanelTests\|AboutPanelProbeTests'`, **before** (Mac, 14:09:06 to 14:09:49, load 5.53; clean copy at `0716ff1`, `AboutPanel.options` empty and the system's item not replaced) | **Failed, as it should: 3 tests in 2 suites, 5 issues.** No `.version` option; no `.appInfo` replacement in the Mac commands. The probe read the system's real About window, built over a bundle saying 1.0.0, build 2: `["PaperTack", "Version 1.0.0 (2)", "", ""]`. |
+| The same plus `LocalizationTests\|DesignTokenTests`, with the change (14:09:52 to 14:10:56, load 6.50) | **Pass: 32 tests in 4 suites**, no warning. The probe read `["PaperTack", "Version 1.0.0", "", ""]`. The run built the `PaperTackMac` product with the change, with no warning. |
+| `AboutPanelTests\|LocalizationTests\|DesignTokenTests` on the tree as committed, the probe deleted (14:10:59 to 14:11:29, load 6.83) | **Pass: 31 tests in 3 suites**, no warning. |
+
+The probe (`AboutPanelProbeTests`) was a throwaway in the clean copy only, never committed: it put the About window on the screen for a moment, moved it off and closed it.
+
+**Pending:** QA 3's look at PaperTack → About PaperTack in a dev build (build 2). **Not run:** an iOS Simulator compile (the new code is inside `#if os(macOS)`).
+
 ## 2026-12-14 — Manage Subscription opens StoreKit's own sheet on iPhone and iPad; the Mac keeps the link (Claude, feature engineer 2, PM team)
 
 The owner asked, testing the TestFlight build, how to cancel Pro. "Manage Subscription" (`SubscriptionViews.swift`) was a link to apps.apple.com/account/subscriptions, which Apple says does not list TestFlight purchases; StoreKit's Manage Subscriptions sheet does, and keeps a reader in the app. On iPhone and iPad the button now presents `.manageSubscriptionsSheet`, on PaperTack's subscription group when the plans have loaded (`subscriptionGroupID` of the loaded products), else without a group; the Mac keeps the link. Same words (`L10n.proManage`) and identifier (`pro-manage`); no new strings. The route is `ManageSubscriptionButton.route(onIOS:groupIDs:)`.

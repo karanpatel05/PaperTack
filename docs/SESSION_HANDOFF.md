@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Mac: PaperTack → About PaperTack shows "Version 1.0.0", not "1.0.0 (2)" (core engineer 2, PM team, 2026-12-14; the PM's task after QA 3 found it). COMMITTED in the commit that carries this line, not pushed; files free (new `Sources/PaperTackUI/AboutPanel.swift`, `Sources/PaperTackUI/PaperTackCommands.swift`, `Sources/PaperTackUI/Localization.swift`, the three `Localizable.strings` (`menu.about` only; the uncommitted Playlists move in the working files is left as it was), new `Tests/PaperTackUITests/AboutPanelTests.swift`).** The system's own About window with an empty build version. Details: TEST_MATRIX "About PaperTack shows".
+
 **Claude released — Manage Subscription opens StoreKit's own sheet on iPhone and iPad; the Mac keeps the link (feature engineer 2, PM team, 2026-12-14; the owner's TestFlight testing). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/SubscriptionViews.swift` (`ManageSubscriptionButton` only), new `Tests/PaperTackUITests/ManageSubscriptionTests.swift`, new `Apps/iOS/UITests/ManageSubscriptionUITests.swift`).** The real sheet needs a device signed in to the App Store. Details: TEST_MATRIX "Manage Subscription opens StoreKit's own sheet".
 
 **Claude released — yes on core engineer 2's `c9165f3`, About shows "1.0.0" (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** 37 unit tests passed. The Mac row reads "1.0.0" in the running app with build 2 in the bundle. The iOS compile has 0 warnings. From the code: the Mac's standard About panel still shows the build in brackets.
