@@ -1,3 +1,41 @@
+## 2026-12-14 — The first TestFlight builds: iOS and Mac 1.0.0 (1), uploaded for internal testing (Claude, release engineer, PM team)
+
+The PM's task, after the owner lifted the TestFlight hold ("Start TestFlight"). The owner's own go in this session for the account steps: **"Yes, upload both"**. Scope: internal testing only. Nothing was submitted for App Review, no external group or public link was made, and no App Store Connect setting was changed beyond the upload.
+
+**Source.** origin/main at `aefcae5`, which includes everything QA cleared through `d32ba44`.
+- Exported with `git archive` to `~/Library/Caches/PaperTack/testflight-aefcae5`, outside the iCloud checkout and with no `.git`.
+- `Config/Signing.local.xcconfig` was symlinked in, never copied.
+- `Subscriptions.plist` carries the two product IDs and the live legal URLs. The signing file turns iCloud on for both apps.
+- QA (3) gave the machine for the two archives, 12:39 to 12:47.
+
+| Step | Outcome |
+|---|---|
+| iOS archive (`PaperTack-iOS`, Release, `generic/platform=iOS`, into `~/Library/Developer/Xcode/Archives/2026-12-14/`) | **ARCHIVE SUCCEEDED, 0 warnings**, 12:39:44–12:42:47. Signed for development with the existing team profile, so no account change. Contents: CloudKit and the container, 1.0.0 (1), the real AdMob IDs, the 2 product IDs. |
+| Mac archive (`PaperTack-macOS`, Release) | **ARCHIVE SUCCEEDED, 0 warnings**, 12:43:02–12:46:33. Hardened Runtime, the 6 sandbox entitlements plus CloudKit and the container, no `get-task-allow`, universal, 1.0.0 (1). |
+| Release only | No `-DDEBUG` in either archive's compile. `SubscriptionStore.bundled` reads `Subscriptions.plist`; the debug product arguments are inside `#if DEBUG`. |
+| iOS export for App Store Connect (`-exportArchive`, `method app-store-connect`, automatic signing, `manageAppVersionAndBuildNumber` false, `-allowProvisioningUpdates`) | **EXPORT SUCCEEDED**, 12:49:23–12:50:02. Xcode supplied an "iOS Team Store Provisioning Profile" (no devices listed); there was no App Store profile on this Mac before. |
+| **The exported iOS app's signed entitlements** | Apple Distribution. **`aps-environment` production, `com.apple.developer.icloud-container-environment` Production**, the app's iCloud container, CloudKit, `get-task-allow` false, `beta-reports-active` true. GoogleMobileAds and UMP re-signed with Apple Distribution, strict-valid. 1.0.0 (1). |
+| Mac export for App Store Connect | **EXPORT SUCCEEDED**, 12:50:20–12:50:58. The package is signed with the "3rd Party Mac Developer Installer" certificate (expires 2027-12-14). The app uses a "Mac Team Store Provisioning Profile" (no devices). |
+| **The exported Mac app's signed entitlements** | Apple Distribution, Hardened Runtime. **`com.apple.developer.aps-environment` production, `icloud-container-environment` Production**, the container, CloudKit, and exactly the six sandbox entitlements (`docs/APPLE_SETUP.md` §6). 1.0.0 (1), macOS 14 minimum. |
+| **iOS upload** (`destination upload`) | **Uploaded**, 12:51:17–12:52:51: "Uploading “PaperTack.ipa” is complete … Uploaded package is processing." |
+| **Mac upload** | **Uploaded**, 12:52:55–12:54:37: "Uploading “PaperTack.pkg” is complete … Uploaded package is processing." |
+| Processing in App Store Connect | **Not confirmed here.** Both uploads ended with "Uploaded package is processing". App Store Connect isn't signed in on this Mac's browser, and no "completed processing" email had arrived in the owner's Gmail by the time this was written. The owner sees each build under TestFlight when it is done, and Apple emails when processing completes. |
+
+**Export compliance.** Neither Info.plist has `ITSAppUsesNonExemptEncryption`, so App Store Connect asks for each build before testers can install it. **Not answered here; it is the owner's.** Recommendation for both apps, iOS (Google's ad SDK included) and Mac: "None of the algorithms mentioned above".
+- PaperTack's own code only hashes (SHA-256) and signs (CMS signatures).
+- Password-protected PDFs use PDFKit and Core Graphics.
+- All networking, Google's SDK's included, is the system's HTTPS.
+- That is Apple's OS encryption plus hashing and signing, which are exempt.
+- With the EU excluded from the launch markets, no French declaration applies.
+
+**For the owner, to install:**
+1. Answer export compliance for each build in App Store Connect → the app → TestFlight.
+2. Add yourself to an internal testing group, with the builds in it. Internal testers are App Store Connect users.
+3. Install **TestFlight** from the App Store on the iPhone and iPad, and from the Mac App Store on the Mac.
+4. Accept the invitation and install PaperTack.
+
+**Not run:** the builds on a device; App Store Connect itself (not opened here).
+
 ## 2026-12-14 — APPLE_SETUP §2: step 7 has the owner's go (Claude, release docs writer, PM team)
 
 A follow-up to `d957297`, whose last line ("Next: step 7 … on your word") went out of date the same day. Asked "Should I start TestFlight now, or keep it on hold?", the owner answered "Start TestFlight" (2026-12-14, through the PM). §2 now says step 7 has the owner's go and is in progress. The release engineer is building the first internal-only TestFlight build of iOS and macOS, with no App Review submission and no external testers. Script 3 runs on two devices once the build is installed. Docs only; nothing run.
