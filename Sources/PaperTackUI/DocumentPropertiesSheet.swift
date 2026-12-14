@@ -264,6 +264,7 @@ struct DocumentPropertiesSheet: View {
         } else {
             LabeledContent(label) {
                 TextField(label, text: text, prompt: Theme.prompt(prompt))
+                    .readablePrompt(prompt, empty: text.wrappedValue.isEmpty, alignment: .trailing, inset: 4)
                     .labelsHidden()
                     .multilineTextAlignment(.trailing)
                     .accessibilityIdentifier(id)

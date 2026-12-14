@@ -69,6 +69,7 @@ struct ExportPageMarksSection: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.app(.subheadline)).accessibilityHidden(true)
             TextField(title, text: text, prompt: Theme.prompt(prompt))
+                .readablePrompt(prompt, empty: text.wrappedValue.isEmpty, inset: 4)
                 .accessibilityLabel(title)
                 .accessibilityIdentifier(identifier)
         }

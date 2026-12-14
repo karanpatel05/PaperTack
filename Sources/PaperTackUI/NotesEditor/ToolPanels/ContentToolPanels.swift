@@ -231,6 +231,7 @@ struct StickerSettingsPanel: View {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(EditorChrome.secondaryText).accessibilityHidden(true)
                 TextField(L10n.stickerSearch, text: $query, prompt: Theme.prompt(L10n.stickerSearch))
+                    .readablePrompt(L10n.stickerSearch, empty: query.isEmpty)
                     .textFieldStyle(.plain)
                     .autocorrectionDisabled()
                     .accessibilityIdentifier("sticker-search")

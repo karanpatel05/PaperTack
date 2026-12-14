@@ -373,6 +373,7 @@ struct TranscriptPanel: View {
             .accessibilityLabel(L10n.transcriptPlayFrom(time))
             .accessibilityIdentifier("transcript-time-\(index)")
             TextField(L10n.transcriptLineAt(time), text: draft(index), prompt: Theme.prompt(L10n.transcriptLineAt(time)), axis: .vertical)
+                .readablePrompt(L10n.transcriptLineAt(time), empty: draft(index).wrappedValue.isEmpty, alignment: .topLeading)
                 .font(.app(.body))
                 .focused($focusedLine, equals: index)
                 .onSubmit { keep(index) }

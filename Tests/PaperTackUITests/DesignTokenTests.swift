@@ -226,6 +226,24 @@ import UIKit
                 "\(bare.count) fields show their name in the system's grey; give them prompt: Theme.namePrompt(…), or in an alert that says what goes there, no placeholder (String()): \(bare.sorted())")
     }
 
+    /// On the Mac, AppKit draws a field's placeholder in its own grey and
+    /// ignores the prompt's colour: Home's search stayed 4.04:1 by day and
+    /// 2.62:1 at night with `Theme.prompt` (QA 3's Mac picture at `0dd6971`).
+    /// So a field with `Theme.prompt` also draws its words itself
+    /// (`.readablePrompt`), which the Mac shows over the empty field.
+    @Test func promptedFieldsDrawTheirWordsOnTheMac() throws {
+        let lines = try Self.sourceLines()
+        let start = try Regex(#"\b(?:TextField|SecureField)\("#)
+        var missing: [String] = []
+        for (index, line) in lines.enumerated() where line.text.contains(start) {
+            let call = lines[index..<min(index + 3, lines.count)].filter { $0.file == line.file }.map(\.text).joined()
+            guard call.contains("prompt: Theme.prompt(") else { continue }
+            let after = lines[index..<min(index + 12, lines.count)].filter { $0.file == line.file }.map(\.text).joined()
+            if !after.contains(".readablePrompt(") { missing.append("\(line.file):\(line.number)") }
+        }
+        #expect(missing.isEmpty, "draw the prompt's words with .readablePrompt (the Mac ignores its colour): \(missing.sorted())")
+    }
+
     /// `Theme.namePrompt` gives the Mac nothing, because a Mac form shows a
     /// field's name beside it. Outside a form, the Mac shows the name in the
     /// field in its placeholder grey: Home's search measured 4.04:1 by day and

@@ -102,8 +102,17 @@ enum Theme {
     /// grey was 1.7:1 by day and 2.4:1 at night (the Export sheet's Header
     /// and Footer, QA 3, 2026-12-13). Every field's prompt goes through here
     /// or `namePrompt` (`DesignTokenTests`).
+    ///
+    /// On the Mac, AppKit draws a placeholder in its own grey whatever the
+    /// prompt's colour (Home's search stayed 4.04:1 by day and 2.62:1 at
+    /// night; QA 3's Mac picture at `0dd6971`). There the prompt is empty, and
+    /// the field draws its words itself with `.readablePrompt`.
     static func prompt(_ text: String, in colour: Color = Theme.secondaryText) -> Text {
-        Text(text).foregroundStyle(colour)
+        #if os(macOS)
+        return Text(verbatim: "")
+        #else
+        return Text(text).foregroundStyle(colour)
+        #endif
     }
 
     /// For a field whose name is all it shows while empty. iOS shows the name
@@ -133,6 +142,30 @@ enum Theme {
             let c = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? d : l
             return NSColor(red: c.0, green: c.1, blue: c.2, alpha: 1)
         })
+        #endif
+    }
+}
+
+extension View {
+    /// A field's prompt words, readable on the Mac: drawn over the field in
+    /// `Theme.secondaryText` while it is empty (a native placeholder stays
+    /// with the caret in the field too), hidden from VoiceOver, which reads
+    /// the field's own title. On iOS the prompt itself carries the colour
+    /// (`Theme.prompt`), and nothing is added. First among the field's
+    /// modifiers, so its font and style reach these words as well. `inset`:
+    /// how far a bezelled field's text sits from its edge.
+    @ViewBuilder func readablePrompt(_ text: String, empty: Bool, alignment: Alignment = .leading,
+                                     inset: CGFloat = 0) -> some View {
+        #if os(macOS)
+        overlay(alignment: alignment) {
+            if empty {
+                Text(text).foregroundStyle(Theme.secondaryText).lineLimit(1)
+                    .padding(.horizontal, inset)
+                    .allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
+        #else
+        self
         #endif
     }
 }

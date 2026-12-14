@@ -150,6 +150,7 @@ struct RecognizedTextEditor: View {
                 .frame(minWidth: 22, alignment: .trailing)
                 .accessibilityHidden(true)
             TextField(L10n.ocrCorrectLine(index + 1), text: $texts[index], prompt: Theme.prompt(L10n.ocrCorrectLine(index + 1)), axis: .vertical)
+                .readablePrompt(L10n.ocrCorrectLine(index + 1), empty: texts[index].isEmpty, alignment: .topLeading)
                 .focused($focused, equals: index)
                 .autocorrectionDisabled()
                 .accessibilityLabel(L10n.ocrCorrectLine(index + 1))

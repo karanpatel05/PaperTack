@@ -1,3 +1,55 @@
+## 2026-12-13 — Contrast: the Mac's prompts drawn in the readable grey, as AppKit ignores a prompt's colour (Claude, core engineer 2, PM team)
+
+**QA 3's NO on `0dd6971`.** In the dev Mac app rebuilt at `0dd6971`, Home's search prompt was still the system's placeholder grey:
+- by day `7C7D86` on white, 4.04:1;
+- at night `5E5E60` on `1C1C20`, 2.62:1.
+
+AppKit draws a text field's placeholder in its own colour and ignores the prompt `Text`'s colour.
+
+**Corrections:**
+- **`0dd6971`** changed the source and nothing on the Mac's screen.
+- **`103db87`'s "on iOS and the Mac"** was wrong for the Mac. Its explicit prompts (Export's Header, Footer, Bates prefix and watermark text, Document Properties ×3, Mark link's address, the signature name) were the system grey there too.
+- **iOS is unaffected.** QA 3 measured the Export Header and Footer prompts at 5.95:1 by day and 5.42:1 at night.
+
+**The change (QA 3's suggested fix, on every Mac prompt):**
+- On the Mac, `Theme.prompt` is empty, so AppKit draws no placeholder.
+- Each of the 13 fields that had `Theme.prompt` draws its words itself (`.readablePrompt`), in `Theme.secondaryText`, while the field is empty:
+  - it stays visible with the caret in the field, as a native placeholder does;
+  - it is hidden from VoiceOver, which reads the field's own title;
+  - it is the field's first modifier, so the field's font and style reach it too;
+  - it sits leading, top-leading in the two multi-line fields and trailing in Document Properties;
+  - in a bezelled field it is inset by 4 points, a guess for QA 3's picture to tune.
+- On iOS `.readablePrompt` adds nothing.
+
+The 13 fields:
+- Export: page marks (×3), the watermark text;
+- Document Properties (×3);
+- Mark link's address;
+- the signature name and caption name;
+- Home's search;
+- OCR's page range;
+- the recognized-text and transcript lines;
+- the web address;
+- the reader's Find;
+- the sticker search.
+
+**The guard.** `DesignTokenTests.promptedFieldsDrawTheirWordsOnTheMac` refuses a field with `Theme.prompt` without `.readablePrompt` in its next lines.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter DesignTokenTests`, **before** (Mac, 22:48:19 to 22:48:32, load 1.8, at QA 3's go; at `af3e705` with the guard only) | **Failed, as it should: 23 tests in 1 suite, 1 issue.** It named the 13 fields. |
+| The same on the tree as committed, with `LocalizationTests` and `AppFontTests` (22:48:41 to 22:49:37, load 1.8) | **Pass: 34 tests in 3 suites**, no warning. The Mac build compiled the overlay. |
+| iOS compile | In QA 3's build-for-testing after this commit. |
+
+**Not run:**
+- **Not seen on screen.** QA 3's Mac pictures follow: Home light and dark, and Export's Header if a taller window brings it into view.
+- **Two things only a picture can settle:**
+  - that an empty prompt keeps the Mac from showing a field's title as its placeholder outside a form;
+  - that the 4-point inset lines the words up.
+- **New Notebook's name** (a form field with no prompt): no hook opens that sheet on the Mac. Read only.
+- The whole suite.
+- Any UI test.
+
 ## 2026-12-13 — Listing guide §9: the labels ticked from QA 3's verdicts; the Mac's prompts not yet readable (Claude, release docs writer, PM team)
 
 On 13 December QA 3 gave a verdict per label and device ("QA 3's label verdicts, 13 December, later"). §9 now ticks from those verdicts, by the PM's rule. Core engineer 2 corrected the prompt line for the Mac. Docs only; nothing run.

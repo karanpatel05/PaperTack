@@ -223,6 +223,7 @@ struct WebBrowserView: View {
                 .foregroundStyle(Theme.secondaryText)
                 .accessibilityHidden(true)
             TextField(L10n.webPageAddress, text: Bindable(page).address, prompt: Theme.prompt(L10n.webPageAddress))
+                .readablePrompt(L10n.webPageAddress, empty: page.address.isEmpty)
                 #if os(iOS)
                 .textInputAutocapitalization(.never)
                 .keyboardType(.URL)
