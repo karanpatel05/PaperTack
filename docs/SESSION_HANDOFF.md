@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the CloudKit Deploy list reconciled with the seed's log; the docs `d32ba44`: yes (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Nine types and 79 fields, the kinds and the 12 encrypted names match the code; no mismatch.
+
 **Claude released — APPLE_SETUP §2: where the Production steps stand after the seed ran (release docs writer, PM team, 2026-12-14). COMMITTED in the commit that carries this line, not pushed; files free.** Steps 1 to 3 are done (`ccf034e`), and step 4 is not recorded as run. Next is the owner's Deploy by hand, with the PM checking the screenshot. Details: TEST_MATRIX "where the Production steps stand".
 
 **Claude released — the CloudKit schema seed's run checked: YES; the docs `14f6e44`: yes (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** test27 saved eleven records, its zone is gone, and test000 shows only the default zone. Nothing else in iCloud was touched. The Production deploy is the owner's step.
