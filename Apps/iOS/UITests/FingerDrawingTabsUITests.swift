@@ -49,6 +49,10 @@ import PaperTackStore
         XCTAssertTrue(finger.waitForExistence(timeout: 10), "no Pencil question after the use question")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "first-launch-pencil"; shot.lifetime = .keepAlways; add(shot)
+        // Side by side at this size: one height, and their tops level (the PM).
+        let pencil = app.descendants(matching: .any)["first-pencil-yes"].firstMatch
+        XCTAssertEqual(pencil.frame.height, finger.frame.height, accuracy: 1, "the two cards differ in height")
+        XCTAssertEqual(pencil.frame.minY, finger.frame.minY, accuracy: 1, "the two cards' tops are not level")
         finger.tap()
         let tile = fingerTile(app)
         XCTAssertTrue(tile.waitForExistence(timeout: 20), "the document did not open with its tools")

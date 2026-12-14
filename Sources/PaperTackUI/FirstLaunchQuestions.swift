@@ -403,6 +403,9 @@ struct PencilQuestion: View {
                     card(L10n.firstPencilFinger, L10n.firstPencilFingerDetail, symbol: "hand.draw",
                          id: "first-pencil-finger", fingerDraws: true)
                 }
+                // Side by side, both as tall as the taller (the PM: the finger
+                // card stood taller than the Pencil card).
+                .fixedSize(horizontal: false, vertical: true)
             }
             .padding(24)
             .frame(maxWidth: 600, alignment: .leading)
@@ -415,9 +418,11 @@ struct PencilQuestion: View {
     private func card(_ title: String, _ detail: String, symbol: String, id: String, fingerDraws: Bool) -> some View {
         Button { choose(fingerDraws) } label: {
             VStack(alignment: .leading, spacing: 8) {
+                // Each symbol in a box of one size, so the titles line up.
                 Image(systemName: symbol)
                     .font(.system(size: 30, weight: .regular))
                     .foregroundStyle(Theme.accent)
+                    .frame(width: 40, height: 40, alignment: .leading)
                     .accessibilityHidden(true)
                 Text(title)
                     .font(.app(.headline))
@@ -429,7 +434,7 @@ struct PencilQuestion: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
