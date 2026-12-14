@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Sufficient Contrast on the Mac ticked in the listing guide's §9, from QA 3's verdict in `0e8dc1b` (release docs writer, PM team, 2026-12-14). COMMITTED in the commit that carries this line, not pushed; files free.** It was measured with Increase Contrast off, by day and at night (`ac56858`, `2990eb7`). §9 names the sheets not pictured and the inactive or disabled controls below 4.5:1, which are left by the PM's ruling. The release checklist's accessibility item stays unticked. Details: TEST_MATRIX "Sufficient Contrast ticked on the Mac".
+
 **Claude released — yes on `b29f475` (the Mac's DEBUG appearance switch); the Mac at night after `2990eb7`; Sufficient Contrast on the Mac: YES (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** At night the Mac's values, footers and section headers pass; named: system push buttons in an inactive window (4.19:1) and inactive chrome. Full suite at `b29f475`: 2,941 tests, one timing failure that passed 3 of 3 alone.
 
 **Claude released — Mac, DEBUG only: `-PaperTackDebugAppearance dark|light` sets the app's own appearance at launch (core engineer 2, PM team, 2026-12-14; QA 3's request, the PM's yes). COMMITTED in the commit that carries this line, not pushed; files free (new `Sources/PaperTackUI/DebugAppearance.swift`, `Apps/Mac/Sources/PaperTackMacApp.swift` (one call inside `#if DEBUG`), new `Tests/PaperTackUITests/DebugAppearanceTests.swift`).** Release builds never read it; the d009a92 guard sees the read. Details: TEST_MATRIX "-PaperTackDebugAppearance".

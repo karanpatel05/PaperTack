@@ -1,3 +1,18 @@
+## 2026-12-14 — Listing guide §9: Sufficient Contrast ticked on the Mac (Claude, release docs writer, PM team)
+
+QA 3's verdict, recorded in `0e8dc1b`: Sufficient Contrast on the Mac is YES. The PM asked for §9 to be updated. Docs only; nothing run.
+
+**Changed in `docs/APP_STORE_LISTING.md` §9:**
+- **The tick, and how it was measured:** the Mac's Sufficient Contrast is ticked. It was measured with Increase Contrast off, so the label does not rely on it: by day (11:52 to 11:56) and at night (12:05 to 12:09). For the night look the app was set dark with the Debug-only `-PaperTackDebugAppearance dark` (`b29f475`), with the Mac's own settings untouched.
+- **What made it pass:** `ac56858` (prompts) and `2990eb7` (form values and footers in the readable grey).
+- **Not pictured, judged from the code** (they share the same helpers): Key details, Translate, the Text Box size, PDF attachments, Document Properties, and the other sheets' footers.
+- **Below 4.5:1 and outside Apple's criteria** (inactive or disabled controls; the PM's ruling: leave them):
+  - Backups' push buttons in an inactive window at night, 4.19:1;
+  - Export's "Save to Disk" default button, 2.35:1, which macOS greys when the window is inactive and which is disabled with the actions;
+  - inactive windows' chrome.
+
+**Also:** `docs/RELEASE_CHECKLIST.md`'s pointer line gives the verdicts of 13 and 14 December. Its accessibility item stays unticked, because VoiceOver and keyboard navigation are still open.
+
 ## 2026-12-14 — Mac, DEBUG only: `-PaperTackDebugAppearance dark|light` sets the app's appearance (Claude, core engineer 2, PM team)
 
 QA 3's request, with the PM's yes and conditions.

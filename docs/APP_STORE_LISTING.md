@@ -446,12 +446,12 @@ There is no sign-in. Apple's rule leaves out third-party content outside the com
 
 ### Per device: what to tick
 
-Updated 2026-12-13 from QA 3's label verdicts of that day ("QA 3's label verdicts, 13 December, later" in `docs/TEST_MATRIX.md`).
+Updated 2026-12-14 from QA 3's label verdicts ("QA 3's label verdicts, 13 December, later", and the Mac's Sufficient Contrast verdict of 14 December, in `docs/TEST_MATRIX.md`).
 
 | Label | iPhone | iPad | Mac |
 |---|---|---|---|
 | Larger Text | **Tick** | **Tick** | Not offered for Mac apps |
-| Sufficient Contrast | **Tick** | **Tick** | Not yet |
+| Sufficient Contrast | **Tick** | **Tick** | **Tick** |
 | Dark Interface | **Tick** | **Tick** | **Tick** |
 
 **When a label is ticked** (the PM, 2026-12-13):
@@ -488,11 +488,21 @@ Updated 2026-12-13 from QA 3's label verdicts of that day ("QA 3's label verdict
 - **iPhone and iPad:** the sync card's lines on a build with iCloud (a simulator build says "Not set up in this build"), at the largest text size and in dark appearance.
 - **iPhone and iPad:** the scanner's live camera picture at the largest text size.
 
-**Sufficient Contrast, Mac: not yet.** Two things are open:
-- **Text-field prompts are not yet readable on the Mac.** `103db87` gives prompts the readable grey on iPhone and iPad, where QA measured 5.95:1 and 5.42:1. On the Mac, AppKit ignores the prompt's colour. QA 3's Mac picture at `0dd6971` shows Home's search prompt in the system's placeholder grey: 4.04:1 by day and 2.62:1 at night. Core engineer 2 has a follow-up that draws the words itself on the Mac, to be confirmed by QA's Mac picture.
-- **The system's greys** (values such as "None chosen", 3.35:1 by day) pass only with Increase Contrast. Measuring them that way means changing the owner's settings on that Mac. The PM decides.
-
-The chrome of inactive windows is drawn by the system and is not a finding (the PM, 2026-12-13).
+**Sufficient Contrast, Mac: tick** (QA 3's verdict, 14 December, in `0e8dc1b`). Measured with **Increase Contrast off**, so the label does not rely on that setting. It was measured by day (11:52 to 11:56) and at night (12:05 to 12:09). For the night look, the app was set dark with a Debug-only launch argument (`-PaperTackDebugAppearance dark`, `b29f475`); the Mac's own settings were not touched.
+- **Covered:** every Mac screen a launch argument reaches.
+  - the first launch;
+  - Home, a document, mark-up;
+  - Export, Redact, Compare, Summarize and Ask;
+  - the paywall, the gallery and All Documents;
+  - the five Settings tabs.
+- **What made it pass:**
+  - `ac56858` draws the Mac's text-field prompts in the readable grey itself, because AppKit ignores a prompt's colour;
+  - `2990eb7` gives the Mac's form values and footers the readable grey, in place of the system's greys.
+- **Not pictured, judged from the code** (no launch argument reaches them; they use the same helpers): Key details, Translate, the Text Box size, PDF attachments, Document Properties, and the other sheets' footers.
+- **Below 4.5:1 and outside Apple's criteria** (contrast rules don't cover inactive or disabled controls; the PM's ruling, 2026-12-14: leave them):
+  - **Backups' push buttons** ("Export All Documents…", "Choose Folder…") read 4.19:1 at night in an inactive window. They are system-drawn.
+  - **Export's "Save to Disk"** reads 2.35:1. It is the default button, which macOS greys when the window isn't active, and it is disabled whenever the actions are.
+  - **Inactive windows' chrome** is drawn by the system and is not a finding (the PM, 2026-12-13).
 
 ### VoiceOver, later
 
