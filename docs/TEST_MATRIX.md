@@ -1,3 +1,14 @@
+## 2026-12-14 — PaperTackDebugShowProfile, again: Home asks for Profile until it has appeared (Claude, feature engineer 2, PM team)
+
+At `94d2853` the hook did not open Profile on the Mac (QA 3): four launches of the dev app built at `94d2853` (debug, 0 warnings), throwaway library, `-PaperTackDebugSkipWelcome YES -PaperTackDebugShowProfile YES`, light and dark, `open -n -g`. At 15:22:27 and 15:22:50 there was one 1440 × 900 window each, Home with no sheet. At 15:23:08 the window list, polled at about 3, 6, 10, 15 and 20 s, stayed at one window, with the argument passed. At 15:23:41 a background capture of the main window showed Home with no Profile. That hook asked once, from the Profile button, and spent its once-a-launch flag on the asking. A sheet asked for while the window settles can be lost, and the wide header builds that button in both of its layouts (`ViewThatFits`). Now, all inside `#if DEBUG` in `LibraryHome.swift`, Home's body waits 1 s, then asks again, off and on, up to 10 times 1.1 s apart, until Profile's `onAppear` says it has appeared; closed after that, it stays closed. Release code is unchanged. The source tests cannot see a sheet open, so the Mac green is QA 3's launch of this commit.
+
+| Check | Result |
+|---|---|
+| Mac, `DebugArgumentsInReleaseTests` | `./scripts/test.sh --filter DebugArgumentsInReleaseTests` (verify copy, `94d2853` plus the fix), 15:27:06–15:27:28, load 2.4: **3 tests in 1 suite passed**, 0 warnings; the new read is inside `#if DEBUG`. This build compiled the change and linked the Mac app's executable (15:27:25). |
+| Mac dev app | `./scripts/build-mac-app.sh`, 15:27:32–15:27:35: built, 0 warnings; nothing was left to compile, so it packaged that executable. Not opened. |
+| iOS compile | build-for-testing for the iPhone 17 Pro, no simulator booted, 15:27:35–15:27:53: **TEST BUILD SUCCEEDED**, 0 warnings. |
+| The hook on the Mac | **Not yet seen**: QA 3 launches this commit's dev app with the arguments above, polling the window list from about 1 s. |
+
 ## 2026-12-14 — PaperTackDebugShowProfile: debug-only, Home opens Profile once at launch (Claude, feature engineer 2, PM team)
 
 The PM's task: nobody had measured the Mac's Profile, because only clicks open it and on the Mac they land on the owner's screen; QA 3 saw its "Upgrade to Pro" as a white capsule with no visible label in a background capture of a window that was not key. `-PaperTackDebugShowProfile YES` opens Profile from Home's Profile button (`DashboardView`, `LibraryHome.swift`) once a launch, as `-PaperTackDebugShowSettings` opens the Settings window. It is read inside `#if DEBUG`; the Release guard `DebugArgumentsInReleaseTests` keeps every `PaperTackDebug…` read there, and its new `theScreenHooksAreRead` holds the hooks QA relies on (Settings, Tools, Profile) to being read at all.

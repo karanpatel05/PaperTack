@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — `-PaperTackDebugShowProfile` asks again until Profile has appeared; at `94d2853` it did not open Profile on the Mac (feature engineer 2, PM team, 2026-12-14; QA 3's four launches). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/LibraryHome.swift`, `DashboardView`'s debug hook only).** Release code unchanged. The Mac check is QA 3's launch. Details: TEST_MATRIX "PaperTackDebugShowProfile, again".
+
 **Claude released — debug-only `-PaperTackDebugShowProfile YES`: Home opens Profile once at launch (feature engineer 2, PM team, 2026-12-14; the PM's task). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/LibraryHome.swift` (`DashboardView`'s Profile button only), `Tests/PaperTackUITests/DebugArgumentsInReleaseTests.swift`).** Read inside `#if DEBUG`. Details: TEST_MATRIX "PaperTackDebugShowProfile".
 
 **Claude released — yes on the release engineer's `1cd7228`, build number 3 (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Only project.yml and the dev script change, the generated project says 3, and the plist tests pass (10).

@@ -22,8 +22,8 @@ struct DashboardView: View {
     @ScaledMetric(relativeTo: .title2) private var profileGlyphSize: CGFloat = 26
     @State private var showProfile = false
     #if DEBUG
-    /// Profile opened by `-PaperTackDebugShowProfile`, once a launch: closed,
-    /// it stays closed when Home is drawn again.
+    /// Profile has appeared for `-PaperTackDebugShowProfile`: closed, it
+    /// stays closed when Home is drawn again.
     private static var debugProfileShown = false
     #endif
     @State private var homeSearch = ""
@@ -58,6 +58,9 @@ struct DashboardView: View {
         // A search submitted from Home belongs to that library visit. Returning
         // Home must not leave an invisible filter on later folder navigation.
         .onAppear { model.searchText = "" }
+        #if DEBUG
+        .task { await showProfileForDebugLaunch() }
+        #endif
         .sheet(isPresented: $creatingNotebook, onDismiss: openCreatedNotebook) {
             NotebookCreationSheet(model: model) { createdItemID = $0 }
         }
@@ -192,19 +195,35 @@ struct DashboardView: View {
         #if os(macOS)
         .help(L10n.profile)
         #endif
-        .sheet(isPresented: $showProfile) { ProfileView(session: model.session, store: .shared) }
-        #if DEBUG
-        .task {
-            // Screenshot hook: `-PaperTackDebugShowProfile YES` opens Profile
-            // once at launch, so the screen can be seen and measured without
-            // clicks where no UI test taps (the Mac's, the PM, 2026-12-14).
-            if !Self.debugProfileShown, UserDefaults.standard.bool(forKey: "PaperTackDebugShowProfile") {
-                Self.debugProfileShown = true
-                showProfile = true
-            }
+        .sheet(isPresented: $showProfile) {
+            ProfileView(session: model.session, store: .shared)
+                #if DEBUG
+                .onAppear { Self.debugProfileShown = true }
+                #endif
         }
-        #endif
     }
+
+    #if DEBUG
+    /// Screenshot hook: `-PaperTackDebugShowProfile YES` opens Profile at
+    /// launch, so the screen can be seen and measured without clicks where no
+    /// UI test taps (the Mac's, the PM, 2026-12-14). Asked once, from the
+    /// button, it did not open on the Mac (QA 3, `94d2853`): a sheet asked for
+    /// while the window settles can be lost, and the wide header builds the
+    /// button in both of its layouts. So Home waits a moment, then asks again,
+    /// off and on, until Profile has appeared; closed after that, it stays
+    /// closed.
+    private func showProfileForDebugLaunch() async {
+        guard UserDefaults.standard.bool(forKey: "PaperTackDebugShowProfile") else { return }
+        try? await Task.sleep(for: .seconds(1))
+        for _ in 0..<10 {
+            if Self.debugProfileShown || Task.isCancelled { return }
+            showProfile = false
+            try? await Task.sleep(for: .milliseconds(100))
+            showProfile = true
+            try? await Task.sleep(for: .seconds(1))
+        }
+    }
+    #endif
 
     private var greeting: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
