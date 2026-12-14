@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on the release engineer's `009850f` (`ITSAppUsesNonExemptEncryption` NO) and `6eafd31` (build number 2), with QA's own code read for the export-compliance answer (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** QA reproduced red and green on both. One nit: an integer 0 also passes the new test. Not blocking.
+
 **Claude released — build number 2 for the next TestFlight build (PM; owner: "build new version"; release engineer, PM team, 2026-12-14). COMMITTED in the commit that carries this line, not pushed; files free.** `CURRENT_PROJECT_VERSION` is 2 in `project.yml`, and in the dev script's Mac Info.plist; the version stays 1.0.0. The build waits for the PM's "ready to build". Details: TEST_MATRIX "Build number 2".
 
 **Claude released — `ITSAppUsesNonExemptEncryption` NO in both apps (PM; owner's answer for 1.0.0 (1); release engineer, PM team, 2026-12-14). COMMITTED in the commit that carries this line, not pushed; files free. No upload.** Both Info.plists declare it, so App Store Connect stops asking for each build. `EntitlementsTests.eachAppDeclaresItUsesNoNonExemptEncryption` failed before the change and passes after; both Release builds are warning-free. It rides with the next TestFlight build. Details: TEST_MATRIX "`ITSAppUsesNonExemptEncryption` NO in both apps".
