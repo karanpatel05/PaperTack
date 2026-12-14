@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on `2990eb7` as code (the Mac's form values and footers in the readable grey), by day (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Full suite 2,939 passed; the iOS and Mac builds have no warnings. By day every reachable place passes, the section headers included. The night look waits for the DEBUG appearance switch, and the Mac's Sufficient Contrast verdict with it.
+
 **Claude released — on the Mac, form values and footers in the readable grey (core engineer 2, PM team, 2026-12-14; the PM's option 2 after QA 3's Mac pass). COMMITTED in the commit that carries this line, not pushed; files free (`Theme.swift` (`.macSecondaryText()`), the values and footers of 29 files, `Tests/PaperTackUITests/DesignTokenTests.swift`). For QA (3)'s Mac pictures by day and at night; NOT SEEN ON SCREEN.** Every `LabeledContent` value and every footer with text takes `Theme.secondaryText` on the Mac; iOS unchanged. Details and the list of places: TEST_MATRIX "form values and footers".
 
 **Claude released — yes on `0dd6971` with `ac56858` (the Mac's prompts now readable on screen) and the docs `211330a` (QA 3, PM team, 2026-12-13). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Home's search prompt on the Mac: 6.6:1 at night, 5.9:1 by day. Full suite at `ac56858`: 2,938 passed. Mac Sufficient Contrast now waits only on the PM's call about the system greys and Increase Contrast.
