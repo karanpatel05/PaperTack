@@ -3,6 +3,7 @@ import PDFKit
 import Testing
 import PaperTackCore
 import PaperTackExport
+import PaperTackImport
 import PaperTackStore
 import PaperTackTestSupport
 @testable import PaperTackUI
@@ -248,6 +249,42 @@ import PaperTackTestSupport
         #expect(pdf.pageCount == 1)
         #expect(pdf.page(at: 0)?.string?.contains("Alpha") == true)
         #expect(try await env.store.items(in: .all).count == 2, "exporting must not change the library")
+    }
+
+    /// A PDF kept as a file (one that could not become pages) goes into a
+    /// free user's archive with the PaperTack mark, and into Pro's as it came
+    /// (owner, 2026-12-14: no free export without the mark).
+    @Test func aFreeUsersKeptPDFGoesInMarkedAndProsAsItCame() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let letter = root.appendingPathComponent("Kept.pdf")
+        let bytes = SyntheticDocuments.textPDF(pages: ["Kept as a file"])
+        try bytes.write(to: letter)
+        let session = try await readySession()
+        let env = try #require(session.environment)
+        let item = try await FileItemImporter(store: env.store).importFile(at: letter)
+
+        func archived(free: Bool) async throws -> Data {
+            let model = BulkExportModel(session: session)
+            model.entitlements = { (Watermark.freeExportMark(allowsRemoval: !free), !free) }
+            model.start([item.id], archiveName: free ? "Free" : "Pro")
+            try await settle { model.output != nil }
+            let output = try #require(model.output)
+            defer { model.finish() }
+            #expect(try entries(of: output.files[0]) == ["Kept.pdf"])
+            let extracted = root.appendingPathComponent(free ? "free" : "pro", isDirectory: true)
+            let unzip = Process()
+            unzip.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
+            unzip.arguments = ["-q", output.files[0].path, "-d", extracted.path]
+            try unzip.run()
+            unzip.waitUntilExit()
+            return try Data(contentsOf: extracted.appendingPathComponent("Kept.pdf"))
+        }
+        let pro = try await archived(free: false)
+        #expect(pro == bytes, "Pro's kept PDF was changed")
+        let free = try await archived(free: true)
+        #expect(free != bytes, "a free user's kept PDF went in unmarked")
+        let page = try #require(PDFDocument(data: free)?.page(at: 0))
+        #expect(page.string?.contains("Kept as a file") == true)
     }
 
     @Test func anArchiveOfOnlyFilesIsStillProduced() async throws {

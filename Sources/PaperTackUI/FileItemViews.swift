@@ -1,5 +1,6 @@
 import Foundation
 import PaperTackCore
+import PaperTackExport
 import PaperTackStore
 import SwiftUI
 import UniformTypeIdentifiers
@@ -130,6 +131,10 @@ struct FileDetailsSheet: View {
     @State private var audioOffer: AudioExtractionOffer?
     /// The extraction under way, if any; closing the sheet cancels it.
     @State private var audioJob = AudioExtractionJob()
+    /// What Share and Save hand out: the file, or for a free user a PDF or
+    /// picture with the PaperTack mark (`OutgoingFile`).
+    @State private var outgoing: OutgoingFile?
+    @State private var proFeature: ProFeature?
 
     private var payload: FilePayload? { request.summary.file }
     private var shareURL: URL? { preparedCopy?.url ?? existingCopy?.url }
@@ -158,18 +163,23 @@ struct FileDetailsSheet: View {
                         LabeledContent(L10n.fileModified) { Text(verbatim: request.summary.item.modifiedAt.formatted(date: .abbreviated, time: .shortened)).macSecondaryText() }
                     }
                     Section {
-                        if let shareURL {
-                            ShareLink(item: shareURL) {
+                        if outgoing?.kind == .needsPro {
+                            Button { proFeature = .removeWatermark } label: {
+                                Label(L10n.exportShare, systemImage: "square.and.arrow.up")
+                            }
+                            .accessibilityIdentifier("file-share")
+                        } else if let sent = outgoing?.url {
+                            ShareLink(item: sent) {
                                 Label(L10n.exportShare, systemImage: "square.and.arrow.up")
                             }
                             .accessibilityIdentifier("file-share")
                         }
                         Button {
-                            isShowingSaver = true
+                            if outgoing?.kind == .needsPro { proFeature = .removeWatermark } else { isShowingSaver = true }
                         } label: {
                             Label(L10n.fileSaveCopy, systemImage: "arrow.down.circle")
                         }
-                        .disabled(shareURL == nil)
+                        .disabled(outgoing == nil)
                         .accessibilityIdentifier("file-save-copy")
                         #if os(iOS)
                         if photosCanTake, let shareURL {
@@ -190,6 +200,9 @@ struct FileDetailsSheet: View {
                             AudioExtractionRow(offer: audioOffer, source: shareURL, summary: request.summary, job: audioJob)
                         }
                     } footer: {
+                        if outgoing?.kind == .needsPro {
+                            Text(L10n.exportUnmarkable).macSecondaryText().accessibilityIdentifier("file-needs-pro")
+                        }
                         Text(L10n.fileDetailsFooter).macSecondaryText()
                     }
                 }
@@ -204,9 +217,14 @@ struct FileDetailsSheet: View {
                     Button(L10n.done) { dismiss() }.accessibilityIdentifier("file-details-done")
                 }
             }
-            .fileExporter(isPresented: $isShowingSaver, document: shareURL.map(ExportedFile.init),
-                          contentType: UTType(payload?.uti ?? "") ?? .data,
-                          defaultFilename: payload?.originalFilename) { _ in }
+            .fileExporter(isPresented: $isShowingSaver, document: outgoing?.url.map(ExportedFile.init),
+                          contentType: outgoing?.kind == .marked
+                              ? (outgoing?.url.flatMap { UTType(filenameExtension: $0.pathExtension) } ?? .data)
+                              : (UTType(payload?.uti ?? "") ?? .data),
+                          defaultFilename: outgoing?.kind == .marked ? outgoing?.url?.lastPathComponent : payload?.originalFilename) { _ in }
+            .proPaywall($proFeature)
+            // Pro bought from the paywall, or lapsed: hand out what this user may now take.
+            .onChange(of: SubscriptionStore.shared.allows(.removeWatermark)) { _, _ in Task { await prepareOutgoing() } }
             .alert(L10n.genericErrorTitle, isPresented: $failed) {
                 Button(L10n.ok) {}
             } message: {
@@ -231,6 +249,7 @@ struct FileDetailsSheet: View {
                     photosCanTake = await SaveToPhotos.photosCanTake(video: shareURL)
                 }
                 #endif
+                await prepareOutgoing()
                 if let shareURL, let payload {
                     audioOffer = await AudioExtractionOffer.for(shareURL, uti: payload.uti)
                 }
@@ -241,6 +260,19 @@ struct FileDetailsSheet: View {
         #if os(macOS)
         .frame(minWidth: 420, idealWidth: 460, minHeight: 320, idealHeight: 380)
         #endif
+    }
+
+    /// The file as this user may take it: the original for Pro, a marked copy
+    /// of a free user's PDF or picture (owner, 2026-12-14).
+    private func prepareOutgoing() async {
+        guard let shareURL, let payload else { return }
+        do {
+            outgoing = try await OutgoingFile.prepare(shareURL, uti: payload.uti, filename: payload.originalFilename,
+                                                      freeMark: Watermark.freeExportMark)
+        } catch {
+            outgoing = nil
+            failed = true
+        }
     }
 
     #if os(iOS)

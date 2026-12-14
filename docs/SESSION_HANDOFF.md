@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — a free user's PDFs and pictures kept as files, and a PDF's attachments, go out with the PaperTack mark (core engineer 2, PM team, 2026-12-14; owner: no free export without the mark, backups excepted). COMMITTED in the commit that carries this line, not pushed; all files of my 15:37 claim are free.** Share, Save, bulk export and Wi-Fi Transfer; one that cannot be marked waits for Pro, said in one line. Details: TEST_MATRIX "kept as files".
+
 **Claude released — the free PaperTack mark on a light plate, readable on any page (core engineer 2, PM team, 2026-12-14; the PM's yes after showing the owner the picture). COMMITTED in the commit that carries this line, not pushed; these files free (`Sources/PaperTackExport/Watermark.swift`, `WatermarkDrawing.swift`, new `Tests/PaperTackExportTests/FreeMarkPlateTests.swift`, `WatermarkTests.swift`).** Part 2 of the free mark is still claimed above. Details: TEST_MATRIX "on a light plate".
 
 **Claude released — Export's watermark for a free user: None and Custom are Pro, a free user starts at PaperTack (core engineer 2, PM team, 2026-12-14; owner: "only paid user should have none or custom option for watermark"). COMMITTED in the commit that carries this line, not pushed; these files free (`ProFeature.swift`, `ExportWatermarkSection.swift`, `ExportSheet.swift`, `Localization.swift`, the three `Localizable.strings` (my lines only), new `Tests/PaperTackUITests/WatermarkPresetsProTests.swift`).** Parts 1 and 2 of the free mark are still claimed above. Details: TEST_MATRIX "None and Custom are Pro".

@@ -2288,3 +2288,6 @@
 
 /* The Custom watermark is Pro (core engineer 2, 2026-12-14) */
 "pro.feature.customWatermark" = "Votre propre texte de filigrane";
+
+/* A free user's file that cannot carry the mark (core engineer 2, 2026-12-14) */
+"export.unmarkable" = "Ce fichier ne peut pas porter la marque %1$@ : le partager ou l’enregistrer demande %1$@ Pro.";

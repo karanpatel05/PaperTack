@@ -1159,6 +1159,8 @@ extension L10n {
     static var proFeatureHandwriting: String { tr("pro.feature.handwriting") }
     static var proFeatureReaderLimits: String { tr("pro.feature.readerLimits") }
     static var proFeatureCustomWatermark: String { tr("pro.feature.customWatermark") }
+    /// Why a free user's PDF or picture that cannot carry the mark waits for Pro.
+    static var exportUnmarkable: String { tr("export.unmarkable", Brand.displayName) }
     static var proFeatureSync: String { tr("pro.feature.sync") }
     // Summarize and Ask This Document (feature engineer, 2026-12-05)
     static var aiSummarize: String { tr("ai.summarize") }

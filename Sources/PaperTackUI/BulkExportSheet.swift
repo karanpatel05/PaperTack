@@ -89,6 +89,8 @@ final class BulkExportModel {
         task = Task {
             do {
                 var entries: [LibraryExportEntry] = []
+                /// Each kept file's type, for the mark a free user's PDFs and pictures carry.
+                var fileTypes: [URL: String] = [:]
                 for id in ids {
                     guard let item = try await env.store.item(id), !item.isDeleted else { continue }
                     if let payload = try await env.store.filePayload(id) {
@@ -96,8 +98,9 @@ final class BulkExportModel {
                         // and its original is resolved through the record's
                         // own kind: an assumed kind names a file that was
                         // never written and costs the whole archive.
-                        entries.append(.file(name: item.name, originalFilename: payload.originalFilename,
-                                             url: try await env.store.originalURL(for: payload.assetID)))
+                        let original = try await env.store.originalURL(for: payload.assetID)
+                        fileTypes[original] = payload.uti
+                        entries.append(.file(name: item.name, originalFilename: payload.originalFilename, url: original))
                     } else {
                         entries.append(.document(LibraryExportItem(name: item.name, pages: try await env.store.pages(of: id))))
                     }
@@ -108,7 +111,21 @@ final class BulkExportModel {
                 if !SubscriptionStore.shared.hasLoaded { await SubscriptionStore.shared.refresh() }
                 // Cancelled while waiting: nothing is started, so nothing is left behind.
                 try Task.checkCancellation()
-                let pdfOptions = Self.pdfOptions(self.entitlements())
+                let entitlements = self.entitlements()
+                let pdfOptions = Self.pdfOptions(entitlements)
+                // A free user's PDFs and pictures kept as files carry the mark
+                // as well (owner, 2026-12-14); kept alive until the archive is made.
+                var outgoing: [OutgoingFile] = []
+                for (index, entry) in entries.enumerated() {
+                    guard case .file(let name, let originalFilename, let url) = entry, let uti = fileTypes[url] else { continue }
+                    let out = try await OutgoingFile.prepare(url, uti: uti, filename: originalFilename, freeMark: entitlements.freeMark)
+                    guard let sent = out.url else { throw UnmarkableFile() }
+                    if out.kind == .marked {
+                        entries[index] = .file(name: name, originalFilename: sent.lastPathComponent, url: sent)
+                        outgoing.append(out)
+                    }
+                }
+                try Task.checkCancellation()
                 let output = try await env.exporter.exportArchive(entries, archiveName: archiveName,
                                                                   pdfOptions: pdfOptions, preset: preset) { progress in
                     Task { @MainActor in
@@ -126,6 +143,8 @@ final class BulkExportModel {
                 }
             } catch is CancellationError {
                 if run == mine { phase = .idle }
+            } catch is UnmarkableFile {
+                if run == mine { phase = .failed(L10n.exportUnmarkable) }
             } catch {
                 if run == mine { phase = .failed(ExportSheet.message(forFailure: error)) }
             }

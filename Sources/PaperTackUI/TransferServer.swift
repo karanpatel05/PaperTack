@@ -343,8 +343,19 @@ import Darwin
             }
             let url = env.store.assets.url(for: payload.assetID, kind: record.kind)
             let name = payload.originalFilename.isEmpty ? summary.item.name : payload.originalFilename
-            events.append(Event(kind: .sent(name)))
-            return peer.sendFile(url, headers: Self.downloadHeaders(name: name), cleanup: {})
+            // A free user's PDF or picture goes with the PaperTack mark, as
+            // a document does (owner, 2026-12-14).
+            guard let out = try? await OutgoingFile.prepare(url, uti: payload.uti, filename: name,
+                                                            freeMark: entitlements().freeMark) else {
+                return peer.respond(status: 500)
+            }
+            guard let sent = out.url else {
+                return peer.respond(status: 403, headers: Self.common + [("Content-Type", "text/plain; charset=utf-8")],
+                                    body: Data(L10n.exportUnmarkable.utf8))
+            }
+            let sentName = out.kind == .marked ? sent.lastPathComponent : name
+            events.append(Event(kind: .sent(sentName)))
+            return peer.sendFile(sent, headers: Self.downloadHeaders(name: sentName), cleanup: { withExtendedLifetime(out) {} })
         }
         guard let pages = try? await env.store.pages(of: id), !pages.isEmpty,
               let output = try? await env.exporter.export(itemName: summary.item.name, pages: pages,

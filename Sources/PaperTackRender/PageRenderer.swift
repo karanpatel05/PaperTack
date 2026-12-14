@@ -775,7 +775,7 @@ public struct PageRenderer: Sendable {
 
     /// Draws a PDF page as vectors into a context currently in source space,
     /// then the marks it keeps in annotations, which `drawPDFPage` leaves out.
-    static func drawPDFContent(_ document: CGPDFDocument, pageNumber: Int, sourceSize: CGSize,
+    public static func drawPDFContent(_ document: CGPDFDocument, pageNumber: Int, sourceSize: CGSize,
                                annotations: PageAnnotations? = nil, in ctx: CGContext) {
         guard let pdfPage = document.page(at: pageNumber) else { return }
         let box = pdfPage.getBoxRect(.cropBox)

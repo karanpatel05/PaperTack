@@ -1,8 +1,10 @@
 import Foundation
 import PaperTackCore
+import PaperTackExport
 import PaperTackImport
 import PaperTackStore
 import SwiftUI
+import UniformTypeIdentifiers
 #if os(iOS)
 import QuickLook
 import UIKit
@@ -155,6 +157,11 @@ struct PDFAttachmentDetail: View {
     @State private var copy: PDFAttachmentCopy?
     /// A second copy for Save a Copy, which moves the file it is given.
     @State private var saving: PDFAttachmentCopy?
+    /// What Share and Save hand out: the attachment, or for a free user a
+    /// PDF or picture with the PaperTack mark (`OutgoingFile`).
+    @State private var outgoing: OutgoingFile?
+    @State private var savingOutgoing: OutgoingFile?
+    @State private var proFeature: ProFeature?
     @State private var problem: String?
     @State private var isPreviewing = false
     @State private var isSaving = false
@@ -195,7 +202,11 @@ struct PDFAttachmentDetail: View {
         .sheet(isPresented: $isPreviewing) {
             if let copy { PDFAttachmentPreview(copy: copy, title: attachment.name) }
         }
-        .fileMover(isPresented: $isSaving, file: saving?.url) { _ in saving = nil }
+        .fileMover(isPresented: $isSaving, file: savingOutgoing?.url ?? saving?.url) { _ in
+            saving = nil
+            savingOutgoing = nil
+        }
+        .proPaywall($proFeature)
     }
 
     @ViewBuilder private var actions: some View {
@@ -207,11 +218,21 @@ struct PDFAttachmentDetail: View {
             Text(problem)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("attachment-error")
-        } else if let copy {
+        } else if copy != nil {
             Button { isPreviewing = true } label: { Label(L10n.attachmentsOpen, systemImage: "eye") }
                 .accessibilityIdentifier("attachment-open")
-            ShareLink(item: copy.url) { Label(L10n.attachmentsShare, systemImage: "square.and.arrow.up") }
+            if outgoing?.kind == .needsPro {
+                Button { proFeature = .removeWatermark } label: {
+                    Label(L10n.attachmentsShare, systemImage: "square.and.arrow.up")
+                }
                 .accessibilityIdentifier("attachment-share")
+                Text(L10n.exportUnmarkable)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("attachment-needs-pro")
+            } else if let sent = outgoing?.url {
+                ShareLink(item: sent) { Label(L10n.attachmentsShare, systemImage: "square.and.arrow.up") }
+                    .accessibilityIdentifier("attachment-share")
+            }
             Button { Task { await saveCopy() } } label: {
                 Label(L10n.attachmentsSave, systemImage: "folder")
             }
@@ -237,15 +258,31 @@ struct PDFAttachmentDetail: View {
     private func prepare() async {
         guard attachment.mayCopy, copy == nil else { return }
         do {
-            copy = try await write()
+            let written = try await write()
+            copy = written
+            outgoing = try await Self.outgoing(for: written)
         } catch {
             problem = Self.message(for: error)
         }
     }
 
+    /// The attachment as this user may take it out (owner, 2026-12-14).
+    private static func outgoing(for copy: PDFAttachmentCopy) async throws -> OutgoingFile {
+        let type = UTType(filenameExtension: copy.url.pathExtension) ?? .data
+        return try await OutgoingFile.prepare(copy.url, uti: type.identifier, filename: copy.url.lastPathComponent,
+                                              freeMark: Watermark.freeExportMark)
+    }
+
     private func saveCopy() async {
         do {
-            saving = try await write()
+            let written = try await write()
+            let out = try await Self.outgoing(for: written)
+            guard out.kind != .needsPro else {
+                proFeature = .removeWatermark
+                return
+            }
+            saving = written
+            savingOutgoing = out
             isSaving = true
         } catch {
             problem = Self.message(for: error)

@@ -1,3 +1,30 @@
+## 2026-12-14 — A free user's PDFs and pictures kept as files, and a PDF's attachments, go out with the PaperTack mark (Claude, core engineer 2, PM team)
+
+The owner: "a free users should not have option to export any document without watermark of papertack". Then, offered the choices, "Everything except backups". The PM ruled that files with no page go as they are, and that one which cannot be marked waits for Pro.
+
+**Already marked before this commit, for a free user.** Everything from the export sheet, including an imported PDF or picture exported unchanged: pictures are always drawn again, and a PDF page is copied through only when there is no mark to draw (`PDFPassThrough.isUntouched`, test `theFreeMarkStopsAnUntouchedPDFBeingHandedBack`). Print, Compress, the documents in bulk export, and Wi-Fi Transfer documents were marked too.
+
+**Unmarked until now.** A file kept as it came went out as itself: a PDF or picture that could not become pages, or an attachment added to the library as a file. So did a PDF's attachments. That covered Share, Save to Files, bulk export and Wi-Fi Transfer (`FileDetailsSheet`, `PDFAttachmentDetail`, `BulkExportModel`, `TransferServer.send`).
+
+- **`MarkedFileCopy` (PaperTackExport).**
+  - A PDF is drawn again page by page into a new PDF: as vectors, upright, with the marks its annotations keep for paper (`PageRenderer.drawPDFContent`, now public). The mark goes over each page. Its words stay its own.
+  - A picture is read upright (its orientation applied), marked, and written back in its own format. Where the system cannot write that format, it goes as PNG; transparency is kept.
+  - A PDF that needs a password, or whose author limited copying or printing, is **unmarkable**: a copy drawn again would drop the lock or the limits. So is a picture the system cannot read.
+  - Anything else **cannot carry a mark**.
+- **`OutgoingFile` (PaperTackUI).** It decides what goes out: as it is for Pro, a marked copy for a free user's PDF or picture, `needsPro` for one that cannot be marked. The copy lives as long as it does.
+  - **Share and Save** of a file item and of an attachment open the paywall (`removeWatermark`) for `needsPro`. A line under them says why: "This file can't carry the PaperTack mark, so sharing or saving it needs PaperTack Pro." (en/fr/es, `export.unmarkable`).
+  - **Bulk export** marks the kept PDFs and pictures in a free user's archive. One that cannot be marked stops the archive with that line.
+  - **Wi-Fi Transfer** sends the marked copy. One that cannot be marked is answered 403 with that line.
+- **Unchanged.** Pro's files go as they are. Sound, video, archives, Office files and other data go as they are for everyone. Settings → Export All Documents and Automatic Backup stay clean; they do not go through `OutgoingFile`.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter 'MarkedFileCopyTests\|OutgoingFileTests\|BulkExportTests'`, **before** (Mac, clean copy at `eb39267`, `carriesMark` answering no for every type) | **Failed, as it should** (15:55:35 to 15:57:00, load 5.23). Two test runs: **7 tests in 1 suite, 13 issues** (MarkedFileCopyTests) and **15 tests in 2 suites, 9 issues**. A free user's PDF and picture went out as they came; the locked one went out too. One warning, an unused `copy` binding in `PDFAttachmentDetail`, was fixed before green. |
+| The same plus `LocalizationTests\|TransferServerTests\|PDFAttachmentsTests\|AttachmentExportTests\|FilePreviewTests\|FreeMarkPlateTests\|WatermarkExportTests\|DesignTokenTests` | First try, 15:57:11 to 15:57:38, load 9.00: **1 issue in 63 tests.** `frenchUsesFrenchTypography`: the French line had a plain space before its colon; it now has U+202F. |
+| The same, on the tree as committed (15:57:51 to 15:58:01, load 6.13) | **Pass: 99 tests in 12 suites**, as three test runs (63 in 7, 8 in 1, 28 in 4), no warning. |
+
+**Not run:** a kept file shared or saved in the app on iPhone, iPad or the Mac; a Wi-Fi Transfer download from a browser; the iOS Simulator compile. Those are QA 3's.
+
 ## 2026-12-14 — The free PaperTack mark on a light plate, readable on any page (Claude, core engineer 2, PM team)
 
 The owner's TestFlight export of a photo of a dark wooden desk looked unmarked. The mark was there: the brand's violet (`#5521CB`) at 55% measured **1.05:1** against that wood (RGB 87,55,57), and **3.0:1** even on white. Pictures before and after: `core2-free-mark-before-after-2026-12-14.png` in the PM's notes folder. The PM approved the plate after showing the owner the picture.

@@ -2288,3 +2288,6 @@
 
 /* The Custom watermark is Pro (core engineer 2, 2026-12-14) */
 "pro.feature.customWatermark" = "Tu propio texto de marca de agua";
+
+/* A free user's file that cannot carry the mark (core engineer 2, 2026-12-14) */
+"export.unmarkable" = "Este archivo no puede llevar la marca de %1$@, así que compartirlo o guardarlo requiere %1$@ Pro.";
