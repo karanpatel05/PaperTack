@@ -19,7 +19,7 @@ PaperTack keeps documents and handwritten notes together: scan or import PDFs, p
 
 FREE AND PRO
 Free: scanning, importing, the library, reading, pen/highlighter/eraser, three notebooks, PDF/JPEG/PNG export (with a small "PaperTack" mark), backup.
-Pro (auto-renewable, monthly or yearly, one-week free trial): unlimited notebooks, text recognition and search in scans, searchable PDF/text/Word export, password-protected PDFs, merge/split/extract pages, shapes and text markup, signatures, saving filled PDF forms, Compress, Redact, export without the mark, and Summarize, Ask and Key Details (on-device AI). Existing work is never locked or removed when a subscription ends.
+Pro (auto-renewable, monthly or yearly, one-week free trial): unlimited notebooks, text recognition and search in scans, searchable PDF/text/Word export, password-protected PDFs, merge/split/extract pages, shapes and text markup, signatures, saving filled PDF forms, Compress, Redact, exports with no watermark or with your own watermark text, and Summarize, Ask and Key Details (on-device AI). Existing work is never locked or removed when a subscription ends.
 
 THE PAYWALL
 - Home > Profile (the person button, top right) > Upgrade to Pro, with Restore Purchases and Manage Subscription.
@@ -34,7 +34,7 @@ TRYING PRO FEATURES (in a document; Document Tools is the top-right toolbar butt
 - Merge: library > Select > two documents > Merge Documents. Split: Document Tools > Edit Pages > Split.
 - Shapes: toolbar > Shapes. Text markup: Document Tools > Annotate > Highlight Text.
 - Signature, Fill Form, Compress, Redact: in Document Tools.
-- No mark: share button > switch off "PaperTack mark".
+- No watermark: share button > Watermark > None, and switch off "PaperTack mark". Your own text: Watermark > Custom.
 
 PERMISSIONS (each asked only at first use)
 Camera: scanning and photos in notes. Microphone: Record Audio. Face ID: the optional app lock. Photos (add only): saving pages to Photos. Local network: Wi-Fi Transfer. Tracking (iPhone and iPad only): see ADS.
@@ -65,7 +65,7 @@ THINGS THAT MAY LOOK ODD
 
 Source: `Sources/PaperTackUI/ProFeature.swift` (the one list; the paywall is built from it) and `docs/PRO_SUBSCRIPTIONS.md` (the boundary the owner approved on 2026-11-13).
 
-**Free:** scan, import, the library and ZIP; crop, rotate and filters; reading (find, select and copy text, links, Go to Page, bookmarks, print, night mode); pen, highlighter and eraser; PDF, JPEG and PNG export with a small PaperTack mark; backup (Export All, automatic backup); three notebooks; smart names after an import and Translate Page (on-device AI, §6).
+**Free:** scan, import, the library and ZIP; crop, rotate and filters; reading (find, select and copy text, links, Go to Page, bookmarks, print, night mode); pen, highlighter and eraser; PDF, JPEG and PNG export with a small PaperTack mark and a watermark (PaperTack, Confidential, Draft or Approved), and kept PDFs and pictures shared as marked copies; backup (Export All, automatic backup); three notebooks; smart names after an import and Translate Page (on-device AI, §6).
 
 **Pro** (`ProFeature`):
 
@@ -82,7 +82,7 @@ Source: `Sources/PaperTackUI/ProFeature.swift` (the one list; the paywall is bui
 | Compress | Document Tools → Process → Compress | `DocumentView` (`proMark(.compress)`), bulk export |
 | Redact | Document Tools → Process → Redact, or Find & Redact | `DocumentModel.redact` |
 | iCloud sync (owner, 2026-12-12: "icloud sync should be pro feature") | Settings → iCloud Sync → Sync with iCloud: without Pro, the paywall opens | `CloudSyncController` (`setEntitlement`, `EnableError.proRequired`), `CloudSyncSettingsView` (`turnOnRefusal`) |
-| Export without the PaperTack mark | Share button → switch off "PaperTack mark" | `ExportSheet`, `ExportWatermarkSection`, `CompressSheet`, bulk export |
+| Exports with no watermark, and your own watermark text | Share button → Watermark → None or Custom; switch off "PaperTack mark" | `ExportSheet`, `ExportWatermarkSection`, `OutgoingFile`, `CompressSheet`, bulk export |
 | Key details (on-device AI; offered only where Apple Intelligence can run, §6) | Open a receipt, invoice or business card that has text → title menu → Key Details | `KeyDetails.swift` (`KeyDetailsModel.isOffered`), `DocumentView` |
 | Extract Details (receipts, invoices and business cards; rule-based, on every device) | Open a document → Document Tools → Extract Details | `DocumentView` (`proMark(.keyDetails)`), `DetailsSheet` |
 
@@ -167,6 +167,9 @@ Translations of the purpose strings are in `Apps/iOS/Resources/<lang>.lproj/Info
 - **Microphone and recordings:** Record Audio is in a document's or notebook's title menu, and the recording stays in the library on the device. Transcription happens on the device. Read Aloud uses the system voice and needs no permission.
 - **Received files:** "Open in PaperTack", Copy to PaperTack, AirDrop and files put in PaperTack's folder in the Files app (or Finder over a cable) land in the library's **Inbox** folder. What cannot become pages is kept as the file it is.
 - **The PaperTack mark on free exports** is intended (owner, 2026-11-15); Pro can switch it off. It is never put on the stored document or a backup.
+  - **Since 2026-12-14** (owner), a free export also always carries a watermark (PaperTack, Confidential, Draft or Approved). None and Custom are Pro.
+  - **Kept files:** a free user's kept PDFs and pictures go out as marked copies. A locked PDF, or a picture the system can't read, needs Pro.
+  - **Other files:** audio, video, archives and Office files go as they are.
 - **App lock** (Settings → Privacy) hides the library behind Face ID, Touch ID or the device passcode. It does not encrypt; the footer says so.
 - **Mac:** no ads; sandboxed (§4). The paywall is reached from Profile or the Pro card on Home.
 

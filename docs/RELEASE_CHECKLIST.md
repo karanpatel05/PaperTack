@@ -30,7 +30,7 @@ The first public release is iOS, iPadOS and macOS together, in English, French a
 - [ ] Support, privacy and terms URLs exist and are linked from the paywall and Settings
 - [ ] **`Subscriptions.plist` has the two real product IDs and the Privacy, Terms and Support URLs, put in together:** done in `ee2e9c8` (2026-12-12). A Release build always reads it, and IDs without both legal pages are refused, so such a build sells nothing and locks nothing (`docs/APPLE_SETUP.md` §4). **Still to run: the Free and Pro boundary checked in a Release build:**
   - a free user is refused each Pro feature with the paywall;
-  - free exports carry the mark;
+  - free exports carry the mark and a watermark, None and Custom are refused, and a kept PDF or picture goes out marked;
   - ads show only where Pro is on sale;
   - a sandbox purchase unlocks everything and removes ads.
   - **The privacy and terms pages carry standard wording the owner chose on 2026-12-10, and no lawyer has reviewed them.** The owner knows it is not legal advice. A lawyer's read is required before the EEA, the UK or Switzerland are added. The European sections taken off the privacy page are kept in `docs/PRIVACY_EUROPE_UK_SECTIONS.md`.

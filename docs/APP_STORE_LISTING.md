@@ -196,7 +196,7 @@ An optional subscription adds:
 • Shapes, stamps and highlighting on text
 • Signatures, and saving filled PDF forms
 • Compress and Redact, with Find & Redact for names, places and organizations
-• Export without the PaperTack mark
+• Exports with no watermark, or your own watermark text
 • No ads on iPhone and iPad
 
 ON-DEVICE INTELLIGENCE (PRO)
@@ -208,7 +208,7 @@ These run on your device; the document is not sent anywhere. They can make mista
 
 GOOD TO KNOW
 • The free version on iPhone and iPad shows ads on Home and in lists, never inside a document or the scanner. The Mac app has no ads.
-• Free exports carry a small PaperTack mark.
+• Free exports, including PDFs and pictures shared as they are, carry a small PaperTack mark and a watermark: PaperTack, Confidential, Draft or Approved. Backups of your library carry none.
 • When a subscription ends, nothing is locked or removed. Your documents and what you made with Pro stay yours to open and export.
 
 SUBSCRIPTION
@@ -274,7 +274,7 @@ Un abonnement facultatif ajoute :
 • Les formes, les tampons et le surlignage du texte
 • Les signatures et l’enregistrement des formulaires PDF remplis
 • Compresser et Caviarder, avec Rechercher et caviarder pour les noms, les lieux et les organisations
-• L’export sans la marque PaperTack
+• Des exports sans filigrane, ou avec votre propre texte de filigrane
 • Aucune publicité sur iPhone et iPad
 
 INTELLIGENCE SUR L’APPAREIL (PRO)
@@ -286,7 +286,7 @@ Tout se fait sur votre appareil ; le document n’est envoyé nulle part. Des er
 
 BON À SAVOIR
 • La version gratuite sur iPhone et iPad affiche des publicités sur l’accueil et dans les listes, jamais dans un document ni dans le scanner. L’app Mac n’a aucune publicité.
-• Les exports gratuits portent une petite marque PaperTack.
+• Les exports gratuits, y compris les PDF et les images partagés tels quels, portent une petite marque PaperTack et un filigrane : PaperTack, Confidentiel, Brouillon ou Approuvé. Les sauvegardes de votre bibliothèque n’en portent pas.
 • Quand un abonnement prend fin, rien n’est verrouillé ni supprimé. Vos documents et ce que vous avez créé avec Pro restent à vous, à ouvrir et à exporter.
 
 ABONNEMENT
@@ -352,7 +352,7 @@ Una suscripción opcional añade:
 • Formas, sellos y resaltado de texto
 • Firmas y guardado de formularios PDF rellenados
 • Comprimir y Censurar, con Buscar y censurar para nombres, lugares y organizaciones
-• Exportación sin la marca PaperTack
+• Exportar sin marca de agua, o con tu propio texto de marca de agua
 • Sin anuncios en iPhone y iPad
 
 INTELIGENCIA EN EL DISPOSITIVO (PRO)
@@ -364,7 +364,7 @@ Todo ocurre en tu dispositivo; el documento no se envía a ningún lado. Puede c
 
 BUENO SABER
 • La versión gratuita en iPhone y iPad muestra anuncios en Inicio y en las listas, nunca dentro de un documento ni en el escáner. La app para Mac no tiene anuncios.
-• Las exportaciones gratuitas llevan una pequeña marca PaperTack.
+• Las exportaciones gratuitas, incluidos los PDF y las imágenes que compartes tal cual, llevan una pequeña marca PaperTack y una marca de agua: PaperTack, Confidencial, Borrador o Aprobado. Las copias de seguridad de tu biblioteca no llevan ninguna.
 • Cuando termina una suscripción, nada se bloquea ni se elimina. Tus documentos y lo que hiciste con Pro siguen siendo tuyos para abrir y exportar.
 
 SUSCRIPCIÓN

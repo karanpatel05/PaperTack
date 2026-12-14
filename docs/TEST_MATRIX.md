@@ -1,3 +1,28 @@
+## 2026-12-14 — Docs, website and store text: the free watermark rules (Claude, release docs writer, PM team)
+
+The owner's decisions of 2026-12-14, built in `ea19c24` (None and Custom are Pro, PaperTack to start), `eb39267` (the corner mark on a light plate) and `55af8ed` (kept PDFs and pictures go out marked), all QA 3: yes (`301a6a2`). The PM asked for every place that lists Free and Pro. Docs and pages only, read against those commits and the en/fr/es strings; nothing run.
+
+**The rules written:**
+- **The watermark:** free exports always carry one: PaperTack, Confidential, Draft or Approved, starting on PaperTack. None ("Exports with no watermark", `removeWatermark`) and Custom ("Your own watermark text", `customWatermark`) are Pro.
+- **The corner mark:** always on a free export, on its plate.
+- **Kept files:** kept PDFs and pictures, attachments, bulk export and Wi-Fi Transfer give a free user marked copies. A locked PDF or an unreadable picture needs Pro.
+- **Backups and other files:** backups stay clean. Audio, video, archives and Office files go as they are.
+
+**Changed:**
+- `docs/PRODUCT_SPEC.md`: the table's free export row and Pro row; a "Decided by the owner on 2026-12-14" list.
+- `docs/PRO_SUBSCRIPTIONS.md`: the Free and Pro lines (`removeWatermark`, the new `customWatermark`); the owner's decisions with the commits; bulk export's kept files.
+- `docs/APP_REVIEW_NOTES.md`:
+  - the paste-in text: the Pro list, and how to try it (Watermark → None or Custom, and the "PaperTack mark" switch);
+  - §2's Free list and Pro row;
+  - the note on the mark.
+- `docs/RELEASE_CHECKLIST.md`: the Release-build boundary check now names the watermark (nothing ticked).
+- `docs/APP_STORE_LISTING.md`: the store text's Pro line and "good to know" line, in English, French and Spanish. The French and Spanish words follow the app's strings ("Exports sans filigrane", "Exportar sin marca de agua"). The descriptions are 2,863, 3,482 and 3,227 characters, under 4,000. The captions and the subscriptions' text don't mention the mark.
+- `website/index.html`: the pricing line, the Free note and the Pro line.
+- `website/terms.html`: the free paragraph, the Pro list, and the "if Pro ends" paragraph.
+- `website/support.html`: "How do I export one document?" gains the watermark, kept files, Wi-Fi Transfer and backups; "if Pro ends" says the watermark returns too. `privacy.html` rebuilt unchanged.
+
+**For the PM:** `website/` changed, so gh-pages needs a republish once QA clears it.
+
 ## 2026-12-14 — A free user's PDFs and pictures kept as files, and a PDF's attachments, go out with the PaperTack mark (Claude, core engineer 2, PM team)
 
 The owner: "a free users should not have option to export any document without watermark of papertack". Then, offered the choices, "Everything except backups". The PM ruled that files with no page go as they are, and that one which cannot be marked waits for Pro.
