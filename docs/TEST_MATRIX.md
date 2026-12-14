@@ -1,3 +1,33 @@
+## 2026-12-13 — Scanner: the review's header and zoom controls at the largest text sizes on a phone (Claude, core engineer 2, PM team)
+
+QA 3's finding on the iPhone 17 Pro at AccessibilityXXXL, through the stand-in pictures (`-PaperTackDebugScannerImages`). The iPad showed the screen whole. On the scanner's review screen:
+- the title was cut to "Scan E…";
+- "Save…" put its "…" on a second line inside the button;
+- the zoom controls sat over the small page preview.
+
+**The change. Nothing changes at the ordinary sizes or on an iPad.**
+- **The header** (`ScannerWorkspaceView.stackedHeader`, at the accessibility sizes) takes the first of three layouts that fits:
+  1. the back button, the title and Save on one row;
+  2. else Save beside the back button, with the title on a line of its own, wrapping between words;
+  3. else Save under the back button.
+
+  Save keeps its words on one line. The title stays, visible, and still a header for VoiceOver. The iPad's wider row holds all three, as before.
+- **The zoom controls** (`ScannerZoomPreview`, at the accessibility sizes on a phone) sit beside the page, top-aligned, and the page fits in the width left. Elsewhere they stay over the page's corner.
+- **The wide (iPad) review's Save** is called as before.
+
+| Check | Result |
+|---|---|
+| `scripts/ui-test-one.sh --device 63992C10… ScannerReviewLargestTextUITests`, **before**: iPhone 17 Pro (iOS 26), copy at `1169f43` with only the new test, one boot at QA 3's slot, load 12.8 at start (21:34:16 to 21:38:02) | **Failed, as it should: 2 tests, 2 failures.** <br>• Title: en read "Scan E.." ("Edit" missing); fr "Modi..."; es "Editar..." ("escaneo" missing). <br>• Save: 103 pt tall against the one-line name field's 59, in all three languages; fr read "Enreg" / "istre..", es "Guar" / "dar..". <br>• Zoom: out, fit and in at x 230, 278 and 326 (44 × 44), all over the page preview (20, 400.7, 362 × 112.3). |
+| The same boot, with the fix: `ScannerReviewLargestTextUITests` and `ScannerWorkspaceUITests/testReviewEditsSaveAndReopen` (21:38:02 to 21:40:35; the load had risen to 63 from this run's own build and simulator) | **Pass: 3 tests, 0 failures.** In the screenshots, Save is on one line beside the back button ("Save…", "Enregistrer…"), and the title is whole on its own line ("Scan Edit", "Modifier le scan"). The zoom capsule sits right of the page, off it. |
+
+The simulator was shut down at 21:40:38 and the claim released.
+
+**Not run:**
+- An iPad at the largest size. Its header keeps the one row, and its zoom code path is unchanged; QA 3's 13-inch picture shows the header whole.
+- `ScannerPresetsLargestTextUITests` again.
+- The whole UI suite; the unit suite.
+- A device.
+
 ## 2026-12-13 — The scanner review's preset chips keep their names whole at the largest text sizes (Claude, feature engineer 2, PM team)
 
 QA 3's Larger Text finding (13-inch, iPadOS 27.0, AccessibilityXXXL, through `-PaperTackDebugScannerImages`; picture `qa3-scanner-review-ipad-xxxl-2026-12-13.png`): the "Page presets" chips cut their names to a letter or two ("O", "A", "E", "G", "Bl", "H", "C…"). `ScannerPresetStrip.tile` put each name in a fixed 64 × 28-point box with two lines of `caption2`, which grows with the text size. At the accessibility sizes each name now sits on one line at its own width and the chip grows with it; the strip already scrolls sideways, as the bar below it does (its own "Rese…" at the edge is that scrolling, not a finding). Ordinary sizes unchanged. Taken on by feature engineer 2 while core engineer 2 was out (the PM). Guard: `ScannerPresetsLargestTextUITests` brings each chip into sight (held flicks along the strip) and reads its name from the picture in en, fr and es.

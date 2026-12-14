@@ -516,13 +516,7 @@ struct ScannerWorkspaceView: View {
 
     private var stackedReview: some View {
         VStack(spacing: 12) {
-            HStack {
-                backToCamera
-                Spacer()
-                Text(L10n.scannerEdit).font(.app(.headline)).accessibilityAddTraits(.isHeader)
-                Spacer()
-                saveButton
-            }.padding(.horizontal, 8)
+            stackedHeader.padding(.horizontal, 8)
             nameField.padding(.horizontal)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
@@ -550,6 +544,59 @@ struct ScannerWorkspaceView: View {
             }
         }
         .padding(.vertical, 12)
+    }
+
+    /// Back, the title and Save on one row. At the accessibility sizes on a
+    /// phone the row did not hold them: the title was cut to "Scan E…" and
+    /// Save put its "…" on a line of its own (QA 3, iPhone 17 Pro,
+    /// 2026-12-13). There Save keeps its words on one line, and when the row
+    /// cannot hold all three the title takes a line of its own under it (and
+    /// Save goes under the back button when even the two do not fit). Nothing
+    /// changes at the ordinary sizes, nor on an iPad, whose row holds them.
+    @ViewBuilder private var stackedHeader: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    backToCamera
+                    Spacer(minLength: 8)
+                    reviewTitle.fixedSize()
+                    Spacer(minLength: 8)
+                    saveButton(oneLine: true)
+                }
+                VStack(spacing: 8) {
+                    HStack {
+                        backToCamera
+                        Spacer(minLength: 8)
+                        saveButton(oneLine: true)
+                    }
+                    reviewTitleOnItsOwnLine
+                }
+                VStack(spacing: 8) {
+                    HStack { backToCamera; Spacer(minLength: 0) }
+                    HStack { Spacer(minLength: 0); saveButton(oneLine: true) }
+                    reviewTitleOnItsOwnLine
+                }
+            }
+        } else {
+            HStack {
+                backToCamera
+                Spacer()
+                reviewTitle
+                Spacer()
+                saveButton()
+            }
+        }
+    }
+
+    private var reviewTitle: some View {
+        Text(L10n.scannerEdit).font(.app(.headline)).accessibilityAddTraits(.isHeader)
+    }
+
+    /// Wrapping between words, never inside one.
+    private var reviewTitleOnItsOwnLine: some View {
+        reviewTitle.multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
     }
 
     private var wideReview: some View {
@@ -596,7 +643,7 @@ struct ScannerWorkspaceView: View {
             }
             HStack {
                 Spacer()
-                saveButton
+                saveButton()
             }
             .padding(.horizontal, 16).padding(.vertical, 10)
             .background(ScannerChrome.panel)
@@ -609,9 +656,12 @@ struct ScannerWorkspaceView: View {
         icon("chevron.left", label: L10n.scanPages) { guard !busy else { return }; reviewing = false }
     }
 
-    private var saveButton: some View {
+    /// `oneLine`: the words on one line at the button's own width, for a
+    /// header that chooses its layout by what fits (`stackedHeader`).
+    private func saveButton(oneLine: Bool = false) -> some View {
         Button { finish() } label: {
             Text(L10n.exportSave).font(.app(.subheadline).weight(.semibold))
+                .lineLimit(oneLine ? 1 : nil).fixedSize(horizontal: oneLine, vertical: false)
                 .padding(.horizontal, 20).frame(minHeight: 44)
                 .background(ScannerChrome.purple, in: Capsule())
         }
