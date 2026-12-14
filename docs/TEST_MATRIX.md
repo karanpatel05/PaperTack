@@ -1,3 +1,19 @@
+## 2026-12-14 — Mac: Profile's Settings opens the Settings window, not a sheet with no way to close it (Claude, feature engineer 2, PM team)
+
+The owner, on TestFlight build 2: "on mac setting window is not showing close button", from Profile. On the Mac, Profile's Settings button (`SubscriptionViews.swift`, `ProfileView`) presented `SettingsView` in a sheet; the Mac's `SettingsView` is built for the Settings window (tabs, the window's close button, no Done), so the sheet could not be closed. On the Mac the button now calls `openSettings()`; Profile stays open behind the window, as it does behind the Settings sheet on iPhone and iPad, and the window opens on the tab last used, as ⌘, does. iPhone and iPad unchanged (the sheet, with Done). No new strings.
+
+Other ways Settings opens, checked: Library's Settings button and its sheet are `#if os(iOS)` (the Mac uses ⌘,); `RootView.showSyncSettings` is a sheet on iOS and `SettingsTab.select(.sync)` + `openSettings()` on the Mac; RootView's `-PaperTackDebugShowSettings` hook calls `openSettings()` (Mac only); the Mac app builds `SettingsView` only in its `Settings` scene. Profile's was the only Mac sheet.
+
+`SettingsWindowOnMacTests` reads the sources, as `DebugArgumentsInReleaseTests` does: in the shared code every `SettingsView(` sits in an iOS-only branch (`#else` after a Mac-only `#if` counts as iOS), with a rule test on a sample, and the Mac app builds it only in its `Settings` scene.
+
+| Check | Result |
+|---|---|
+| Mac, before the fix (HEAD `65794ff` with the new test) | `./scripts/test.sh --filter SettingsWindowOnMacTests` (verify copy), 15:09:13–15:10:19, load 2.2: **failed as meant**, "3 tests in 1 suite failed with 1 issue": `theSharedCodeBuildsSettingsOnlyForIOS` named only `Sources/PaperTackUI/SubscriptionViews.swift:277` (Profile's sheet); the rule test and the Mac-scene test passed. 0 warnings. |
+| Mac, with the fix | Same filter, 15:10:25–15:10:41, load 4.9: **3 tests in 1 suite passed**, 0 warnings. This build compiled the change and linked the Mac app's executable (`PaperTackMac`, 15:10:39). |
+| Mac dev app | `./scripts/build-mac-app.sh`, 15:10:49–15:10:51: built, 0 warnings; nothing was left to compile after the green's build, so it packaged the executable linked there. Not opened (QA 3 looks itself). |
+| iOS compile | build-for-testing for the iPhone 17 Pro, no simulator booted, 15:11:07–15:11:41, load 3.7: **TEST BUILD SUCCEEDED**, 0 compiler warnings (the one `warning:` line is appintentsmetadataprocessor's "Metadata extraction skipped", which earlier builds print too). |
+| By hand in the dev Mac app | **Not yet checked**: the tests read the sources, and cannot show the window opening from Profile. QA 3 goes through Profile → Settings in the dev app with a throwaway library when it checks this commit: the window in front, its close button closing it, Profile still behind it with Done, ⌘, still opening Settings. |
+
 ## 2026-12-14 — TestFlight build 2: iOS and Mac 1.0.0 (2), uploaded for internal testing (Claude, release engineer, PM team)
 
 The PM's "ready to build at `48fc897`". That commit is on origin/main, and QA cleared everything in it: the export-compliance key and build 2 (`009850f`, `6eafd31`, `d9ca4a4`), About showing "1.0.0" (`c9165f3`), Manage Subscription opening StoreKit's sheet on iPhone and iPad (`0716ff1`), and the Mac's About window showing "Version 1.0.0" (`ee0353d`). The owner's go, in the release engineer's session: **"Yes, upload build 2"**. Internal testing only: no App Review, no external group or public link, and no App Store Connect setting changed. As for build 1: a `git archive` of `48fc897` outside the iCloud checkout, the signing file symlinked in (never copied), and QA (3)'s machine go from 14:31.

@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Mac: Profile's Settings opens the Settings window, not a sheet with no way to close it (feature engineer 2, PM team, 2026-12-14; the owner on TestFlight build 2, the PM's task). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/SubscriptionViews.swift` (`ProfileView` only), new `Tests/PaperTackUITests/SettingsWindowOnMacTests.swift`).** iPhone and iPad unchanged. Details: TEST_MATRIX "Profile's Settings opens the Settings window".
+
 **Claude released — yes on the release engineer's TestFlight build 2 record `e49174e`, with QA's own read of the exported builds' signatures (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Times, source and entitlements match, and both builds are 1.0.0 (2) with the compliance key false. The two Google "Upload Symbols Failed" lines are as in build 1. Processing is rightly unconfirmed.
 
 **Claude released — TestFlight build 2, iOS and Mac 1.0.0 (2), uploaded for internal testing (PM's "ready to build at `48fc897`"; owner: "Yes, upload build 2"; release engineer, PM team, 2026-12-14). COMMITTED in the commit that carries this line, not pushed; files free. Docs only.** Archives: 0 warnings, no DEBUG. Exported builds: production push and iCloud, CloudKit, the Mac's six sandbox entitlements, 1.0.0 (2), compliance key false. Uploaded 14:40 (iOS) and 14:41 (Mac), processing. Details: TEST_MATRIX "TestFlight build 2".

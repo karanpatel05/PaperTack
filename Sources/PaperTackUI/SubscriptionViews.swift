@@ -234,7 +234,11 @@ struct ProfileView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var showPaywall = false
+    #if os(iOS)
     @State private var showSettings = false
+    #else
+    @Environment(\.openSettings) private var openSettings
+    #endif
 
     var body: some View {
         NavigationStack {
@@ -245,7 +249,7 @@ struct ProfileView: View {
                         .frame(width: 84, height: 84).background(Theme.selection, in: Circle())
                         .frame(maxWidth: .infinity).accessibilityHidden(true)
                     TimelineView(.periodic(from: .now, by: 60)) { context in subscriptionCard(at: context.date) }
-                    Button { showSettings = true } label: {
+                    Button { showSettingsFromProfile() } label: {
                         Label(L10n.settingsTitle, systemImage: "gearshape").frame(maxWidth: .infinity, alignment: .leading).padding(18)
                     }.buttonStyle(.plain).modifier(PremiumCard()).accessibilityIdentifier("profile-settings")
                     // Google's consent rules: where they apply (EU, UK,
@@ -274,9 +278,25 @@ struct ProfileView: View {
         .frame(minWidth: 460, idealWidth: 560, minHeight: 520, idealHeight: 700)
         #endif
         .sheet(isPresented: $showPaywall) { ProPaywallView(store: store) }
+        #if os(iOS)
         .sheet(isPresented: $showSettings) { SettingsView(session: session) }
+        #endif
         .task { await store.start() }
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await store.refresh() } } }
+    }
+
+    /// iPhone and iPad: Settings in a sheet over Profile, closed with its
+    /// Done. The Mac: the Settings window (PaperTack → Settings…, ⌘,), which
+    /// is built for that window and has no Done; in a sheet it could not be
+    /// closed (the owner on TestFlight build 2, 2026-12-14). Profile stays
+    /// open behind it, as it does behind the sheet on iPhone and iPad, and the
+    /// window opens on the tab last used, as ⌘, does.
+    private func showSettingsFromProfile() {
+        #if os(iOS)
+        showSettings = true
+        #else
+        openSettings()
+        #endif
     }
 
     /// "PaperTack Pro" beside the mark, or under it when the two do not fit
