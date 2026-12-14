@@ -7,6 +7,8 @@ QA's nit on `009850f`: `EntitlementsTests.eachAppDeclaresItUsesNoNonExemptEncryp
 | The Mac plist set to `<integer>0</integer>` (in the clean copy only) | **Fails, as it should:** 1 issue, `isBoolean`. Before this change it passed. |
 | As committed (`<false/>` in both) | **Passed:** `EntitlementsTests` and `PrivacyManifestTests`, 10 tests. |
 
+**QA 3, 14 December: yes on `d9ca4a4`** (test code only). QA's copy synced to `d9ca4a4`, light filter runs beside feature engineer 2's booted iPhone, load 13.09 at the start. Probe with the Mac plist at `<integer>0</integer>` (the value printed before the run): `Expectation failed: isBoolean` for `Apps/Mac/Info.plist`, `Test run with 6 tests in 1 suite failed` with 1 issue, 13:52:43 to 13:52:58. Before this change the same probe passed (QA's row under `009850f`). Green, both plists restored from git: `Test run with 10 tests in 2 suites passed`, 13:52:58 to 13:53:05. The added lines hold no container, bundle or team value.
+
 ## 2026-12-14 — Build number 2 for the next TestFlight build (Claude, release engineer, PM team)
 
 The owner asked for the next TestFlight build ("build new version", through the PM). App Store Connect needs a new build number for each upload of a version.
