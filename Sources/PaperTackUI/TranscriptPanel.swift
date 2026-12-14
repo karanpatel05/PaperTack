@@ -348,6 +348,7 @@ struct TranscriptPanel: View {
                         if transcript.edited { Text(L10n.transcriptEdited) }
                     }
                     .font(.app(.footnote))
+                    .macSecondaryText()
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("transcript-footer")
                 }

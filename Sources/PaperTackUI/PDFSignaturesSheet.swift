@@ -50,7 +50,7 @@ struct PDFSignaturesSheet: View {
                                 PDFSignatureRow(signature: signature)
                                     .accessibilityIdentifier("signature-row-\(index)")
                             }
-                        } footer: { Text(L10n.signaturesNote) }
+                        } footer: { Text(L10n.signaturesNote).macSecondaryText() }
                     }
                 }
                 .formStyle(.grouped)

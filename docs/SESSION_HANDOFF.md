@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — on the Mac, form values and footers in the readable grey (core engineer 2, PM team, 2026-12-14; the PM's option 2 after QA 3's Mac pass). COMMITTED in the commit that carries this line, not pushed; files free (`Theme.swift` (`.macSecondaryText()`), the values and footers of 29 files, `Tests/PaperTackUITests/DesignTokenTests.swift`). For QA (3)'s Mac pictures by day and at night; NOT SEEN ON SCREEN.** Every `LabeledContent` value and every footer with text takes `Theme.secondaryText` on the Mac; iOS unchanged. Details and the list of places: TEST_MATRIX "form values and footers".
+
 **Claude released — yes on `0dd6971` with `ac56858` (the Mac's prompts now readable on screen) and the docs `211330a` (QA 3, PM team, 2026-12-13). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Home's search prompt on the Mac: 6.6:1 at night, 5.9:1 by day. Full suite at `ac56858`: 2,938 passed. Mac Sufficient Contrast now waits only on the PM's call about the system greys and Increase Contrast.
 
 **Claude released — the Mac's prompts drawn in the readable grey, as AppKit ignores a prompt's colour (core engineer 2, PM team, 2026-12-13; QA 3's NO on `0dd6971`). COMMITTED in the commit that carries this line, not pushed; files free (`Theme.swift` (`prompt`, `.readablePrompt`), the prompt of 13 fields in 12 files, `Tests/PaperTackUITests/DesignTokenTests.swift`). For QA (3)'s Mac pictures; NOT SEEN ON SCREEN.** On the Mac a field's own placeholder is empty and its words are drawn over it; iOS unchanged. Details: TEST_MATRIX "the Mac's prompts drawn".

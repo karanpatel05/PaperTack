@@ -98,7 +98,7 @@ struct TextAnnotationSheet: View {
                 } header: {
                     Text(L10n.annotationLines)
                 } footer: {
-                    Text(L10n.annotationHelp)
+                    Text(L10n.annotationHelp).macSecondaryText()
                 }
             }
             .formStyle(.grouped)

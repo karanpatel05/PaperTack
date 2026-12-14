@@ -48,7 +48,7 @@ struct TextBoxSheet: View {
                 }
                 Section {
                     Stepper(value: $fontSize, in: 10...72, step: 2) {
-                        LabeledContent(L10n.textBoxSize, value: "\(Int(fontSize))")
+                        LabeledContent(L10n.textBoxSize) { Text(verbatim: "\(Int(fontSize))").macSecondaryText() }
                     }
                     .accessibilityIdentifier("text-box-size")
                     // Segmented rather than a pop-up: French and Spanish

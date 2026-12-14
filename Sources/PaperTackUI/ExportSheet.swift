@@ -343,10 +343,10 @@ struct ExportSheet: View {
                 }
                 if pageChoice == .range {
                     Stepper(value: $rangeStart, in: 1...max(pages.count, 1)) {
-                        LabeledContent(L10n.exportFrom, value: rangeStart.formatted())
+                        LabeledContent(L10n.exportFrom) { Text(verbatim: rangeStart.formatted()).macSecondaryText() }
                     }
                     Stepper(value: $rangeEnd, in: 1...max(pages.count, 1)) {
-                        LabeledContent(L10n.exportTo, value: rangeEnd.formatted())
+                        LabeledContent(L10n.exportTo) { Text(verbatim: rangeEnd.formatted()).macSecondaryText() }
                     }
                 }
             }

@@ -284,7 +284,7 @@ struct DetailsSheet: View {
         } header: {
             Text(L10n.detailsLineItems)
         } footer: {
-            Text(L10n.detailsLineItemsNote)
+            Text(L10n.detailsLineItemsNote).macSecondaryText()
         }
     }
 

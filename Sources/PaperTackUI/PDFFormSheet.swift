@@ -163,7 +163,7 @@ struct PDFFormSheet: View {
                                 .focused($focusedField, equals: "copy-name")
                                 .accessibilityIdentifier("form-copy-name")
                                 .disabled(draft.savedName != nil)
-                        } footer: { Text(L10n.formCopyHelp) }
+                        } footer: { Text(L10n.formCopyHelp).macSecondaryText() }
                         if draft.carriesScripts {
                             Section {
                                 Label(L10n.formScriptsDropped, systemImage: "exclamationmark.circle")

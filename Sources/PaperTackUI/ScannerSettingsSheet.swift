@@ -48,7 +48,7 @@ struct ScannerSettingsSheet: View {
                 } header: {
                     Text(L10n.scannerSettingsDefaultFilter)
                 } footer: {
-                    Text(L10n.scannerSettingsNote)
+                    Text(L10n.scannerSettingsNote).macSecondaryText()
                 }
                 Section {
                     Toggle(L10n.scannerSettingsAutoOnEntry, isOn: $settings.startsAutomatic)

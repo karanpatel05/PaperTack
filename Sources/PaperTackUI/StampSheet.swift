@@ -470,7 +470,7 @@ struct StampSheet: View {
         } header: {
             Text(L10n.stampPictureSection)
         } footer: {
-            Text(L10n.stampPictureNote).fixedSize(horizontal: false, vertical: true)
+            Text(L10n.stampPictureNote).macSecondaryText().fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -491,7 +491,7 @@ struct StampSheet: View {
                           id: "text-stamp-placement-\(placement.rawValue)", swatch: nil) { model.placement = placement }
             }
         } footer: {
-            Text(L10n.textStampNote).fixedSize(horizontal: false, vertical: true)
+            Text(L10n.textStampNote).macSecondaryText().fixedSize(horizontal: false, vertical: true)
         }
     }
 

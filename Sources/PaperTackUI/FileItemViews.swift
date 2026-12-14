@@ -151,11 +151,11 @@ struct FileDetailsSheet: View {
                         .accessibilityIdentifier("file-details-header")
                     }
                     Section {
-                        LabeledContent(L10n.fileKind, value: FileKind.description(for: payload.uti))
-                        LabeledContent(L10n.fileOriginalName, value: payload.originalFilename)
-                        LabeledContent(L10n.fileSize, value: FileKind.size(payload.byteCount))
-                        LabeledContent(L10n.fileAdded, value: request.summary.item.createdAt.formatted(date: .abbreviated, time: .shortened))
-                        LabeledContent(L10n.fileModified, value: request.summary.item.modifiedAt.formatted(date: .abbreviated, time: .shortened))
+                        LabeledContent(L10n.fileKind) { Text(verbatim: FileKind.description(for: payload.uti)).macSecondaryText() }
+                        LabeledContent(L10n.fileOriginalName) { Text(verbatim: payload.originalFilename).macSecondaryText() }
+                        LabeledContent(L10n.fileSize) { Text(verbatim: FileKind.size(payload.byteCount)).macSecondaryText() }
+                        LabeledContent(L10n.fileAdded) { Text(verbatim: request.summary.item.createdAt.formatted(date: .abbreviated, time: .shortened)).macSecondaryText() }
+                        LabeledContent(L10n.fileModified) { Text(verbatim: request.summary.item.modifiedAt.formatted(date: .abbreviated, time: .shortened)).macSecondaryText() }
                     }
                     Section {
                         if let shareURL {
@@ -190,7 +190,7 @@ struct FileDetailsSheet: View {
                             AudioExtractionRow(offer: audioOffer, source: shareURL, summary: request.summary, job: audioJob)
                         }
                     } footer: {
-                        Text(L10n.fileDetailsFooter)
+                        Text(L10n.fileDetailsFooter).macSecondaryText()
                     }
                 }
             }

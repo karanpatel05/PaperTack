@@ -58,7 +58,7 @@ struct ExportPageMarksSection: View {
         } header: {
             Text(L10n.pageMarksTitle)
         } footer: {
-            Text(L10n.pageMarksNote)
+            Text(L10n.pageMarksNote).macSecondaryText()
         }
     }
 

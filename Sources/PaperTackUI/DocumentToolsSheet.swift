@@ -52,7 +52,7 @@ struct DocumentToolsSheet: View {
                     TextField(L10n.documentName, text: $name, prompt: Theme.namePrompt(L10n.documentName))
                         .accessibilityIdentifier("document-tools-name")
                 } footer: {
-                    Text(L10n.toolsPreserveOriginals)
+                    Text(L10n.toolsPreserveOriginals).macSecondaryText()
                 }
                 if isMerge {
                     Section(L10n.mergeOrder) {
@@ -119,7 +119,7 @@ struct DocumentToolsSheet: View {
                     } header: {
                         Text(L10n.pages)
                     } footer: {
-                        Text(L10n.extractChoosePages)
+                        Text(L10n.extractChoosePages).macSecondaryText()
                     }
                 }
             }

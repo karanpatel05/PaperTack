@@ -172,7 +172,7 @@ struct MarkLinkSheet: View {
             Text(L10n.markLinkAddress)
         } footer: {
             if !address.trimmingCharacters(in: .whitespaces).isEmpty, webAddress == nil {
-                Text(L10n.markLinkAddressInvalid).accessibilityIdentifier("marklink-address-invalid")
+                Text(L10n.markLinkAddressInvalid).macSecondaryText().accessibilityIdentifier("marklink-address-invalid")
             }
         }
     }

@@ -201,7 +201,7 @@ struct CompareSheet: View {
     private var documents: some View {
         VStack(alignment: .leading, spacing: 10) {
             LabeledContent(L10n.compareOriginal) {
-                Text(verbatim: model.name(of: model.originalID) ?? "").lineLimit(2)
+                Text(verbatim: model.name(of: model.originalID) ?? "").macSecondaryText().lineLimit(2)
             }
             .accessibilityIdentifier("compare-original")
             // The whole row opens the list, not only the name at its end.

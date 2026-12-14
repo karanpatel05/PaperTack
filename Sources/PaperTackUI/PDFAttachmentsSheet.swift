@@ -64,7 +64,7 @@ struct PDFAttachmentsSheet: View {
                                 }
                                 .accessibilityIdentifier("attachment-row-\(index)")
                             }
-                        } footer: { Text(L10n.attachmentsNote) }
+                        } footer: { Text(L10n.attachmentsNote).macSecondaryText() }
                     }
                 }
                 .formStyle(.grouped)
@@ -165,16 +165,16 @@ struct PDFAttachmentDetail: View {
         Form {
             Section {
                 if let size = PDFAttachmentText.size(attachment) {
-                    LabeledContent(L10n.attachmentsSize) { Text(verbatim: size) }
+                    LabeledContent(L10n.attachmentsSize) { Text(verbatim: size).macSecondaryText() }
                 }
                 if let modified = attachment.modified {
                     LabeledContent(L10n.attachmentsModified) {
-                        Text(modified, format: .dateTime.day().month().year().hour().minute())
+                        Text(modified, format: .dateTime.day().month().year().hour().minute()).macSecondaryText()
                     }
                 }
-                LabeledContent(L10n.attachmentsPlace) { Text(verbatim: PDFAttachmentText.place(attachment)) }
+                LabeledContent(L10n.attachmentsPlace) { Text(verbatim: PDFAttachmentText.place(attachment)).macSecondaryText() }
                 if let source = attachment.source {
-                    LabeledContent(L10n.attachmentsSource) { Text(verbatim: source) }
+                    LabeledContent(L10n.attachmentsSource) { Text(verbatim: source).macSecondaryText() }
                 }
                 if let description = attachment.description {
                     Text(verbatim: description)

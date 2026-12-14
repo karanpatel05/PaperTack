@@ -252,7 +252,7 @@ struct CleanupSheet: View {
         } header: {
             Text(L10n.cleanupCopies)
         } footer: {
-            Text(L10n.cleanupCopiesNote)
+            Text(L10n.cleanupCopiesNote).macSecondaryText()
         }
     }
 }

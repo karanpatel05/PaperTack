@@ -171,9 +171,16 @@ extension DocumentAIModel.Problem {
 
 extension Text {
     /// A sheet's footer, read from the leading edge on every platform. A
-    /// Mac's grouped form set footers at the trailing edge (2026-12-07).
+    /// Mac's grouped form set footers at the trailing edge (2026-12-07). On
+    /// the Mac it also takes `Theme.secondaryText` in place of the system's
+    /// grey (`View.macSecondaryText`, which a `Text` extension cannot call).
     func sheetFooter() -> some View {
+        #if os(macOS)
         multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+            .foregroundStyle(Theme.secondaryText)
+        #else
+        multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+        #endif
     }
 }
 

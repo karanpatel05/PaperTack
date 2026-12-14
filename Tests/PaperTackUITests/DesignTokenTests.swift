@@ -370,6 +370,43 @@ import UIKit
                 "\(uses.count) uses of Theme.selection: check the text on the new one: \(uses.map { "\($0.file):\($0.number)" })")
     }
 
+    /// A Mac form draws a footer and a `LabeledContent`'s value in the
+    /// system's own secondary grey: "None chosen" and "1.0.0 (1)" in Settings
+    /// measured 3.35:1 by day (QA 3, 2026-12-14). On the Mac they take
+    /// `Theme.secondaryText` (`.macSecondaryText()`, which the footer helpers
+    /// `settingsFooter` and `sheetFooter` carry), so the Mac passes with
+    /// Increase Contrast off (PM, 2026-12-14); iOS keeps the system's colours.
+    /// A text value given as `value:` is coloured by the system, so it is
+    /// written as `LabeledContent(…) { Text(…).macSecondaryText() }`.
+    @Test func theMacsFormGreysAreReadable() throws {
+        let lines = try Self.sourceLines()
+        let marks = [".macSecondaryText()", ".settingsFooter()", ".sheetFooter()", "foregroundStyle(", "PanelNote("]
+        var offenders: [String] = []
+        for (index, line) in lines.enumerated() {
+            let text = String(line.text)
+            let next = index + 1 < lines.count && lines[index + 1].file == line.file ? String(lines[index + 1].text) : ""
+            let opensValue = text.contains("LabeledContent(") && (text.contains(", value:")
+                || (text.hasSuffix(",") && next.trimmingCharacters(in: .whitespaces).hasPrefix("value:")))
+            if opensValue { offenders.append("\(line.file):\(line.number) (value:)"); continue }
+            let opensClosure = text.range(of: #"(LabeledContent\([^)]*\)|LabeledContent)\s*\{|\bfooter:\s*\{"#,
+                                          options: .regularExpression) != nil
+            guard opensClosure else { continue }
+            // The closure, to where its braces close (at most 15 lines).
+            var depth = 0, body = ""
+            for later in lines[index..<min(index + 15, lines.count)] where later.file == line.file {
+                let piece = later.number == line.number
+                    ? String(text[text.range(of: #"(LabeledContent|footer:)"#, options: .regularExpression)!.lowerBound...])
+                    : String(later.text)
+                body += piece + "\n"
+                depth += piece.filter { $0 == "{" }.count - piece.filter { $0 == "}" }.count
+                if depth <= 0 && body.contains("{") { break }
+            }
+            guard body.contains("Text(") else { continue }
+            if !marks.contains(where: { body.contains($0) }) { offenders.append("\(line.file):\(line.number)") }
+        }
+        #expect(offenders.isEmpty, "\(offenders.count) Mac form greys: \(offenders.sorted())")
+    }
+
     @Test func systemSecondaryTextDoesNotGrow() throws {
         let pattern = try Regex(#"\.foregroundStyle\(\.secondary\)"#)
         let count = try Self.sourceLines().reduce(0) { $0 + $1.text.matches(of: pattern).count }

@@ -150,7 +150,7 @@ struct BrowserBookmarksView: View {
                     Section {
                         importButton
                     } footer: {
-                        Text(L10n.webBookmarksImportHint)
+                        Text(L10n.webBookmarksImportHint).macSecondaryText()
                     }
                     ForEach(Array(bookmarks.bookmarks.enumerated()), id: \.element.id) { index, bookmark in
                         row(bookmark, index: index)

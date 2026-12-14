@@ -1,3 +1,52 @@
+## 2026-12-14 — Contrast: on the Mac, form values and footers in the readable grey (Claude, core engineer 2, PM team)
+
+**The finding.** QA 3's Mac pass: a Mac form draws a `LabeledContent`'s value and a section's footer in the system's own secondary grey. "None chosen" (Auto Backup's folder) and "1.0.0 (1)" (the version) in Settings measured 3.35:1 by day; 4.5:1 is needed.
+
+**The PM's ruling (option 2).** On the Mac these take `Theme.secondaryText`, so the Mac passes Sufficient Contrast with Increase Contrast off, and nobody changes the owner's settings. iOS keeps the system's colours (the 12-12 ruling stands for iOS).
+
+**The change.**
+- **`.macSecondaryText()`** (new, `Theme.swift`) gives the Mac `Theme.secondaryText` and does nothing on iOS.
+- **The two footer helpers** carry the same colour on the Mac: `settingsFooter()`, and `sheetFooter()`. `sheetFooter()` is an extension of `Text`, which cannot call the `View` method, so it sets the colour itself.
+- **The guard,** `DesignTokenTests.theMacsFormGreysAreReadable`, refuses a `LabeledContent(…, value:)` (the system colours the value), and a `LabeledContent` or footer closure with text but no colour of its own.
+
+**What changed, and where a Mac launch argument reaches it.** That is QA 3's question for its day and night pictures; "hook" names the argument.
+
+| Place | What | Hook |
+|---|---|---|
+| Settings, storage (documents, pages, space used), language, version, Auto Backup's folder; footers through `settingsFooter` | 6 values, the footers | `-PaperTackDebugShowSettings` with a tab (`general`, `backups`, `sync`, `privacy`, `about`), or `cycle` |
+| Settings › iCloud Sync: account, last synced, waiting changes, uploads, downloads; its two footers | 5 values, 2 footers | `-PaperTackDebugShowSettings sync` (the counts show only with sync on) |
+| Export: the page range's From and To | 2 values | `-PaperTackDebugShowExport`, then Range (one tap) |
+| Export: Page Numbers & Headers footer | footer | `-PaperTackDebugShowExport` (below the fold) |
+| Compare: the original's name | value | `-PaperTackDebugShowCompare` |
+| Summarize, Ask: footers through `sheetFooter` | footers | `-PaperTackDebugShowAI` |
+| Key details, Translate: footers through `sheetFooter` | footers | no hook known |
+| Web browser, bookmarks: the import hint | footer | `-PaperTackDebugShowWebBrowser` (in Bookmarks) |
+| A file's details: kind, original name, size, added, modified, and the footer | 5 values, footer | `-PaperTackDebugOpenItem` on a file item, then Details (not sure) |
+| Text Box: size | value | no hook known |
+| PDF attachments: size, modified, place, source, and the footer | 4 values, footer | no hook known |
+| Document Properties: the read-only rows, two footers | values, footers | no hook known |
+| Footers of Cleanup, Details, Document Tools (×2), Handwriting (×2), Mark link, New Notebook, Add Page, PDF form, PDF signatures, Page comments (×5), recognized text, scanner settings, Stamps (×2), Text annotation, Tools, Transcript, Transcript summary | footers | no hook known |
+
+**Left as they are:**
+- **`LabeledContent` holding a control** (text fields, sliders) draws no value text.
+- **The sync status row** colours its own text.
+- **Footers already coloured** (`Theme.secondaryText`, 20).
+- **The signature sheet's footer** is `PanelNote`, already `Theme.secondaryText`.
+- **The export footer that is a button.**
+- **Section headers,** which I read as drawn in the primary label colour on the Mac. Not measured; QA 3's pictures can say.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter DesignTokenTests`, **before** (Mac, 11:45:44 to 11:45:59, load 3.0, at QA 3's go; at `a08c158` with the guard only) | **Failed, as it should: 24 tests in 1 suite, 1 issue: "55 Mac form greys"**, each named: 21 `value:`, 6 closures, 28 footers. |
+| The same with the fix, first try (11:46:04 to 11:46:18) | **Did not build:** `sheetFooter()`, a `Text` extension, called the main-actor `View.macSecondaryText()`. Fixed by setting the colour in `sheetFooter()` itself. |
+| The same on the tree as committed, with `LocalizationTests` and `AppFontTests` (11:46:41 to 11:47:41, load 2.0) | **Pass: 35 tests in 3 suites**, no warning: the Mac build is warning-free. |
+| iOS compile | In QA 3's build-for-testing after this commit. |
+
+**Not run:**
+- **Not seen on screen.** QA 3's Mac pictures, by day and at night, follow for the places a hook reaches. Unlike a prompt, a footer and a value are SwiftUI `Text`, which keeps a colour set on it.
+- The whole suite.
+- Any UI test.
+
 ## 2026-12-13 — Contrast: the Mac's prompts drawn in the readable grey, as AppKit ignores a prompt's colour (Claude, core engineer 2, PM team)
 
 **QA 3's NO on `0dd6971`.** In the dev Mac app rebuilt at `0dd6971`, Home's search prompt was still the system's placeholder grey:

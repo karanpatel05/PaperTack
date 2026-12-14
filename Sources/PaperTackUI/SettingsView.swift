@@ -252,10 +252,11 @@ public struct SettingsView: View {
 
     private var storageSection: some View {
         Section {
-            LabeledContent(L10n.settingsDocuments, value: model.usage.map { $0.documents.formatted() } ?? "—")
-            LabeledContent(L10n.pages, value: model.usage.map { $0.pages.formatted() } ?? "—")
-            LabeledContent(L10n.settingsSpaceUsed,
-                           value: model.usage.map { ByteCountFormatter.string(fromByteCount: $0.bytes, countStyle: .file) } ?? "—")
+            LabeledContent(L10n.settingsDocuments) { Text(verbatim: model.usage.map { $0.documents.formatted() } ?? "—").macSecondaryText() }
+            LabeledContent(L10n.pages) { Text(verbatim: model.usage.map { $0.pages.formatted() } ?? "—").macSecondaryText() }
+            LabeledContent(L10n.settingsSpaceUsed) {
+                           Text(verbatim: model.usage.map { ByteCountFormatter.string(fromByteCount: $0.bytes, countStyle: .file) } ?? "—").macSecondaryText()
+            }
         } header: {
             Text(L10n.settingsStorage)
         } footer: {
@@ -273,7 +274,7 @@ public struct SettingsView: View {
 
     private var languageSection: some View {
         Section {
-            LabeledContent(L10n.settingsLanguage, value: Self.currentLanguageName)
+            LabeledContent(L10n.settingsLanguage) { Text(verbatim: Self.currentLanguageName).macSecondaryText() }
             #if os(iOS)
             Button(L10n.settingsChangeLanguage) {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
@@ -288,7 +289,7 @@ public struct SettingsView: View {
 
     private var aboutSection: some View {
         Section(L10n.settingsAbout) {
-            LabeledContent(L10n.settingsVersion, value: Self.version)
+            LabeledContent(L10n.settingsVersion) { Text(verbatim: Self.version).macSecondaryText() }
             Text(L10n.settingsPrivacy)
                 .font(.app(.footnote))
                 .foregroundStyle(Theme.secondaryText)
@@ -311,7 +312,7 @@ public struct SettingsView: View {
             }
             .pickerStyle(.inline)
             .labelsHidden()
-            LabeledContent(L10n.autoBackupFolder, value: auto.folderName ?? L10n.autoBackupNoFolder)
+            LabeledContent(L10n.autoBackupFolder) { Text(verbatim: auto.folderName ?? L10n.autoBackupNoFolder).macSecondaryText() }
                 .accessibilityIdentifier("auto-backup-folder")
             Button(L10n.autoBackupChooseFolder) { isChoosingBackupFolder = true }
                 .accessibilityIdentifier("auto-backup-choose-folder")
@@ -413,6 +414,7 @@ extension View {
         #if os(macOS)
         multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .macSecondaryText()
         #else
         self
         #endif

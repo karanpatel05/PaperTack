@@ -96,7 +96,7 @@ struct TranscriptSummarySection: View {
             } header: {
                 Label(L10n.aiModeSummary, systemImage: "sparkles").accessibilityIdentifier("transcript-summary")
             } footer: {
-                Text(L10n.aiTranscriptFooter)
+                Text(L10n.aiTranscriptFooter).macSecondaryText()
             }
         case .problem(let problem):
             Section { Text(problem.message).accessibilityIdentifier("transcript-summary-problem") }

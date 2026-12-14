@@ -53,7 +53,7 @@ struct NotebookCreationSheet: View {
                 } header: {
                     Text(group.title)
                 } footer: {
-                    if group == PageTemplate.Group.papers.last { Text(L10n.notebookFooter) }
+                    if group == PageTemplate.Group.papers.last { Text(L10n.notebookFooter).macSecondaryText() }
                 }
                 }
             }

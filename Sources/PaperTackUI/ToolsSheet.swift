@@ -276,7 +276,7 @@ private struct DocumentPicker: View {
                     .accessibilityValue(selection.contains(summary.id) ? L10n.selectionOn : L10n.selectionOff)
                 }
             } footer: {
-                Text(tool.prompt)
+                Text(tool.prompt).macSecondaryText()
             }
         }
         .formStyle(.grouped)

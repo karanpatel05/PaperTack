@@ -96,7 +96,7 @@ struct RecognizedTextEditor: View {
                 } header: {
                     Text(L10n.pageLabel(pageNumber, of: pageCount))
                 } footer: {
-                    Text(L10n.ocrCorrectHelp)
+                    Text(L10n.ocrCorrectHelp).macSecondaryText()
                 }
             }
             .accessibilityIdentifier("ocr-correct-lines")

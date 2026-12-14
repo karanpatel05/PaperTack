@@ -59,7 +59,7 @@ struct CloudSyncSettingsSections: View {
                 .disabled(sync.isChangingState || (!sync.isEnabled && sync.availability != .ready))
                 .accessibilityIdentifier("sync-toggle")
 
-            LabeledContent(L10n.syncSettingsAccount, value: accountText(sync.availability))
+            LabeledContent(L10n.syncSettingsAccount) { Text(verbatim: accountText(sync.availability)).macSecondaryText() }
 
             if sync.availability == .accountChanged {
                 VStack(alignment: .leading, spacing: 8) {
@@ -79,14 +79,15 @@ struct CloudSyncSettingsSections: View {
                 LabeledContent(L10n.syncSettingsStatus) {
                     CloudSyncStatusView(session: session)
                 }
-                LabeledContent(L10n.syncSettingsLastSynced,
-                               value: sync.lastSynced.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? L10n.syncSettingsNever)
-                LabeledContent(L10n.syncSettingsPending, value: sync.counts.pendingChanges.formatted())
+                LabeledContent(L10n.syncSettingsLastSynced) {
+                               Text(verbatim: sync.lastSynced.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? L10n.syncSettingsNever).macSecondaryText()
+                }
+                LabeledContent(L10n.syncSettingsPending) { Text(verbatim: sync.counts.pendingChanges.formatted()).macSecondaryText() }
                 if sync.counts.pendingUploads > 0 {
-                    LabeledContent(L10n.syncSettingsPendingUploads, value: sync.counts.pendingUploads.formatted())
+                    LabeledContent(L10n.syncSettingsPendingUploads) { Text(verbatim: sync.counts.pendingUploads.formatted()).macSecondaryText() }
                 }
                 if sync.counts.pendingDownloads > 0 {
-                    LabeledContent(L10n.syncSettingsPendingDownloads, value: sync.counts.pendingDownloads.formatted())
+                    LabeledContent(L10n.syncSettingsPendingDownloads) { Text(verbatim: sync.counts.pendingDownloads.formatted()).macSecondaryText() }
                 }
                 Button {
                     isSyncing = true

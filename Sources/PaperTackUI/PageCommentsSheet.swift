@@ -210,7 +210,7 @@ struct CommentEditorSheet: View {
                         .accessibilityIdentifier("comment-text")
                     }
                 } header: { Text(L10n.commentBody) }
-                  footer: { if !isReadOnly { Text(L10n.commentLimit) } }
+                  footer: { if !isReadOnly { Text(L10n.commentLimit).macSecondaryText() } }
                 if isReadOnly, !draft.replies.isEmpty {
                     Section {
                         ForEach(Array(draft.replies.enumerated()), id: \.element.id) { index, reply in
@@ -234,7 +234,7 @@ struct CommentEditorSheet: View {
                         }
                         .accessibilityIdentifier("comment-reply-add")
                     } header: { Text(L10n.commentReplies) }
-                      footer: { Text(L10n.commentRepliesNote) }
+                      footer: { Text(L10n.commentRepliesNote).macSecondaryText() }
                 }
                 if draft.original != nil && !isReadOnly {
                     // Put on the page or moved there by a tap, once the words
@@ -251,7 +251,7 @@ struct CommentEditorSheet: View {
                                 .accessibilityIdentifier("comment-unpin")
                         }
                     } footer: {
-                        if draft.hasUnsavedWords { Text(L10n.placedNoteSaveFirst) }
+                        if draft.hasUnsavedWords { Text(L10n.placedNoteSaveFirst).macSecondaryText() }
                     }
                 }
                 Section {
@@ -259,7 +259,7 @@ struct CommentEditorSheet: View {
                         Button(L10n.delete, role: .destructive) { Task { if await draft.save(deleting: true) { dismiss() } } }
                             .accessibilityIdentifier("comment-delete")
                     }
-                } footer: { Text(L10n.commentPrivacy) }
+                } footer: { Text(L10n.commentPrivacy).macSecondaryText() }
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
@@ -378,7 +378,7 @@ struct CommentReplyEditorSheet: View {
                         .accessibilityLabel(L10n.commentReply)
                         .accessibilityIdentifier("comment-reply-text")
                 } header: { Text(L10n.commentReply) }
-                  footer: { Text(L10n.commentReplyLimit) }
+                  footer: { Text(L10n.commentReplyLimit).macSecondaryText() }
                 if reply != nil {
                     Section {
                         Button(L10n.commentReplyDelete, role: .destructive) { save(deleting: true) }

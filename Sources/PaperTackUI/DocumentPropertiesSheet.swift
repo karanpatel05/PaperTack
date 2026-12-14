@@ -175,7 +175,7 @@ struct DocumentPropertiesSheet: View {
                 } header: {
                     Text(L10n.propertiesDescription)
                 } footer: {
-                    Text(L10n.propertiesDescriptionFooter)
+                    Text(L10n.propertiesDescriptionFooter).macSecondaryText()
                 }
                 Section(L10n.propertiesDocument) {
                     row(L10n.propertiesName, summary.name, id: "properties-name")
@@ -245,11 +245,11 @@ struct DocumentPropertiesSheet: View {
             Text(count > 1 ? L10n.propertiesSourceNumbered(index + 1) : L10n.propertiesSource)
         } footer: {
             if !source.isOnDevice {
-                Text(L10n.propertiesNotOnDevice)
+                Text(L10n.propertiesNotOnDevice).macSecondaryText()
             } else if source.properties == nil {
-                Text(L10n.propertiesUnreadable)
+                Text(L10n.propertiesUnreadable).macSecondaryText()
             } else if source.properties?.isEncrypted == true, source.properties?.title == nil, source.properties?.producer == nil {
-                Text(L10n.propertiesLocked)
+                Text(L10n.propertiesLocked).macSecondaryText()
             }
         }
     }
@@ -289,7 +289,7 @@ struct DocumentPropertiesSheet: View {
 
     private func row(_ label: String, _ value: String, id: String) -> some View {
         LabeledContent(label) {
-            Text(verbatim: value).textSelection(.enabled).multilineTextAlignment(.trailing)
+            Text(verbatim: value).macSecondaryText().textSelection(.enabled).multilineTextAlignment(.trailing)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(id)

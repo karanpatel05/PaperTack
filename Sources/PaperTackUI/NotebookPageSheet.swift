@@ -55,7 +55,7 @@ struct NotebookPageSheet: View {
                         .accessibilityValue(template == paper ? L10n.selectionOn : L10n.selectionOff)
                     }
                 } header: { Text(group.title) }
-                  footer: { if group == PageTemplate.Group.allCases.last { Text(L10n.notebookPageFooter) } }
+                  footer: { if group == PageTemplate.Group.allCases.last { Text(L10n.notebookPageFooter).macSecondaryText() } }
                 }
             }
             .formStyle(.grouped)

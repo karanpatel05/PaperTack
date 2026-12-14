@@ -118,12 +118,13 @@ struct HandwritingSheet: View {
                             .accessibilityIdentifier("handwriting-unread")
                     }
                 }
+                .macSecondaryText()
             }
             Section {
                 choice(L10n.handwritingKeep, isOn: keepsInk, id: "handwriting-keep") { keepsInk = true }
                 choice(L10n.handwritingReplace, isOn: !keepsInk, id: "handwriting-replace") { keepsInk = false }
             } footer: {
-                Text(keepsInk ? L10n.handwritingKeepOn : L10n.handwritingKeepOff)
+                Text(keepsInk ? L10n.handwritingKeepOn : L10n.handwritingKeepOff).macSecondaryText()
                     .accessibilityIdentifier("handwriting-keep-note")
             }
         }

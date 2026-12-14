@@ -170,6 +170,21 @@ extension View {
     }
 }
 
+extension View {
+    /// Text a Mac form would draw in the system's own secondary grey (a
+    /// footer, a `LabeledContent`'s value) takes `Theme.secondaryText` there:
+    /// "None chosen" and "1.0.0 (1)" in Settings were 3.35:1 by day (QA 3,
+    /// 2026-12-14), and the Mac is measured with Increase Contrast off (PM,
+    /// 2026-12-14). On iOS the system's colours stay (PM, 2026-12-12).
+    @ViewBuilder func macSecondaryText() -> some View {
+        #if os(macOS)
+        foregroundStyle(Theme.secondaryText)
+        #else
+        self
+        #endif
+    }
+}
+
 struct PremiumCard: ViewModifier {
     @State private var hovered = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
