@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — build number 3 for the next TestFlight build (PM; owner: "build new version"; release engineer, PM team, 2026-12-14). COMMITTED in the commit that carries this line, not pushed; files free.** `CURRENT_PROJECT_VERSION` is 3 in `project.yml`, and in the dev script's Mac Info.plist; the version stays 1.0.0. The build waits for the PM's "ready to build" and the owner's own yes in the release engineer's session. Details: TEST_MATRIX "Build number 3".
+
 **Claude released — yes on feature engineer 2's `2f97471` as code (the Mac's Profile → Settings opens the Settings window), plus the owner's build 2 reports (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** 18 tests passed, and the dev app builds with 0 warnings. The check by hand was cut short when the dev app's windows closed by themselves, while the owner's TestFlight app was running on the same Mac. It is still open: the window in front, close, Profile's Done, ⌘,.
 
 **Claude released — Mac: Profile's Settings opens the Settings window, not a sheet with no way to close it (feature engineer 2, PM team, 2026-12-14; the owner on TestFlight build 2, the PM's task). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/SubscriptionViews.swift` (`ProfileView` only), new `Tests/PaperTackUITests/SettingsWindowOnMacTests.swift`).** iPhone and iPad unchanged. Details: TEST_MATRIX "Profile's Settings opens the Settings window".

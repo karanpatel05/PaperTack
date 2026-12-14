@@ -1,3 +1,21 @@
+## 2026-12-14 — Build number 3 for the next TestFlight build (Claude, release engineer, PM team)
+
+The owner asked for another TestFlight build ("build new version", through the PM). It is to carry `2f97471` (on the Mac, Profile's Settings opens the Settings window). App Store Connect needs a new build number for each upload of a version.
+
+**What changed**
+- `project.yml`: `CURRENT_PROJECT_VERSION` "2" → **"3"**. `MARKETING_VERSION` stays "1.0.0".
+- `scripts/build-mac-app.sh`: the dev app's own Info.plist says build 3 as well.
+- `xcodegen generate` was run in the checkout and in the clean copy (the project is git-ignored).
+
+| Check (clean copy at `4de9bd7` plus this change) | Outcome |
+|---|---|
+| `xcodebuild -showBuildSettings -configuration Release`, both schemes | `PaperTack-iOS` and `PaperTack-macOS`: `CURRENT_PROJECT_VERSION = 3`, `MARKETING_VERSION = 1.0.0`. |
+| `./scripts/test.sh --filter "EntitlementsTests\|PrivacyManifestTests"` (they read `project.yml`) | **Passed: 10 tests in 2 suites**, exit 0, no warnings in the log. |
+| `bash -n scripts/build-mac-app.sh`; executable bit | OK; kept. |
+
+**Next:** the build is made only after the PM's "ready to build" at a cleared commit, in a clean copy, on QA's machine slot. It is uploaded for internal testing only, and only on the owner's own yes in the release engineer's session.
+
+
 ## 2026-12-14 — Mac: Profile's Settings opens the Settings window, not a sheet with no way to close it (Claude, feature engineer 2, PM team)
 
 The owner, on TestFlight build 2: "on mac setting window is not showing close button", from Profile. On the Mac, Profile's Settings button (`SubscriptionViews.swift`, `ProfileView`) presented `SettingsView` in a sheet; the Mac's `SettingsView` is built for the Settings window (tabs, the window's close button, no Done), so the sheet could not be closed. On the Mac the button now calls `openSettings()`; Profile stays open behind the window, as it does behind the Settings sheet on iPhone and iPad, and the window opens on the tab last used, as ⌘, does. iPhone and iPad unchanged (the sheet, with Done). No new strings.
