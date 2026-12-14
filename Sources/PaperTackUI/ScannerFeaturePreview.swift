@@ -39,6 +39,7 @@ struct ScannerPresetStrip: View {
     let cleanupActive: Bool
     let onSelect: (ScanPreset) -> Void
     let onCleanup: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -56,6 +57,7 @@ struct ScannerPresetStrip: View {
                     tile("cleanup", symbol: "slider.horizontal.3", title: L10n.scannerCleanup, isOn: cleanupActive, action: onCleanup)
                 }
             }
+            .accessibilityIdentifier("scanner.presets")
         }
         .foregroundStyle(.white)
     }
@@ -71,11 +73,17 @@ struct ScannerPresetStrip: View {
                         .font(.app(.title3))
                         .foregroundStyle(isOn ? Theme.accent : .white)
                 }
-                Text(title)
+                let name = Text(title)
                     .font(.app(.caption2))
-                    .lineLimit(2)
                     .multilineTextAlignment(.center)
-                    .frame(width: 64, height: 28, alignment: .top)
+                if dynamicTypeSize.isAccessibilitySize {
+                    // On one line at its own width: in the fixed box below at
+                    // the largest size a name kept a letter or two ("O", "Bl",
+                    // QA 3). The strip scrolls sideways, so a wider chip fits.
+                    name.lineLimit(1).fixedSize()
+                } else {
+                    name.lineLimit(2).frame(width: 64, height: 28, alignment: .top)
+                }
             }
             .padding(4)
             .background(isOn ? ScannerChrome.purple.opacity(0.24) : .clear, in: RoundedRectangle(cornerRadius: 10))

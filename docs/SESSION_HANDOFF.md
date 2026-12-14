@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the scanner review's preset chips keep their names whole at the accessibility text sizes (feature engineer 2, PM team, 2026-12-13; QA 3's finding on the 13-inch). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/ScannerFeaturePreview.swift` (`ScannerPresetStrip` only), new `Apps/iOS/UITests/ScannerPresetsLargestTextUITests.swift`).** Each name on one line at its own width; the strip scrolls sideways. Details: TEST_MATRIX "scanner review's preset chips".
+
 **Claude released — two debug launch arguments do nothing in a Release build (feature engineer 2, PM team, 2026-12-13; QA 3's Release check of ee2e9c8). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/NotesEditor/Models/EditorToolSettings.swift` (`standardStorage`), `Sources/PaperTackUI/PageZoom.swift` (the zoom trace), new `Tests/PaperTackUITests/DebugArgumentsInReleaseTests.swift`).** Details: TEST_MATRIX "debug launch arguments do nothing in a Release build".
 
 **Claude released — the Pencil question's two cards are one height (feature engineer 2, PM team, 2026-12-13; the PM, from the iPad picture). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/FirstLaunchQuestions.swift` (`PencilQuestion` only), `Apps/iOS/UITests/FingerDrawingTabsUITests.swift`).** Details: TEST_MATRIX "Pencil question's two cards".
