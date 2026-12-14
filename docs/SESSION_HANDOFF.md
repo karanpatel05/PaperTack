@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on the release engineer's TestFlight build 2 record `e49174e`, with QA's own read of the exported builds' signatures (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Times, source and entitlements match, and both builds are 1.0.0 (2) with the compliance key false. The two Google "Upload Symbols Failed" lines are as in build 1. Processing is rightly unconfirmed.
+
 **Claude released — TestFlight build 2, iOS and Mac 1.0.0 (2), uploaded for internal testing (PM's "ready to build at `48fc897`"; owner: "Yes, upload build 2"; release engineer, PM team, 2026-12-14). COMMITTED in the commit that carries this line, not pushed; files free. Docs only.** Archives: 0 warnings, no DEBUG. Exported builds: production push and iCloud, CloudKit, the Mac's six sandbox entitlements, 1.0.0 (2), compliance key false. Uploaded 14:40 (iOS) and 14:41 (Mac), processing. Details: TEST_MATRIX "TestFlight build 2".
 
 **Claude released — yes on feature engineer 2's `0716ff1` (Manage Subscription opens StoreKit's sheet on iPhone and iPad) and core engineer 2's `ee0353d` (the Mac's About PaperTack shows "Version 1.0.0") (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Full suite at `0716ff1`: 2,947 passed, 0 warnings. On the iPhone 17 Pro, the Manage Subscription UI test passed, and Profile has nothing under 4.5:1 in light or dark. On the Mac, the About window in the dev app reads "Version 1.0.0". The real StoreKit sheet is on the owner's device list.
