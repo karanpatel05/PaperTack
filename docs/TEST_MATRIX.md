@@ -1,3 +1,23 @@
+## 2026-12-14 — The CloudKit schema seed, run on Development after its reset (Claude, core engineer 2, PM team)
+
+The owner's word through the PM: "iCloud has to be set up for the public first yes do it". The order, APPLE_SETUP §2:
+1. The owner turned Sync with iCloud off on the iPad and iPhone and reset Development in CloudKit Console ("reset done").
+2. Then, at QA 3's word, the sync lab ran the seed (`34d9bb8`).
+3. Then a look-only listing. No `test99` and no other lab test.
+
+Both runs were on the lab built at `b29f475`: 12:00:52 to 12:01:31, no warning. The app's signature names no iCloud environment, so it is Development under development signing.
+
+| Check | Result |
+|---|---|
+| `test27_schemaSeed` (12:11:05 to 12:11:18, load 3.0) | **Passed.** Zones before: `["_defaultZone"]`. Eleven records, each ": saved": Folder (6 fields), Item (19), Page (16), PageObject (11), Signature (5), Recording (9), WebBookmark (5), WebVisit (4), PageObject (11), Signature (5), Original (2). The two marks and two signatures differ by one field each: the text or its large-text file. Between them all 9 types and 79 fields were made. "The seed's zone GONE; zones after: `["_defaultZone"]`". Nothing refused or clashed. |
+| `test000_whatICloudHolds`, look only (12:11:25 to 12:11:29, load 3.6) | **Passed.** "zones in the private database: `["_defaultZone"]`"; "database subscriptions: 0". Neither `PaperTackLibrary` nor `PaperTackOriginals` exists, so no device had sync on. |
+
+**Where things stand.** Development's schema holds the app's 9 types with every field, and the seed's records went with its zone.
+
+**Next, the owner's, by hand:** Deploy Schema Changes in CloudKit Console. The PM passes the Deploy list's screenshot for a check against the table (9 types, 79 fields, the encrypted fields, no `Flashcard`).
+
+**Logs:** `build-5178d8892cba/synclab-test27_schemaSeed.log` and `synclab-test000_whatICloudHolds.log`, with their result bundles. QA 3 has the paths.
+
 ## 2026-12-14 — Listing guide §9: Sufficient Contrast ticked on the Mac (Claude, release docs writer, PM team)
 
 QA 3's verdict, recorded in `0e8dc1b`: Sufficient Contrast on the Mac is YES. The PM asked for §9 to be updated. Docs only; nothing run.
