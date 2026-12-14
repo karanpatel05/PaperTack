@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Mac: an accent-filled button's words stay readable in an inactive window (feature engineer 2, PM team, 2026-12-14; QA 3's measurement, the PM's "fix it"). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/Theme.swift` (`FilledAccentButtonStyle`), `Sources/PaperTackUI/SubscriptionViews.swift` (the paywall's purchase label), new `Tests/PaperTackUITests/FilledAccentWordsTests.swift`).** iOS unchanged. The key and `.active` states are not seen yet (the PM's call). Details: TEST_MATRIX "an accent-filled button's words stay readable".
+
 **Claude released — yes on feature engineer 2's `94d2853` and `8e4f92a` (the Profile hook opens Profile on the Mac), with the Mac's Profile measured (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** In a window that isn't key, "Upgrade to Pro" (`.filledAccent`) reads 1.0:1 by day (white on white) and 2.40:1 at night. Everything else on Profile passes. It's the PM's call whether it stays outside the criteria with "Save to Disk" or gets fixed.
 
 **Claude released — `-PaperTackDebugShowProfile` asks again until Profile has appeared; at `94d2853` it did not open Profile on the Mac (feature engineer 2, PM team, 2026-12-14; QA 3's four launches). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/LibraryHome.swift`, `DashboardView`'s debug hook only).** Release code unchanged. The Mac check is QA 3's launch. Details: TEST_MATRIX "PaperTackDebugShowProfile, again".

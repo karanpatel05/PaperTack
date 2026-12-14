@@ -224,13 +224,47 @@ struct PremiumButtonStyle: ButtonStyle {
 /// own tint and the system's white words (`DesignTokenTests`).
 struct FilledAccentButtonStyle: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        // The colour on the label itself, as on the paywall's purchase
-        // button: a foreground set around the button reached its words.
+        FilledAccentButton(configuration: configuration)
+    }
+
+    /// The button's words: `Theme.onAccent` on the accent's fill. The Mac
+    /// draws the button without its fill in an inactive window (another app
+    /// or another of its windows in front), and there the words are the
+    /// app's text colour, `Theme.navy`, on the system's plain button: in
+    /// `Theme.onAccent` they were white on white by day, 1.0:1, and 2.40:1 at
+    /// night (Profile's Upgrade to Pro, QA 3, 2026-12-14).
+    nonisolated static func labelColour(fillShown: Bool) -> Color {
+        fillShown ? Theme.onAccent : Theme.navy
+    }
+}
+
+private struct FilledAccentButton: View {
+    let configuration: PrimitiveButtonStyleConfiguration
+    #if os(macOS)
+    @Environment(\.controlActiveState) private var activeState
+    #endif
+
+    var body: some View {
+        // The colour on the label itself: a foreground set around the
+        // button reached its words.
         Button(role: configuration.role, action: configuration.trigger) {
-            configuration.label.foregroundStyle(Theme.onAccent)
+            configuration.label.foregroundStyle(FilledAccentButtonStyle.labelColour(fillShown: fillShown))
         }
         .buttonStyle(.borderedProminent)
         .tint(Theme.accent)
+    }
+
+    /// iPhone and iPad always fill the button. The Mac drops the fill in an
+    /// inactive window: another app or another of its windows in front (QA 3
+    /// measured it so). A main window whose sheet or panel is key draws its
+    /// controls as active (`.active`), and is taken to keep the fill: not
+    /// seen yet, since only the app in front, on the owner's screen, has it.
+    private var fillShown: Bool {
+        #if os(macOS)
+        activeState != .inactive
+        #else
+        true
+        #endif
     }
 }
 

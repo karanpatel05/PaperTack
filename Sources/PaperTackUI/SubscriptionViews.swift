@@ -149,7 +149,7 @@ struct ProPaywallView: View {
                     Task { await store.purchase(product); if store.hasProAccess { dismiss() } }
                 } label: {
                     Text(trial ? L10n.proTrialCTA : L10n.proSubscribe)
-                        .font(.app(.headline)).foregroundStyle(Self.purchaseLabelColour)
+                        .font(.app(.headline))
                         .frame(maxWidth: .infinity, minHeight: 48)
                 }.buttonStyle(.filledAccent)
                     .disabled(store.isBusy || store.isLoading || !store.configuration.canPurchase || store.hasProAccess)
@@ -188,12 +188,14 @@ struct ProPaywallView: View {
     /// at night (owner, 2026-12-04: "darken its price line").
     static func planDetailColour(selected: Bool) -> Color { selected ? Theme.navy : Theme.secondaryText }
 
-    /// The purchase button's words on the accent: set here, because a
-    /// paywall opened from Profile took the navy its presenter set and read
-    /// dark on purple (PM, 2026-12-12); and the system's white is about 1.9:1
-    /// on the accent's night lavender. Now every accent-filled button's
-    /// (`Theme.onAccent`, `.filledAccent`).
-    static let purchaseLabelColour = Theme.onAccent
+    /// The purchase button's words on the accent. A paywall opened from
+    /// Profile took the navy its presenter set and read dark on purple (PM,
+    /// 2026-12-12), and the system's white is about 1.9:1 on the accent's
+    /// night lavender. `.filledAccent` colours them, as every accent-filled
+    /// button's: the label sets no colour of its own, which would also win
+    /// where the Mac draws the button without its fill (white on white,
+    /// 2026-12-14). This is the style's colour with the fill shown.
+    static let purchaseLabelColour = FilledAccentButtonStyle.labelColour(fillShown: true)
 
     /// A plan's card. At the foot of the sheet it is compact: the mark
     /// beside the plan's name, the price under both, so the two cards stay
