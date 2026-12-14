@@ -1,3 +1,19 @@
+## 2026-12-14 — `ITSAppUsesNonExemptEncryption` NO in both apps (Claude, release engineer, PM team)
+
+The owner answered App Store Connect's export-compliance question for both 1.0.0 (1) builds: "None of the algorithms mentioned above". QA read the code and agrees: SHA-2 through CryptoKit, signature checks through Security, PDF passwords through PDFKit and Core Graphics, Google's SDKs on the system's networking. With the answer in each Info.plist, App Store Connect stops asking for every build (PM's task). It reaches testers with the next TestFlight build, which needs the owner's word. Nothing was uploaded here.
+
+**What changed**
+- `Apps/iOS/Info.plist` and `Apps/Mac/Info.plist`: `ITSAppUsesNonExemptEncryption` = `<false/>`, with a comment naming the owner's answer. Both projects read these files directly (`INFOPLIST_FILE`), so `project.yml` is unchanged and `xcodegen` isn't needed.
+- `EntitlementsTests.eachAppDeclaresItUsesNoNonExemptEncryption` (new, both Info.plists): the key must be there and must be a Boolean NO. Its comment says to change it only after a new answer to that question.
+
+| Check (clean copy at `6c3b8f5` plus this change) | Outcome |
+|---|---|
+| The new test before the change | **Failed, as it should:** 4 issues, the key missing in both plists. |
+| `./scripts/test.sh --filter "EntitlementsTests\|PrivacyManifestTests"` after it | **Passed: 10 tests in 2 suites.** |
+| `plutil -lint` on both plists | OK. |
+| `xcodebuild build -scheme PaperTack-macOS -configuration Release` (QA's slot from 13:37; load 7.6) | **BUILD SUCCEEDED, 0 warnings**, 13:37:15–13:40:29. The built Info.plist: `ITSAppUsesNonExemptEncryption` = false. |
+| `xcodebuild build -scheme PaperTack-iOS -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO` (load 9.4) | **BUILD SUCCEEDED, 0 warnings**, 13:40:35–13:43:35. The built Info.plist: `ITSAppUsesNonExemptEncryption` = false. |
+
 ## 2026-12-14 — The first TestFlight builds: iOS and Mac 1.0.0 (1), uploaded for internal testing (Claude, release engineer, PM team)
 
 The PM's task, after the owner lifted the TestFlight hold ("Start TestFlight"). The owner's own go in this session for the account steps: **"Yes, upload both"**. Scope: internal testing only. Nothing was submitted for App Review, no external group or public link was made, and no App Store Connect setting was changed beyond the upload.

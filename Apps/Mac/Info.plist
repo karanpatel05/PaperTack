@@ -26,6 +26,12 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<!-- Export compliance, the owner's answer for 1.0.0 (1) (2026-12-14):
+	     "None of the algorithms mentioned above". Only hashing, signature
+	     checks and the system's own encryption (HTTPS, PDF passwords).
+	     EntitlementsTests checks it. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.productivity</string>
 	<key>LSMinimumSystemVersion</key>

@@ -79,6 +79,20 @@ import Testing
         }
     }
 
+    /// Export compliance, answered by the owner for 1.0.0 (1) on 2026-12-14:
+    /// "None of the algorithms mentioned above". PaperTack hashes (SHA-2,
+    /// CryptoKit) and checks signatures (Security). PDF passwords are PDFKit's
+    /// and Core Graphics'. Networking, Google's SDKs' included, is the system's.
+    /// With the key set to NO, App Store Connect stops asking for every build.
+    /// Set it to YES, or remove it, only after a new answer to that question.
+    @Test(arguments: ["Apps/iOS/Info.plist", "Apps/Mac/Info.plist"])
+    func eachAppDeclaresItUsesNoNonExemptEncryption(_ file: String) throws {
+        let info = try Self.plist(file)
+        let value = info["ITSAppUsesNonExemptEncryption"]
+        #expect(value != nil, "\(file) needs ITSAppUsesNonExemptEncryption")
+        #expect(value as? Bool == false, "\(file): ITSAppUsesNonExemptEncryption must be a Boolean NO")
+    }
+
     private static func plist(_ file: String) throws -> [String: Any] {
         let data = try Data(contentsOf: root.appendingPathComponent(file))
         return try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any], "\(file)")
