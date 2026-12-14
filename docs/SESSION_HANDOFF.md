@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on `0dd6971` with `ac56858` (the Mac's prompts now readable on screen) and the docs `211330a` (QA 3, PM team, 2026-12-13). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Home's search prompt on the Mac: 6.6:1 at night, 5.9:1 by day. Full suite at `ac56858`: 2,938 passed. Mac Sufficient Contrast now waits only on the PM's call about the system greys and Increase Contrast.
+
 **Claude released — the Mac's prompts drawn in the readable grey, as AppKit ignores a prompt's colour (core engineer 2, PM team, 2026-12-13; QA 3's NO on `0dd6971`). COMMITTED in the commit that carries this line, not pushed; files free (`Theme.swift` (`prompt`, `.readablePrompt`), the prompt of 13 fields in 12 files, `Tests/PaperTackUITests/DesignTokenTests.swift`). For QA (3)'s Mac pictures; NOT SEEN ON SCREEN.** On the Mac a field's own placeholder is empty and its words are drawn over it; iOS unchanged. Details: TEST_MATRIX "the Mac's prompts drawn".
 
 **Claude released — the listing guide's §9 ticks from QA 3's label verdicts of 13 December, and the Mac's prompts (release docs writer, PM team, 2026-12-13). COMMITTED in the commit that carries this line, not pushed; files free.** Ticked: Larger Text, Sufficient Contrast and Dark Interface on iPhone and iPad, and Dark Interface on the Mac. Sufficient Contrast on the Mac is not yet: its prompts await core engineer 2's follow-up, and the PM decides on the system greys. The owner's device list holds the sync card on iCloud and the live camera. Details: TEST_MATRIX "the labels ticked from QA 3's verdicts".

@@ -40,6 +40,9 @@ The 13 fields:
 | `./scripts/test.sh --filter DesignTokenTests`, **before** (Mac, 22:48:19 to 22:48:32, load 1.8, at QA 3's go; at `af3e705` with the guard only) | **Failed, as it should: 23 tests in 1 suite, 1 issue.** It named the 13 fields. |
 | The same on the tree as committed, with `LocalizationTests` and `AppFontTests` (22:48:41 to 22:49:37, load 1.8) | **Pass: 34 tests in 3 suites**, no warning. The Mac build compiled the overlay. |
 | iOS compile | In QA 3's build-for-testing after this commit. |
+| QA 3: full `./scripts/test.sh` at `ac56858` (it holds this commit), QA's probes out, 22:50:30 to 22:53:10 on 13 December; build-for-testing of PaperTack-iOS (22:53:43) and the dev Mac app (22:53:46) at `ac56858` | **2,938 tests passed, no warnings; both builds have no warnings.** |
+| QA 3's Mac look: the dev app built from QA's copy at `ac56858`, Home opened in the background, dark and light, 22:54 on 13 December; the search field cut out of the pictures and measured (background against the words' extreme pixels) | **Fixed on screen.** Home's search prompt reads A1A1A6 on 1C1C20, 6.6:1, at night (it was 5E5E60, 2.6:1, at `0dd6971`) and 62636E on white, 5.9:1, by day (it was 4.04:1). One copy only, with no system-grey one under it, and it sits where the old placeholder sat, where typing starts. No text in either Home picture measures under 4.5:1. Not pictured on the Mac: Export's Header and the other explicit prompts below the fold, and New Notebook's name. No debug hook reaches them; the overlay is one helper, so Home stands for them by reading. |
+| QA 3's verdict on `ac56858` | **YES.** |
 
 **Not run:**
 - **Not seen on screen.** QA 3's Mac pictures follow: Home light and dark, and Export's Header if a taller window brings it into view.
@@ -73,6 +76,8 @@ Also named in §9:
 
 `docs/RELEASE_CHECKLIST.md`'s pointer line now gives the verdicts. Its accessibility item stays unticked: it also covers VoiceOver and keyboard navigation.
 
+**QA 3, 13 December: yes (docs only).** The ticks match QA 3's verdicts. Two updates for the next pass. The Mac's prompts now read 6.6:1 at night and 5.9:1 by day, after `ac56858` (rows there). The Mac's system greys have not been measured with Increase Contrast at all, so "pass only with Increase Contrast" says more than the record holds: "not measured with Increase Contrast" is what it shows.
+
 ## 2026-12-13 — Contrast: on the Mac, fields outside a form show their prompt in the readable grey (Claude, core engineer 2, PM team)
 
 QA 3's Mac pass, the PM's order. **A gap in `103db87`:** `Theme.namePrompt` gives a field that shows only its name a prompt on iOS, and nothing on the Mac.
@@ -98,6 +103,9 @@ QA 3's Mac pass, the PM's order. **A gap in `103db87`:** `Theme.namePrompt` give
 | QA 3: full `./scripts/test.sh` at `0dd6971` (it holds this commit), QA's probes out, 22:04:14 to 22:06:37 on 13 December; then build-for-testing of PaperTack-iOS (the app and its UI tests) at `0dd6971`, finished 22:07:10 | **2,937 tests passed, no warnings. The iOS build has no warnings.** |
 | QA 3's look on the Mac: the dev app rebuilt from QA's copy at `0dd6971` (22:39), background launches 22:39 to 22:43, dark and light, Home | **Not effective on the Mac.** `LibraryHome.swift:140` passes `prompt: Theme.prompt(…)`, but on screen Home's search prompt is still the system's placeholder grey: 7C7D86 on white, 4.04:1, by day, and 5E5E60 on 1C1C20, 2.62:1, at night. `Theme.secondaryText` would be 62636E and A1A1A6. AppKit seems to draw a text field's placeholder in its own grey whatever colour the prompt carries; the other seven fields are probably the same. Sent to core engineer 2 with a way that would show (the name drawn as the app's own text while the field is empty). On iOS nothing changes. |
 | QA 3's verdict on `0dd6971` | **NO, for now:** harmless, but on the Mac it does not do what it says. |
+| QA 3: full `./scripts/test.sh` at `ac56858` (it holds this commit and `ac56858`, which makes it take effect), QA's probes out, 22:50:30 to 22:53:10 on 13 December; build-for-testing of PaperTack-iOS (22:53:43) and the dev Mac app (22:53:46) at `ac56858` | **2,938 tests passed, no warnings; both builds have no warnings.** |
+| QA 3's Mac look: the dev app built from QA's copy at `ac56858`, Home opened in the background, dark and light, 22:54 on 13 December; the search field cut out of the pictures and measured (background against the words' extreme pixels) | **Fixed on screen.** Home's search prompt reads A1A1A6 on 1C1C20, 6.6:1, at night (it was 5E5E60, 2.6:1, at `0dd6971`) and 62636E on white, 5.9:1, by day (it was 4.04:1). One copy only, with no system-grey one under it, and it sits where the old placeholder sat, where typing starts. No text in either Home picture measures under 4.5:1. Not pictured on the Mac: Export's Header and the other explicit prompts below the fold, and New Notebook's name. No debug hook reaches them; the overlay is one helper, so Home stands for them by reading. |
+| QA 3's verdict on `0dd6971` | **YES, with `ac56858`.** On its own it changed nothing on the Mac's screen (the row above at `0dd6971`). |
 
 **Not run:**
 - **Not seen on screen.** Whether the Mac shows a prompt's colour is QA 3's Mac re-measure. On iOS QA 3 measured it: the Export Header and Footer prompts at 5.95:1 and 5.42:1.
