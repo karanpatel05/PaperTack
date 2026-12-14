@@ -96,9 +96,10 @@ import UIKit
     /// Secondary text is read at caption and footnote sizes, so the theme's
     /// colour for it needs 4.5:1 on every surface it sits on, by day and at night.
     ///
-    /// Not here: `Theme.selection` (4.47:1 by day, 4.32:1 at night), so no
-    /// secondary text sits on a selected row or card; the paywall's selected
-    /// plan uses navy instead (`planPricesAreReadable`).
+    /// Not here: `Theme.selection` (4.47:1 by day, 4.32:1 at night). Text on
+    /// it takes colours of its own (`textOnTheSelectionIsReadable`). This
+    /// comment once said no secondary text sat on it; a selected library row
+    /// and the Mac's Pro card did (QA 3, 2026-12-13).
     @MainActor @Test(arguments: [false, true])
     func secondaryTextIsReadable(dark: Bool) {
         for (name, background) in [("surface", Theme.surface), ("homeBackground", Theme.homeBackground),
@@ -290,6 +291,47 @@ import UIKit
             let ratio = Self.contrast(words, fill)
             #expect(ratio >= 4.5, "the Export bar's words are \(ratio):1 on a \(Int(wash * 100))% wash \(dark ? "at night" : "by day")")
         }
+    }
+
+    /// Every text the app draws on `Theme.selection`, as the views colour it:
+    /// 4.5:1 by day and at night. The gallery's chosen chip was 3.51:1 at
+    /// night in `deepAccent`; secondary text on a selected row was 4.47:1 by
+    /// day and 4.32:1 at night (QA 3, 2026-12-13).
+    @MainActor @Test(arguments: [false, true])
+    func textOnTheSelectionIsReadable(dark: Bool) {
+        var pairs: [(String, Color)] = [
+            ("the gallery's chosen category", TemplateGalleryView.chipTextColour(selected: true)),
+            ("a selected list row's caption", ItemCell.captionColour(onSelection: true)),
+            ("the chosen document tab", DocumentWorkspace.tabLabelColour),
+            ("the selected plan's price", ProPaywallView.planDetailColour(selected: true)),
+            ("primary text", Theme.primaryText),
+            ("navy", Theme.navy),
+        ]
+        #if os(macOS)
+        pairs.append(("the Mac's Pro card message", ProUpgradeCard.messageColour))
+        #endif
+        let fill = Self.rgb(Theme.selection, dark: dark)
+        for (name, colour) in pairs {
+            let ratio = Self.contrast(Self.rgb(colour, dark: dark), fill)
+            #expect(ratio >= 4.5, "\(name) on the selection is \(ratio):1 \(dark ? "at night" : "by day")")
+        }
+    }
+
+    /// Uses of `Theme.selection`, each checked for what sits on it. A new one
+    /// needs its text in `textOnTheSelectionIsReadable`, then a higher number:
+    /// - text: the gallery's chip, the document tab, a selected list row, the
+    ///   Mac's Pro card, the paywall's selected plan;
+    /// - icons only: the inline text tools, the notebook tool icons (×1 line);
+    /// - a PDF tool row while pressed (its words `primaryText`), a text box
+    ///   being placed (the reader's own text);
+    /// - decoration: the paywall's mark circle and art.
+    static let selectionUsesCeiling = 11
+
+    @Test func selectionUsesDoNotGrow() throws {
+        let uses = try Self.sourceLines().filter { $0.file != "Theme.swift" && $0.text.contains("Theme.selection")
+            && !$0.text.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+        #expect(uses.count <= Self.selectionUsesCeiling,
+                "\(uses.count) uses of Theme.selection: check the text on the new one: \(uses.map { "\($0.file):\($0.number)" })")
     }
 
     @Test func systemSecondaryTextDoesNotGrow() throws {

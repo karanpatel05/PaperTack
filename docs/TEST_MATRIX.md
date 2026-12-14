@@ -1,3 +1,46 @@
+## 2026-12-13 — Contrast: every text on the selection colour at 4.5:1, by day and at night (Claude, core engineer 2, PM team)
+
+QA 3's Mac pass, the PM's order:
+- the template gallery's chosen category chip was `Theme.deepAccent` on `Theme.selection`: 3.51:1 at night (`9A7BFF` on `443361`);
+- the document tab's name, which set no colour, was the Mac's grey at 4.10:1 on it at night.
+
+Reading every use of `Theme.selection` found two more:
+- **secondary text on it** in a selected library list row (its caption) and on the Mac's Pro card (its message): `Theme.secondaryText`, 4.47:1 by day and 4.32:1 at night;
+- this **corrects core engineer 2's word with `de50189`** that no secondary text sat on a selected row or card.
+
+**The change.** The selection colour itself is unchanged: darkening it at night never brought `deepAccent` to 4.5:1 (4.12 at most), and it made a selected thing harder to see.
+
+| Text on the selection | Now | By day | At night |
+|---|---|---|---|
+| The gallery's chosen chip (`TemplateGalleryView.chipTextColour`) | `Theme.accentOnTint` | 6.40:1 | 8.34:1 |
+| The document tab's name and symbol (`DocumentWorkspace.tabLabelColour`) | `Theme.primaryText`, set, no longer the system's | 13.21:1 | 10.08:1 |
+| A selected list row's caption (`ItemCell.captionColour`) | new `Theme.secondaryTextOnSelection` (`56575F` / `B4B4BA`) | 5.39:1 | 5.38:1 |
+| The Mac's Pro card message (`ProUpgradeCard.messageColour`) | `Theme.secondaryTextOnSelection` | 5.39:1 | 5.38:1 |
+
+**The rest of the selection's uses:**
+- the paywall's selected plan: navy, already;
+- the inline text tools and the notebook tool icons: icons only;
+- a PDF tool row while pressed: its words `primaryText`;
+- a text box being placed: the reader's own text;
+- the paywall's mark circle and art: decoration.
+
+**The guards.** In `DesignTokenTests`:
+- `textOnTheSelectionIsReadable` checks each pair as the views colour it;
+- `selectionUsesDoNotGrow` counts the 11 uses of `Theme.selection`, each listed with what sits on it.
+
+**No guard for text drawn on the selection.** The text and the fill sit in different modifiers or views, often far apart, so a check of the source would be easy to fool.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter DesignTokenTests`, **before** (Mac, 21:54:22 to 21:55:44; at `8fc92a1`, the views naming the colours they draw today and the tests added) | **Failed, as it should: 21 tests in 1 suite, 5 issues.** The chip was 3.52:1 at night; the row's caption and the Mac card's message were 4.47:1 by day and 4.32:1 at night. The tab's `primaryText` and the rest passed. **This run started at a one-minute load of 25.2, over QA 3's limit of 15**: the load was printed in the same command, not checked before it. Runs since go through a wrapper that refuses to start at 15 or more. |
+| The same on the tree as committed, with `LocalizationTests` and `AppFontTests` (21:59:51 to 22:00:31, load 14.1) | **Pass: 32 tests in 3 suites**, no warning. |
+| iOS UI-test build (build-for-testing, the app and its UI tests) | In QA 3's one compile after commit B, with `8fc92a1` and B. |
+
+**Not run:**
+- QA 3's re-measure on screen, iOS and the Mac.
+- The whole suite.
+- Any UI test.
+
 ## 2026-12-13 — UI tests: the scanner review's test builds without warnings (Claude, core engineer 2, PM team)
 
 QA 3 found three warnings in `eb1cd5f`'s `ScannerReviewLargestTextUITests` (lines 20, 27 and 28) in the iOS UI-test build:

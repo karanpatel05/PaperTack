@@ -95,12 +95,16 @@ struct TemplateGalleryView: View {
         }
     }
 
+    /// A category chip's words: on `Theme.selection` when it is chosen, where
+    /// `deepAccent` was 3.51:1 at night (QA 3, 2026-12-13).
+    static func chipTextColour(selected: Bool) -> Color { selected ? Theme.accentOnTint : Theme.primaryText }
+
     private func chip(_ value: DocumentTemplate.Category?) -> some View {
         let selected = category == value
         return Button { category = value } label: {
             Text(value?.title ?? L10n.galleryAll)
                 .font(.app(.subheadline).weight(.medium))
-                .foregroundStyle(selected ? Theme.deepAccent : Theme.primaryText)
+                .foregroundStyle(Self.chipTextColour(selected: selected))
                 .padding(.horizontal, 14).padding(.vertical, 8)
                 .frame(minHeight: 36)
                 .background(selected ? Theme.selection : Theme.surface, in: Capsule())

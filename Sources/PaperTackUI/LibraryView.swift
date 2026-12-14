@@ -799,8 +799,14 @@ struct ItemCell: View {
                 if cloud != .local { DocumentCloudBadge(isDownloading: cloud == .downloading) }
             }
             Text(verbatim: "\(secondaryText) · \(summary.file.map { FileKind.size($0.byteCount) } ?? L10n.pageCount(summary.pageCount))")
-                .font(.app(.caption)).foregroundStyle(Theme.secondaryText).lineLimit(2)
+                .font(.app(.caption)).foregroundStyle(Self.captionColour(onSelection: isSelected && layout == .list))
+                .lineLimit(2)
         }
+    }
+
+    /// The caption under an item's name; a selected list row sits on `Theme.selection`.
+    static func captionColour(onSelection: Bool) -> Color {
+        onSelection ? Theme.secondaryTextOnSelection : Theme.secondaryText
     }
 
     private var secondaryText: String {

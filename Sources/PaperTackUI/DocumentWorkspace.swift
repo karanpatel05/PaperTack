@@ -101,6 +101,11 @@ struct CloseDocumentAction {
 }
 
 struct DocumentWorkspace: View {
+    /// A document tab's name and symbol; the chosen tab sits on `Theme.selection`.
+    /// Set here: left to the system, the Mac's grey was 4.10:1 on it at night
+    /// (QA 3, 2026-12-13).
+    static let tabLabelColour = Theme.primaryText
+
     let initialID: ItemID
     let session: LibrarySession
     @Bindable var tabs: DocumentTabs
@@ -196,6 +201,7 @@ struct DocumentWorkspace: View {
                                     Label(entry.model.item?.name ?? L10n.loadingLibrary,
                                           systemImage: entry.model.item?.kind == .notebook ? "book.closed" : "doc.text")
                                         .font(.app(.subheadline)).lineLimit(1).frame(maxWidth: 210)
+                                        .foregroundStyle(DocumentWorkspace.tabLabelColour)
                                         .padding(.horizontal, 12).frame(minHeight: 44)
                                         .contentShape(Rectangle())
                                 }

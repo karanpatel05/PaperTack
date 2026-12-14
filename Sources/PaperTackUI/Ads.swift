@@ -67,6 +67,9 @@ struct LibraryAdSlot: View {
 /// web ads inside a Mac app, so this is PaperTack's own card: no ad network,
 /// nothing tracked. It opens the same paywall as Profile.
 struct ProUpgradeCard: View {
+    /// The card's message, on `Theme.selection`.
+    static let messageColour = Theme.secondaryTextOnSelection
+
     @ScaledMetric(relativeTo: .headline) private var markSize: CGFloat = 22
     @State private var showPaywall = false
 
@@ -75,7 +78,7 @@ struct ProUpgradeCard: View {
             BrandMark.image(size: markSize).foregroundStyle(Theme.accent).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(L10n.proTitle).font(.app(.headline)).foregroundStyle(Theme.navy)
-                Text(L10n.adsProCardMessage).font(.app(.subheadline)).foregroundStyle(Theme.secondaryText)
+                Text(L10n.adsProCardMessage).font(.app(.subheadline)).foregroundStyle(Self.messageColour)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 12)

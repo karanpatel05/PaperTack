@@ -21,6 +21,10 @@ enum Theme {
     static let selection = adaptive(0xE4DAFF, 0x443361)
     static let primaryText = adaptive(0x17172B, 0xF6F2FF)
     static let secondaryText = adaptive(0x62636E, 0xA1A1A6)
+    /// Secondary text on `selection`, where `secondaryText` was 4.47:1 by day
+    /// and 4.32:1 at night (a selected library row, the Mac's Pro card; QA 3,
+    /// 2026-12-13).
+    static let secondaryTextOnSelection = adaptive(0x56575F, 0xB4B4BA)
     /// Panels and sheets' sections. Same as `Radius.panel`.
     static let radius = Radius.panel
     // Calm, papery surfaces (owner, 2026-11-22): neutral chrome, violet only
@@ -84,8 +88,9 @@ enum Theme {
     /// (b2a4af3); then every such button, after Profile's Upgrade took its
     /// screen's navy by day, 2.6:1 (QA 3, 2026-12-12).
     static let onAccent = adaptive(0xFFFFFF, 0x172347)
-    /// Violet words on the accent's light wash, as a bordered button under
-    /// the accent's tint draws it (the Export bar): the deep violet by day,
+    /// Violet words on a lavender fill: the accent's light wash, as a bordered
+    /// button under the accent's tint draws it (the Export bar), and
+    /// `selection` (the gallery's chosen chip): the deep violet by day,
     /// a pale lavender at night. The accent's own violet was 4.1:1 there by
     /// day (QA 3, 2026-12-12).
     static let accentOnTint = adaptive(0x5521CB, 0xE4DAFF)
