@@ -1,3 +1,14 @@
+## 2026-12-14 — APPLE_SETUP §2: where the Production steps stand after the seed ran (Claude, release docs writer, PM team)
+
+Core engineer 2's entry `ccf034e` records the seed run. The owner turned sync off and reset Development. Then the seed ran at 12:11: eleven records ": saved", then its zone "GONE", for nine types and 79 fields. A look-only listing showed only `_defaultZone` and 0 subscriptions. §2 said "None of these steps has been run yet". It now has a dated "Where it stands" note:
+- steps 1 to 3 are done;
+- the optional `cktool` export (step 4) is not recorded as run;
+- next is step 5, the owner's Deploy by hand, with the PM checking the Deploy list's screenshot against §2's list.
+
+Docs only; nothing run.
+
+**Not changed:** §9 of `docs/APP_STORE_LISTING.md`. Core engineer 2's other two results, `ac56858` (the Mac's prompts) and `2990eb7` (the Mac's values and footers), are already cited there since `14f6e44`. The Mac's night pictures are in QA 3's verdict of 14 December.
+
 ## 2026-12-14 — The CloudKit schema seed, run on Development after its reset (Claude, core engineer 2, PM team)
 
 The owner's word through the PM: "iCloud has to be set up for the public first yes do it". The order, APPLE_SETUP §2:

@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — APPLE_SETUP §2: where the Production steps stand after the seed ran (release docs writer, PM team, 2026-12-14). COMMITTED in the commit that carries this line, not pushed; files free.** Steps 1 to 3 are done (`ccf034e`), and step 4 is not recorded as run. Next is the owner's Deploy by hand, with the PM checking the screenshot. Details: TEST_MATRIX "where the Production steps stand".
+
 **Claude released — the CloudKit schema seed's run checked: YES; the docs `14f6e44`: yes (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** test27 saved eleven records, its zone is gone, and test000 shows only the default zone. Nothing else in iCloud was touched. The Production deploy is the owner's step.
 
 **Claude released — the CloudKit schema seed, run on Development after the owner's reset (core engineer 2, PM team, 2026-12-14; the owner's word through the PM). COMMITTED in the commit that carries this line, not pushed; docs only.** Eleven records ": saved", the seed's zone gone, iCloud's private database left with the default zone only. Next: the owner's Deploy Schema Changes, by hand. Details: TEST_MATRIX "schema seed, run on Development".

@@ -87,7 +87,15 @@ The sync lab's `test27_schemaSeed` fills them all:
 
 The types and fields stay in the schema after their records go. The seed is `test27_schemaSeed` in the sync lab's `Apps/Mac/SyncLabTests/RealCloudSyncTests.swift`. `Sources/PaperTackSync/CloudSchemaSeed.swift` builds the records it saves (`34d9bb8`, not yet run).
 
-**Production, step by step** (the PM's decisions of 2026-12-12). App Store and TestFlight builds use Production, which starts **empty**: nothing syncs for real readers until the schema is deployed. Every step is yours. Claude never deploys, and runs the seed only on your word. None of these steps has been run yet.
+**Production, step by step** (the PM's decisions of 2026-12-12). App Store and TestFlight builds use Production, which starts **empty**: nothing syncs for real readers until the schema is deployed. Every step is yours. Claude never deploys, and runs the seed only on your word.
+
+**Where it stands (2026-12-14, `ccf034e`):**
+- **Steps 1 to 3 are done.**
+  - The owner turned sync off on the iPad and the iPhone, and reset Development.
+  - The seed ran at 12:11. It saved eleven records, each ": saved", then reported its zone "GONE". That made all nine types and 79 fields.
+  - A look-only listing afterwards showed only `_defaultZone` and no subscriptions.
+- **Step 4** (the optional `cktool` export) is not recorded as run.
+- **Next: step 5, your Deploy, by hand.** The PM passes the Deploy list's screenshot for a check against the list above: nine types, 79 fields, the encrypted fields, and no `Flashcard`.
 1. **Sync off:** turn off Settings → iCloud Sync → Sync with iCloud on every device running a build from Xcode.
 2. **Reset Development.**
    - CloudKit Console → CloudKit Database → the app's container → **Reset Environment** (on the left) → read the warning, tick the box → **Reset**.
