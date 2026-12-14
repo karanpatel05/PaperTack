@@ -15,6 +15,7 @@ The owner asked for another TestFlight build ("build new version", through the P
 
 **Next:** the build is made only after the PM's "ready to build" at a cleared commit, in a clean copy, on QA's machine slot. It is uploaded for internal testing only, and only on the owner's own yes in the release engineer's session.
 
+**QA 3, 14 December: yes on `1cd7228`.** Diff read: `CURRENT_PROJECT_VERSION` "3" in `project.yml` and in the dev plist of `scripts/build-mac-app.sh` (still executable); `MARKETING_VERSION` stays 1.0.0. Nothing else writes a build number. The generated project in the checkout has `CURRENT_PROJECT_VERSION = 3;` twice and `= 2;` nowhere. QA's copy at `1cd7228`: `EntitlementsTests|PrivacyManifestTests` gave `Test run with 10 tests in 2 suites passed`, 0 warnings, 15:18:03 to 15:18:06. The added lines hold no container, bundle or team value.
 
 ## 2026-12-14 — Mac: Profile's Settings opens the Settings window, not a sheet with no way to close it (Claude, feature engineer 2, PM team)
 
