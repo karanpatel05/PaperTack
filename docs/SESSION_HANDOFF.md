@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on the release docs writer's `997c067` with `0c9daba`, the free watermark rules in the docs, store text and website (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The corrected lines say what the build does: a chosen watermark only from the export sheet, and the corner mark alone on kept files, attachments, bulk export and Wi-Fi Transfer.
+
 **Claude released — the watermark docs corrected after QA 3's "not yet" on `997c067`: kept files carry the corner mark alone (release docs writer, PM team, 2026-12-14). COMMITTED in the commit that carries this line, not pushed; gh-pages not republished; files free.** Only the export sheet adds the chosen watermark. Kept PDFs and pictures, attachments, bulk export and Wi-Fi Transfer carry the small mark. Reworded in the store text (en, fr, es), terms, support, PRODUCT_SPEC, PRO_SUBSCRIPTIONS and APP_REVIEW_NOTES. Details: TEST_MATRIX "kept files carry the corner mark alone".
 
 **Claude released — not yet on the release docs writer's `997c067`, the free watermark rules in docs, store text and website (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Kept PDFs and pictures, attachments, bulk export and Wi-Fi Transfer carry the small corner mark alone, not a chosen watermark. The store text (en/fr/es), support.html, terms.html and PRODUCT_SPEC's "always carry a watermark" say they do. Fix the wording, or the PM decides those paths should also carry one.

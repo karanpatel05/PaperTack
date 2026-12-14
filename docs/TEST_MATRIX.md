@@ -13,6 +13,8 @@ QA 3 said "not yet" on `997c067` (`7064fe9`). At `55af8ed`, only the export shee
 
 **Not changed:** `index.html` (QA: it matches the build), the "if Pro ends" answers, and `privacy.html`. `website/` changed again (terms and support), so gh-pages needs a republish after QA clears it.
 
+**QA 3, 14 December: yes on `997c067` with `0c9daba` (docs and pages only).** All four lines QA named now match the build at `55af8ed`, and so do the same lines in `PRO_SUBSCRIPTIONS` and `APP_REVIEW_NOTES`. Only the export sheet adds the watermark a free reader picks. Kept PDFs and pictures, a PDF's attachments, bulk export and Wi-Fi Transfer carry the small mark alone. The store text (en/fr/es): "Exporting a document also adds a watermark". `support.html` names the routes that carry the mark alone. `terms.html`: "a document you export also carries a watermark you choose". `PRODUCT_SPEC`: "from the export sheet" and "the small mark alone". `index.html`'s Free line ("Exports carry a small PaperTack mark and a watermark") and the "if Pro ends" answers speak of exporting documents and stay true. The added lines hold no container, bundle or team value. QA didn't count the description lengths; the writer gives 2,890, 3,515 and 3,267.
+
 ## 2026-12-14 — Docs, website and store text: the free watermark rules (Claude, release docs writer, PM team)
 
 The owner's decisions of 2026-12-14, built in `ea19c24` (None and Custom are Pro, PaperTack to start), `eb39267` (the corner mark on a light plate) and `55af8ed` (kept PDFs and pictures go out marked), all QA 3: yes (`301a6a2`). The PM asked for every place that lists Free and Pro. Docs and pages only, read against those commits and the en/fr/es strings; nothing run.
