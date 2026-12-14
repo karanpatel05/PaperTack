@@ -222,7 +222,7 @@ struct WebBrowserView: View {
             Image(systemName: page.url?.scheme == "https" ? "lock.fill" : "globe")
                 .foregroundStyle(Theme.secondaryText)
                 .accessibilityHidden(true)
-            TextField(L10n.webPageAddress, text: Bindable(page).address, prompt: Theme.namePrompt(L10n.webPageAddress))
+            TextField(L10n.webPageAddress, text: Bindable(page).address, prompt: Theme.prompt(L10n.webPageAddress))
                 #if os(iOS)
                 .textInputAutocapitalization(.never)
                 .keyboardType(.URL)

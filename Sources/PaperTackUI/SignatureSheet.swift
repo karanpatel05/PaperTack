@@ -443,7 +443,7 @@ struct SignatureSheet: View {
             .disabled(!draft.canAddCaptions)
             .accessibilityIdentifier("signature-add-name")
         if draft.addsName && draft.canAddCaptions {
-            TextField(L10n.signatureCaptionNameField, text: $draft.printedName, prompt: Theme.namePrompt(L10n.signatureCaptionNameField))
+            TextField(L10n.signatureCaptionNameField, text: $draft.printedName, prompt: Theme.prompt(L10n.signatureCaptionNameField))
                 .textFieldStyle(.roundedBorder)
                 .accessibilityIdentifier("signature-printed-name")
         }

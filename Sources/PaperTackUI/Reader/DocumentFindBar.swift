@@ -105,7 +105,7 @@ struct DocumentFindBar: View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass").foregroundStyle(EditorChrome.secondaryText)
                 .accessibilityHidden(true)
-            TextField(L10n.findPlaceholder, text: $find.query, prompt: Theme.namePrompt(L10n.findPlaceholder))
+            TextField(L10n.findPlaceholder, text: $find.query, prompt: Theme.prompt(L10n.findPlaceholder))
                 .textFieldStyle(.plain)
                 .autocorrectionDisabled()
                 #if os(iOS)

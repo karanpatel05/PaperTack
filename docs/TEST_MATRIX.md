@@ -1,3 +1,31 @@
+## 2026-12-13 — Contrast: on the Mac, fields outside a form show their prompt in the readable grey (Claude, core engineer 2, PM team)
+
+QA 3's Mac pass, the PM's order. **A gap in `103db87`:** `Theme.namePrompt` gives a field that shows only its name a prompt on iOS, and nothing on the Mac.
+- **Why nothing on the Mac:** a Mac form shows the name beside the field, and a prompt would repeat it there.
+- **The gap:** outside a form, the Mac shows the name in the field in its own placeholder grey. Home's search measured 4.04:1 by day and 2.62:1 at night. `103db87`'s "the Mac as it was" hid this.
+
+**The fix: eight fields outside a form take `Theme.prompt` on both platforms.** The words are the same, now in `Theme.secondaryText`. On iOS nothing changes, since `namePrompt` and `prompt` are the same there. The eight:
+- Home's search;
+- OCR's page range;
+- the signature caption's name;
+- the web address;
+- the reader's Find bar;
+- the sticker search;
+- the line fields of the recognized-text and transcript editors, which sit in a `List`.
+
+**The guard.** `DesignTokenTests.namePromptsAreOnlyForFieldsInAForm` keeps `Theme.namePrompt` to a listed set of files whose fields are in a form. The scanner's field is iOS only. None of those fields hides its label.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter DesignTokenTests`, **before** (Mac, 22:00:53 to 22:01:07, load 7.2; at `0f67bef` with the guard added) | **Failed, as it should: 22 tests in 1 suite, 1 issue.** It named the eight fields. |
+| The same on the tree as committed, with `LocalizationTests` and `AppFontTests` (22:01:23 to 22:01:54, load 6.0) | **Pass: 33 tests in 3 suites**, no warning. |
+| iOS UI-test build (build-for-testing) | In QA 3's one compile, with `8fc92a1` and `0f67bef`. |
+
+**Not run:**
+- **Not seen on screen.** Whether the Mac shows a prompt's colour is QA 3's Mac re-measure. On iOS QA 3 measured it: the Export Header and Footer prompts at 5.95:1 and 5.42:1.
+- The whole suite.
+- Any UI test.
+
 ## 2026-12-13 — Contrast: every text on the selection colour at 4.5:1, by day and at night (Claude, core engineer 2, PM team)
 
 QA 3's Mac pass, the PM's order:

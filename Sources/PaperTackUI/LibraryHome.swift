@@ -137,7 +137,7 @@ struct DashboardView: View {
     private var searchField: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").foregroundStyle(Theme.secondaryText).accessibilityHidden(true)
-            TextField(L10n.homeSearchPlaceholder, text: $homeSearch, prompt: Theme.namePrompt(L10n.homeSearchPlaceholder))
+            TextField(L10n.homeSearchPlaceholder, text: $homeSearch, prompt: Theme.prompt(L10n.homeSearchPlaceholder))
                 .textFieldStyle(.plain)
                 .onSubmit(submitSearch)
                 .accessibilityIdentifier("home-search")

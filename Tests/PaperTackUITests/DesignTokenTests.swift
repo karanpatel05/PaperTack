@@ -226,6 +226,24 @@ import UIKit
                 "\(bare.count) fields show their name in the system's grey; give them prompt: Theme.namePrompt(…), or in an alert that says what goes there, no placeholder (String()): \(bare.sorted())")
     }
 
+    /// `Theme.namePrompt` gives the Mac nothing, because a Mac form shows a
+    /// field's name beside it. Outside a form, the Mac shows the name in the
+    /// field in its placeholder grey: Home's search measured 4.04:1 by day and
+    /// 2.62:1 at night (QA 3, 2026-12-13). So `namePrompt` is only for these
+    /// files' fields, all in a form (the scanner's is iOS only); a field
+    /// elsewhere takes `Theme.prompt`.
+    static let namePromptFiles: Set<String> = [
+        "DetailsSheet.swift", "DocumentAssistant.swift", "DocumentToolsSheet.swift", "ExportSheet.swift",
+        "FindRedactSheet.swift", "ImportLocationSheet.swift", "MeasureOverlay.swift", "NotebookCreationSheet.swift",
+        "PDFFormSheet.swift", "StampSheet.swift", "TextBoxSheet.swift", "ScannerWorkspaceView.swift",
+    ]
+
+    @Test func namePromptsAreOnlyForFieldsInAForm() throws {
+        let outside = try Self.fieldCalls().filter { $0.text.contains("Theme.namePrompt(")
+            && !Self.namePromptFiles.contains(String($0.place.split(separator: ":")[0])) }.map(\.place)
+        #expect(outside.isEmpty, "outside a form the Mac shows the name in its grey; use Theme.prompt: \(outside.sorted())")
+    }
+
     /// The scanner's name field sits on the scanner's own dark chrome in
     /// either appearance, so its prompt is the scanner's grey, not the theme's.
     /// `ScannerChrome` is iOS-only: its two values are written out here.

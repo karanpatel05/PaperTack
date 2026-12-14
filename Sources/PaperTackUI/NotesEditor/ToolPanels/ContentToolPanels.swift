@@ -230,7 +230,7 @@ struct StickerSettingsPanel: View {
         ToolPanelContainer(tool: .sticker, mode: filter.title, close: close) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(EditorChrome.secondaryText).accessibilityHidden(true)
-                TextField(L10n.stickerSearch, text: $query, prompt: Theme.namePrompt(L10n.stickerSearch))
+                TextField(L10n.stickerSearch, text: $query, prompt: Theme.prompt(L10n.stickerSearch))
                     .textFieldStyle(.plain)
                     .autocorrectionDisabled()
                     .accessibilityIdentifier("sticker-search")

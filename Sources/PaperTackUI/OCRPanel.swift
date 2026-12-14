@@ -83,7 +83,7 @@ struct OCRPanel: View {
                            detail: L10n.pageCounter((model.selectedIndex ?? 0) + 1, model.pages.count), id: "current")
                 pageChoice(.range, title: L10n.exportRange, detail: nil, id: "range")
                 if choice == .range {
-                    TextField(L10n.ocrRangeHint, text: $range, prompt: Theme.namePrompt(L10n.ocrRangeHint))
+                    TextField(L10n.ocrRangeHint, text: $range, prompt: Theme.prompt(L10n.ocrRangeHint))
                         .textFieldStyle(.roundedBorder).accessibilityLabel(L10n.exportRange)
                         .accessibilityIdentifier("ocr-range-input")
                     if indices == nil { PanelNote(text: L10n.ocrInvalidRange) }
