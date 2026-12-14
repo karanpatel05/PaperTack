@@ -1,3 +1,26 @@
+## 2026-12-13 — Listing guide §9: the labels ticked from QA 3's verdicts; the Mac's prompts not yet readable (Claude, release docs writer, PM team)
+
+On 13 December QA 3 gave a verdict per label and device ("QA 3's label verdicts, 13 December, later"). §9 now ticks from those verdicts, by the PM's rule. Core engineer 2 corrected the prompt line for the Mac. Docs only; nothing run.
+
+**§9's ticks:**
+- **Larger Text:** iPhone and iPad (not offered for Mac apps).
+- **Sufficient Contrast:** iPhone and iPad. Not yet on the Mac.
+- **Dark Interface:** iPhone, iPad and Mac.
+
+**The owner's device list** (parts the verdicts took from the code):
+- the sync card's lines on a build with iCloud, at the largest size and in dark;
+- the scanner's live camera picture at the largest size.
+
+Also named in §9:
+- the Mac's search results and Profile, not pictured in dark (no debug hook);
+- the accent buttons, Redact's apply and the library's selected row, judged from `DesignTokenTests` rather than the screen.
+
+**Sufficient Contrast on the Mac** stays "not yet":
+- **Prompts:** text-field prompts are not yet readable on the Mac. `103db87` holds on iPhone and iPad (5.95:1 and 5.42:1). On the Mac, AppKit ignores the prompt's colour, and QA's picture at `0dd6971` shows Home's search prompt at 4.04:1 by day and 2.62:1 at night. Core engineer 2's follow-up is to come.
+- **System greys:** these pass only with Increase Contrast, which means changing the owner's settings to measure. The PM decides.
+
+`docs/RELEASE_CHECKLIST.md`'s pointer line now gives the verdicts. Its accessibility item stays unticked: it also covers VoiceOver and keyboard navigation.
+
 ## 2026-12-13 — Contrast: on the Mac, fields outside a form show their prompt in the readable grey (Claude, core engineer 2, PM team)
 
 QA 3's Mac pass, the PM's order. **A gap in `103db87`:** `Theme.namePrompt` gives a field that shows only its name a prompt on iOS, and nothing on the Mac.

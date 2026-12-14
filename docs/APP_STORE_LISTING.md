@@ -444,115 +444,55 @@ What Apple's overview adds:
 
 There is no sign-in. Apple's rule leaves out third-party content outside the common tasks: web pages in the browser and Google's ads. An imported PDF, a scan and a notebook's pages are the person's own content (for notebooks, the PM's ruling of 2026-12-12: see Dark Interface).
 
-### Per device: what the record supports today
+### Per device: what to tick
 
-Updated 2026-12-13 from QA 3's rows of 12 and 13 December in `docs/TEST_MATRIX.md`. None of QA's rows yet gives a verdict on a label, so nothing is ticked.
-
-**When a label is ticked** (the PM, 2026-12-13):
-- **A QA verdict that names the label and the device.** A label is ticked for a device only on a QA 3 verdict that names that label and that device. While any piece is still left, the label stays unticked.
-- **Code instead of a screen, where a simulator can't reach.** QA may base part of a verdict on reading the code, for what a simulator can't reach, such as the scanner's camera view, which the code keeps dark. The verdict must say which parts came from the code. Those parts go on the owner's device list.
-- **Bold Text and Reduce Transparency.** They get one light pass: one boot per device, over the main screens. The rule for Sufficient Contrast stays Apple's: default contrast, or Increase Contrast where the system's colours fall short. These two settings block the label only if something gets worse with them on: text lighter, cut off or overlapping.
+Updated 2026-12-13 from QA 3's label verdicts of that day ("QA 3's label verdicts, 13 December, later" in `docs/TEST_MATRIX.md`).
 
 | Label | iPhone | iPad | Mac |
 |---|---|---|---|
-| Larger Text | Not yet: close (looks below) | Not yet: close (looks below) | Not offered for Mac apps |
-| Sufficient Contrast | Not yet: close (runs below) | Not yet: close (runs below) | Not yet: not measured |
-| Dark Interface | Not yet: close (looks below) | Not yet: close (looks below) | Not yet: no dark pass |
+| Larger Text | **Tick** | **Tick** | Not offered for Mac apps |
+| Sufficient Contrast | **Tick** | **Tick** | Not yet |
+| Dark Interface | **Tick** | **Tick** | **Tick** |
 
-**Larger Text.**
+**When a label is ticked** (the PM, 2026-12-13):
+- **A QA verdict that names the label and the device.** A label is ticked for a device only on a QA 3 verdict that names that label and that device. While any piece is still left, the label stays unticked.
+- **Code instead of a screen, where a simulator can't reach.** QA may base part of a verdict on reading the code, for what a simulator can't reach. The verdict must say which parts came from the code, and those parts go on the owner's device list below.
+- **Bold Text and Reduce Transparency.** They get one light pass: one boot per device, over the main screens. The rule for Sufficient Contrast stays Apple's: default contrast, or Increase Contrast where the system's colours fall short. These two settings block the label only if something gets worse with them on: text lighter, cut off or overlapping.
 
-Apple's criteria: text enlarges to at least 200% through the common tasks, with no overlapping and no severe truncation. iOS's AX3 size is past 200%, and AX5, which is AccessibilityXXXL, is past 300%.
+**What QA 3's verdicts cover** (all in English):
+- **Larger Text, iPhone and iPad.** At AccessibilityXXXL every common screen reads whole, nothing is cut at a side, and every control is in reach. Apple's bar is 200%; XXXL is past 300%. The screens:
+  - the first launch: the welcome, "PaperTack is also on …", the question, and, on the iPad, the Pencil question;
+  - Home, search and its results, Profile, and Settings to its end;
+  - Export, after `a4e4724` and `8cfe171`;
+  - a document, mark-up (pen, shapes, tool settings) and the paywall;
+  - the scanner's capture screen and review (on the iPhone, after `eb1cd5f`).
 
-Recorded at AccessibilityXXXL, in English:
-- **QA 3's looks at `de50189`, on iPhone 17 Pro and iPad Pro 13-inch:** the welcome, the first-launch question, Home, search with results, Profile, and Settings scrolled to its end. Every word was whole, nothing was cut at a side, and every button could be reached.
-- **Export:**
-  - QA's looks found broken words in the Export bar and in the document's name; `a4e4724` fixed them (QA 3: yes, on the iPad).
-  - QA then found the PaperTack mark's switch name broken on the iPad, which `8cfe171` fixes.
-- **Earlier runs:**
-  - the largest-size tests of `AppUITests` in QA's iPad sweep (2026-12-11);
-  - signatures, on both devices (12-10);
-  - the AI screens, on both devices (12-07, 12-08);
-  - the library and the Files tab, the Display panel, Find & Redact, and the paywall (12-04 to 12-12).
-- The audits' "Dynamic Type" flags on text in the app's own font are false: that font scales (accessibility slice 2).
+  Earlier records cover the AI screens, signatures, the Display panel and Find & Redact.
+- **Sufficient Contrast, iPhone and iPad.**
+  - The app's own colours measure 4.5:1 or more on every screen above, by day and at night, with Increase Contrast off.
+  - The gallery's selected chip passes after `0f67bef`.
+  - The system's section headers on the iPhone's Export pass with Increase Contrast (5.7:1 by day, 8.0:1 at night; the PM's ruling of 2026-12-12).
+  - Text-field prompts pass after `103db87`. Two system-drawn placeholders, inside system alerts, were accepted by the PM (4.3:1 at night with Increase Contrast).
+  - Disabled controls are exempt.
+  - With Bold Text and Reduce Transparency on, nothing got worse.
+  - **From the unit test, not the screen:** the 14 accent-filled buttons the probe does not reach, Redact's apply, and the library's selected row (`DesignTokenTests` measures their colours).
+- **Dark Interface, iPhone, iPad and Mac.**
+  - Every screen pictured is dark. On iPhone and iPad, 0.1% to 3.0% of each picture is bright. The white is the pages themselves: a document, a notebook, Export's preview, a scanned page.
+  - The scanner is dark in both appearances.
+  - On the Mac: the welcome, "PaperTack is also on …", the question, Home, a document, mark-up, Export, Redact, the paywall, the template gallery, All Documents, and the five Settings tabs.
+  - **Not pictured on the Mac** (named by the PM's ruling): search results and Profile, which have no debug hook there. They are drawn in the same theme colours.
+- **The PM's ruling (2026-12-12):** a notebook page that stays white at night is the reader's own document, like an imported PDF or a scan, so it is not a Dark Interface finding. Apple's rule excludes the person's own content. To read pages light-on-dark, use **Display → Night Mode**.
+- **Ads:** Google's full-screen ad after an export is third-party content outside the common tasks, so Apple's rule leaves it out. It can still be bright; the owner should know.
 
-Still to look at:
-- **both devices:**
-  - the scanner, on a device (a simulator has no camera);
-  - the sync card's lines, on a device with iCloud;
-  - the first-launch screen "PaperTack is also on …" (`5d6c1f3`), which came after QA's looks;
-- **iPhone:** the Export sheet after `a4e4724`;
-- **iPad:** QA's verdict on `8cfe171`.
+**The owner's device list** (parts the verdicts took from the code; look at them on your own devices before publishing):
+- **iPhone and iPad:** the sync card's lines on a build with iCloud (a simulator build says "Not set up in this build"), at the largest text size and in dark appearance.
+- **iPhone and iPad:** the scanner's live camera picture at the largest text size.
 
-**Sufficient Contrast.**
+**Sufficient Contrast, Mac: not yet.** Two things are open:
+- **Text-field prompts are not yet readable on the Mac.** `103db87` gives prompts the readable grey on iPhone and iPad, where QA measured 5.95:1 and 5.42:1. On the Mac, AppKit ignores the prompt's colour. QA 3's Mac picture at `0dd6971` shows Home's search prompt in the system's placeholder grey: 4.04:1 by day and 2.62:1 at night. Core engineer 2 has a follow-up that draws the words itself on the Mac, to be confirmed by QA's Mac picture.
+- **The system's greys** (values such as "None chosen", 3.35:1 by day) pass only with Increase Contrast. Measuring them that way means changing the owner's settings on that Mac. The PM decides.
 
-Apple's criteria:
-- the text and controls of the common tasks meet about 4.5:1 by default (3:1 for non-text), in light and in dark;
-- otherwise, Increase Contrast must bring them there;
-- test with Increase Contrast, Bold Text and Reduce Transparency on.
-
-QA 3 measures each static text and each enabled button from the pictures, as WCAG's ratio (`QA3ProbeContrastUITests`). The screens:
-- the welcome and the first-launch question;
-- Home and search;
-- Profile;
-- Settings, scrolled to its end;
-- Export;
-- the paywall;
-- a notebook and its tool settings;
-- a page whose original is missing.
-
-What changed and what QA recorded:
-- **`de50189`:** 70 of the 73 uses of `.secondary` move to `Theme.secondaryText`, with eight uses the count could not see. The three left are pictures, whose meaning the words beside them also carry.
-- **Accent buttons:**
-  - `5398542` fixed Profile's Upgrade to Pro and the Export bar's tiles (QA 3 measured before and after);
-  - `8182fe0` and `47e65b3` fixed Signature's Place and Redact's apply, judged by reading and by unit tests.
-- **iPad Pro 13-inch, light and dark, Increase Contrast off** (`e9ef5ac`, then `5398542`): the app's own colours pass in both appearances. Exempt as disabled: the Scan card on a simulator, and Split in a one-page notebook.
-- **iPhone 17 Pro, light and dark** (`47e65b3`), the same screens but the paywall, whose plans did not load: the app's own colours pass in both appearances.
-- **System greys:**
-  - The Export form's section headers measure 3.3:1 by day as drawn (6.2:1 at night). With Increase Contrast they reach 5.7:1 by day and 8.0:1 at night, so they pass by the PM's ruling (2026-12-12), as Apple's criteria allow.
-- **Text-field prompts** (`103db87`): they now use `Theme.secondaryText`.
-  - Two prompts stay in the system's placeholder grey, inside system alerts the app cannot colour: "Template name" under Save Page as Template, and "Name" in the New Folder and Rename Folder alerts. That grey measured 4.3:1 at night with Increase Contrast on, on the Export fields. The PM accepted these two.
-  - The other nine alert fields show no prompt, because their alert says what goes in.
-
-Still to run:
-- **both devices:**
-  - the light pass with Bold Text and Reduce Transparency on (blocking only if something gets worse), and Increase Contrast on beyond Export;
-  - on screen, the 14 accent-filled buttons the probe does not reach, and Redact's apply;
-  - QA 3's re-measure of Export's Header and Footer prompts after `103db87`;
-  - the first-launch screen "PaperTack is also on …";
-- **iPhone:** the paywall;
-- **Mac:** everything.
-
-**Dark Interface.**
-
-Apple's criteria: with Dark Mode on, the interface stays dark through every common task, with no bright flashes. Third-party content and the person's own content are excluded.
-
-What the code shows:
-- The app follows the system appearance, and every theme colour has a night value (unit-tested).
-- The scanner and its sheets are always dark.
-- **One screen stays light:** the ink canvas, because "Paper is always white" (`InkCanvas.swift`). So the page stays white at night.
-
-**The PM's ruling (2026-12-12):** a notebook page that stays white at night is the reader's own document, like an imported PDF or a scan, so it is not a Dark Interface finding. Apple's rule excludes the person's own content. To read pages light-on-dark, use **Display → Night Mode**.
-
-Recorded:
-- **iPad Pro 13-inch, dark** (`e9ef5ac`, QA 3), on the same screens as the contrast runs: dark screens are dark, with 0.2% to 1.2% of each picture bright. The white is the pages' own.
-- **iPhone 17 Pro, dark** (`47e65b3`), the same screens but the paywall: QA's row records the colours. Unlike the iPad's row, it does not give the bright share.
-- **Earlier:**
-  - the paywall at night (iPad);
-  - the templates gallery (iPhone, iPad, Mac);
-  - the Mac's Home;
-  - the Mac's Settings in dark (feature engineer 2's pictures with `ccbd874`).
-
-Still to look at:
-- **both devices:**
-  - the scanner, on a device (the code holds it dark);
-  - the AI screens;
-  - the first-launch screen "PaperTack is also on …";
-- **iPhone:** the paywall in dark, and the bright share of each picture, as on the iPad;
-- **Mac:** a dark pass through the common tasks.
-
-**Ads:** Google's full-screen ad after an export is third-party content outside the common tasks, so Apple's rule leaves it out. It can still be bright; the owner should know.
-
-To tick a label on a device: QA 3's verdict naming that label and device, once nothing is left (the rule above).
+The chrome of inactive windows is drawn by the system and is not a finding (the PM, 2026-12-13).
 
 ### VoiceOver, later
 
