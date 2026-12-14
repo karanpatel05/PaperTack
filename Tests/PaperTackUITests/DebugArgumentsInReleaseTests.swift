@@ -80,4 +80,18 @@ import Testing
         }
         #expect(outside.isEmpty, "debug arguments read in a Release build: \(outside.sorted())")
     }
+
+    /// The hooks that open a screen at launch, so it can be seen and measured
+    /// without clicks where no UI test taps (the Mac): each is read in the
+    /// sources, and, by the test above, only in debug builds. Profile's is the
+    /// newest (the PM, 2026-12-14: nothing opened the Mac's Profile without
+    /// clicks on the owner's screen, and nobody had measured it).
+    @Test func theScreenHooksAreRead() throws {
+        let files = FileManager.default.enumerator(at: Self.sources, includingPropertiesForKeys: nil)?
+            .compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" } ?? []
+        let text = try files.map { try String(contentsOf: $0, encoding: .utf8) }.joined(separator: "\n")
+        for key in ["PaperTackDebugShowSettings", "PaperTackDebugShowTools", "PaperTackDebugShowProfile"] {
+            #expect(text.contains("forKey: \"\(key)\""), "nothing reads \(key)")
+        }
+    }
 }

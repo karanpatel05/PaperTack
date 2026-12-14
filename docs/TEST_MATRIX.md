@@ -1,3 +1,15 @@
+## 2026-12-14 — PaperTackDebugShowProfile: debug-only, Home opens Profile once at launch (Claude, feature engineer 2, PM team)
+
+The PM's task: nobody had measured the Mac's Profile, because only clicks open it and on the Mac they land on the owner's screen; QA 3 saw its "Upgrade to Pro" as a white capsule with no visible label in a background capture of a window that was not key. `-PaperTackDebugShowProfile YES` opens Profile from Home's Profile button (`DashboardView`, `LibraryHome.swift`) once a launch, as `-PaperTackDebugShowSettings` opens the Settings window. It is read inside `#if DEBUG`; the Release guard `DebugArgumentsInReleaseTests` keeps every `PaperTackDebug…` read there, and its new `theScreenHooksAreRead` holds the hooks QA relies on (Settings, Tools, Profile) to being read at all.
+
+| Check | Result |
+|---|---|
+| Mac, before the hook (HEAD `49c1819` with the guard's new test) | `./scripts/test.sh --filter DebugArgumentsInReleaseTests` (verify copy), 15:20:08–15:20:28, load 2.3: **failed as meant**, "3 tests in 1 suite failed with 1 issue": `theScreenHooksAreRead` found nothing reading `PaperTackDebugShowProfile` (Settings and Tools are read); the other two tests passed. 0 warnings. |
+| Mac, with the hook | Same filter, 15:20:33–15:20:49, load 2.0: **3 tests in 1 suite passed**, 0 warnings; `everyDebugArgumentIsReadOnlyInDebugBuilds` passed with the new read in it. This build compiled the change and linked the Mac app's executable (15:20:47). |
+| Mac dev app | `./scripts/build-mac-app.sh`, 15:20:54–15:20:56: built, 0 warnings; nothing was left to compile after the green's build, so it packaged that executable. Not opened. |
+| iOS compile | build-for-testing for the iPhone 17 Pro, no simulator booted, 15:20:59–15:21:16, load 2.0: **TEST BUILD SUCCEEDED**, 0 warnings. |
+| Launched with the argument | **Not run by me**: QA 3 takes Profile's pictures from this commit (the PM's call), and measures Upgrade to Pro in light and dark in a window that is not key. Arguments: `-PaperTackLibraryPath /tmp/<throwaway> -PaperTackDebugSkipWelcome YES -PaperTackDebugShowProfile YES`. |
+
 ## 2026-12-14 — Build number 3 for the next TestFlight build (Claude, release engineer, PM team)
 
 The owner asked for another TestFlight build ("build new version", through the PM). It is to carry `2f97471` (on the Mac, Profile's Settings opens the Settings window). App Store Connect needs a new build number for each upload of a version.

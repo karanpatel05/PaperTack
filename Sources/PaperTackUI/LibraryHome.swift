@@ -21,6 +21,11 @@ struct DashboardView: View {
     @ScaledMetric(relativeTo: .title2) private var headerMarkSize: CGFloat = 29
     @ScaledMetric(relativeTo: .title2) private var profileGlyphSize: CGFloat = 26
     @State private var showProfile = false
+    #if DEBUG
+    /// Profile opened by `-PaperTackDebugShowProfile`, once a launch: closed,
+    /// it stays closed when Home is drawn again.
+    private static var debugProfileShown = false
+    #endif
     @State private var homeSearch = ""
     @State private var creatingNotebook = false
     @State private var createdItemID: ItemID?
@@ -188,6 +193,17 @@ struct DashboardView: View {
         .help(L10n.profile)
         #endif
         .sheet(isPresented: $showProfile) { ProfileView(session: model.session, store: .shared) }
+        #if DEBUG
+        .task {
+            // Screenshot hook: `-PaperTackDebugShowProfile YES` opens Profile
+            // once at launch, so the screen can be seen and measured without
+            // clicks where no UI test taps (the Mac's, the PM, 2026-12-14).
+            if !Self.debugProfileShown, UserDefaults.standard.bool(forKey: "PaperTackDebugShowProfile") {
+                Self.debugProfileShown = true
+                showProfile = true
+            }
+        }
+        #endif
     }
 
     private var greeting: some View {
