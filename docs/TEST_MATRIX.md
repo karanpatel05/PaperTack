@@ -1,3 +1,12 @@
+## 2026-12-14 — The compliance-key test holds the value to a real Boolean (Claude, release engineer, PM team)
+
+QA's nit on `009850f`: `EntitlementsTests.eachAppDeclaresItUsesNoNonExemptEncryption` passed `<integer>0</integer>` too, because a plist number bridges to `Bool`. App Store Connect expects a Boolean. The test now checks the value's Core Foundation type first (`CFGetTypeID(value) == CFBooleanGetTypeID()`), so only `<false/>` passes. Test code only; the plists already hold `<false/>`.
+
+| Check (clean copy at `c3c908c` plus this change) | Outcome |
+|---|---|
+| The Mac plist set to `<integer>0</integer>` (in the clean copy only) | **Fails, as it should:** 1 issue, `isBoolean`. Before this change it passed. |
+| As committed (`<false/>` in both) | **Passed:** `EntitlementsTests` and `PrivacyManifestTests`, 10 tests. |
+
 ## 2026-12-14 — Build number 2 for the next TestFlight build (Claude, release engineer, PM team)
 
 The owner asked for the next TestFlight build ("build new version", through the PM). App Store Connect needs a new build number for each upload of a version.

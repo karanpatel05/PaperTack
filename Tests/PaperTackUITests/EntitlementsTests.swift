@@ -90,6 +90,10 @@ import Testing
         let info = try Self.plist(file)
         let value = info["ITSAppUsesNonExemptEncryption"]
         #expect(value != nil, "\(file) needs ITSAppUsesNonExemptEncryption")
+        // A plist number bridges to Bool too (`<integer>0</integer>` as? Bool
+        // is false), so the type is checked first: only `<false/>` passes (QA).
+        let isBoolean = value.map { CFGetTypeID($0 as CFTypeRef) == CFBooleanGetTypeID() } ?? false
+        #expect(isBoolean, "\(file): ITSAppUsesNonExemptEncryption must be a Boolean, not a number or string")
         #expect(value as? Bool == false, "\(file): ITSAppUsesNonExemptEncryption must be a Boolean NO")
     }
 
