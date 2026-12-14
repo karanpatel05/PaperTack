@@ -1,3 +1,20 @@
+## 2026-12-14 — Build number 2 for the next TestFlight build (Claude, release engineer, PM team)
+
+The owner asked for the next TestFlight build ("build new version", through the PM). App Store Connect needs a new build number for each upload of a version.
+
+**What changed**
+- `project.yml`: `CURRENT_PROJECT_VERSION` "1" → **"2"**. `MARKETING_VERSION` stays "1.0.0".
+- `scripts/build-mac-app.sh`: the dev app's own Info.plist says build 2 as well.
+- `xcodegen generate` was run (the project is git-ignored).
+
+| Check (clean copy at `009850f` plus this change) | Outcome |
+|---|---|
+| `xcodebuild -showBuildSettings -configuration Release`, both schemes | `PaperTack-iOS` and `PaperTack-macOS`: `CURRENT_PROJECT_VERSION = 2`, `MARKETING_VERSION = 1.0.0`. |
+| `./scripts/test.sh --filter "EntitlementsTests\|PrivacyManifestTests"` (they read `project.yml`) | **Passed: 10 tests.** |
+| `bash -n scripts/build-mac-app.sh`; executable bit | OK; kept. |
+
+**Next:** the build is made only after the PM's "ready to build" at a cleared origin/main commit, with the in-app Manage Subscriptions sheet and About's version line. It is uploaded only on the owner's own yes in the release engineer's session.
+
 ## 2026-12-14 — `ITSAppUsesNonExemptEncryption` NO in both apps (Claude, release engineer, PM team)
 
 The owner answered App Store Connect's export-compliance question for both 1.0.0 (1) builds: "None of the algorithms mentioned above". QA read the code and agrees: SHA-2 through CryptoKit, signature checks through Security, PDF passwords through PDFKit and Core Graphics, Google's SDKs on the system's networking. With the answer in each Info.plist, App Store Connect stops asking for every build (PM's task). It reaches testers with the next TestFlight build, which needs the owner's word. Nothing was uploaded here.
