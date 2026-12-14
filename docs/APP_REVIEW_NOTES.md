@@ -65,7 +65,7 @@ THINGS THAT MAY LOOK ODD
 
 Source: `Sources/PaperTackUI/ProFeature.swift` (the one list; the paywall is built from it) and `docs/PRO_SUBSCRIPTIONS.md` (the boundary the owner approved on 2026-11-13).
 
-**Free:** scan, import, the library and ZIP; crop, rotate and filters; reading (find, select and copy text, links, Go to Page, bookmarks, print, night mode); pen, highlighter and eraser; PDF, JPEG and PNG export with a small PaperTack mark and a watermark (PaperTack, Confidential, Draft or Approved), and kept PDFs and pictures shared as marked copies; backup (Export All, automatic backup); three notebooks; smart names after an import and Translate Page (on-device AI, §6).
+**Free:** scan, import, the library and ZIP; crop, rotate and filters; reading (find, select and copy text, links, Go to Page, bookmarks, print, night mode); pen, highlighter and eraser; PDF, JPEG and PNG export with a small PaperTack mark and a watermark (PaperTack, Confidential, Draft or Approved), and kept PDFs and pictures shared with the small mark alone; backup (Export All, automatic backup); three notebooks; smart names after an import and Translate Page (on-device AI, §6).
 
 **Pro** (`ProFeature`):
 
@@ -167,8 +167,8 @@ Translations of the purpose strings are in `Apps/iOS/Resources/<lang>.lproj/Info
 - **Microphone and recordings:** Record Audio is in a document's or notebook's title menu, and the recording stays in the library on the device. Transcription happens on the device. Read Aloud uses the system voice and needs no permission.
 - **Received files:** "Open in PaperTack", Copy to PaperTack, AirDrop and files put in PaperTack's folder in the Files app (or Finder over a cable) land in the library's **Inbox** folder. What cannot become pages is kept as the file it is.
 - **The PaperTack mark on free exports** is intended (owner, 2026-11-15); Pro can switch it off. It is never put on the stored document or a backup.
-  - **Since 2026-12-14** (owner), a free export also always carries a watermark (PaperTack, Confidential, Draft or Approved). None and Custom are Pro.
-  - **Kept files:** a free user's kept PDFs and pictures go out as marked copies. A locked PDF, or a picture the system can't read, needs Pro.
+  - **Since 2026-12-14** (owner), a free export from the export sheet also always carries a watermark (PaperTack, Confidential, Draft or Approved). None and Custom are Pro.
+  - **Kept files:** a free user's kept PDFs and pictures, a PDF's attachments, bulk export and Wi-Fi Transfer downloads carry the small mark alone. A locked PDF, or a picture the system can't read, needs Pro.
   - **Other files:** audio, video, archives and Office files go as they are.
 - **App lock** (Settings → Privacy) hides the library behind Face ID, Touch ID or the device passcode. It does not encrypt; the footer says so.
 - **Mac:** no ads; sandboxed (§4). The paywall is reached from Profile or the Pro card on Home.

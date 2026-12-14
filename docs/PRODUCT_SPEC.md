@@ -79,7 +79,7 @@ Pro is one subscription covering iPhone, iPad and Mac (universal purchase). Pric
 | Crop, rotate, filters | More than three notebooks (`notebooks`) |
 | Reading: find, select and copy text, links, Go to Page, bookmarks, print, night mode, Read Aloud | Text recognition and search in scans and handwriting (`textRecognition`) |
 | Pen, highlighter, eraser and lasso | Searchable PDF, plain text and Word export (`textExport`) |
-| PDF, JPEG and PNG export, with the small PaperTack mark in the corner and a watermark: PaperTack, Confidential, Draft or Approved (a kept PDF or picture, shared or saved as it is, goes out as a marked copy) | Exports with no watermark (`removeWatermark`), and your own watermark text (`customWatermark`) |
+| PDF, JPEG and PNG export, with the small PaperTack mark in the corner and, from the export sheet, a watermark: PaperTack, Confidential, Draft or Approved (a kept PDF or picture, shared or saved as it is, carries the small mark alone) | Exports with no watermark (`removeWatermark`), and your own watermark text (`customWatermark`) |
 | Up to three notebooks; one made from a template counts as one of the three | Password-protected PDFs (`passwordExport`) |
 | The Templates gallery (twelve ready-made notebooks) | Merge, split and extract pages (`pageTools`) |
 | Smart names and Translate Page, on the device | Shapes, stamps, your own stickers, measuring, editing a page's text or pictures, and text markup (`markup`) |
@@ -99,9 +99,9 @@ New subscribers start with a free week (below).
 - The PM's call: filling the blanks on a flat form stays Pro.
 
 **Decided by the owner on 2026-12-14** (owner, 2026-12-14: "only paid user should have none or custom option for watermark", "also free users should not have option for custom watermark", "a free users should not have option to export any document without watermark of papertack", then "Everything except backups"):
-- **Free exports always carry a watermark.** A free user picks PaperTack, Confidential, Draft or Approved, starting on PaperTack. None and Custom (your own watermark text) are Pro (`ea19c24`).
+- **The export sheet always adds a watermark for a free user.** A free user picks PaperTack, Confidential, Draft or Approved, starting on PaperTack. None and Custom (your own watermark text) are Pro (`ea19c24`).
 - **The corner mark:** the small PaperTack mark is always on a free export, now on a light plate so it reads on any page (`eb39267`).
-- **Kept files carry it too.** Imported PDFs and pictures shared or saved unchanged, files attached inside a PDF, bulk export and Wi-Fi Transfer all give a free user a marked copy. A locked PDF or a picture the system can't read needs Pro (`55af8ed`).
+- **Kept files carry the corner mark.** Imported PDFs and pictures shared or saved unchanged, files attached inside a PDF, bulk export and Wi-Fi Transfer all give a free user a copy with the small PaperTack mark, without the chosen watermark. A locked PDF or a picture the system can't read needs Pro (`55af8ed`).
 - **Backups stay clean:** Export All Documents and Automatic Backup, for everyone.
 - **Other files:** audio, video, archives and Office files go out as they are.
 

@@ -1,3 +1,18 @@
+## 2026-12-14 — The watermark docs corrected: kept files carry the corner mark alone (Claude, release docs writer, PM team)
+
+QA 3 said "not yet" on `997c067` (`7064fe9`). At `55af8ed`, only the export sheet adds the watermark a free reader picks. Kept PDFs and pictures, a PDF's attachments, bulk export and Wi-Fi Transfer downloads carry the small PaperTack corner mark alone: `OutgoingFile`, `PDFAttachmentsSheet`, `BulkExportSheet.pdfOptions` and `TransferServer.downloadOptions` pass `Watermark.freeExportMark`. Confirmed by reading HEAD. Docs and pages only; nothing run.
+
+**Reworded:**
+- **Store text:** the "good to know" line in en, fr and es now says free exports carry the small mark, kept PDFs and pictures included, and that exporting a document also adds a watermark. The descriptions are 2,890, 3,515 and 3,267 characters, under 4,000.
+- **`website/support.html`:** "How do I export one document?" says a document's free export carries the mark and the chosen watermark. Kept PDFs and pictures, several items at once and Wi-Fi Transfer downloads carry the small mark.
+- **`website/terms.html`:** the free paragraph says the same, in brief.
+- **`docs/PRODUCT_SPEC.md`:** the table row says "from the export sheet", and kept files carry "the small mark alone". The decisions list says "The export sheet always adds a watermark for a free user" and "Kept files carry the corner mark".
+- **The same overstatement elsewhere:**
+  - `docs/PRO_SUBSCRIPTIONS.md`: the Free line and the owner's decisions;
+  - `docs/APP_REVIEW_NOTES.md`: §2's Free list and the note on the mark. The paste-in text was already right.
+
+**Not changed:** `index.html` (QA: it matches the build), the "if Pro ends" answers, and `privacy.html`. `website/` changed again (terms and support), so gh-pages needs a republish after QA clears it.
+
 ## 2026-12-14 — Docs, website and store text: the free watermark rules (Claude, release docs writer, PM team)
 
 The owner's decisions of 2026-12-14, built in `ea19c24` (None and Custom are Pro, PaperTack to start), `eb39267` (the corner mark on a light plate) and `55af8ed` (kept PDFs and pictures go out marked), all QA 3: yes (`301a6a2`). The PM asked for every place that lists Free and Pro. Docs and pages only, read against those commits and the en/fr/es strings; nothing run.
