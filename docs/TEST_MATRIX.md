@@ -1,3 +1,13 @@
+## 2026-12-13 — Two debug launch arguments do nothing in a Release build (Claude, feature engineer 2, PM team)
+
+QA 3's Release check of ee2e9c8 (2026-12-12): `-PaperTackLibraryPath` and `-PaperTackDebugTemporaryLibrary` stopped the editor's tool settings being saved in a Release build (`EditorToolSettingsStore.standardStorage`, outside `#if DEBUG`), and `-PaperTackDebugZoomTrace` printed pinch traces (`PageZoom.swift`). Both are now read inside `#if DEBUG` only; a build readers get always keeps its tool settings. Every other read of a debug argument in Sources was already debug-only. Guard: `DebugArgumentsInReleaseTests` scans Sources for literal reads (`forKey: "PaperTackDebug…"`, `forKey: "PaperTackLibraryPath"`) outside a `#if DEBUG` branch (`#else` after `#if !DEBUG` counted as debug), with a test of the rule itself; a read through a named key (`DebugFullDisk.key`, `AutoBackup`'s `debugFolder`) is not seen by it (both are read only inside `#if DEBUG` today).
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter DebugArgumentsInReleaseTests` on `2b643af`'s two files (the base before the Pencil cards' `4d6c01f`; neither file changed there) | **Failed as meant**, 06:40:38 to 06:41:06: the rule's test passed; `everyDebugArgumentIsReadOnlyInDebugBuilds` failed on exactly QA's five lines: `EditorToolSettings.swift:446, 447, 448`, `PageZoom.swift:106, 117`. |
+| The same, with the change | **Passed**, 06:41:14 to 06:41:30: 2 tests, 0 warnings. |
+| iOS compile for the iPad Pro 13-inch (`PageZoom.swift` is iOS only), with the change, as part of the Pencil cards' builds | **Built**, 20:22:15 to 20:22:37 and 20:23:56 to 20:24:12, 0 warnings; the cards' runs on that build passed. |
+
 ## 2026-12-13 — First launch: the Pencil question's two cards are one height (Claude, feature engineer 2, PM team)
 
 The PM, from the iPad picture of commit B: the finger card stood taller than the Pencil card (its symbol is taller), so the pair looked uneven. Each symbol now sits in a 40-point box, so the titles line up, and side by side the two cards share the taller one's height; at the accessibility sizes they stand one above the other, as before. Guard: `FingerDrawingTabsUITests/testThePencilQuestionsAnswerIsWhatADocumentOpensWith` checks the two cards' heights and tops are equal within a point.

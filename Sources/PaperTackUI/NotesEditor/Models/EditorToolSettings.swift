@@ -441,11 +441,14 @@ final class EditorToolSettingsStore {
     /// `run-mac-app.sh` session — starts from the shipped tools and writes
     /// nothing, so one test's thick red pen cannot become the next test's
     /// starting state. `-PaperTackDebugPersistToolSettings YES` opts back in
-    /// for a test that is about persistence itself.
+    /// for a test that is about persistence itself. Debug builds only: a
+    /// build readers get always keeps its settings (QA 3's Release check).
     static func standardStorage(_ defaults: UserDefaults = .standard) -> UserDefaults? {
+        #if DEBUG
         let throwaway = !(defaults.string(forKey: "PaperTackLibraryPath") ?? "").isEmpty
             || defaults.string(forKey: "PaperTackDebugTemporaryLibrary") != nil
         if throwaway && !defaults.bool(forKey: "PaperTackDebugPersistToolSettings") { return nil }
+        #endif
         return defaults
     }
 

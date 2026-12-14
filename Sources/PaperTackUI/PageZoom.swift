@@ -103,7 +103,9 @@ struct PagePinchZoom: UIViewRepresentable {
         }
         func detach() { scroll?.removeGestureRecognizer(pinch); scroll = nil; baseline = nil }
         @objc private func pinched() {
+            #if DEBUG
             if UserDefaults.standard.bool(forKey: "PaperTackDebugZoomTrace") { print("ZOOM TRACE", pinch.state.rawValue, pinch.scale, currentZoom, baseline as Any) }
+            #endif
             switch pinch.state {
             case .began: baseline = currentZoom
             case .changed, .ended:
@@ -114,7 +116,9 @@ struct PagePinchZoom: UIViewRepresentable {
             }
         }
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            #if DEBUG
             if UserDefaults.standard.bool(forKey: "PaperTackDebugZoomTrace") { print("ZOOM TOUCH", touch.location(in: scroll), scroll?.bounds as Any, gestureRecognizer.state.rawValue) }
+            #endif
             return true
         }
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
