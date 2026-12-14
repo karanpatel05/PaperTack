@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Mac, DEBUG only: `-PaperTackDebugAppearance dark|light` sets the app's own appearance at launch (core engineer 2, PM team, 2026-12-14; QA 3's request, the PM's yes). COMMITTED in the commit that carries this line, not pushed; files free (new `Sources/PaperTackUI/DebugAppearance.swift`, `Apps/Mac/Sources/PaperTackMacApp.swift` (one call inside `#if DEBUG`), new `Tests/PaperTackUITests/DebugAppearanceTests.swift`).** Release builds never read it; the d009a92 guard sees the read. Details: TEST_MATRIX "-PaperTackDebugAppearance".
+
 **Claude released — yes on `2990eb7` as code (the Mac's form values and footers in the readable grey), by day (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Full suite 2,939 passed; the iOS and Mac builds have no warnings. By day every reachable place passes, the section headers included. The night look waits for the DEBUG appearance switch, and the Mac's Sufficient Contrast verdict with it.
 
 **Claude released — on the Mac, form values and footers in the readable grey (core engineer 2, PM team, 2026-12-14; the PM's option 2 after QA 3's Mac pass). COMMITTED in the commit that carries this line, not pushed; files free (`Theme.swift` (`.macSecondaryText()`), the values and footers of 29 files, `Tests/PaperTackUITests/DesignTokenTests.swift`). For QA (3)'s Mac pictures by day and at night; NOT SEEN ON SCREEN.** Every `LabeledContent` value and every footer with text takes `Theme.secondaryText` on the Mac; iOS unchanged. Details and the list of places: TEST_MATRIX "form values and footers".

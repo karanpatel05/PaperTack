@@ -1,3 +1,18 @@
+## 2026-12-14 — Mac, DEBUG only: `-PaperTackDebugAppearance dark|light` sets the app's appearance (Claude, core engineer 2, PM team)
+
+QA 3's request, with the PM's yes and conditions.
+- **Why.** QA 3 pictures the Mac at night without changing the owner's Mac settings. `-AppleInterfaceStyle Dark` as a launch argument did not force dark: the previous night's dark pictures were dark only because the Mac itself was.
+- **What it does.** `DebugAppearance.applyFromLaunchArguments()` is called from the Mac app delegate's `applicationDidFinishLaunching`, inside `#if DEBUG`. It sets `NSApp.appearance` to `darkAqua` for `dark` and `aqua` for `light`. Any other value does nothing.
+- **What it never touches.** It sets the app's own appearance only, never the system's.
+- **Release builds.** The argument is read inside `#if DEBUG` only. `DebugAppearanceTests.theReleaseGuardSeesItsReadInsideDebug` checks that the Release guard of `d009a92` (`DebugArgumentsInReleaseTests.readsOutsideDebug`) sees the read and finds it inside `#if DEBUG`.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter DebugAppearanceTests`, **before** (Mac, 11:59:06 to 11:59:43, load 2.4; against a stub returning nothing) | **Failed, as it should: 2 tests, 4 issues.** "dark", "light" and "Dark" named no appearance; the read was not in the file. |
+| `DebugAppearanceTests\|DebugArgumentsInReleaseTests\|DesignTokenTests` on the tree as committed (11:59:52 to 12:00:15, load 3.9) | **Pass: 28 tests in 3 suites**, no warning. The run builds the `PaperTackMac` product too, so the app delegate's call compiles. |
+
+**Not run:** the app launched with the argument. That is QA 3's night pictures.
+
 ## 2026-12-14 — Contrast: on the Mac, form values and footers in the readable grey (Claude, core engineer 2, PM team)
 
 **The finding.** QA 3's Mac pass: a Mac form draws a `LabeledContent`'s value and a section's footer in the system's own secondary grey. "None chosen" (Auto Backup's folder) and "1.0.0 (1)" (the version) in Settings measured 3.35:1 by day; 4.5:1 is needed.

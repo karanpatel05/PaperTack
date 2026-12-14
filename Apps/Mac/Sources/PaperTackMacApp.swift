@@ -45,6 +45,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // inside an app bundle.
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
+        #if DEBUG
+        // QA's pictures by day and at night: `-PaperTackDebugAppearance dark|light`.
+        DebugAppearance.applyFromLaunchArguments()
+        #endif
         // Key Details' files handed to Contacts or Calendar in an earlier
         // run, once they are old enough to have been read.
         Task.detached(priority: .utility) { KeyDetailHandOver.removeOldFiles() }
