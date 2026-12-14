@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on `b29f475` (the Mac's DEBUG appearance switch); the Mac at night after `2990eb7`; Sufficient Contrast on the Mac: YES (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** At night the Mac's values, footers and section headers pass; named: system push buttons in an inactive window (4.19:1) and inactive chrome. Full suite at `b29f475`: 2,941 tests, one timing failure that passed 3 of 3 alone.
+
 **Claude released — Mac, DEBUG only: `-PaperTackDebugAppearance dark|light` sets the app's own appearance at launch (core engineer 2, PM team, 2026-12-14; QA 3's request, the PM's yes). COMMITTED in the commit that carries this line, not pushed; files free (new `Sources/PaperTackUI/DebugAppearance.swift`, `Apps/Mac/Sources/PaperTackMacApp.swift` (one call inside `#if DEBUG`), new `Tests/PaperTackUITests/DebugAppearanceTests.swift`).** Release builds never read it; the d009a92 guard sees the read. Details: TEST_MATRIX "-PaperTackDebugAppearance".
 
 **Claude released — yes on `2990eb7` as code (the Mac's form values and footers in the readable grey), by day (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Full suite 2,939 passed; the iOS and Mac builds have no warnings. By day every reachable place passes, the section headers included. The night look waits for the DEBUG appearance switch, and the Mac's Sufficient Contrast verdict with it.
