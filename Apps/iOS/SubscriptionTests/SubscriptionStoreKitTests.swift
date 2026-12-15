@@ -178,6 +178,43 @@ private final class SubscriptionTestBundle: NSObject {}
         // 8 of 18 tries (2026-12-04). It is a sandbox check.
     }
 
+    /// The owner's TestFlight Pro, 2026-12-15: "Couldn't refresh subscription
+    /// information" on Profile while Pro worked. A subscriber's card shows the
+    /// plan whatever a refresh meets: a plan the App Store does not give, a
+    /// status query that fails twice, a refresh whose caller goes away.
+    @Test func aSubscribersCardShowsThePlanWhateverTheRefreshMeets() async throws {
+        let session = try await freshSession()
+        defer { session.resetToDefaultState(); session.clearTransactions() }
+        // A third ID this store does not sell: one plan "missing".
+        let ids = ["test.papertack.pro.monthly", "test.papertack.pro.yearly", "test.papertack.pro.missing"]
+        let store = SubscriptionStore(configuration: .init(productIDs: ids, privacyURL: Self.legal.privacy, termsURL: Self.legal.terms))
+        await store.start()
+        #expect(store.products.count == 2)
+        #expect(store.lastRefreshSucceeded, "two plans of three is still StoreKit's answer")
+        let monthly = try #require(store.products.first { $0.id == ids[0] })
+        await store.purchase(monthly)
+        await awaitPurchase(store, "monthly, with a plan missing")
+        #expect(store.hasProAccess)
+        func card() -> ProfileCardContent {
+            .of(hasLoaded: store.hasLoaded, record: store.refreshRecord, hasPlan: store.state.productID != nil)
+        }
+        #expect(card() == .plan)
+
+        try await session.setSimulatedError(.generic(.networkError(URLError(.timedOut))), forAPI: .subscriptionStatus)
+        await store.refresh()
+        await store.refresh()
+        #expect(store.hasProAccess, "a failed status query took Pro away")
+        #expect(card() == .plan)
+        #expect(store.message == nil, "a refresh failure was said under the plan")
+        try await session.setSimulatedError(nil, forAPI: .subscriptionStatus)
+
+        // Profile closed while it was refreshing: its task is cancelled.
+        let caller = Task { await store.refresh() }
+        caller.cancel()
+        await caller.value
+        #expect(store.hasProAccess && card() == .plan && store.message == nil)
+    }
+
     /// Owner, 2026-12-10 (sold in every country): ads only where Pro can be
     /// bought. Product IDs in the build do not show that; the App Store must
     /// have offered the plans in this run of the app. The local store first
@@ -202,7 +239,11 @@ private final class SubscriptionTestBundle: NSObject {}
         #expect(store.hasLoaded)
         #expect(store.configuration.canPurchase)
         #expect(store.products.isEmpty)
-        #expect(store.message == L10n.proLoadError)
+        // No plan on record and no answer yet: Profile says it could not
+        // refresh; a refresh failure no longer writes the store's message.
+        #expect(ProfileCardContent.of(hasLoaded: store.hasLoaded, record: store.refreshRecord,
+                                      hasPlan: store.state.productID != nil) == .loadError)
+        #expect(store.message == nil)
         #expect(!store.hasProAccess)
         #expect(!Ads.seesAds(store), "the plans did not load, so nobody here could buy their way out of an ad")
         Ads.exportFinished(store: store)
@@ -221,7 +262,10 @@ private final class SubscriptionTestBundle: NSObject {}
         // that fails must not take the ads away and bring them back.
         try await session.setSimulatedError(.generic(.networkError(URLError(.notConnectedToInternet))), forAPI: .loadProducts)
         await store.refresh()
-        #expect(store.message == L10n.proLoadError, "the plans loaded although the local store was told to refuse")
+        #expect(store.refreshRecord.failuresInARow == 1, "the plans loaded although the local store was told to refuse")
+        // One failure after an answer: the answer (Free) stays on Profile.
+        #expect(ProfileCardContent.of(hasLoaded: store.hasLoaded, record: store.refreshRecord,
+                                      hasPlan: store.state.productID != nil) == .plan)
         #expect(Ads.seesAds(store), "ads went because one ask failed")
 
         // Another App Store, where the plans do not load: what the first

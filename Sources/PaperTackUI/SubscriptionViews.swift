@@ -321,11 +321,13 @@ struct ProfileView: View {
         return VStack(alignment: .leading, spacing: 16) {
             proTitle
                 .font(.app(.title2).bold()).foregroundStyle(Theme.accent)
-            if !store.hasLoaded { ProgressView(L10n.proLoading) }
-            else if !store.lastRefreshSucceeded && state.productID == nil {
+            switch ProfileCardContent.of(hasLoaded: store.hasLoaded, record: store.refreshRecord, hasPlan: state.productID != nil) {
+            case .checking:
+                ProgressView(L10n.proLoading)
+            case .loadError:
                 Text(L10n.proLoadError)
                 Button(L10n.proRetry) { Task { await store.refresh() } }
-            } else {
+            case .plan:
                 Text(kind.title).font(.app(.title3).bold()).accessibilityIdentifier("profile-subscription-state")
                     .accessibilityValue(kind.rawValue)
                 if let product = store.products.first(where: { $0.id == state.productID }) {

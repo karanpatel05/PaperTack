@@ -1,3 +1,40 @@
+## 2026-12-15 — Profile's "Couldn't refresh subscription information": the plan stays (Claude, core engineer 2, PM team)
+
+The owner, on TestFlight build 3, iPhone and iPad, with Pro bought on their own Apple ID: "iphone and ipad keeps showing this very often"; "try again shows same"; "Pro still works". Both prices show on the paywall. The PM approved fixes 1–4 and the time limit. Diagnosis: `core2-subscription-refresh-error-2026-12-15.md` in the PM's notes folder.
+
+**What the code did.**
+- Every refresh set `lastRefreshSucceeded = false` as it started.
+- The refresh ran in the caller's task. Profile's `.task`, closing with Profile, could cancel StoreKit partway, and a cut-short refresh decided on what it had read: possibly Free with no plan.
+- A refresh counted as a success only with both plans and no throw. With both prices showing, the status query is the one call left that can throw, and the plans are stored before it is asked.
+- A throw wrote "Couldn't refresh…" into `message`, under the card, until a full refresh succeeded.
+- Profile showed the error with Try Again whenever no plan was on record and that flag was false.
+
+**What it does now.**
+- **The last answer stays while StoreKit is asked again.** `RefreshRecord`: `begin` changes nothing.
+- **The store owns its refresh.** It runs in `Task { refreshSnapshot() }`, so a closing view cancels nothing. Only the refresh's own cancellation is "no answer", and it decides nothing. A cancellation StoreKit throws is a failure, decided from what the device holds.
+- **A refresh is answered when StoreKit's calls returned,** a plan missing or not.
+- **The card** (`ProfileCardContent`) shows the plan whenever one is on record. It shows the error only with no plan, after a failure, when no refresh in this run has answered or two in a row have failed.
+- **A refresh failure no longer writes `message`.** That stays for purchase and restore.
+- **A 20 s limit** (the PM): `answer(within:)` around `Product.products` and the status query. A call that does not answer ends as "timed out", a failure, rather than leaving the refresh in flight for good with every later one joining it. StoreKit is still asked from the main actor; see the runs below.
+- **The device's log, in every build** (subsystem `PaperTack`, category `subscription`). Each failed refresh is logged at error level with the step (products or status), StoreKit's error and counts. Each answered one is logged at info level with plans loaded/asked, statuses, entitlements on the device and the decision. There are no account or product values.
+- **Unchanged:** Pro, ads and the mark. They follow `state`, which a refresh replaces only when it decides.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter SubscriptionRefreshTests`, **before** (Mac, clean copy at `33e021f`, the new types holding today's rules; the first build on Xcode 27.3, 125 s) | 10:41:53 to 10:44:13, load 6.12: **failed, as it should: 9 tests, 9 issues.** In flight, cancelled, one failure, a plan missing and a cancellation all read as failures. 0 warnings. |
+| The same with the PM's time-limit test added (`answer(within:)` with no limit yet) | 10:45:14 to 10:46:00: **failed, as it should: 10 tests, 11 issues.** A call that never returns was waited for 2.1 s, until the test let it go. |
+| `xcodebuild test -scheme PaperTack-MacSubscriptions`, **before** (Apple's local StoreKit store in the Mac app) | 10:46:05 to 10:50:05: **6 tests, 20 issues.** See the baseline below. |
+| The same on **`33e021f` itself**, no change (Xcode 27.3, which arrived overnight) | 10:50:39 to 10:53:38: **5 tests, 16 issues.** On this Mac **no purchase in the local store reaches the app** any more: "purchase seen after 20.0 s … pro=false" in four of the five tests. Only `adsWaitForTheAppStoreToOfferPro`, which buys nothing, passes. **Not this change; QA 3's to follow up.** |
+| Unit, with the change | 10:54:05 to 10:55:06: **pass, 83 tests in 6 suites,** 0 warnings. |
+| StoreKit, with the change, first two tries | 10:55:17 to 10:59:02 and 11:00:52 to 11:04:32: 21 and 19 issues. (a) `adsWaitForTheAppStoreToOfferPro` expected the store's message after a failed load. It now checks the card instead (the load error with no answer yet, the plan after one failure) and passes. (b) "yearly after expiry" was seen after 20 s, against 0.0 s without the change, both times. The 20 s pointed at the limit's wrapper, which asked StoreKit off the main actor. Narrowing cancellation to our own refresh, between the two tries, did not change it. |
+| StoreKit, StoreKit asked from the main actor (as committed) | 11:05:58 to 11:09:11: **6 tests, 18 issues.** "Yearly after expiry" is seen at 0.0 s again. The 16 of the baseline remain, and the new `aSubscribersCardShowsThePlanWhateverTheRefreshMeets` adds 2, both needing a purchase to reach the app ("Pro after 21 s"). Its checks that need no purchase pass, the main one being two plans of three counting as answered. |
+| Unit, on the tree as committed | 11:09:20 to 11:09:47, load 5.22: **pass, 83 tests in 6 suites** (57 in 5, 26 in 1), 0 warnings. |
+
+**Not run, or not passing here:**
+- The StoreKit tests that buy (four existing and the new one) cannot pass on this Mac until the local store's purchases work again under Xcode 27.3. They are not marked passed.
+- On a device: the owner's TestFlight iPhone and iPad with build 4.
+- The iOS Simulator compile.
+
 ## 2026-12-14 — TestFlight build 3: iOS and Mac 1.0.0 (3), uploaded for internal testing (Claude, release engineer, PM team)
 
 The PM's "ready to build at `301a6a2`". That commit is on origin/main, and QA cleared everything in it: build number 3 (`1cd7228`), the Mac's Profile → Settings opening the Settings window (`2f97471`), the DEBUG Profile hook (`94d2853`, `8e4f92a`), readable accent-filled buttons in inactive Mac windows (`9f60504`), and the free watermark (`ea19c24`, `eb39267`, `55af8ed`). The owner's go, in the release engineer's session: **"Yes, upload build 3"**. Internal testing only: no App Review, no external group or public link, and no App Store Connect setting changed. As for build 2: a `git archive` of `301a6a2` outside the iCloud checkout, the signing file symlinked in (never copied), and QA (3)'s machine go from 16:41.

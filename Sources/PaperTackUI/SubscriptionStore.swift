@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 import PaperTackCore
 import PaperTackStore
 import PaperTackSync
@@ -188,9 +189,90 @@ enum ProAccessDecision {
     }
 }
 
+/// How this run's refreshes have gone, for what Profile's Pro card says
+/// (the owner's TestFlight testing, 2026-12-15: "Couldn't refresh
+/// subscription information" over and over, Pro still working).
+struct RefreshRecord: Equatable, Sendable {
+    enum Outcome: Equatable, Sendable {
+        /// StoreKit's calls returned.
+        case answered
+        /// One of them threw.
+        case failed
+        /// Stopped before it was done: no answer, and nothing learned.
+        case cancelled
+    }
+
+    /// The last refresh that finished got StoreKit's answer.
+    private(set) var lastAnswered = false
+    /// A refresh in this run got StoreKit's answer.
+    private(set) var hasAnswered = false
+    private(set) var failuresInARow = 0
+
+    /// A refresh has started. Nothing changes until it finishes: the last
+    /// answer stays on screen while StoreKit is asked again.
+    mutating func begin() {}
+
+    mutating func finish(_ outcome: Outcome) {
+        switch outcome {
+        case .answered:
+            lastAnswered = true
+            hasAnswered = true
+            failuresInARow = 0
+        case .failed:
+            lastAnswered = false
+            failuresInARow += 1
+        case .cancelled:
+            break
+        }
+    }
+
+    /// Whether Profile says it could not refresh: only with no plan on
+    /// record to show, after a failure, when StoreKit has not answered in
+    /// this run or has now failed twice in a row.
+    func showsLoadError(hasPlan: Bool) -> Bool {
+        !hasPlan && failuresInARow > 0 && (!hasAnswered || failuresInARow >= 2)
+    }
+}
+
+/// A StoreKit call that did not answer in time (`SubscriptionStore.answer`).
+struct StoreKitTimedOut: Error, CustomStringConvertible {
+    var description: String { "timed out" }
+}
+
+/// Resumes a continuation once: with whichever of a call and its time
+/// limit gets there first.
+private final class FirstAnswer<T: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<T, any Error>?
+
+    init(_ continuation: CheckedContinuation<T, any Error>) { self.continuation = continuation }
+
+    /// True when this was the first, and the continuation was resumed with it.
+    @discardableResult func finish(_ result: Result<T, any Error>) -> Bool {
+        lock.lock()
+        let waiting = continuation
+        continuation = nil
+        lock.unlock()
+        guard let waiting else { return false }
+        waiting.resume(with: result)
+        return true
+    }
+}
+
+/// What Profile's Pro card shows.
+enum ProfileCardContent: Equatable {
+    case checking, loadError, plan
+
+    static func of(hasLoaded: Bool, record: RefreshRecord, hasPlan: Bool) -> Self {
+        guard hasLoaded else { return .checking }
+        return record.showsLoadError(hasPlan: hasPlan) ? .loadError : .plan
+    }
+}
+
 @MainActor @Observable
 final class SubscriptionStore {
     static let shared = SubscriptionStore()
+    private static let log = Logger(subsystem: "PaperTack", category: "subscription")
     let configuration: SubscriptionConfiguration
     private(set) var products: [Product] = []
     private(set) var eligibleTrialIDs: Set<String> = []
@@ -198,7 +280,9 @@ final class SubscriptionStore {
     private(set) var hasLoaded = false
     private(set) var isLoading = false
     private(set) var isBusy = false
-    private(set) var lastRefreshSucceeded = false
+    /// How this run's refreshes have gone (`RefreshRecord`).
+    private(set) var refreshRecord = RefreshRecord()
+    var lastRefreshSucceeded: Bool { refreshRecord.lastAnswered }
     /// Whether the App Store has offered Pro's plans in this run of the app:
     /// what ads wait for (`ProOffer`, `Ads.seesAds`).
     private(set) var proOffer = ProOffer()
@@ -297,19 +381,25 @@ final class SubscriptionStore {
         isLoading = true
         repeat {
             refreshRequested = false
-            await refreshSnapshot()
+            refreshRecord.begin()
+            // The store's own task: a view that closes, taking its task with
+            // it, cancels nothing StoreKit is doing for everyone.
+            let outcome = await Task { await self.refreshSnapshot() }.value
+            refreshRecord.finish(outcome)
+            if outcome != .cancelled { hasLoaded = true }
         } while refreshRequested
         isLoading = false
-        hasLoaded = true
         let waiters = refreshWaiters
         refreshWaiters = []
         for waiter in waiters { waiter.resume() }
     }
 
-    private func refreshSnapshot() async {
-        lastRefreshSucceeded = false
+    private func refreshSnapshot() async -> RefreshRecord.Outcome {
         let ids = configuration.productIDs
-        guard !ids.isEmpty else { state = .init(); lastRefreshSucceeded = true; return }
+        guard !ids.isEmpty else { state = .init(); return .answered }
+        var failure: (any Error)?
+        /// Which StoreKit call a failure came from, for the log.
+        var step = "products"
         var candidates: [ProSubscriptionState] = []
         // What StoreKit's status query said, kept only if it ran for every group.
         var answered: [ProSubscriptionState] = []
@@ -331,8 +421,10 @@ final class SubscriptionStore {
                 }
             }
         }
+        // Stopped while reading what the device holds: decide nothing on half of it.
+        if Task.isCancelled { return .cancelled }
         do {
-            products = try await Product.products(for: ids).filter { product in
+            products = try await Self.answer(within: Self.storeKitLimit) { try await Product.products(for: ids) }.filter { product in
                 guard product.type == .autoRenewable, let period = product.subscription?.subscriptionPeriod else { return false }
                 return period.value == 1 && (period.unit == .month || period.unit == .year)
             }.sorted { $0.subscription!.subscriptionPeriod.unit == .month && $1.subscription!.subscriptionPeriod.unit == .year }
@@ -345,7 +437,8 @@ final class SubscriptionStore {
                     eligibility.insert(product.id)
                 }
                 guard checkedGroups.insert(subscription.subscriptionGroupID).inserted else { continue }
-                let statuses = try await subscription.status
+                step = "status"
+                let statuses = try await Self.answer(within: Self.storeKitLimit) { try await subscription.status }
                 for status in statuses {
                     guard case .verified(let t) = status.transaction,
                           case .verified(let renewal) = status.renewalInfo,
@@ -369,11 +462,16 @@ final class SubscriptionStore {
             // An answer from StoreKit's servers for every group asked.
             statusRan = !checkedGroups.isEmpty
             eligibleTrialIDs = eligibility
-            lastRefreshSucceeded = products.count == Set(ids).count
             if message == L10n.proLoadError { message = nil }
         } catch {
+            // Our own refresh stopped: no answer, and nothing is decided. A
+            // cancellation StoreKit throws while we were not stopped is a
+            // failure like any other, decided from what the device holds.
+            if Task.isCancelled { return .cancelled }
+            // Said on Profile's card only when there is nothing verified to
+            // show (`RefreshRecord`); which call failed goes to the log.
+            failure = error
             eligibleTrialIDs = []
-            message = L10n.proLoadError
         }
         // What ads wait for (owner, 2026-12-10): Pro on sale in this person's
         // App Store, shown by plans that loaded, not by IDs in the build.
@@ -388,8 +486,53 @@ final class SubscriptionStore {
         }
         let facts = ProStoreFacts(localEntitlements: candidates, statusAnswer: statusRan ? answered : nil, latestVerified: latest)
         let (decided, firm) = ProAccessDecision.decide(facts, lastFirm: firmAnswers.load(), now: .now)
+        if Task.isCancelled { return .cancelled }
         if let firm { firmAnswers.save(firm) }
         state = decided
+        // On the device's log, in every build, with no account values: what
+        // each refresh met (Console, subsystem PaperTack, category subscription).
+        let summary = "plans \(plansLoaded)/\(Set(ids).count), statuses \(statusRan ? String(answered.count) : "not asked"), "
+            + "on the device \(candidates.count), decided \(decided.kind.rawValue)"
+        if let failure {
+            Self.log.error("refresh failed at \(step, privacy: .public): \(String(describing: failure), privacy: .public); \(summary, privacy: .public)")
+        } else {
+            Self.log.info("refresh answered: \(summary, privacy: .public)")
+        }
+        return Self.outcome(plansAsked: Set(ids).count, plansLoaded: plansLoaded, error: failure, wasCancelled: Task.isCancelled)
+    }
+
+    /// How long one StoreKit call may take before the refresh gives up on it.
+    static let storeKitLimit: Duration = .seconds(20)
+
+    /// `call`'s answer, or `StoreKitTimedOut` after `limit` (the PM,
+    /// 2026-12-15): a call that never returns ends the refresh's wait for
+    /// it, rather than leaving the refresh in flight for good with every
+    /// later one, Try Again included, joining it. The call is cancelled
+    /// and left behind, not waited for.
+    nonisolated static func answer<T: Sendable>(within limit: Duration,
+                                                _ call: @escaping @Sendable () async throws -> T) async throws -> T {
+        try await withCheckedThrowingContinuation { continuation in
+            let first = FirstAnswer(continuation)
+            // StoreKit is asked from the main actor, as it always was here.
+            let worker = Task { @MainActor in
+                do { first.finish(.success(try await call())) } catch { first.finish(.failure(error)) }
+            }
+            Task {
+                try? await Task.sleep(for: limit)
+                if first.finish(.failure(StoreKitTimedOut())) { worker.cancel() }
+            }
+        }
+    }
+
+    /// What one refresh came to.
+    /// StoreKit's calls returning is an answer, whether or not every plan
+    /// came back (the paywall shows what did). The refresh being stopped is
+    /// no answer; an error StoreKit gives, a cancellation of its own included,
+    /// is a failure.
+    nonisolated static func outcome(plansAsked: Int, plansLoaded: Int, error: (any Error)?,
+                                    wasCancelled: Bool = false) -> RefreshRecord.Outcome {
+        if wasCancelled { return .cancelled }
+        return error == nil ? .answered : .failed
     }
 
     static func hasSevenDayTrial(_ product: Product) -> Bool {
