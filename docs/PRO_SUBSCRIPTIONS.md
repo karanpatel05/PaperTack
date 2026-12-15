@@ -68,7 +68,7 @@ Since `ee2e9c8` (2026-12-12), `Sources/PaperTackUI/Resources/Subscriptions.plist
 
 ## Required owner/App Store Connect setup
 
-Done in `ee2e9c8` (2026-12-12): `Sources/PaperTackUI/Resources/Subscriptions.plist` has the two real product IDs, which the owner made in App Store Connect, and the published HTTPS PrivacyURL, TermsURL and SupportURL on GitHub Pages (`docs/APPLE_SETUP.md` §4). No dummy legal URLs are shipped. The pages must stay published: they are linked from the paywall and the App Store.
+Done in `ee2e9c8` (2026-12-12): `Sources/PaperTackUI/Resources/Subscriptions.plist` has the two real product IDs, which the owner made in App Store Connect, and the published HTTPS PrivacyURL, TermsURL and SupportURL, on GitHub Pages then. Since 2026-12-15 the site's address is Vercel's, https://papertack-website.vercel.app, and the plist points to it since `a7bdd56` (`docs/APPLE_SETUP.md` §4). No dummy legal URLs are shipped. The pages must stay published: they are linked from the paywall and the App Store.
 
 In App Store Connect: create monthly and annual auto-renewable products in one Pro subscription group; set localized names, descriptions, territories and prices; configure the **free, 3-day introductory offer** on both products (owner, 2026-12-15: "i added for three days", then "3 days" to the PM's "3 days or 1 week?"; it was a week from 2026-12-10; steps in `docs/APPLE_SETUP.md` section 3); complete agreements/tax/banking and review metadata. Decide whether to enable billing grace. The app cannot configure these account settings. Use the intended production bundle identity rather than assuming the local development identifier is the release identity.
 

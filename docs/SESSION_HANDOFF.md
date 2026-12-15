@@ -58,6 +58,12 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the website's address is Vercel in the docs and pages (release docs writer, PM team, 2026-12-15; owner: "Yes, use Vercel"). COMMITTED in the commit that carries this line, not pushed; the site not republished; files free.**
+- The three published URLs, the store text's links (en, fr, es), APPLE_SETUP §4 (hosting, and `app-ads.txt` at the Vercel root, read from the Marketing URL), RELEASE_CHECKLIST, APP_REVIEW_NOTES and PRO_SUBSCRIPTIONS now give https://papertack-website.vercel.app.
+- The owner's list gains the App Store Connect and AdMob steps.
+- `privacy.html` says Vercel hosts the site, with a GitHub Pages copy. It and `terms.html` take the effective date December 15, 2026, as their change sections promise.
+Details: TEST_MATRIX "the website's address is Vercel".
+
 **Claude released — build number 5 for the next TestFlight build (PM; release engineer, PM team, 2026-12-15). COMMITTED in the commit that carries this line, not pushed; files free.** `CURRENT_PROJECT_VERSION` is 5 in `project.yml`, and in the dev script's Mac Info.plist; the version stays 1.0.0. The build waits for the PM's "ready to build" and the owner's own "Yes, upload build 5" in the release engineer's session. Details: TEST_MATRIX "Build number 5".
 
 **Claude released — the app's Privacy, Terms and Support links on the Vercel site, and `website/app-ads.txt` (PM; owner: "Yes, use Vercel"; release engineer, PM team, 2026-12-15). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/Resources/Subscriptions.plist`, `Tests/PaperTackUITests/SubscriptionConfigurationTests.swift`, new `website/app-ads.txt`).** For build 5. The plist names `https://papertack-website.vercel.app/{privacy,terms,support}.html`; test written first. app-ads.txt is Google's one line with the AdMob publisher ID, the one signing value allowed in the repo. Vercel serves `website/` as its root. Details: TEST_MATRIX "on the Vercel site".

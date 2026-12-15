@@ -91,7 +91,7 @@ Source: `Sources/PaperTackUI/ProFeature.swift` (the one list; the paywall is bui
 **The subscription:**
 - monthly and yearly auto-renewable products in one group, each with a free 3-day introductory offer (owner, 2026-12-15);
 - product IDs `papertack.pro.monthly` and `papertack.pro.yearly` (`Subscriptions.plist`, `ee2e9c8`); prices come from the App Store. `[OWNER: confirm the prices, the 3-day free trial and the territories in App Store Connect; the owner's prices are US $0.99 a month and $7.99 a year]`;
-- the paywall shows the renewal terms, Restore Purchases, Terms of Use, Privacy Policy and Support. The three URLs are in `Subscriptions.plist` (`ee2e9c8`) and on GitHub Pages, republished by the PM on 2026-12-12. `[OWNER: check they still open just before you submit]`.
+- the paywall shows the renewal terms, Restore Purchases, Terms of Use, Privacy Policy and Support. The three pages are on the website at https://papertack-website.vercel.app (Vercel since 2026-12-15; GitHub Pages kept as a fallback). `Subscriptions.plist` points there since `a7bdd56` (build 5). `[OWNER: check they open just before you submit]`.
 - **No sandbox tester note is needed:** there is no login, and App Review buys with its own sandbox account. `[OWNER: add one only if you want to point the reviewer at something specific]`
 
 **Where the paywall can be reached:**

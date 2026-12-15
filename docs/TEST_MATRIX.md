@@ -1,3 +1,28 @@
+## 2026-12-15 — Docs and pages: the website's address is Vercel; app-ads.txt at its root (Claude, release docs writer, PM team)
+
+The owner, through the PM: "Yes, use Vercel". https://papertack-website.vercel.app serves the same `website/` folder, deployed from the repository. GitHub Pages stays up as a fallback for TestFlight builds 1 to 4, but it is no longer the address given out. Docs and pages only. `Subscriptions.plist` and `website/app-ads.txt` are the release engineer's, moved and added in `a7bdd56` (build 5); the docs now cite it.
+
+**Checked:**
+- **The Vercel site (browser pane, 2026-12-15):** it serves the same privacy page, with only the site's own script and no cookies. It still said "hosted by GitHub Pages".
+- **AdMob's help** (support.google.com/admob/answer/9363762, read 2026-12-15): for the App Store, the developer website is the listing's Marketing URL, and the crawler looks for `https://<host>/app-ads.txt`. So with the Marketing URL at the Vercel address, the file is https://papertack-website.vercel.app/app-ads.txt.
+
+**Changed:**
+- `docs/APP_STORE_LISTING.md`:
+  - the "what is ready" row;
+  - the Privacy Policy, Support and Marketing URLs (the Marketing URL is now marked as the developer website AdMob reads);
+  - the Terms and Privacy links in the store text in en, fr and es (descriptions now 2,879, 3,507 and 3,259 characters).
+  - **New, on the owner's list:** change the three URLs in App Store Connect. For AdMob, the developer website is the Marketing URL, so set it to the Vercel address so `app-ads.txt` is found. AdMob reads it from the listing; there is no separate AdMob field.
+- `docs/APP_REVIEW_NOTES.md`: §2's URL line.
+- `docs/APPLE_SETUP.md` §4: hosting is now Vercel, with the four addresses; GitHub Pages is kept as a fallback. The app-ads bullet changes from "can't be served from this site" to "now sits at the site's root", and says why the GitHub project address couldn't.
+- `docs/RELEASE_CHECKLIST.md`: the URLs item, and the AdMob item's app-ads line. Nothing ticked.
+- `docs/PRO_SUBSCRIPTIONS.md`: the plist line.
+- `website/privacy.html`:
+  - "This website" now says the site is hosted by Vercel (Vercel Inc.), with a copy on GitHub Pages (GitHub, Inc.), both of which may keep standard server logs.
+  - The effective date moves to December 15, 2026, as its "Changes to this policy" section promises.
+- `website/terms.html`: the effective date moves to December 15, 2026, as its "Changes to these terms" section promises. Its content changed with the watermark (`997c067`, `0c9daba`) and the 3-day trial (`b163cb6`).
+
+**For the PM:** both pages say a significant change is also told in the app. Whether the 3-day trial or the hosting change counts as significant is the PM's and the owner's call.
+
 ## 2026-12-15 — Build number 5 for the next TestFlight build (Claude, release engineer, PM team)
 
 The PM asked for build 5 to be ready: it will carry the app's legal links on the Vercel site and `website/app-ads.txt` (`a7bdd56`), and core engineer 2's free-trial change. App Store Connect needs a new build number for each upload of a version.

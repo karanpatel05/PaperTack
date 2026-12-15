@@ -200,21 +200,21 @@ These are real URLs you host. The app won't ship placeholder links:
 - Terms of use, or Apple's standard EULA
 - A private feedback channel, such as an email address or form
 
-### Hosting (owner's choice, 2026-12-04: GitHub Pages)
+### Hosting (owner, 2026-12-15: "Yes, use Vercel"; GitHub Pages from 2026-12-04, now a fallback)
 
-- The site is published with GitHub Pages from the `gh-pages` branch, built from `website/`:
-  - landing page: https://karanpatel05.github.io/PaperTack/
-  - privacy policy: https://karanpatel05.github.io/PaperTack/privacy.html
-  - terms of use: https://karanpatel05.github.io/PaperTack/terms.html
-  - support: https://karanpatel05.github.io/PaperTack/support.html
+- **Vercel serves the `website/` folder, deployed from the repository.** These are the addresses to give out:
+  - landing page: https://papertack-website.vercel.app/
+  - privacy policy: https://papertack-website.vercel.app/privacy.html
+  - terms of use: https://papertack-website.vercel.app/terms.html
+  - support: https://papertack-website.vercel.app/support.html
+- **GitHub Pages stays up as a fallback** (the `gh-pages` branch, built from `website/`, at https://karanpatel05.github.io/PaperTack/). TestFlight builds 1 to 4 link there. It is no longer the address to give out.
 - The privacy, terms and support pages carry standard wording the owner chose on 2026-12-10, with no draft notices or placeholders left; they still have a `noindex` line. No lawyer has reviewed them (`docs/RELEASE_CHECKLIST.md`). Their URLs go into:
-  - `Sources/PaperTackUI/Resources/Subscriptions.plist` (`PrivacyURL`, `TermsURL`, `SupportURL`; the app accepts only `https` addresses);
+  - `Sources/PaperTackUI/Resources/Subscriptions.plist` (`PrivacyURL`, `TermsURL`, `SupportURL`; the app accepts only `https` addresses). They point to the Vercel addresses since `a7bdd56` (build 5);
   - App Store Connect (Privacy Policy URL, Support URL, Marketing URL).
-- **`app-ads.txt` can't be served from this site.** AdMob reads it from the root of the developer website's domain, `https://<domain>/app-ads.txt`. That domain comes from the website named in the App Store listing (Google: https://support.google.com/admob/answer/9363762). A project site at `karanpatel05.github.io/PaperTack/` is a subpath, not a domain root. Two ways to provide it:
-  - a user-site repository named `karanpatel05.github.io`, which serves `https://karanpatel05.github.io/app-ads.txt`, with that address as the developer website; or
-  - a custom domain for the site, with `app-ads.txt` at its root.
-
-  Either way, the file holds the line AdMob shows for the account's publisher ID. Publish it before linking the App Store listing in AdMob, which crawls the file within about a day.
+- **`app-ads.txt` now sits at the site's root.**
+  - **Where AdMob looks:** Google's crawler takes the host of the developer website and looks for `https://<host>/app-ads.txt`. For the App Store, the developer website is the listing's Marketing URL ([Google: app-ads.txt](https://support.google.com/admob/answer/9363762), read 2026-12-15). With the Marketing URL set to https://papertack-website.vercel.app, that is https://papertack-website.vercel.app/app-ads.txt.
+  - **Why GitHub Pages couldn't:** its project address had a different root, `karanpatel05.github.io`, which belongs to another repository. That was the old "needs a root domain" gap.
+  - **The file:** `website/app-ads.txt` (`a7bdd56`) holds the line AdMob shows for the account's publisher ID, and Vercel serves it at the root once pushed. Publish it before linking the App Store listing in AdMob, which crawls the file within about a day.
 
 ### Turning on purchases and the Free/Pro boundary
 

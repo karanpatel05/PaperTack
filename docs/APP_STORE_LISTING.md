@@ -12,9 +12,13 @@ A step-by-step guide to the store page for iPhone, iPad and Mac: the pictures, t
 | Review notes | `docs/APP_REVIEW_NOTES.md` | Draft, with `[OWNER]` blanks |
 | App Privacy answers | `docs/APP_PRIVACY_ANSWERS.md` | Draft |
 | Prices, trial, countries | `docs/APPLE_SETUP.md` §3 and §7 | Decided |
-| Privacy, terms, support pages | https://karanpatel05.github.io/PaperTack/ | Live; no lawyer's review |
+| Privacy, terms, support pages | https://papertack-website.vercel.app/ (Vercel; GitHub Pages kept as a fallback) | Live; no lawyer's review |
 
 **What only you can do:** sign the agreements, enter tax and banking, create the records, upload the builds, and press Submit.
+
+**The site moved to Vercel** (owner, 2026-12-15: "Yes, use Vercel"). Two things are yours:
+- **App Store Connect:** change the three URLs to the Vercel addresses. They are the Privacy Policy URL (App Information, section 3), and the Support URL and Marketing URL (each version page, section 5). The Terms and Privacy links at the end of the store text (section 6) change with them.
+- **AdMob:** AdMob takes the developer website from the App Store listing's Marketing URL. With it set to https://papertack-website.vercel.app, AdMob looks for https://papertack-website.vercel.app/app-ads.txt ([Google: app-ads.txt](https://support.google.com/admob/answer/9363762), read 2026-12-15). The release engineer added that file (`a7bdd56`); it is served there once pushed. Once the listing is live and linked in AdMob, check the app's app-ads.txt status there.
 
 ---
 
@@ -50,7 +54,7 @@ App Store Connect → Apps → **+** → New App.
 | Category | Primary **Productivity**. Secondary **Business** (or Utilities). |
 | Content Rights | The app shows no third-party content of its own. The Web Browser shows whatever page the person opens. |
 | Age Rating | Answer each question as the app is. The in-app Web Browser opens any https page, which is the "unrestricted web access" question; answering yes raises the rating. This answer is still yours to decide (`docs/APP_REVIEW_NOTES.md`). Include the two new questions (`docs/APPLE_SETUP.md` §7, item 7). |
-| Privacy Policy URL | https://karanpatel05.github.io/PaperTack/privacy.html |
+| Privacy Policy URL | https://papertack-website.vercel.app/privacy.html |
 | License Agreement | Apple's standard agreement, unless you want your terms page to replace it. If you keep Apple's, the description still links the terms (section 6 does). |
 
 **Add the languages.** In the language menu at the top of the page, add **French (Canada)** and **Spanish (Mexico)**. English (U.S.) stays the primary. France and Spain are outside the launch countries, so the Canadian and Mexican variants are the ones people will see (`docs/screenshots/appstore/README.md`, "Languages").
@@ -115,8 +119,8 @@ In the sidebar, open **iOS App 1.0**, fill it in, then do the same under **macOS
 | Promotional Text | 170 | Section 6. Can be changed any time without a new version. |
 | Description | 4,000 | Section 6 |
 | Keywords | 100 | Section 6. Commas, no spaces. |
-| Support URL | | https://karanpatel05.github.io/PaperTack/support.html |
-| Marketing URL | | https://karanpatel05.github.io/PaperTack/ (optional). If AdMob is to read `app-ads.txt`, this must be a site with the file at its root (`docs/APPLE_SETUP.md` §4). |
+| Support URL | | https://papertack-website.vercel.app/support.html |
+| Marketing URL | | https://papertack-website.vercel.app/. Fill it in: AdMob takes the developer website from it and reads https://papertack-website.vercel.app/app-ads.txt (`docs/APPLE_SETUP.md` §4). |
 | Version | | `1.0.0`, matching `MARKETING_VERSION` in `project.yml` |
 | Copyright | | `2026` followed by your legal name or company |
 
@@ -214,8 +218,8 @@ GOOD TO KNOW
 SUBSCRIPTION
 PaperTack Pro is a monthly or yearly auto-renewing subscription, with a 3-day free trial for new subscribers. Payment is charged to your Apple Account. It renews automatically unless cancelled at least 24 hours before the end of the period. Manage or cancel it in your Apple Account settings.
 
-Terms of Use: https://karanpatel05.github.io/PaperTack/terms.html
-Privacy Policy: https://karanpatel05.github.io/PaperTack/privacy.html
+Terms of Use: https://papertack-website.vercel.app/terms.html
+Privacy Policy: https://papertack-website.vercel.app/privacy.html
 ```
 
 ### French (Canada)
@@ -292,8 +296,8 @@ BON À SAVOIR
 ABONNEMENT
 PaperTack Pro est un abonnement mensuel ou annuel à renouvellement automatique, avec un essai gratuit de 3 jours pour les nouveaux abonnés. Le paiement est porté à votre compte Apple. L’abonnement se renouvelle automatiquement, sauf s’il est annulé au moins 24 heures avant la fin de la période. Gérez-le ou annulez-le dans les réglages de votre compte Apple.
 
-Conditions d’utilisation : https://karanpatel05.github.io/PaperTack/terms.html
-Politique de confidentialité : https://karanpatel05.github.io/PaperTack/privacy.html
+Conditions d’utilisation : https://papertack-website.vercel.app/terms.html
+Politique de confidentialité : https://papertack-website.vercel.app/privacy.html
 ```
 
 ### Spanish (Mexico)
@@ -370,8 +374,8 @@ BUENO SABER
 SUSCRIPCIÓN
 PaperTack Pro es una suscripción mensual o anual que se renueva automáticamente, con una prueba gratis de 3 días para nuevos suscriptores. El pago se carga a tu cuenta de Apple. Se renueva automáticamente a menos que se cancele al menos 24 horas antes del fin del periodo. Adminístrala o cancélala en la configuración de tu cuenta de Apple.
 
-Términos de uso: https://karanpatel05.github.io/PaperTack/terms.html
-Política de privacidad: https://karanpatel05.github.io/PaperTack/privacy.html
+Términos de uso: https://papertack-website.vercel.app/terms.html
+Política de privacidad: https://papertack-website.vercel.app/privacy.html
 ```
 
 ### Subscriptions
