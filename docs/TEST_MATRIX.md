@@ -33,6 +33,7 @@ The PM's "ready to build at `d9351cf`". That commit is on origin/main, and QA cl
 
 **For the owner:** with the key in Info.plist, App Store Connect shouldn't ask the export-compliance question for build 5. Once it has processed, add build 5 to the internal testing group if it doesn't get new builds automatically.
 
+**QA 3, 15 December: yes (docs only), with QA's own read of the exported builds** (read-only, about 17:23: `codesign -dvv`, `codesign -d --entitlements`, `codesign --verify --deep --strict`, `pkgutil --check-signature`, names and values redacted). `d9351cf` is on origin/main; QA's go was at 17:09, and the filter tests began at 17:09:25. The times above match the logs. **iOS `PaperTack.ipa`:** Apple Distribution, 8 entitlement keys as in builds 2 to 4 (production push, Production iCloud with CloudKit, `get-task-allow` false, `beta-reports-active` true). 1.0.0 (5), `ITSAppUsesNonExemptEncryption` false; strict verify OK. Its `Subscriptions.plist` names `https://papertack-website.vercel.app/privacy.html`, `/terms.html` and `/support.html`, plus 2 product IDs; no file in the app contains `github.io`. **Mac `PaperTack.pkg`:** signed with the 3rd Party Mac Developer Installer certificate. The app inside has Hardened Runtime and 12 keys, the six sandbox entitlements among them. Build 5, the key false; strict verify OK; no `github.io`. **One correction:** the iOS upload log has two "Upload Symbols Failed" lines, for GoogleMobileAds.framework **and** UserMessagingPlatform.framework, as for builds 1 to 4. Processing is rightly left unconfirmed. The record holds no container, bundle, team or publisher value; the publisher number appears only in `website/app-ads.txt`.
 
 ## 2026-12-15 — StoreKit tests: trial eligibility is asked only before any purchase (test order) (Claude, core engineer 2, PM team)
 
@@ -46,6 +47,8 @@ QA 3's run of `PaperTack-MacSubscriptions` at `2370e2f`, in its copy with a fres
 | `xcodebuild test -scheme PaperTack-MacSubscriptions`, fresh derived-data folder, my clean copy at `d9351cf` plus this change | 17:04:12 to 17:08:52, load 4.50: **built**; 7 tests ran with 21 issues. The first test's eligibility check, before any purchase, passed. **All 21 issues are purchases not reaching the app in my runs** ("purchase seen after 20.0 s … pro=false", 7 of 7), as at `2370e2f` (see that entry). |
 
 **Still to run:** QA 3's run of the scheme in its copy, where purchases arrive: 7 of 7 expected.
+
+**QA 3, 15 December: yes on `67d2ed0` as code** (test only; it fixes the order failure QA found in `2370e2f`'s full StoreKit run). Diff read: the 3-day test no longer asserts `eligibleTrialIDs == Set(ids)`, and says why. `trialCancellationExpiryAndRefundUseVerifiedStoreKitState` keeps the check before its first purchase, with a comment that it must stay there. Nothing else changes. The engineer's run (fresh folder) built the target, and the eligibility check before any purchase passed there. **Still to come from QA:** the scheme's 7 of 7 in QA's copy, where purchases arrive. Its earlier run at `2370e2f` had 6 of 7, and the 3-day test passed alone. No container, bundle or team value in the added lines.
 
 ## 2026-12-15 — The paywall shows the free trial the App Store offers, at its own length: the owner's 3 days (Claude, core engineer 2, PM team)
 
