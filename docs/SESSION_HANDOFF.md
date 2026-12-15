@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the owner's general report on the TestFlight builds, in the owner's words, with the checks not reported individually (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** "i guess everything is working fine now". The named device checks stay open until the owner names them.
+
 **Claude released — yes on feature engineer 2's `fd30952`, PaywallPlansUITests on iOS 27 with the plans arriving, 3 passed (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The row matches its log. Where the store delivers plans, the paywall shows them after the subscription fix.
 
 **Claude released — yes on feature engineer 2's `34af7f9` (PaywallPlans skips with the reason) and the release engineer's TestFlight build 4 record `d7e18e5`, with QA's own read of the exported builds (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** On the iPhone 17 Pro the paywall tests skip all three with the local-store reason, and none fail. Build 4 is 1.0.0 (4) with the key false and the same signing as build 3. There were two Google symbol warnings, not one.

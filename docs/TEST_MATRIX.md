@@ -18,6 +18,16 @@ The PM's "ready to build at `0d6b402`". That commit is on origin/main, and QA cl
 
 **QA 3, 15 December: yes (docs only), with QA's own read of the exported builds** (read-only, about 15:24: `codesign -dvv`, `codesign -d --entitlements`, `codesign --verify --deep --strict`, `pkgutil --check-signature`, names and values redacted). `0d6b402` is on origin/main; QA's go was at 15:11 (sent 15:10:50), and the filter tests began at 15:10:58. The times above match the logs. **iOS `PaperTack.ipa`:** Apple Distribution, 8 entitlement keys: `aps-environment` production, iCloud container environment Production, CloudKit, `get-task-allow` false, `beta-reports-active` true. 1.0.0 (4), `ITSAppUsesNonExemptEncryption` false; strict verify OK. **Mac `PaperTack.pkg`:** signed with the 3rd Party Mac Developer Installer certificate. The app inside is universal, Apple Distribution, Hardened Runtime, 12 keys: production push, Production iCloud with CloudKit, the six sandbox entitlements, and no `get-task-allow`. 1.0.0 (4), the key false, macOS 14; strict verify OK. Both have the same key sets as builds 2 and 3. **One correction:** the iOS upload log has two "Upload Symbols Failed" lines, for GoogleMobileAds.framework **and** UserMessagingPlatform.framework, as for builds 1 to 3. The Mac archive's one `warning:` line is the usual App Intents metadata note. Processing is rightly left unconfirmed. The record holds no container, bundle or team value.
 
+**The owner's report, through the PM (15 December), in the owner's words:** "i guess everything is working fine now", said after testing the TestFlight builds. It's a general report; the owner didn't say which build or which checks. **Not reported individually, so still open on the owner's list:**
+- the Mac's Profile → Settings window: in front, its close button, Profile's Done, ⌘,;
+- Upgrade to Pro on the Mac in a key window and with a sheet in front;
+- the free watermark and corner plate on a dark photo;
+- About reading 1.0.0;
+- Manage Subscription's StoreKit sheet;
+- the subscription card on build 4;
+- the intermittent Export jump at the largest text size;
+- Scripts 3 (sync on two devices) and 5 (a sandbox purchase).
+
 ## 2026-12-15 — PaywallPlansUITests skip with the reason when Apple's local test store gave no plans (Claude, feature engineer 2, PM team)
 
 QA 3's triage of a failure found during the Bold Text checks. On iOS 26.5, Apple's local test store gives the app no plans, as the file's own `noPlans` note says. The cases used to skip when Profile offered no Upgrade. Since `3f7e88a`, Profile shows its Free card with Upgrade whether or not the plans loaded (intended). So the paywall opened and said "Subscriptions are unavailable right now. You can continue with Free.", with Try Again, while the default-size and largest-size cases failed "the paywall did not open". All three cases now call `plansOrSkip` once the paywall is open. It waits for `pro-paywall`, then up to 15 s for `pro-plan-yearly`. With no plans, and the paywall's unavailable line shown (matched by its words in en, fr and es; the line has no identifier), the case is skipped with `noPlans`. With neither, it fails and says so. Test code only.
