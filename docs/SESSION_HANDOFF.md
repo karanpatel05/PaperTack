@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on the release engineer's TestFlight build 3 record `995dfb4`, with QA's own read of the exported builds' signatures (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Times, source and entitlements match build 2's sets, and both are 1.0.0 (3) with the key false. One correction: the iOS upload had two Google "Upload Symbols Failed" lines (GoogleMobileAds and UserMessagingPlatform), not one.
+
 **Claude released — TestFlight build 3, iOS and Mac 1.0.0 (3), uploaded for internal testing (PM's "ready to build at `301a6a2`"; owner: "Yes, upload build 3"; release engineer, PM team, 2026-12-14). COMMITTED in the commit that carries this line, not pushed; files free. Docs only.** Archives: 0 warnings, no DEBUG. The iOS export waited on a keychain dialog until the owner answered it. Exported builds: production push and iCloud, CloudKit, the Mac's six sandbox entitlements, 1.0.0 (3), compliance key false; entitlements as in build 2. Uploaded 21:49 (iOS) and 21:51 (Mac), processing. Details: TEST_MATRIX "TestFlight build 3".
 
 **Claude released — yes on the release docs writer's `997c067` with `0c9daba`, the free watermark rules in the docs, store text and website (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The corrected lines say what the build does: a chosen watermark only from the export sheet, and the corner mark alone on kept files, attachments, bulk export and Wi-Fi Transfer.
