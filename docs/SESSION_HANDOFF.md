@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on core engineer 2's `3f7e88a` with `69edcc8` (Profile keeps the subscriber's plan; the time limit's test on its own clock) (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** At 3f7e88a alone the full suite failed twice on the new timing test; at 69edcc8 it passed, 2,989 tests, 0 warnings, on Xcode 27.3. The iOS compile has 0 warnings. Apple's local StoreKit tests pass 6 of 6 in a fresh build folder, so the store isn't broken here. Not seen: a real sandbox subscriber's card (owner, build 4).
+
 **Claude released — the subscription time limit's test drives its own clock (core engineer 2, PM team, 2026-12-15; QA 3's full suite on `3f7e88a`). COMMITTED in the commit that carries this line, not pushed; files free (`SubscriptionStore.swift`, `SubscriptionRefreshTests.swift`).** Production unchanged: 20 s, StoreKit asked from the main actor. Details: TEST_MATRIX "drives its own clock".
 
 **Claude released — Profile's "Couldn't refresh subscription information": the plan stays, the store owns its refresh, a plan missing still answered, a 20 s limit on StoreKit's calls, and a log of which step failed (core engineer 2, PM team, 2026-12-15; the owner's TestFlight Pro, build 3). COMMITTED in the commit that carries this line, not pushed; files free (`SubscriptionStore.swift`, `SubscriptionViews.swift` (the Profile card), new `Tests/PaperTackUITests/SubscriptionRefreshTests.swift`, `Apps/iOS/SubscriptionTests/SubscriptionStoreKitTests.swift`).** The Mac-hosted StoreKit tests cannot buy on this Mac since Xcode 27.3: see TEST_MATRIX "the plan stays".
