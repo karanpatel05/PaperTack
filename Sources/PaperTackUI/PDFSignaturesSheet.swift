@@ -85,7 +85,7 @@ struct PDFSignatureRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Theme.Space.xxs) {
                 Text(verbatim: signature.signer ?? L10n.signaturesUnknownSigner)
-                    .font(.app(.body).weight(.semibold))
+                    .font(.app(.body, weight: .semibold))
                 Text(Self.verdict(signature.status))
                     .fixedSize(horizontal: false, vertical: true)
                 if signature.changedAfter {

@@ -100,11 +100,11 @@ struct ProPaywallView: View {
     @ViewBuilder private var header: some View {
         if showsArt { ProPaperIllustration().accessibilityHidden(true) }
         VStack(spacing: 8) {
-            Text(L10n.proHeadline).font(.app(.largeTitle).bold()).accessibilityAddTraits(.isHeader)
+            Text(L10n.proHeadline).font(.app(.largeTitle, weight: .bold)).accessibilityAddTraits(.isHeader)
             Text(L10n.proSubtitle).foregroundStyle(Theme.secondaryText)
             if let feature {
                 Label(L10n.proFeatureLocked(feature.title), systemImage: "lock.fill")
-                    .font(.app(.callout).weight(.semibold)).foregroundStyle(Theme.accent)
+                    .font(.app(.callout, weight: .semibold)).foregroundStyle(Theme.accent)
                     .padding(.top, 4).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("pro-locked-feature").accessibilityValue(feature.rawValue)
             }
@@ -320,7 +320,7 @@ struct ProfileView: View {
         let kind = state.displayKind(at: now)
         return VStack(alignment: .leading, spacing: 16) {
             proTitle
-                .font(.app(.title2).bold()).foregroundStyle(Theme.accent)
+                .font(.app(.title2, weight: .bold)).foregroundStyle(Theme.accent)
             switch ProfileCardContent.of(hasLoaded: store.hasLoaded, record: store.refreshRecord, hasPlan: state.productID != nil) {
             case .checking:
                 ProgressView(L10n.proLoading)
@@ -328,7 +328,7 @@ struct ProfileView: View {
                 Text(L10n.proLoadError)
                 Button(L10n.proRetry) { Task { await store.refresh() } }
             case .plan:
-                Text(kind.title).font(.app(.title3).bold()).accessibilityIdentifier("profile-subscription-state")
+                Text(kind.title).font(.app(.title3, weight: .bold)).accessibilityIdentifier("profile-subscription-state")
                     .accessibilityValue(kind.rawValue)
                 if let product = store.products.first(where: { $0.id == state.productID }) {
                     Text(product.isAnnual ? L10n.proYearly : L10n.proMonthly).foregroundStyle(Theme.secondaryText)

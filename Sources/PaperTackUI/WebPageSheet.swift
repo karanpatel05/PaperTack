@@ -360,7 +360,7 @@ struct WebBrowserView: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: bookmark.title)
-                        .font(.app(.subheadline).weight(.medium))
+                        .font(.app(.subheadline, weight: .medium))
                         .foregroundStyle(Theme.primaryText)
                         .lineLimit(2)
                     Text(verbatim: host)
@@ -453,7 +453,7 @@ struct WebBrowserView: View {
         return Button { panel = on ? nil : shown } label: {
             Image(systemName: on ? symbol + ".fill" : symbol)
                 #if os(iOS)
-                .font(.app(.body).weight(.semibold))
+                .font(.app(.body, weight: .semibold))
                 .frame(width: 44, height: 36)
                 .contentShape(Rectangle())
                 #endif
@@ -489,7 +489,7 @@ struct WebBrowserView: View {
     private func barIcon(_ name: String) -> some View {
         Image(systemName: name)
             #if os(iOS)
-            .font(.app(.body).weight(.semibold))
+            .font(.app(.body, weight: .semibold))
             .frame(width: 36, height: 44)
             .contentShape(Rectangle())
             #endif
@@ -586,7 +586,7 @@ private struct BrowserTabStrip<Accessory: View>: View {
             }
             accessory
             Button { tabs.newTab() } label: {
-                Image(systemName: "plus").font(.app(.body).weight(.semibold))
+                Image(systemName: "plus").font(.app(.body, weight: .semibold))
                     .frame(width: 44, height: 36)
                     .contentShape(Rectangle())
             }
@@ -609,7 +609,7 @@ private struct BrowserTabStrip<Accessory: View>: View {
         return HStack(spacing: 2) {
             Button { tabs.select(tab) } label: {
                 Text(verbatim: title)
-                    .font(.app(.footnote).weight(chosen ? .semibold : .regular))
+                    .font(.app(.footnote, weight: chosen ? .semibold : .regular))
                     .foregroundStyle(chosen ? Theme.primaryText : Theme.secondaryText)
                     .lineLimit(1)
                     .padding(.leading, Theme.Space.sm)

@@ -21,7 +21,7 @@ struct CloudSyncCard: View {
     private var statusSymbol: String { configured?.status.symbol ?? "icloud.slash" }
     private var statusTint: Color { configured?.status.tint ?? Theme.secondaryText }
 
-    private var titleFont: Font { .app(.footnote).weight(.semibold) }
+    private var titleFont: Font { .app(.footnote, weight: .semibold) }
     private var statusFont: Font { .app(.caption2) }
 
     private var words: some View {

@@ -59,7 +59,7 @@ struct DocumentToolsSheet: View {
                         ForEach(Array(orderedItems.enumerated()), id: \.element.id) { index, summary in
                             HStack(spacing: 12) {
                                 Text(verbatim: "\(index + 1)")
-                                    .font(.app(.caption).weight(.semibold)).monospacedDigit()
+                                    .font(.app(.caption, weight: .semibold)).monospacedDigit()
                                     .foregroundStyle(EditorChrome.purple)
                                     .frame(width: 30, height: 30)
                                     .background(EditorChrome.lavender, in: RoundedRectangle(cornerRadius: 9))

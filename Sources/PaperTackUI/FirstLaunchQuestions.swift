@@ -163,7 +163,7 @@ struct FirstUseQuestion: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text(L10n.firstUsesTitle)
-                    .font(.app(.largeTitle).bold())
+                    .font(.app(.largeTitle, weight: .bold))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("first-uses-title")
@@ -334,7 +334,7 @@ struct OtherDevicesScreen: View {
                 // The title names them.
                 .accessibilityHidden(true)
                 Text(device.alsoOnTitle)
-                    .font(.app(.largeTitle).bold())
+                    .font(.app(.largeTitle, weight: .bold))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("first-devices-title")
@@ -386,7 +386,7 @@ struct PencilQuestion: View {
         CentredScrollView { _ in
             VStack(alignment: .leading, spacing: 20) {
                 Text(L10n.firstPencilTitle)
-                    .font(.app(.largeTitle).bold())
+                    .font(.app(.largeTitle, weight: .bold))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("first-pencil-title")

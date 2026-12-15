@@ -199,7 +199,7 @@ struct WebDownloadTray: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.xs) {
             Text(L10n.webPageDownload)
-                .font(.app(.footnote).weight(.semibold))
+                .font(.app(.footnote, weight: .semibold))
                 .foregroundStyle(Theme.secondaryText)
                 .accessibilityAddTraits(.isHeader)
             ScrollView {
@@ -232,7 +232,7 @@ struct WebDownloadTray: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: row.name)
-                    .font(.app(.subheadline).weight(.semibold))
+                    .font(.app(.subheadline, weight: .semibold))
                     .foregroundStyle(Theme.primaryText)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -258,7 +258,7 @@ struct WebDownloadTray: View {
                 .accessibilityIdentifier("web-download-cancel-\(index)")
             case .saved(let id) where open != nil:
                 Button(L10n.webDownloadOpen) { open?(id) }
-                    .font(.app(.subheadline).weight(.semibold))
+                    .font(.app(.subheadline, weight: .semibold))
                     .foregroundStyle(Theme.accent)
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("web-download-open-\(index)")

@@ -44,7 +44,7 @@ struct ScannerPresetStrip: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(L10n.scannerPresets)
-                .font(.app(.caption).weight(.semibold))
+                .font(.app(.caption, weight: .semibold))
                 .foregroundStyle(ScannerChrome.secondaryText)
                 .padding(.horizontal, 2)
             ScrollView(.horizontal, showsIndicators: false) {
@@ -120,7 +120,7 @@ struct ScannerBatchToolbar: View {
                 .accessibilityLabel(L10n.done)
                 .accessibilityIdentifier("scanner.batch.close")
             Text(L10n.scannerSelectedCount(count))
-                .font(.app(.subheadline).weight(.semibold).monospacedDigit())
+                .font(.app(.subheadline, weight: .semibold).monospacedDigit())
                 .lineLimit(1)
                 .accessibilityIdentifier("scanner.batch.count")
                 .accessibilityValue(String(count))

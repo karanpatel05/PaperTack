@@ -36,7 +36,7 @@ struct HomeBanner: View {
             TimelineView(.periodic(from: .now, by: 60)) { context in
                 VStack(alignment: .leading, spacing: 6) {
                     Text(HomeGreeting.text(at: context.date))
-                        .font(.app(.title2).bold())
+                        .font(.app(.title2, weight: .bold))
                         .foregroundStyle(Theme.navy)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)

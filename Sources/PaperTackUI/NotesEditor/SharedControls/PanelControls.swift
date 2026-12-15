@@ -54,7 +54,7 @@ struct ToolPanelContainer<Content: View>: View {
                     if let restore {
                         Button(action: restore) {
                             Label { Text(L10n.toolRestoreDefaults) } icon: { Image(systemName: "arrow.counterclockwise") }
-                                .font(.app(.subheadline).weight(.medium))
+                                .font(.app(.subheadline, weight: .medium))
                                 .frame(maxWidth: .infinity, minHeight: 44)
                                 .foregroundStyle(EditorChrome.purple)
                                 .contentShape(Rectangle())
@@ -113,7 +113,7 @@ struct PanelSection<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(verbatim: title)
-                .font(.app(.footnote).weight(.semibold))
+                .font(.app(.footnote, weight: .semibold))
                 .foregroundStyle(EditorChrome.secondaryText)
                 .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 12) { content() }
@@ -153,7 +153,7 @@ struct PanelSegmented<Value: Hashable>: View {
             let selected = option.value == selection
             Button { selection = option.value } label: {
                 Text(verbatim: option.title)
-                    .font(.app(.subheadline).weight(.medium))
+                    .font(.app(.subheadline, weight: .medium))
                     .fixedSize(horizontal: true, vertical: false)
                     .padding(.horizontal, 10)
                     .frame(maxWidth: .infinity, minHeight: 36)
@@ -205,7 +205,7 @@ struct StrokeWidthControl: View {
                     .accessibilityIdentifier(sliderID)
                 stepButton("plus", by: 1, label: L10n.toolIncrease(title))
                 Text(verbatim: L10n.toolPointsShort(number))
-                    .font(.app(.subheadline).weight(.medium).monospacedDigit())
+                    .font(.app(.subheadline, weight: .medium).monospacedDigit())
                     .lineLimit(1)
                     .frame(minWidth: 62, minHeight: 32)
                     .background(EditorChrome.secondaryBackground, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
@@ -267,7 +267,7 @@ struct OpacityControl: View {
                 .accessibilityValue(valueText)
                 .accessibilityIdentifier(sliderID)
             Text(verbatim: valueText)
-                .font(.app(.subheadline).weight(.medium).monospacedDigit())
+                .font(.app(.subheadline, weight: .medium).monospacedDigit())
                 .frame(minWidth: 48, alignment: .trailing)
                 .accessibilityHidden(true)
         }
@@ -442,7 +442,7 @@ struct ToolPresetCard<Preview: View>: View {
             VStack(spacing: 4) {
                 preview().frame(height: 34).frame(maxWidth: .infinity)
                 Text(verbatim: title)
-                    .font(.app(.caption).weight(selected ? .semibold : .regular))
+                    .font(.app(.caption, weight: selected ? .semibold : .regular))
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             .padding(.horizontal, 6).padding(.vertical, 8)

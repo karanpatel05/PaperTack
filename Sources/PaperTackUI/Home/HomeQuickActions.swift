@@ -142,7 +142,7 @@ struct HomeQuickActionsRow: View {
         }
     }
 
-    private static var titleFont: Font { .app(.subheadline).weight(.medium) }
+    private static var titleFont: Font { .app(.subheadline, weight: .medium) }
 
     /// The least air beside a card's glyph and name. A card centres them, so
     /// this shows only where the row is tight. At 12 points five cards of

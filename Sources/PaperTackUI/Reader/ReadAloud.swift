@@ -595,7 +595,7 @@ struct ReadAloudBar: View {
             if readAloud.state != .noText {
                 Button { readAloud.cycleSpeed() } label: {
                     Text(verbatim: readAloud.speed.label)
-                        .font(.app(.subheadline).monospacedDigit().weight(.semibold))
+                        .font(.app(.subheadline, weight: .semibold).monospacedDigit())
                         .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.plain)

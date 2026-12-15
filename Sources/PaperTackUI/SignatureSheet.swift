@@ -285,7 +285,7 @@ struct SignatureSheet: View {
             if draft.shown.isEmpty {
                 VStack(spacing: 8) {
                     Image(systemName: "signature").font(.title2).foregroundStyle(Theme.accent).accessibilityHidden(true)
-                    Text(isInitials ? L10n.initialsNoSaved : L10n.signatureNoSaved).font(.app(.callout).weight(.medium))
+                    Text(isInitials ? L10n.initialsNoSaved : L10n.signatureNoSaved).font(.app(.callout, weight: .medium))
                     PanelNote(text: isInitials ? L10n.initialsHelp : L10n.signatureHelp)
                 }.frame(maxWidth: .infinity).multilineTextAlignment(.center).padding(.vertical, 8)
             }

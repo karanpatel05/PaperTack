@@ -24,7 +24,7 @@ struct FolderCard: View {
             HStack(spacing: 12) {
                 TwoToneIcon(glyph: .folder, palette: .slate, size: glyphSize)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(folder.name).font(.app(.subheadline).weight(.medium))
+                    Text(folder.name).font(.app(.subheadline, weight: .medium))
                         .foregroundStyle(Theme.navy).lineLimit(2).multilineTextAlignment(.leading)
                     if !homeStyle { Text(L10n.itemCount(count)).font(.app(.caption)).foregroundStyle(Theme.secondaryText) }
                 }
@@ -92,7 +92,7 @@ struct FoldersView: View {
     }
 
     private var title: some View {
-        Text(L10n.folders).font(.app(.largeTitle).weight(.semibold)).foregroundStyle(Theme.navy)
+        Text(L10n.folders).font(.app(.largeTitle, weight: .semibold)).foregroundStyle(Theme.navy)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("folders-title")
     }

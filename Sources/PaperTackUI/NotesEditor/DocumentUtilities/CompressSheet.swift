@@ -73,7 +73,7 @@ struct CompressSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 10) {
                 Image(systemName: "arrow.down.right.and.arrow.up.left")
-                    .font(.app(.title3).weight(.medium)).foregroundStyle(EditorChrome.purple)
+                    .font(.app(.title3, weight: .medium)).foregroundStyle(EditorChrome.purple)
                     .frame(width: 38, height: 38)
                     .background(EditorChrome.lavender, in: RoundedRectangle(cornerRadius: 12))
                     .accessibilityHidden(true)
@@ -97,7 +97,7 @@ struct CompressSheet: View {
                         .background(EditorChrome.lavender, in: RoundedRectangle(cornerRadius: 10))
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: loaded.name).font(.app(.subheadline).weight(.semibold))
+                        Text(verbatim: loaded.name).font(.app(.subheadline, weight: .semibold))
                         note(L10n.compressCurrentSize(size(loaded.bytes)))
                     }
                     Spacer(minLength: 0)
@@ -185,10 +185,10 @@ struct CompressSheet: View {
                 if result.isSmaller {
                     Text(L10n.compressResult(size(result.originalByteCount), size(result.compressedByteCount),
                                              (result.savedFraction ?? 0).formatted(.percent.precision(.fractionLength(0)))))
-                        .font(.app(.subheadline).weight(.semibold))
+                        .font(.app(.subheadline, weight: .semibold))
                 } else {
                     Text(lastCopyMarked ? L10n.exportWatermarkCompressNoGainMarked : L10n.compressNoGain)
-                        .font(.app(.subheadline).weight(.semibold))
+                        .font(.app(.subheadline, weight: .semibold))
                 }
             }
             .padding(14)
@@ -207,7 +207,7 @@ struct CompressSheet: View {
         if result == nil {
             Button { start(loaded) } label: {
                 Label { Text(L10n.compressAction) } icon: { Image(systemName: "arrow.down.right.and.arrow.up.left") }
-                    .font(.app(.subheadline).weight(.semibold))
+                    .font(.app(.subheadline, weight: .semibold))
                     .frame(maxWidth: .infinity, minHeight: 46)
                     .foregroundStyle(Color.white)
                     .background(EditorChrome.selection, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -229,7 +229,7 @@ struct CompressSheet: View {
     private func secondary(_ title: String, symbol: String, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label { Text(verbatim: title) } icon: { Image(systemName: symbol) }
-                .font(.app(.subheadline).weight(.medium))
+                .font(.app(.subheadline, weight: .medium))
                 .frame(maxWidth: .infinity, minHeight: 46)
                 .background(EditorChrome.lavender, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .contentShape(Rectangle())

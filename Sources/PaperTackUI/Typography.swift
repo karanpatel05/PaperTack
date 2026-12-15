@@ -124,6 +124,13 @@ extension Font {
         return style == .headline ? font.weight(AppFont.headlineWeight) : font
     }
 
+    /// The app's face for a text style, at a weight. Use instead of chaining
+    /// `.weight(_:)` or `.bold()` on `Font.app(_:)`, so every weight the app
+    /// sets passes through here (`ChainedFontWeightTests`).
+    static func app(_ style: Font.TextStyle, weight: Font.Weight) -> Font {
+        app(style).weight(weight)
+    }
+
     /// A fixed point size of the app's face that still grows with Dynamic
     /// Type relative to `style`. Use instead of `.system(size:)`.
     static func app(size: CGFloat, weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {

@@ -247,7 +247,7 @@ struct TextSelectionOverlay: View {
                 .accessibilityIdentifier("text-selection-edit")
             }
         }
-        .font(.app(.subheadline).weight(.medium))
+        .font(.app(.subheadline, weight: .medium))
         .foregroundStyle(EditorChrome.navy)
         .buttonStyle(.plain)
         .padding(.horizontal, 6).padding(.vertical, 4)
@@ -309,7 +309,7 @@ struct TextSelectionOverlay: View {
             }
             .accessibilityIdentifier("picture-remove")
         }
-        .font(.app(.subheadline).weight(.medium))
+        .font(.app(.subheadline, weight: .medium))
         .foregroundStyle(EditorChrome.navy)
         .buttonStyle(.plain)
         .padding(.horizontal, 6).padding(.vertical, 4)

@@ -219,7 +219,7 @@ struct ExportSheet: View {
     private var panelHeader: some View {
         HStack(spacing: 10) {
             Image(systemName: "square.and.arrow.up")
-                .font(.app(.title3).weight(.medium))
+                .font(.app(.title3, weight: .medium))
                 .foregroundStyle(EditorChrome.purple)
                 .frame(width: 38, height: 38)
                 .background(EditorChrome.lavender, in: RoundedRectangle(cornerRadius: 12))
@@ -1140,7 +1140,7 @@ struct ExportSheet: View {
                 case .tile:
                     VStack(spacing: 4) {
                         Image(systemName: systemImage).font(.title3)
-                        Text(title).font(.app(.caption).weight(.semibold))
+                        Text(title).font(.app(.caption, weight: .semibold))
                             .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
                     }
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -1149,12 +1149,12 @@ struct ExportSheet: View {
                         Image(systemName: systemImage).font(.title3)
                         // One line: the bar falls back to words alone when a
                         // name does not fit beside its icon.
-                        Text(title).font(.app(.caption).weight(.semibold)).fixedSize()
+                        Text(title).font(.app(.caption, weight: .semibold)).fixedSize()
                         Spacer(minLength: 0)
                     }
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 case .rowOfWords:
-                    Text(title).font(.app(.caption).weight(.semibold))
+                    Text(title).font(.app(.caption, weight: .semibold))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -1376,7 +1376,7 @@ struct ChoiceTile: View {
                         .foregroundStyle(iconColor)
                 }
                 Text(title)
-                    .font(.app(.subheadline).weight(.medium))
+                    .font(.app(.subheadline, weight: .medium))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 if let subtitle {

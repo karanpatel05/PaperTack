@@ -23,7 +23,7 @@ struct PlayQueueBar: View {
                 }
                 .frame(maxWidth: .infinity)
                 Text(verbatim: L10n.queuePosition(queue.number, queue.count))
-                    .font(.app(.footnote).weight(.semibold).monospacedDigit())
+                    .font(.app(.footnote, weight: .semibold).monospacedDigit())
                     .foregroundStyle(Theme.secondaryText)
                     .lineLimit(1)
                     .fixedSize()

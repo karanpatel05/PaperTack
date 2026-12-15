@@ -367,7 +367,7 @@ struct TranscriptPanel: View {
                 Task { await playback.seek(to: line.start) }
             } label: {
                 Text(verbatim: time)
-                    .font(.app(.footnote).monospacedDigit().weight(.semibold))
+                    .font(.app(.footnote, weight: .semibold).monospacedDigit())
                     .foregroundStyle(Theme.accent)
             }
             .buttonStyle(.plain)

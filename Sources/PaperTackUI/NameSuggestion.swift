@@ -170,11 +170,11 @@ struct NameSuggestionBar: View {
     private func details(_ offer: NameSuggestions.Offer) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
             Label(L10n.nameSuggestionHeader, systemImage: "sparkles")
-                .font(.app(.footnote).weight(.semibold))
+                .font(.app(.footnote, weight: .semibold))
                 .foregroundStyle(Theme.secondaryText)
                 .accessibilityIdentifier("name-suggestion-header")
             Text(verbatim: offer.title)
-                .font(.app(.body).weight(.semibold))
+                .font(.app(.body, weight: .semibold))
                 .foregroundStyle(Theme.primaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("name-suggestion-title")
@@ -193,13 +193,13 @@ struct NameSuggestionBar: View {
 
     @ViewBuilder private var buttons: some View {
         Button { suggestions.dismiss() } label: {
-            Text(L10n.nameSuggestionNotNow).font(.app(.subheadline).weight(.semibold)).frame(minHeight: 32)
+            Text(L10n.nameSuggestionNotNow).font(.app(.subheadline, weight: .semibold)).frame(minHeight: 32)
         }
         .buttonStyle(.bordered)
         .disabled(suggestions.isApplying)
         .accessibilityIdentifier("name-suggestion-dismiss")
         Button { Task { await suggestions.apply(to: document) } } label: {
-            Text(L10n.nameSuggestionUse).font(.app(.subheadline).weight(.semibold)).frame(minHeight: 32)
+            Text(L10n.nameSuggestionUse).font(.app(.subheadline, weight: .semibold)).frame(minHeight: 32)
         }
         .buttonStyle(.filledAccent)
         .disabled(suggestions.isApplying || document.isReadOnly)

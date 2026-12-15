@@ -392,7 +392,7 @@ public struct RootView: View {
                 // The mark is hidden from accessibility, so the name is the
                 // one element here. Combining the row left the name in the
                 // tree a second time.
-                Text(verbatim: Brand.displayName).font(.app(.title3).weight(.semibold)).foregroundStyle(Theme.navy)
+                Text(verbatim: Brand.displayName).font(.app(.title3, weight: .semibold)).foregroundStyle(Theme.navy)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("sidebar-brand")
             }
@@ -431,7 +431,7 @@ public struct RootView: View {
                 .tag(SidebarDestination.library(.recentlyDeleted))
                 .accessibilityIdentifier("files-recently-deleted")
         } header: {
-            Text(L10n.homeFiles).font(.app(.largeTitle).weight(.semibold)).foregroundStyle(Theme.navy)
+            Text(L10n.homeFiles).font(.app(.largeTitle, weight: .semibold)).foregroundStyle(Theme.navy)
                 .textCase(nil).padding(.bottom, 6)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("files-title")
@@ -950,7 +950,7 @@ private struct CompactTabLabel: View {
     @ScaledMetric(relativeTo: .title3) private var glyphSize: CGFloat = 24
 
     private static func font(selected: Bool) -> Font {
-        .app(.caption2).weight(selected ? .semibold : .regular)
+        .app(.caption2, weight: selected ? .semibold : .regular)
     }
 
     var body: some View {

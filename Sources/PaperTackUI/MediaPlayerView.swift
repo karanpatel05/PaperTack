@@ -64,7 +64,7 @@ struct MediaPlayerView: View {
                     .accessibilityHidden(true)
                 VStack(spacing: 4) {
                     Text(verbatim: playback.title ?? name)
-                        .font(.app(.title3).weight(.semibold))
+                        .font(.app(.title3, weight: .semibold))
                         .foregroundStyle(Theme.primaryText)
                     if let artist = playback.artist {
                         Text(verbatim: artist)
@@ -235,7 +235,7 @@ struct MediaPlayerView: View {
             Button(L10n.mediaStartOver) {
                 Task { await playback.startOver() }
             }
-            .font(.app(.footnote).weight(.semibold))
+            .font(.app(.footnote, weight: .semibold))
             .foregroundStyle(Theme.accent)
             .accessibilityIdentifier("media-start-over")
         }
@@ -281,7 +281,7 @@ struct MediaPlayerView: View {
             playback.nextRate()
         } label: {
             Text(verbatim: speed)
-                .font(.app(.subheadline).weight(.semibold).monospacedDigit())
+                .font(.app(.subheadline, weight: .semibold).monospacedDigit())
                 .foregroundStyle(Theme.primaryText)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())

@@ -368,8 +368,8 @@ struct KeyDetailHighlightBar: View {
     private func words(_ highlight: KeyDetailsModel.Highlight) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.xxs) {
             Label(highlight.field.title, systemImage: "sparkles")
-                .font(.app(.footnote).weight(.semibold)).foregroundStyle(Theme.secondaryText)
-            Text(verbatim: highlight.value.text).font(.app(.body).weight(.semibold)).foregroundStyle(Theme.primaryText)
+                .font(.app(.footnote, weight: .semibold)).foregroundStyle(Theme.secondaryText)
+            Text(verbatim: highlight.value.text).font(.app(.body, weight: .semibold)).foregroundStyle(Theme.primaryText)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("key-detail-bar-value")
@@ -377,12 +377,12 @@ struct KeyDetailHighlightBar: View {
 
     @ViewBuilder private var buttons: some View {
         Button { document.keyDetails.reopen() } label: {
-            Text(L10n.keyDetailsAll).font(.app(.subheadline).weight(.semibold)).frame(minHeight: 32)
+            Text(L10n.keyDetailsAll).font(.app(.subheadline, weight: .semibold)).frame(minHeight: 32)
         }
         .buttonStyle(.bordered)
         .accessibilityIdentifier("key-detail-bar-all")
         Button { document.keyDetails.clearHighlight() } label: {
-            Text(L10n.done).font(.app(.subheadline).weight(.semibold)).frame(minHeight: 32)
+            Text(L10n.done).font(.app(.subheadline, weight: .semibold)).frame(minHeight: 32)
         }
         .buttonStyle(.filledAccent)
         .accessibilityIdentifier("key-detail-bar-done")

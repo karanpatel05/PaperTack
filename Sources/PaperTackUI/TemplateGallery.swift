@@ -103,7 +103,7 @@ struct TemplateGalleryView: View {
         let selected = category == value
         return Button { category = value } label: {
             Text(value?.title ?? L10n.galleryAll)
-                .font(.app(.subheadline).weight(.medium))
+                .font(.app(.subheadline, weight: .medium))
                 .foregroundStyle(Self.chipTextColour(selected: selected))
                 .padding(.horizontal, 14).padding(.vertical, 8)
                 .frame(minHeight: 36)
@@ -148,7 +148,7 @@ private struct TemplateCard: View {
                 .background(well, in: RoundedRectangle(cornerRadius: Theme.Radius.control))
             VStack(alignment: .leading, spacing: 2) {
                 Text(template.title)
-                    .font(.app(.subheadline).weight(.semibold))
+                    .font(.app(.subheadline, weight: .semibold))
                     .foregroundStyle(Theme.primaryText)
                 Text((suggested ? L10n.gallerySuggested + " · " : "") + template.category.title + " · " + L10n.pageCount(template.pages.count))
                     .font(.app(.caption))

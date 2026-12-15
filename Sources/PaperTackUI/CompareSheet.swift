@@ -278,7 +278,7 @@ struct CompareSheet: View {
                     .accessibilityIdentifier("compare-position")
                     .accessibilityValue(String(model.position + 1) + "/" + String(count))
                 Spacer()
-                Text(verbatim: status(page)).font(.app(.subheadline).weight(.semibold))
+                Text(verbatim: status(page)).font(.app(.subheadline, weight: .semibold))
                     .foregroundStyle(page.kind == .same && !page.moved ? Theme.secondaryText : Color.primary)
                     .accessibilityIdentifier("compare-page-status")
                     .accessibilityValue(page.kind.rawValue + (page.moved ? ",moved" : ""))
@@ -449,7 +449,7 @@ private struct ComparePageView: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            Text(verbatim: title).font(.app(.caption).weight(.semibold)).foregroundStyle(Theme.secondaryText)
+            Text(verbatim: title).font(.app(.caption, weight: .semibold)).foregroundStyle(Theme.secondaryText)
             content
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: title))

@@ -67,7 +67,7 @@ struct CloudSyncStatusView: View {
                     } icon: {
                         Image(systemName: status.symbol)
                     }
-                    .font(.app(.caption).weight(.medium))
+                    .font(.app(.caption, weight: .medium))
                 case .compact:
                     Image(systemName: status.symbol)
                         .font(.app(.subheadline))

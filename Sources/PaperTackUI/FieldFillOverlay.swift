@@ -91,7 +91,7 @@ struct FieldFillOverlay: View {
             Button(L10n.done) { done() }
                 .accessibilityIdentifier("field-fill-done")
         }
-        .font(.app(.subheadline).weight(.medium))
+        .font(.app(.subheadline, weight: .medium))
         .foregroundStyle(EditorChrome.navy)
         .buttonStyle(.plain)
         .padding(.horizontal, Theme.Space.md)

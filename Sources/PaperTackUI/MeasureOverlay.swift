@@ -100,11 +100,11 @@ struct MeasureOverlay: View {
                 .accessibilityIdentifier("measure-done")
             }
             if let runningLabel {
-                Text(verbatim: runningLabel).font(.app(.caption).weight(.semibold))
+                Text(verbatim: runningLabel).font(.app(.caption, weight: .semibold))
                     .accessibilityIdentifier("measure-running")
             }
         }
-        .font(.app(.subheadline).weight(.medium))
+        .font(.app(.subheadline, weight: .medium))
         .foregroundStyle(EditorChrome.navy)
         .buttonStyle(.plain)
         .padding(10)

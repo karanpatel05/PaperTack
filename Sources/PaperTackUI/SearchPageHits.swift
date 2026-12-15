@@ -49,7 +49,7 @@ struct SearchPageHitsList: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(L10n.searchHitPlace(hit.itemName, hit.pageNumber))
-                    .font(.app(.subheadline).weight(.semibold))
+                    .font(.app(.subheadline, weight: .semibold))
                     .foregroundStyle(Color.primary)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(Self.attributed(hit.snippet))
@@ -65,7 +65,7 @@ struct SearchPageHitsList: View {
                 HitPagePreview(hit: hit, load: preview)
             }
             Image(systemName: "chevron.right")
-                .font(.app(.footnote).weight(.semibold))
+                .font(.app(.footnote, weight: .semibold))
                 .foregroundStyle(.tertiary)
                 .accessibilityHidden(true)
         }
@@ -153,7 +153,7 @@ struct SearchSpokenHitsList: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: "\(hit.itemName) · \(hit.timeText)")
-                    .font(.app(.subheadline).weight(.semibold))
+                    .font(.app(.subheadline, weight: .semibold))
                     .foregroundStyle(Color.primary)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(SearchPageHitsList.attributed(hit.snippet))
@@ -166,7 +166,7 @@ struct SearchSpokenHitsList: View {
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
-                .font(.app(.footnote).weight(.semibold))
+                .font(.app(.footnote, weight: .semibold))
                 .foregroundStyle(.tertiary)
                 .accessibilityHidden(true)
         }

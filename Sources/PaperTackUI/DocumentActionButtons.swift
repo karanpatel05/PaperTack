@@ -55,7 +55,7 @@ struct DocumentActionButtons: View {
                 .frame(width: tileSize, height: tileSize)
                 .background(primary ? Color.white.opacity(0.16) : Theme.raised, in: RoundedRectangle(cornerRadius: 6))
             Text(title)
-                .font(.app(.callout).weight(.semibold))
+                .font(.app(.callout, weight: .semibold))
                 .foregroundStyle(primary ? Color.white : Theme.navy)
                 // Two lines rather than "Importer un fichi…" at iPhone width in French.
                 .lineLimit(stacked ? nil : 2)
@@ -85,7 +85,7 @@ struct AppEmptyState<Actions: View>: View {
     var body: some View {
         ContentUnavailableView {
             Label {
-                Text(title).font(.app(.title2).weight(.semibold)).foregroundStyle(Theme.navy)
+                Text(title).font(.app(.title2, weight: .semibold)).foregroundStyle(Theme.navy)
             } icon: {
                 Image(systemName: systemImage).foregroundStyle(Theme.secondaryText)
             }

@@ -240,7 +240,7 @@ struct LibraryView: View {
             if scope == .all { model.sortOrder = .dateModified }
             model.sidebarSelection = scope
         } label: {
-            Label(title, systemImage: symbol).font(.app(.subheadline).weight(.medium))
+            Label(title, systemImage: symbol).font(.app(.subheadline, weight: .medium))
                 .foregroundStyle(selected ? Theme.navy : Theme.secondaryText)
                 .frame(maxWidth: .infinity, minHeight: 36)
                 .background(selected ? Theme.surface : .clear, in: RoundedRectangle(cornerRadius: Theme.controlRadius - 4))
@@ -280,7 +280,7 @@ struct LibraryView: View {
                             Button { model.sidebarSelection = .folder(folder.id) } label: {
                                 VStack(spacing: 4) {
                                     TwoToneIcon(glyph: .folder, palette: .slate, size: 26)
-                                    Text(folder.name).font(.app(.subheadline).weight(.medium)).lineLimit(2)
+                                    Text(folder.name).font(.app(.subheadline, weight: .medium)).lineLimit(2)
                                     Text(L10n.itemCount(model.counts.folders[folder.id, default: 0]))
                                         .font(.app(.caption)).foregroundStyle(Theme.secondaryText)
                                 }
@@ -397,7 +397,7 @@ struct LibraryView: View {
                 itemActions(for: summary)
             } label: {
                 Image(systemName: "ellipsis")
-                    .font(.app(.body).weight(.semibold))
+                    .font(.app(.body, weight: .semibold))
                     .foregroundStyle(Theme.secondaryText)
                     .frame(width: 36, height: 36)
                     .contentShape(Rectangle())
@@ -787,7 +787,7 @@ struct ItemCell: View {
     private var metadata: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(summary.item.name).font(.app(.subheadline).weight(.medium))
+                Text(summary.item.name).font(.app(.subheadline, weight: .medium))
                     .foregroundStyle(.primary).lineLimit(2)
                 if summary.item.isFavorite {
                     Image(systemName: "star.fill").font(.caption).foregroundStyle(Theme.accent)

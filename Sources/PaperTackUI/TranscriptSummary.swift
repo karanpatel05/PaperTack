@@ -107,7 +107,7 @@ struct TranscriptSummarySection: View {
         ForEach(Array(times.enumerated()), id: \.offset) { number, time in
             let label = Transcript.timestamp(time.start, showingHours: hours)
             Button { play(time.start) } label: {
-                Text(verbatim: label).font(.app(.footnote).monospacedDigit().weight(.semibold)).frame(minHeight: 28)
+                Text(verbatim: label).font(.app(.footnote, weight: .semibold).monospacedDigit()).frame(minHeight: 28)
             }
             .buttonStyle(.bordered)
             .accessibilityLabel(L10n.transcriptPlayFrom(label))

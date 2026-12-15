@@ -53,12 +53,12 @@ struct PageCommentsSheet: View {
                                 }
                                 if comment.commentSpot != nil {
                                     Image(systemName: "mappin")
-                                        .font(.app(.caption).weight(.semibold))
+                                        .font(.app(.caption, weight: .semibold))
                                         .foregroundStyle(EditorChrome.purple)
                                         .accessibilityLabel(L10n.placedNoteOnPage)
                                 }
                                 Image(systemName: "chevron.right")
-                                    .font(.app(.caption).weight(.semibold))
+                                    .font(.app(.caption, weight: .semibold))
                                     .foregroundStyle(EditorChrome.secondaryText)
                             }
                             .frame(minHeight: 44)
@@ -142,7 +142,7 @@ struct PageCommentsSheet: View {
             Image(systemName: "arrowshape.turn.up.left")
             Text(verbatim: "\(count)")
         }
-        .font(.app(.caption).weight(.semibold))
+        .font(.app(.caption, weight: .semibold))
         .foregroundStyle(EditorChrome.secondaryText)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L10n.commentReplyCount(count))
@@ -315,7 +315,7 @@ struct CommentReplyRow: View {
                 if reply.author != nil || reply.date != nil {
                     HStack(spacing: Theme.Space.xs) {
                         if let author = reply.author {
-                            Text(verbatim: author).font(.app(.caption).weight(.semibold))
+                            Text(verbatim: author).font(.app(.caption, weight: .semibold))
                         }
                         if let date = reply.date {
                             Text(date, format: .dateTime.day().month().year().hour().minute())
@@ -331,7 +331,7 @@ struct CommentReplyRow: View {
             }
             Spacer(minLength: Theme.Space.xs)
             Image(systemName: "chevron.right")
-                .font(.app(.caption).weight(.semibold))
+                .font(.app(.caption, weight: .semibold))
                 .foregroundStyle(EditorChrome.secondaryText)
                 .accessibilityHidden(true)
         }

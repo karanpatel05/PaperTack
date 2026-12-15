@@ -147,7 +147,7 @@ struct HomeTransferAndWebSection: View {
     private func words(_ entry: TransferAndWebEntry) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.xxs) {
             Text(entry.title)
-                .font(.app(.subheadline).weight(.medium))
+                .font(.app(.subheadline, weight: .medium))
                 .foregroundStyle(Theme.navy)
             Text(entry.detail)
                 .font(.app(.caption))

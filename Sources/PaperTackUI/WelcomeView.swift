@@ -115,7 +115,7 @@ struct WelcomeView: View {
             BrandMark.image(size: markSize)
             Text(L10n.welcomeBrand)
         }
-        .font(.app(.title2).weight(.semibold))
+        .font(.app(.title2, weight: .semibold))
         .foregroundStyle(Theme.accent)
     }
 
@@ -130,7 +130,7 @@ struct WelcomeView: View {
                     .accessibilityHidden(true)
             }
             Text(L10n.welcomeTitle)
-                .font(.app(.largeTitle).weight(.semibold))
+                .font(.app(.largeTitle, weight: .semibold))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("welcome-title")

@@ -302,7 +302,7 @@ struct DocumentAISheet: View {
         }
         ForEach(Array(assistant.exchanges.enumerated()), id: \.element.id) { index, exchange in
             Section {
-                Text(verbatim: exchange.question).font(.app(.body).weight(.semibold)).foregroundStyle(Theme.primaryText)
+                Text(verbatim: exchange.question).font(.app(.body, weight: .semibold)).foregroundStyle(Theme.primaryText)
                     .accessibilityIdentifier("ai-question-\(index)")
                 answer(exchange.answer, index: index)
             }
@@ -346,7 +346,7 @@ struct DocumentAISheet: View {
     @ViewBuilder private func citationButtons(_ pages: [PageCitation], id: String) -> some View {
         ForEach(pages, id: \.self) { page in
             Button { assistant.open(page, in: document) } label: {
-                Text(L10n.readingViewPage(page.number)).font(.app(.footnote).weight(.semibold)).frame(minHeight: 28)
+                Text(L10n.readingViewPage(page.number)).font(.app(.footnote, weight: .semibold)).frame(minHeight: 28)
             }
             .buttonStyle(.bordered)
             .disabled(!document.pages.contains { $0.id == page.pageID })

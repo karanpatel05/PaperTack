@@ -348,7 +348,7 @@ struct PDFFormSheet: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.right")
-                        .font(.app(.caption).weight(.semibold))
+                        .font(.app(.caption, weight: .semibold))
                         .foregroundStyle(.secondary)
                         .rotationEffect(.degrees(isOpen ? 90 : 0))
                         .accessibilityHidden(true)
@@ -377,7 +377,7 @@ struct PDFFormSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "checkmark")
-                    .font(.app(.body).weight(.semibold))
+                    .font(.app(.body, weight: .semibold))
                     .foregroundStyle(Theme.accent)
                     .opacity(isChosen ? 1 : 0)
                     .accessibilityHidden(true)

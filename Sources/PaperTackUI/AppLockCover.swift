@@ -147,7 +147,7 @@ struct AppLockScreen: View {
                     .accessibilityHidden(true)
                 if lock.isLocked {
                     Text(L10n.appLockLocked)
-                        .font(.app(.title2).weight(.semibold))
+                        .font(.app(.title2, weight: .semibold))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)

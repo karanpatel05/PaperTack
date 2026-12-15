@@ -197,7 +197,7 @@ struct PageSelectionOverlay: View {
     /// Said for a moment at the top of the page: a sticker kept, a card added.
     private func notice(_ text: String, id: String) -> some View {
         Label(text, systemImage: "checkmark.circle.fill")
-            .font(.app(.subheadline).weight(.medium))
+            .font(.app(.subheadline, weight: .medium))
             .padding(.horizontal, Theme.Space.md).padding(.vertical, Theme.Space.xs)
             .background(Theme.surface, in: Capsule())
             .overlay { Capsule().strokeBorder(Theme.separator) }
@@ -434,7 +434,7 @@ struct PageSelectionOverlay: View {
     private var pasteButton: some View {
         Button { paste() } label: {
             Label(L10n.selectionPaste, systemImage: "doc.on.clipboard")
-                .font(.app(.subheadline).weight(.medium)).padding(.horizontal, 14).frame(minHeight: 44)
+                .font(.app(.subheadline, weight: .medium)).padding(.horizontal, 14).frame(minHeight: 44)
         }
         .buttonStyle(.plain).foregroundStyle(Theme.primaryText)
         .background(Theme.surface, in: Capsule())

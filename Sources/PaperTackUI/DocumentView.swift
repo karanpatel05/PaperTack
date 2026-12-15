@@ -1378,7 +1378,7 @@ struct DocumentView: View {
     private var showToolbarsButton: some View {
         Button { withAnimation { isHidingChrome = false } } label: {
             Image(systemName: "arrow.down.right.and.arrow.up.left")
-                .font(.app(.body).weight(.semibold))
+                .font(.app(.body, weight: .semibold))
                 .frame(width: 44, height: 44)
                 .background(.regularMaterial, in: Circle())
                 .contentShape(Circle())
@@ -1397,11 +1397,11 @@ struct DocumentView: View {
     private var readOnlyBar: some View {
         HStack(spacing: 10) {
             Label(L10n.editorReadOnly, systemImage: "lock.fill")
-                .font(.app(.subheadline).weight(.semibold))
+                .font(.app(.subheadline, weight: .semibold))
                 .foregroundStyle(EditorChrome.navy)
             Spacer(minLength: 8)
             Button { setReadOnly(false) } label: {
-                Text(L10n.editorAllowEditing).font(.app(.subheadline).weight(.semibold))
+                Text(L10n.editorAllowEditing).font(.app(.subheadline, weight: .semibold))
                     .frame(minHeight: 44).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -2229,7 +2229,7 @@ struct DocumentView: View {
             .accessibilityIdentifier("editor-page-previous")
             .help(L10n.pagePrevious)
             Text(verbatim: L10n.pageCounter(index + 1, max(count, 1)))
-                .font(.app(.subheadline).weight(.medium).monospacedDigit())
+                .font(.app(.subheadline, weight: .medium).monospacedDigit())
                 .lineLimit(1).fixedSize()
                 .frame(minWidth: 44)
                 .accessibilityLabel(L10n.pageLabel(index + 1, of: max(count, 1)))
@@ -2597,7 +2597,7 @@ struct DocumentView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .font(.app(.caption).weight(.medium))
+                .font(.app(.caption, weight: .medium))
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
@@ -2622,7 +2622,7 @@ struct DocumentView: View {
                             .strokeBorder(isSelected ? Theme.accent : .clear, lineWidth: 2)
                     }
                 Text(filter.title)
-                    .font(.app(.caption2).weight(isSelected ? .semibold : .regular))
+                    .font(.app(.caption2, weight: isSelected ? .semibold : .regular))
                     .foregroundStyle(isSelected ? Theme.accent : .primary)
                     .fixedSize()
             }
@@ -2816,7 +2816,7 @@ private struct EditorToolLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         VStack(spacing: 6) {
             configuration.icon.font(.app(.title3)).frame(height: 24)
-            configuration.title.font(.app(.caption2).weight(.medium)).fixedSize(horizontal: true, vertical: false)
+            configuration.title.font(.app(.caption2, weight: .medium)).fixedSize(horizontal: true, vertical: false)
         }
         .frame(minWidth: minimumWidth, minHeight: 48)
         .frame(maxWidth: .infinity)

@@ -197,7 +197,7 @@ struct BulkExportSheet: View {
                 VStack(alignment: .leading, spacing: 18) {
                     HStack(spacing: 12) {
                         Image(systemName: "doc.zipper")
-                            .font(.app(.title2).weight(.medium))
+                            .font(.app(.title2, weight: .medium))
                             .foregroundStyle(EditorChrome.purple)
                             .frame(width: 48, height: 56)
                             .background(EditorChrome.lavender, in: RoundedRectangle(cornerRadius: 14))
@@ -329,7 +329,7 @@ struct BulkExportSheet: View {
                             Text(L10n.archiveSizeNoGain)
                         }
                     }
-                    .font(.app(.subheadline).weight(.semibold))
+                    .font(.app(.subheadline, weight: .semibold))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("zip-size-result")
                 }

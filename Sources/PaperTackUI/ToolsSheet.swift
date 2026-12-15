@@ -338,7 +338,7 @@ private struct ToolCardLabel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Image(systemName: systemImage)
-                .font(.app(.title2).weight(.medium))
+                .font(.app(.title2, weight: .medium))
                 .foregroundStyle(EditorChrome.purple)
                 .frame(width: 44, height: 44)
                 .background(EditorChrome.lavender, in: RoundedRectangle(cornerRadius: 12))

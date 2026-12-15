@@ -166,7 +166,7 @@ struct UtilitiesExportButton: View {
     var body: some View {
         Button(action: action) {
             Label { Text(L10n.toolsExportSave) } icon: { Image(systemName: "square.and.arrow.up") }
-                .font(.app(.subheadline).weight(.semibold))
+                .font(.app(.subheadline, weight: .semibold))
                 .frame(maxWidth: .infinity, minHeight: 46)
                 .foregroundStyle(Color.white)
                 .background(EditorChrome.selection, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
@@ -198,7 +198,7 @@ struct UtilitiesSection<Content: View>: View {
                     // Slate: violet is for what is selected or switched on.
                     Image(systemName: systemImage).frame(width: min(iconWidth, 44))
                         .foregroundStyle(EditorChrome.secondaryText)
-                    Text(verbatim: title).font(.app(.subheadline).weight(.semibold))
+                    Text(verbatim: title).font(.app(.subheadline, weight: .semibold))
                         .multilineTextAlignment(.leading)
                     Spacer(minLength: 4)
                     Image(systemName: "chevron.up").font(.caption.weight(.semibold))
@@ -295,7 +295,7 @@ struct PageThumbnailGallery: View {
                         .strokeBorder(selected ? EditorChrome.purple : EditorChrome.border, lineWidth: selected ? 2 : 0.75)
                 }
             Text(verbatim: "\(index + 1)")
-                .font(.app(.caption2).monospacedDigit().weight(selected ? .bold : .regular))
+                .font(.app(.caption2, weight: selected ? .bold : .regular).monospacedDigit())
                 .foregroundStyle(selected ? EditorChrome.purple : EditorChrome.secondaryText)
         }
         .contentShape(Rectangle())
@@ -714,7 +714,7 @@ private struct ProMark: ViewModifier {
             .overlay(alignment: .topTrailing) {
                 if locked {
                     Text(L10n.utilitiesProMark)
-                        .font(.app(.caption2).weight(.semibold))
+                        .font(.app(.caption2, weight: .semibold))
                         .foregroundStyle(EditorChrome.purple)
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(EditorChrome.lavender, in: Capsule())
@@ -985,7 +985,7 @@ struct DisplaySettingsPopover: View {
     private func fitButton(_ title: String, symbol: String, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label { Text(verbatim: title) } icon: { Image(systemName: symbol) }
-                .font(.app(.subheadline).weight(.medium))
+                .font(.app(.subheadline, weight: .medium))
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(EditorChrome.lavender, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
                 .contentShape(Rectangle())

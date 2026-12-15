@@ -63,7 +63,7 @@ struct CloudSyncSettingsSections: View {
 
             if sync.availability == .accountChanged {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(L10n.syncAccountChangedTitle).font(.app(.subheadline).weight(.semibold))
+                    Text(L10n.syncAccountChangedTitle).font(.app(.subheadline, weight: .semibold))
                     Text(L10n.syncAccountChangedMessage).font(.app(.footnote)).foregroundStyle(Theme.secondaryText)
                     HStack {
                         Button(L10n.syncAccountUseCurrent) { isConfirmingAccount = true }

@@ -105,7 +105,7 @@ struct DashboardView: View {
                         Spacer(minLength: 12)
                         headerControls
                     }
-                    Text(verbatim: Brand.displayName).font(.app(.title2).weight(.semibold))
+                    Text(verbatim: Brand.displayName).font(.app(.title2, weight: .semibold))
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("home-brand")
                 }
@@ -113,7 +113,7 @@ struct DashboardView: View {
                 HStack(spacing: 12) {
                     HStack(spacing: 10) {
                         BrandMark.image(size: headerMarkSize).foregroundStyle(Theme.accent)
-                        Text(verbatim: Brand.displayName).font(.app(.title2).weight(.semibold))
+                        Text(verbatim: Brand.displayName).font(.app(.title2, weight: .semibold))
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("home-brand")
                     }
@@ -228,7 +228,7 @@ struct DashboardView: View {
     private var greeting: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             VStack(alignment: .leading, spacing: 4) {
-                Text(HomeGreeting.text(at: context.date)).font(compact ? .app(.title2).weight(.semibold) : .app(.title).weight(.semibold))
+                Text(HomeGreeting.text(at: context.date)).font(compact ? .app(.title2, weight: .semibold) : .app(.title, weight: .semibold))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("home-greeting")
