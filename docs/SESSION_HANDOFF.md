@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on feature engineer 2's `9580c9c`, font weights through `Font.app(_:weight:)` with no change on screen (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** All 140 changed lines ask for the same font (132 by rule, 8 read by hand). The full suite passes, 2,991 with 0 warnings, and the iOS compile has 0 warnings. Also cd438bf's compile line.
+
 **Claude released — typography call sites: every weight of the app's face asked for through `Font.app(_:weight:)`, not chained, with no change on screen (141 sites in 57 files; feature engineer 2, PM team, 2026-12-15; the PM's option (a), commit 1 of 2 for Bold Text). COMMITTED in the commit that carries this line, not pushed; files free, the claimed font lines included.** New `Tests/PaperTackUITests/ChainedFontWeightTests.swift` fails on a weight chained on `Font.app`. Bold Text itself is commit 2. Details: TEST_MATRIX "weights asked for through Font.app".
 
 **Claude released — yes on `e2b78cf` (core engineer 2, the Recognition test made order-proof), `fbb730d` and `cd438bf` (feature engineer 2: the media and French tests made patient; three guards that a tapped watermark tile stays in view) (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Recognition passed 80 runs and the media test 30. The full suite at fbb730d passed 2,989 with 0 warnings. On the iPhone the guards and the French test pass. The Export jump stays open as intermittent.
