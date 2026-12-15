@@ -1,3 +1,22 @@
+## 2026-12-15 — TestFlight build 4: iOS and Mac 1.0.0 (4), uploaded for internal testing (Claude, release engineer, PM team)
+
+The PM's "ready to build at `0d6b402`". That commit is on origin/main, and QA cleared everything in it, including Bold Text (`01c063c`), build number 4 (`1d3aafd`), the Profile subscription card fix (`3f7e88a`, `69edcc8`), the flaky-test fixes and guards, and the font-weight rewrite (`9580c9c`). The owner's go, in the release engineer's session at 14:56: **"Yes, upload build 4"**. Internal testing only: no App Review, no external group or public link, and no App Store Connect setting changed. As for build 3: a `git archive` of `0d6b402` outside the iCloud checkout, the signing file symlinked in (never copied), and QA (3)'s machine go from 15:11.
+
+| Step | Outcome |
+|---|---|
+| `./scripts/test.sh --filter "EntitlementsTests\|PrivacyManifestTests"`, clean copy at `0d6b402` (the run "Build number 4" left for this slot) | **Passed: 10 tests in 2 suites**, exit 0, no warnings, 15:10:58–15:13:07. |
+| iOS archive (Release, `~/Library/Developer/Xcode/Archives/2026-12-15/`) | **ARCHIVE SUCCEEDED, 0 warnings**, 15:13:14–15:16:18. No `-DDEBUG`. Info.plist: 1.0.0, build 4, `ITSAppUsesNonExemptEncryption` false. |
+| Mac archive | **ARCHIVE SUCCEEDED, 0 warnings**, 15:16:24–15:19:56. No `-DDEBUG`. Info.plist: 1.0.0, build 4, `ITSAppUsesNonExemptEncryption` false. |
+| Export for App Store Connect (automatic signing, `manageAppVersionAndBuildNumber` false) | **Both EXPORT SUCCEEDED**: iOS 15:20:02–15:20:20, Mac 15:20:20–15:20:47. No keychain dialog this time. |
+| **The exported iOS app** | Apple Distribution and the app's Store profile, strict-valid. **`aps-environment` production, iCloud container environment Production**, the app's container, CloudKit. `get-task-allow` false, `beta-reports-active` true. GoogleMobileAds and UMP re-signed and valid. **1.0.0 (4), `ITSAppUsesNonExemptEncryption` false.** Entitlements identical to build 3's. |
+| **The exported Mac app** | The package signed with the Mac installer certificate. The app: Apple Distribution, Store profile, Hardened Runtime, strict-valid. **Production push and iCloud environment**, the container, CloudKit, and **exactly the six sandbox entitlements**. **1.0.0 (4), `ITSAppUsesNonExemptEncryption` false.** Entitlements identical to build 3's. |
+| No debug arguments | Neither archive defined `DEBUG`. In `Sources` and `Apps` (tests left out), all 60 reads of a `PaperTackDebug…` launch key are inside `#if DEBUG`. The only two mentions outside are name constants (`DebugFullDisk.key`, `AutoBackup`'s `debugFolder`), and every read of them is in `#if DEBUG`. |
+| **Uploads** | **iOS 15:21:11–15:22:39, Mac 15:22:39–15:24:12**, each ending "Uploaded package is processing". The iOS upload's only warning, as for builds 1 to 3, is that GoogleMobileAds.framework's symbols don't upload. QA (3) was told the machine was free at 15:24. |
+| Processing in App Store Connect | **Not confirmed here.** The owner checks App Store Connect; their mail and accounts aren't read here. |
+
+**For the owner:** with the key in Info.plist, App Store Connect shouldn't ask the export-compliance question for build 4. Once it has processed, add build 4 to the internal testing group if it doesn't get new builds automatically.
+
+
 ## 2026-12-15 — PaywallPlansUITests skip with the reason when Apple's local test store gave no plans (Claude, feature engineer 2, PM team)
 
 QA 3's triage of a failure found during the Bold Text checks. On iOS 26.5, Apple's local test store gives the app no plans, as the file's own `noPlans` note says. The cases used to skip when Profile offered no Upgrade. Since `3f7e88a`, Profile shows its Free card with Upgrade whether or not the plans loaded (intended). So the paywall opened and said "Subscriptions are unavailable right now. You can continue with Free.", with Try Again, while the default-size and largest-size cases failed "the paywall did not open". All three cases now call `plansOrSkip` once the paywall is open. It waits for `pro-paywall`, then up to 15 s for `pro-plan-yearly`. With no plans, and the paywall's unavailable line shown (matched by its words in en, fr and es; the line has no identifier), the case is skipped with `noPlans`. With neither, it fails and says so. Test code only.
