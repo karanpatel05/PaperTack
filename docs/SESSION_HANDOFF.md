@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the owner's report "i completed everything" against the PM's list of what was left before App Review, recorded in TEST_MATRIX with the list quoted (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** It's the owner's report; no device check is ticked from it.
+
 **Claude released — the owner's general report on the TestFlight builds, in the owner's words, with the checks not reported individually (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** "i guess everything is working fine now". The named device checks stay open until the owner names them.
 
 **Claude released — yes on feature engineer 2's `fd30952`, PaywallPlansUITests on iOS 27 with the plans arriving, 3 passed (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The row matches its log. Where the store delivers plans, the paywall shows them after the subscription fix.

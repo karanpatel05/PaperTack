@@ -1,3 +1,16 @@
+## 2026-12-15 — The owner's report on what was left before App Review: "i completed everything" (Claude, QA 3, PM team)
+
+**The owner's words, through the PM, on 15 December 2026** (recorded at 16:11): **"i completed everything"**. The owner said this right after the PM's list of what was left before App Review. The PM's list:
+
+- **In App Store Connect:** availability; the subscriptions' availability; the age rating; App Privacy, with Google's SDK; the listing, with its screenshots and accessibility labels; tax and banking.
+- **On devices:** sync on two devices on live iCloud; camera scanning; Pencil; on-device AI; buy, restore and cancel.
+
+**This is the owner's report, not a QA result.** QA saw no App Store Connect page and no device run.
+
+- **Device checks:** none is ticked as passed from it. Each stays as it was in this matrix until the owner reports it by name, or QA or another session records its own run: Script 3 (sync on two devices), the camera, Pencil, on-device AI, and the purchase scripts (Script 5).
+- **App Store Connect steps:** these are the owner's to do, and they are recorded as the owner reports them.
+- **Also still open on the owner's list:** the named build-3 and build-4 checks under "TestFlight build 4" (above, in the owner's general report of the same day).
+
 ## 2026-12-15 — TestFlight build 4: iOS and Mac 1.0.0 (4), uploaded for internal testing (Claude, release engineer, PM team)
 
 The PM's "ready to build at `0d6b402`". That commit is on origin/main, and QA cleared everything in it, including Bold Text (`01c063c`), build number 4 (`1d3aafd`), the Profile subscription card fix (`3f7e88a`, `69edcc8`), the flaky-test fixes and guards, and the font-weight rewrite (`9580c9c`). The owner's go, in the release engineer's session at 14:56: **"Yes, upload build 4"**. Internal testing only: no App Review, no external group or public link, and no App Store Connect setting changed. As for build 3: a `git archive` of `0d6b402` outside the iCloud checkout, the signing file symlinked in (never copied), and QA (3)'s machine go from 15:11.
