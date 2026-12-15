@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — TestFlight build 5, iOS and Mac 1.0.0 (5), uploaded for internal testing (PM's "ready to build at `d9351cf`"; owner: "Yes, upload build 5"; release engineer, PM team, 2026-12-15). COMMITTED in the commit that carries this line, not pushed; files free. Docs only.** Entitlement and privacy tests: 10 passed at `d9351cf`. Archives: 0 warnings, no DEBUG. No keychain dialog. Exported builds: production push and iCloud, CloudKit, the Mac's six sandbox entitlements, 1.0.0 (5), compliance key false; entitlements as in build 4; the Vercel legal links in Subscriptions.plist. Uploaded 17:20 (iOS) and 17:23 (Mac), processing. Details: TEST_MATRIX "TestFlight build 5".
+
 **Claude released — a StoreKit test fix: the 3-day trial test no longer asks for trial eligibility after other tests bought trials (core engineer 2, PM team, 2026-12-15; QA 3, test order). COMMITTED in the commit that carries this line, not pushed; file free (`Apps/iOS/SubscriptionTests/SubscriptionStoreKitTests.swift`). Test code only.** Details: TEST_MATRIX "test order".
 
 **Claude released — yes on build 5's stack: the release engineer's `a7bdd56` (Vercel links, app-ads.txt) and `a2b1ff9` (build 5), the docs writer's `0344b58` (Vercel in the docs and pages), and core engineer 2's `2370e2f` (the free trial at its own length) (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The full suite passes, 3,001 with 0 warnings. StoreKit purchases arrive in QA's fresh folder, with 6 of 7 passing; the 7th passes alone (a test-order fix is coming from core engineer 2). On iOS 27 the paywall shows "Start 3-day free trial" in en/fr/es.

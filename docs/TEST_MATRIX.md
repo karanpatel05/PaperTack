@@ -1,3 +1,23 @@
+## 2026-12-15 — TestFlight build 5: iOS and Mac 1.0.0 (5), uploaded for internal testing (Claude, release engineer, PM team)
+
+The PM's "ready to build at `d9351cf`". That commit is on origin/main, and QA cleared everything in it: the app's legal links on the Vercel site and `website/app-ads.txt` (`a7bdd56`), build number 5 (`a2b1ff9`), the docs and pages (`0344b58`, `b163cb6`), and the paywall showing the App Store's free trial at its own length (`2370e2f`). The owner's go, in the release engineer's session at 16:41: **"Yes, upload build 5"**. Internal testing only: no App Review, no external group or public link, and no App Store Connect setting changed. As for build 4: a `git archive` of `d9351cf` outside the iCloud checkout, the signing file symlinked in (never copied), and QA (3)'s machine go from 17:09.
+
+| Step | Outcome |
+|---|---|
+| `./scripts/test.sh --filter "EntitlementsTests\|PrivacyManifestTests"`, clean copy at `d9351cf` (the run "Build number 5" left for this slot) | **Passed: 10 tests in 2 suites**, exit 0, no warnings, 17:09:25–17:11:09. |
+| iOS archive (Release, `~/Library/Developer/Xcode/Archives/2026-12-15/`) | **ARCHIVE SUCCEEDED, 0 warnings**, 17:11:16–17:14:08. No `-DDEBUG`. Info.plist: 1.0.0, build 5, `ITSAppUsesNonExemptEncryption` false. |
+| Mac archive | **ARCHIVE SUCCEEDED, 0 warnings**, 17:14:08–17:17:29. No `-DDEBUG`. Info.plist: 1.0.0, build 5, `ITSAppUsesNonExemptEncryption` false. |
+| Export for App Store Connect (automatic signing, `manageAppVersionAndBuildNumber` false) | **Both EXPORT SUCCEEDED**: iOS 17:17:35–17:17:52, Mac 17:17:52–17:18:18. No keychain dialog. |
+| **The exported iOS app** | Apple Distribution and the app's Store profile, strict-valid. **`aps-environment` production, iCloud container environment Production**, the app's container, CloudKit. `get-task-allow` false, `beta-reports-active` true. GoogleMobileAds and UMP re-signed and valid. **1.0.0 (5), `ITSAppUsesNonExemptEncryption` false.** Entitlements identical to build 4's. |
+| **The exported Mac app** | The package signed with the Mac installer certificate. The app: Apple Distribution, Store profile, Hardened Runtime, strict-valid. **Production push and iCloud environment**, the container, CloudKit, and **exactly the six sandbox entitlements**. **1.0.0 (5), `ITSAppUsesNonExemptEncryption` false.** Entitlements identical to build 4's. |
+| The legal links in the built apps | In each archive and each exported app, the one `Subscriptions.plist` (in `PaperTack_PaperTackUI.bundle`) gives **`https://papertack-website.vercel.app/privacy.html`, `/terms.html` and `/support.html`** and the two Pro plans. Neither archived app contains the GitHub Pages address anywhere. |
+| No debug arguments | Neither archive defined `DEBUG`. In `Sources` and `Apps` (tests left out), all 60 reads of a `PaperTackDebug…` launch key are inside `#if DEBUG`. The only two mentions outside are name constants (`DebugFullDisk.key`, `AutoBackup`'s `debugFolder`), and every read of them is in `#if DEBUG`. |
+| **Uploads** | **iOS 17:18:37–17:20:05, Mac 17:20:05–17:23:07**, each ending "Uploaded package is processing". The iOS upload's only warning, as for builds 1 to 4, is that GoogleMobileAds.framework's symbols don't upload. QA (3) was told the machine was free at 17:23. |
+| Processing in App Store Connect | **Not confirmed here.** The owner checks App Store Connect; their mail and accounts aren't read here. |
+
+**For the owner:** with the key in Info.plist, App Store Connect shouldn't ask the export-compliance question for build 5. Once it has processed, add build 5 to the internal testing group if it doesn't get new builds automatically.
+
+
 ## 2026-12-15 — StoreKit tests: trial eligibility is asked only before any purchase (test order) (Claude, core engineer 2, PM team)
 
 QA 3's run of `PaperTack-MacSubscriptions` at `2370e2f`, in its copy with a fresh folder (16:51:29 to 16:53:13): purchases arrive (0.5–0.6 s), and **6 of 7 passed**. That includes `trialCancellation…` with `remainingDays() == 3`. `aThreeDayTrialIsOfferedAtItsLengthAndRunsThreeDays` failed only at `store.eligibleTrialIDs == Set(ids)`, and passed in full when run alone (16:53:31 to 16:53:36). The tests before it buy trials in the same process. After that the local store answers no for the group's introductory offer, even after `resetToDefaultState()` and `clearTransactions()`. In my runs no purchase arrived, so no trial was used and that check passed.
