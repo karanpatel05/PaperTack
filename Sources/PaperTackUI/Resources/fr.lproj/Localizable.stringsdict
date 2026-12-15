@@ -146,5 +146,168 @@
 			<string>%lld fichiers</string>
 		</dict>
 	</dict>
+	<!-- Free trials of any length the App Store offers (core engineer 2, 2026-12-15) -->
+	<key>pro.trial.length.day</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld jour</string>
+			<key>many</key>
+			<string>%lld jours</string>
+			<key>other</key>
+			<string>%lld jours</string>
+		</dict>
+	</dict>
+	<key>pro.trial.length.week</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld semaine</string>
+			<key>many</key>
+			<string>%lld semaines</string>
+			<key>other</key>
+			<string>%lld semaines</string>
+		</dict>
+	</dict>
+	<key>pro.trial.length.month</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld mois</string>
+			<key>many</key>
+			<string>%lld mois</string>
+			<key>other</key>
+			<string>%lld mois</string>
+		</dict>
+	</dict>
+	<key>pro.trial.length.year</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld an</string>
+			<key>many</key>
+			<string>%lld ans</string>
+			<key>other</key>
+			<string>%lld ans</string>
+		</dict>
+	</dict>
+	<key>pro.trial.cta.day</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Commencer l’essai gratuit de %lld jour</string>
+			<key>many</key>
+			<string>Commencer l’essai gratuit de %lld jours</string>
+			<key>other</key>
+			<string>Commencer l’essai gratuit de %lld jours</string>
+		</dict>
+	</dict>
+	<key>pro.trial.cta.week</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Commencer l’essai gratuit de %lld semaine</string>
+			<key>many</key>
+			<string>Commencer l’essai gratuit de %lld semaines</string>
+			<key>other</key>
+			<string>Commencer l’essai gratuit de %lld semaines</string>
+		</dict>
+	</dict>
+	<key>pro.trial.cta.month</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Commencer l’essai gratuit de %lld mois</string>
+			<key>many</key>
+			<string>Commencer l’essai gratuit de %lld mois</string>
+			<key>other</key>
+			<string>Commencer l’essai gratuit de %lld mois</string>
+		</dict>
+	</dict>
+	<key>pro.trial.cta.year</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Commencer l’essai gratuit de %lld an</string>
+			<key>many</key>
+			<string>Commencer l’essai gratuit de %lld ans</string>
+			<key>other</key>
+			<string>Commencer l’essai gratuit de %lld ans</string>
+		</dict>
+	</dict>
+	<key>pro.trial.remaining</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld jour restant</string>
+			<key>many</key>
+			<string>%lld jours restants</string>
+			<key>other</key>
+			<string>%lld jours restants</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -189,6 +189,43 @@ enum ProAccessDecision {
     }
 }
 
+/// A plan's free trial, as the App Store offers it to someone new to the
+/// plan: its length, whatever App Store Connect sets (the owner set 3 days,
+/// 2026-12-15, and the paywall knew only 7, so it said nothing while the App
+/// Store would have given 3 days free). A paid introductory price is not a
+/// free trial.
+struct FreeTrial: Equatable, Sendable {
+    enum Unit: String, Sendable { case day, week, month, year }
+    var count: Int
+    var unit: Unit
+
+    init(count: Int, unit: Unit) {
+        self.count = count
+        self.unit = unit
+    }
+
+    /// The free trial an introductory offer is, or nil: a paid offer, or none.
+    init?(paymentMode: Product.SubscriptionOffer.PaymentMode, unit: Product.SubscriptionPeriod.Unit, value: Int, periods: Int) {
+        guard paymentMode == .freeTrial else { return nil }
+        let total = value * max(periods, 1)
+        guard total > 0 else { return nil }
+        switch unit {
+        case .day: self.init(count: total, unit: .day)
+        case .week: self.init(count: total, unit: .week)
+        case .month: self.init(count: total, unit: .month)
+        case .year: self.init(count: total, unit: .year)
+        @unknown default: return nil
+        }
+    }
+
+    /// The free trial `product` offers new subscribers, if it offers one.
+    static func offered(by product: Product) -> FreeTrial? {
+        guard let offer = product.subscription?.introductoryOffer else { return nil }
+        return FreeTrial(paymentMode: offer.paymentMode, unit: offer.period.unit, value: offer.period.value,
+                         periods: offer.periodCount)
+    }
+}
+
 /// How this run's refreshes have gone, for what Profile's Pro card says
 /// (the owner's TestFlight testing, 2026-12-15: "Couldn't refresh
 /// subscription information" over and over, Pro still working).
@@ -433,7 +470,7 @@ final class SubscriptionStore {
             var checkedGroups = Set<String>()
             for product in products {
                 guard let subscription = product.subscription else { continue }
-                if Self.hasSevenDayTrial(product), await subscription.isEligibleForIntroOffer {
+                if FreeTrial.offered(by: product) != nil, await subscription.isEligibleForIntroOffer {
                     eligibility.insert(product.id)
                 }
                 guard checkedGroups.insert(subscription.subscriptionGroupID).inserted else { continue }
@@ -492,7 +529,11 @@ final class SubscriptionStore {
         // On the device's log, in every build, with no account values: what
         // each refresh met (Console, subsystem PaperTack, category subscription).
         let summary = "plans \(plansLoaded)/\(Set(ids).count), statuses \(statusRan ? String(answered.count) : "not asked"), "
-            + "on the device \(candidates.count), decided \(decided.kind.rawValue)"
+            + "on the device \(candidates.count), decided \(decided.kind.rawValue); trials: "
+            + products.map { product in
+                let trial = FreeTrial.offered(by: product).map { "\($0.count) \($0.unit.rawValue)" } ?? "none"
+                return "\(product.subscription?.subscriptionPeriod.unit == .year ? "yearly" : "monthly") offered \(trial), eligible \(eligibleTrialIDs.contains(product.id) ? "yes" : "no")"
+            }.joined(separator: ", ")
         if let failure {
             Self.log.error("refresh failed at \(step, privacy: .public): \(String(describing: failure), privacy: .public); \(summary, privacy: .public)")
         } else {
@@ -539,13 +580,6 @@ final class SubscriptionStore {
                                     wasCancelled: Bool = false) -> RefreshRecord.Outcome {
         if wasCancelled { return .cancelled }
         return error == nil ? .answered : .failed
-    }
-
-    static func hasSevenDayTrial(_ product: Product) -> Bool {
-        guard let offer = product.subscription?.introductoryOffer, offer.paymentMode == .freeTrial,
-              offer.periodCount == 1 else { return false }
-        return (offer.period.unit == .day && offer.period.value == 7)
-            || (offer.period.unit == .week && offer.period.value == 1)
     }
 
     private func isTrial(_ transaction: Transaction) -> Bool {

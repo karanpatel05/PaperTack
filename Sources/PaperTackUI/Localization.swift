@@ -137,12 +137,10 @@ enum L10n {
     static var proYearly: String { tr("pro.proYearly") }
     static func proMonthPrice(_ value0: String) -> String { tr("pro.proMonthPrice", value0) }
     static func proYearPrice(_ value0: String) -> String { tr("pro.proYearPrice", value0) }
-    static var proTrialCTA: String { tr("pro.proTrialCTA") }
     static var proSubscribe: String { tr("pro.proSubscribe") }
     static var proUpgrade: String { tr("pro.proUpgrade") }
     static var proContinueFree: String { tr("pro.proContinueFree") }
     static var proFreeDetail: String { tr("pro.proFreeDetail") }
-    static func proTrialBilling(_ value0: String) -> String { tr("pro.proTrialBilling", value0) }
     static var proRenewalTerms: String { tr("pro.proRenewalTerms") }
     static var proRestore: String { tr("pro.proRestore") }
     static var proManage: String { tr("pro.proManage") }
@@ -164,7 +162,6 @@ enum L10n {
     static var proCanceled: String { tr("pro.proCanceled") }
     static var proExpired: String { tr("pro.proExpired") }
     static var proBillingIssue: String { tr("pro.proBillingIssue") }
-    static func proTrialEnds(_ value0: String, _ value1: String) -> String { tr("pro.proTrialEnds", value0, value1) }
     static func proRenews(_ value0: String) -> String { tr("pro.proRenews", value0) }
     static func proAccessEnds(_ value0: String) -> String { tr("pro.proAccessEnds", value0) }
     static var proContentSafe: String { tr("pro.proContentSafe") }
@@ -236,6 +233,16 @@ enum L10n {
 
     static func tr(_ key: String, _ args: CVarArg...) -> String {
         String(format: tr(key), locale: Locale.current, arguments: args)
+    }
+
+    /// `tr` in a given language's table, for words built in a test's language.
+    static func tr(_ key: String, bundle: Bundle, locale: Locale, _ args: CVarArg...) -> String {
+        String(format: bundle.localizedString(forKey: key, value: nil, table: nil), locale: locale, arguments: args)
+    }
+
+    /// `plural` in a given language's table.
+    static func plural(_ key: String, _ count: Int, bundle: Bundle, locale: Locale) -> String {
+        String(format: bundle.localizedString(forKey: key, value: nil, table: nil), locale: locale, count)
     }
 
     /// Plural-aware lookup backed by `Localizable.stringsdict`.

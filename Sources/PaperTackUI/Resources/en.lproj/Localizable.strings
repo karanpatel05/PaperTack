@@ -531,12 +531,11 @@
 "pro.proYearly" = "Yearly";
 "pro.proMonthPrice" = "%@ per month";
 "pro.proYearPrice" = "%@ per year, billed annually";
-"pro.proTrialCTA" = "Start 7-day free trial";
 "pro.proSubscribe" = "Subscribe to Pro";
 "pro.proUpgrade" = "Upgrade to Pro";
 "pro.proContinueFree" = "Continue with Free";
 "pro.proFreeDetail" = "Keep scanning, viewing and sharing your documents for free.";
-"pro.proTrialBilling" = "7 days free, then %@.";
+"pro.proTrialBilling" = "%1$@ free, then %2$@.";
 "pro.proRenewalTerms" = "Automatically renews unless canceled. Cancel in your Apple subscription settings at least 24 hours before the trial or billing period ends. Payment is confirmed by Apple.";
 "pro.proRestore" = "Restore Purchases";
 "pro.proManage" = "Manage Subscription";
@@ -558,7 +557,7 @@
 "pro.proCanceled" = "Canceled · access remaining";
 "pro.proExpired" = "Subscription expired";
 "pro.proBillingIssue" = "Billing issue";
-"pro.proTrialEnds" = "Trial ends %@ · %@ days remaining";
+"pro.proTrialEnds" = "Trial ends %1$@ · %2$@";
 "pro.proRenews" = "Renews on %@";
 "pro.proAccessEnds" = "Access ends on %@";
 "pro.proContentSafe" = "Your documents stay yours. You can always open your work and export it as PDF, JPEG or PNG.";

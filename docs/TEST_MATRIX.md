@@ -1,3 +1,27 @@
+## 2026-12-15 — The paywall shows the free trial the App Store offers, at its own length: the owner's 3 days (Claude, core engineer 2, PM team)
+
+The owner set the introductory offer to 3 days free in App Store Connect ("i added for three days"; confirmed "3 days"). The paywall knew only a free week (`SubscriptionStore.hasSevenDayTrial`), so on Krishna's iPhone, an Apple ID that has never had Pro, it said nothing about a trial while the App Store would give three days free on subscribing. App Review asks that a trial be stated before purchase.
+
+- **`FreeTrial`** reads any free-trial introductory offer at its own length: days, weeks, months or years, value × periods. A paid introductory price (pay-as-you-go, pay-up-front) is **not** a free trial. The paywall then shows the plan's normal price, which would be wrong if a paid offer were ever set. Flagged to the PM; none is set today.
+- **The paywall's words, in en/fr/es,** with the length a plural from `Localizable.stringsdict` (nine entries per language: length and button for each of day, week, month and year, plus days remaining):
+  - the button: "Start 3-day free trial", "Commencer l’essai gratuit de 3 jours", "Iniciar prueba gratuita de 3 días";
+  - the billing line: "3 days free, then %@." in English, "Essai gratuit de %@, puis %@." in French (no agreement to get wrong), "%@ gratis; después, %@." in Spanish.
+  - `pro.proTrialCTA` is gone; `pro.proTrialBilling` and `pro.proTrialEnds` take the length and the days remaining.
+- **Profile:** the trial line read "1 days remaining" on the last day. It is now "1 day remaining", "1 jour restant", "queda 1 día". The days come from the transaction's end, so a new 3-day trial reads 3.
+- **The log's info line** names each plan's trial and eligibility ("yearly offered 3 day, eligible yes"), counts and flags only.
+- **The local StoreKit fixture** (`Tests/Fixtures/PaperTack.storekit`) now has the 3-day free offer on both plans (P3D, was P1W), as App Store Connect does (the PM). The StoreKit tests follow it.
+- **Unchanged:** the paywall opens on Yearly. The first-launch Pro offer follows the same eligibility, so it now appears for a 3-day trial too.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter FreeTrialTests`, **before** (Mac, clean copy at `0858c9c`, `FreeTrial` with today's 7-day rule and fixed words) | 16:36:08 to 16:37:21, load 5.68: **failed, as it should: 6 tests in 1 suite, 28 issues.** 3 days, 2 weeks and 1 month were not read; the words were "7 days" and "Start 7-day free trial" in every language; "1 days remaining". |
+| `xcodebuild test -scheme PaperTack-MacSubscriptions`, **before**, fresh derived-data folder (`0344b58` plus the 3-day fixture) | 16:37:34 to 16:41:40: **7 tests, 16 issues.** The trial checks failed as they should: `eligibleTrialIDs` empty, the 3-day offer not read (`FreeTrial.offered` nil). |
+| Unit, with the change (first try) | 16:41:53: **did not build.** `Product.isAnnual` is `fileprivate` to the views; the log line now reads the plan's own period. |
+| `FreeTrialTests\|LocalizationTests\|SubscriptionStateTests\|ProFeatureListTests\|SubscriptionRefreshTests\|SubscriptionConfigurationTests\|DesignTokenTests` on the tree as committed | 16:42:05 to 16:42:29, load 5.10: **pass, 66 tests in 7 suites,** 0 warnings. |
+| StoreKit, with the change, fresh derived-data folder | 16:42:38 to 16:46:59: **7 tests, 20 issues.** Every trial check passes: both plans offered "3 day" and eligible, `FreeTrial.offered` = 3 days, the button names 3. **All 20 issues are purchases not reaching the app** ("purchase seen after 20.0 s … pro=false" in 6 of 7), as in the run before the change. A fresh folder did not cure that here; in QA 3's copy purchases do arrive (6 of 6 earlier today). So the parts that need a purchase (the 3-day trial running with 3 days left, the trial test's 3 days) are **for QA 3's StoreKit run**. Warnings: only Apple's (`SKTestTransaction.h`, App Intents metadata). |
+
+**Not run:** the paywall on iPhone, iPad or the Mac with the new words; QA 3's StoreKit run in its copy; the iOS Simulator compile.
+
 ## 2026-12-15 — Docs and pages: the website's address is Vercel; app-ads.txt at its root (Claude, release docs writer, PM team)
 
 The owner, through the PM: "Yes, use Vercel". https://papertack-website.vercel.app serves the same `website/` folder, deployed from the repository. GitHub Pages stays up as a fallback for TestFlight builds 1 to 4, but it is no longer the address given out. Docs and pages only. `Subscriptions.plist` and `website/app-ads.txt` are the release engineer's, moved and added in `a7bdd56` (build 5); the docs now cite it.

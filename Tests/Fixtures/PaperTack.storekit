@@ -23,7 +23,7 @@
           "introductoryOffer": {
             "internalID": "2001",
             "paymentMode": "free",
-            "subscriptionPeriod": "P1W"
+            "subscriptionPeriod": "P3D"
           },
           "localizations": [
             {
@@ -48,7 +48,7 @@
           "introductoryOffer": {
             "internalID": "2002",
             "paymentMode": "free",
-            "subscriptionPeriod": "P1W"
+            "subscriptionPeriod": "P3D"
           },
           "localizations": [
             {

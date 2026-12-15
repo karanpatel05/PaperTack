@@ -30,8 +30,8 @@ private final class SubscriptionTestBundle: NSObject {}
         await awaitPurchase(store, "monthly")
         #expect(store.hasProAccess)
         #expect(store.state.kind == .trial)
-        #expect(store.state.remainingDays() == 7)
-        expectUnlocked(store, "in the free week")
+        #expect(store.state.remainingDays() == 3)
+        expectUnlocked(store, "in the free trial")
         await store.refresh()
         #expect(store.eligibleTrialIDs.isEmpty)
         let transaction = try #require(session.allTransactions().filter { $0.productIdentifier == ids[0] }.max { $0.purchaseDate < $1.purchaseDate })
@@ -80,7 +80,7 @@ private final class SubscriptionTestBundle: NSObject {}
 
     /// The owner's prices (2026-12-02): US $0.99 a month, $7.99 a year. The
     /// paywall shows `displayPrice` as StoreKit gives it and works out no
-    /// discount from it. An ordinary renewal keeps Pro and ends the free week.
+    /// discount from it. An ordinary renewal keeps Pro and ends the free trial.
     @Test func ownersPricesAndAnOrdinaryRenewal() async throws {
         let session = try await freshSession()
         defer { session.clearTransactions() }
@@ -94,7 +94,8 @@ private final class SubscriptionTestBundle: NSObject {}
         #expect(yearly.price == Decimal(string: "7.99"))
         #expect(monthly.displayPrice == "$0.99")
         #expect(yearly.displayPrice == "$7.99")
-        #expect(SubscriptionStore.hasSevenDayTrial(monthly) && SubscriptionStore.hasSevenDayTrial(yearly))
+        // The App Store's offer, as the owner set it (2026-12-15): three days free.
+        #expect(FreeTrial.offered(by: monthly) == FreeTrial(count: 3, unit: .day) && FreeTrial.offered(by: yearly) == FreeTrial(count: 3, unit: .day))
 
         await store.purchase(yearly)
         await awaitPurchase(store, "yearly")
@@ -176,6 +177,27 @@ private final class SubscriptionTestBundle: NSObject {}
         // Resolving the billing issue (`resolveIssueForTransaction`) is not
         // tested here: in the Mac app the local store brought Pro back in only
         // 8 of 18 tries (2026-12-04). It is a sandbox check.
+    }
+
+    /// The owner's 3-day free trial (App Store Connect, 2026-12-15; the
+    /// fixture matches it): the paywall knew only a free week, so it said
+    /// nothing while the App Store would have given three days free. Offered
+    /// at its own length now, and a purchase starts a trial with three days left.
+    @Test func aThreeDayTrialIsOfferedAtItsLengthAndRunsThreeDays() async throws {
+        let session = try await freshSession()
+        defer { session.resetToDefaultState(); session.clearTransactions() }
+        let ids = ["test.papertack.pro.monthly", "test.papertack.pro.yearly"]
+        let store = SubscriptionStore(configuration: .init(productIDs: ids, privacyURL: Self.legal.privacy, termsURL: Self.legal.terms))
+        await store.start()
+        let yearly = try #require(store.products.first { $0.id == ids[1] })
+        let trial = try #require(FreeTrial.offered(by: yearly), "no free trial read from a 3-day offer")
+        #expect(trial == FreeTrial(count: 3, unit: .day))
+        #expect(store.eligibleTrialIDs == Set(ids), "the paywall would not offer the trial")
+        #expect(L10n.proTrialCTA(trial).contains("3"))
+        await store.purchase(yearly)
+        await awaitPurchase(store, "yearly, 3-day trial")
+        #expect(store.state.kind == .trial)
+        #expect(store.state.remainingDays() == 3)
     }
 
     /// The owner's TestFlight Pro, 2026-12-15: "Couldn't refresh subscription

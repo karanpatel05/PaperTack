@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the paywall shows the free trial the App Store offers, any length (the owner's 3 days), in plural words en/fr/es; Profile's days remaining plural (core engineer 2, PM team, 2026-12-15). COMMITTED in the commit that carries this line, not pushed; files free (`SubscriptionStore.swift`, `SubscriptionViews.swift`, `Localization.swift`, new `FreeTrialStrings.swift`, the three `Localizable.strings` (my lines only) and `Localizable.stringsdict`, new `Tests/PaperTackUITests/FreeTrialTests.swift`, `SubscriptionStoreKitTests.swift`, `Tests/Fixtures/PaperTack.storekit` (three days, as in App Store Connect)).** A paid introductory price is not shown as a trial (flagged to the PM). Details: TEST_MATRIX "any length".
+
 **Claude released — the website's address is Vercel in the docs and pages (release docs writer, PM team, 2026-12-15; owner: "Yes, use Vercel"). COMMITTED in the commit that carries this line, not pushed; the site not republished; files free.**
 - The three published URLs, the store text's links (en, fr, es), APPLE_SETUP §4 (hosting, and `app-ads.txt` at the Vercel root, read from the Marketing URL), RELEASE_CHECKLIST, APP_REVIEW_NOTES and PRO_SUBSCRIPTIONS now give https://papertack-website.vercel.app.
 - The owner's list gains the App Store Connect and AdMob steps.

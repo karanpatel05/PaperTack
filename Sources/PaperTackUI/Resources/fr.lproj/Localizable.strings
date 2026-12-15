@@ -531,12 +531,11 @@
 "pro.proYearly" = "Annuel";
 "pro.proMonthPrice" = "%@ par mois";
 "pro.proYearPrice" = "%@ par an, facturés annuellement";
-"pro.proTrialCTA" = "Commencer l’essai gratuit de 7 jours";
 "pro.proSubscribe" = "S’abonner à Pro";
 "pro.proUpgrade" = "Passer à Pro";
 "pro.proContinueFree" = "Continuer gratuitement";
 "pro.proFreeDetail" = "Continuez à numériser, consulter et partager vos documents gratuitement.";
-"pro.proTrialBilling" = "7 jours gratuits, puis %@.";
+"pro.proTrialBilling" = "Essai gratuit de %1$@, puis %2$@.";
 "pro.proRenewalTerms" = "Renouvellement automatique sauf annulation. Annulez dans les réglages d’abonnement Apple au moins 24 heures avant la fin de l’essai ou de la période de facturation. Apple confirme le paiement.";
 "pro.proRestore" = "Restaurer les achats";
 "pro.proManage" = "Gérer l’abonnement";
@@ -558,7 +557,7 @@
 "pro.proCanceled" = "Annulé · accès maintenu";
 "pro.proExpired" = "Abonnement expiré";
 "pro.proBillingIssue" = "Problème de facturation";
-"pro.proTrialEnds" = "Fin de l’essai : %@ · %@ jours restants";
+"pro.proTrialEnds" = "Fin de l’essai : %1$@ · %2$@";
 "pro.proRenews" = "Renouvellement le %@";
 "pro.proAccessEnds" = "Fin de l’accès le %@";
 "pro.proContentSafe" = "Vos documents restent à vous. Vous pouvez toujours ouvrir votre travail et l’exporter en PDF, JPEG ou PNG.";

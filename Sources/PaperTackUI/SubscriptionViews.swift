@@ -26,7 +26,11 @@ struct ProPaywallView: View {
     static func defaultPlanID(_ plans: [(id: String, isAnnual: Bool)], eligibleForTrial: Set<String>) -> String? {
         plans.first { $0.isAnnual }?.id ?? plans.first?.id
     }
-    private var trial: Bool { selected.map { store.eligibleTrialIDs.contains($0.id) } ?? false }
+    /// The selected plan's free trial, when this reader can have it: its
+    /// length is the App Store's, whatever App Store Connect sets.
+    private var trial: FreeTrial? {
+        selected.flatMap { store.eligibleTrialIDs.contains($0.id) ? FreeTrial.offered(by: $0) : nil }
+    }
 
     /// At the ordinary text sizes the plans, the billing line and the
     /// button stay at the foot of the sheet while the list above scrolls
@@ -140,7 +144,7 @@ struct ProPaywallView: View {
         }
         VStack(spacing: pinsPlans ? 8 : 12) {
             if let product = selected {
-                Text(trial ? L10n.proTrialBilling(product.billingLabel) : product.billingLabel)
+                Text(trial.map { L10n.proTrialBilling($0, product.billingLabel) } ?? product.billingLabel)
                     .font(.app(.headline)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("pro-billing")
                 Text(L10n.proRenewalTerms).font(.app(.footnote)).foregroundStyle(Theme.secondaryText)
@@ -148,7 +152,7 @@ struct ProPaywallView: View {
                 Button {
                     Task { await store.purchase(product); if store.hasProAccess { dismiss() } }
                 } label: {
-                    Text(trial ? L10n.proTrialCTA : L10n.proSubscribe)
+                    Text(trial.map { L10n.proTrialCTA($0) } ?? L10n.proSubscribe)
                         .font(.app(.headline))
                         .frame(maxWidth: .infinity, minHeight: 48)
                 }.buttonStyle(.filledAccent)
@@ -335,7 +339,7 @@ struct ProfileView: View {
                 }
                 if state.hasAccess(at: now), [.trial, .canceled].contains(kind),
                    let date = state.trialEnd ?? (kind == .trial ? state.accessUntil : nil), date > now {
-                    Text(L10n.proTrialEnds(date.formatted(date: .abbreviated, time: .omitted), state.remainingDays(at: now).formatted()))
+                    Text(L10n.proTrialEnds(date.formatted(date: .abbreviated, time: .omitted), remaining: state.remainingDays(at: now)))
                 }
                 if (kind == .canceled || kind == .billingIssue), let date = state.accessUntil, date > now {
                     Text(L10n.proAccessEnds(date.formatted(date: .abbreviated, time: .omitted)))
