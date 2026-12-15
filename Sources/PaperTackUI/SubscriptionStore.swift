@@ -509,7 +509,13 @@ final class SubscriptionStore {
     /// it, rather than leaving the refresh in flight for good with every
     /// later one, Try Again included, joining it. The call is cancelled
     /// and left behind, not waited for.
+    /// The limit counts from the moment of asking: time the call spends
+    /// waiting for a busy main actor, where it is made, counts against it
+    /// (QA 3). `sleep` is what the limit waits with: the clock's own in the
+    /// app, one a test drives in its tests, so they hold however busy the
+    /// machine is.
     nonisolated static func answer<T: Sendable>(within limit: Duration,
+                                                sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
                                                 _ call: @escaping @Sendable () async throws -> T) async throws -> T {
         try await withCheckedThrowingContinuation { continuation in
             let first = FirstAnswer(continuation)
@@ -518,7 +524,7 @@ final class SubscriptionStore {
                 do { first.finish(.success(try await call())) } catch { first.finish(.failure(error)) }
             }
             Task {
-                try? await Task.sleep(for: limit)
+                try? await sleep(limit)
                 if first.finish(.failure(StoreKitTimedOut())) { worker.cancel() }
             }
         }

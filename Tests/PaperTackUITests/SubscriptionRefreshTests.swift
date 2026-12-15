@@ -86,22 +86,42 @@ import Testing
 
     /// A StoreKit call that never returns (the PM, 2026-12-15): the refresh
     /// gives up on it as "timed out" rather than staying in flight for good,
-    /// with every later refresh, Try Again included, joining it. The call here
-    /// is let go after two seconds only so that a missing limit ends the test.
+    /// with every later refresh, Try Again included, joining it. The test
+    /// drives the limit's clock itself, so nothing here depends on how busy
+    /// the machine is (a full suite once took 8.2 s over the old version).
     @Test func aCallThatNeverReturnsEndsAsTimedOut() async {
         let stuck = StuckCall()
-        let letGo = Task { try? await Task.sleep(for: .seconds(2)); await stuck.release() }
-        defer { letGo.cancel() }
-        let started = ContinuousClock.now
-        await #expect(throws: StoreKitTimedOut.self) {
-            try await SubscriptionStore.answer(within: .milliseconds(100)) { await stuck.wait(); return 1 }
+        let clock = TestClock()
+        // Only for a limit that ignores this clock: the watch below ends, and
+        // the test fails on `wasWaitedOn` rather than hanging.
+        let safety = Task { try? await Task.sleep(for: .seconds(30)); await clock.stopWatching() }
+        defer { safety.cancel() }
+        let asked = Task {
+            try await SubscriptionStore.answer(within: .seconds(20), sleep: { _ in await clock.sleep() }) {
+                await stuck.wait()
+                return 1
+            }
         }
-        #expect(ContinuousClock.now - started < .seconds(1))
+        await clock.waitUntilWaitedOn()
+        #expect(await clock.wasWaitedOn, "the limit did not wait on the clock it was given")
+        await clock.advance()
+        // The call is still stuck: only the limit can have ended the wait.
+        await #expect(throws: StoreKitTimedOut.self) { try await asked.value }
         #expect(String(describing: StoreKitTimedOut()) == "timed out")
         await stuck.release()
-        // A call that answers in time is given its answer.
-        let quick = try? await SubscriptionStore.answer(within: .seconds(5)) { 7 }
-        #expect(quick == 7)
+    }
+
+    /// A call that answers in time is given its answer through the limit,
+    /// on the test's clock (QA 3): the 20 s deadline is set and never
+    /// reached, and moving the clock past it afterwards changes nothing.
+    /// No real-time deadline: in a full suite the worker, which asks from
+    /// the main actor, once waited more than 5 s for it.
+    @Test func aCallThatAnswersInTimeIsGivenItsAnswer() async throws {
+        let clock = TestClock()
+        let answer = try await SubscriptionStore.answer(within: .seconds(20), sleep: { _ in await clock.sleep() }) { 7 }
+        #expect(answer == 7)
+        await clock.advance()
+        #expect(answer == 7)
     }
 
     @Test func theCardChecksFirstThenShowsThePlanOrTheError() {
@@ -130,5 +150,41 @@ private actor StuckCall {
     func release() {
         waiting.forEach { $0.resume() }
         waiting = []
+    }
+}
+
+/// The time limit's clock, moved on by the test, not by the machine's.
+private actor TestClock {
+    private var sleepers: [CheckedContinuation<Void, Never>] = []
+    private var watchers: [CheckedContinuation<Void, Never>] = []
+    /// Something has waited on this clock.
+    private(set) var wasWaitedOn = false
+
+    func sleep() async {
+        wasWaitedOn = true
+        await withCheckedContinuation { sleeper in
+            sleepers.append(sleeper)
+            watchers.forEach { $0.resume() }
+            watchers = []
+        }
+    }
+
+    /// Returns once something is waiting on this clock.
+    func waitUntilWaitedOn() async {
+        guard sleepers.isEmpty else { return }
+        await withCheckedContinuation { watchers.append($0) }
+    }
+
+    /// Every wait on this clock ends.
+    func advance() {
+        sleepers.forEach { $0.resume() }
+        sleepers = []
+    }
+
+    /// Whoever waits for a sleeper stops waiting: for a limit that never
+    /// uses this clock.
+    func stopWatching() {
+        watchers.forEach { $0.resume() }
+        watchers = []
     }
 }

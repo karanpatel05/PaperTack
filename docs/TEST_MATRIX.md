@@ -1,3 +1,23 @@
+## 2026-12-15 — The subscription time limit's test drives its own clock (Claude, core engineer 2, PM team)
+
+QA 3's two full suites on `3f7e88a` (the first, then 11:17 to 11:19:45): `SubscriptionRefreshTests/aCallThatNeverReturnsEndsAsTimedOut` failed both checks every time, in 8.2 s and 7.9 s. Alone it passed 3 of 3 in 0.1 s. So `3f7e88a` is not cleared until this is in and a full suite passes.
+
+**Why it failed.** The test raced real time on Swift's shared thread pool: the helper's 100 ms limit against the test's own 2 s release of the stuck call. Under a full suite's load the release came first, the call answered 1, and nothing was thrown. QA 3 also saw "quick == 7" fail with a 5 s limit. A 2 s release does not explain that. The worker that makes the call waits for the main actor, and in the suite the main actor did not get to it within 5 s. **The 20 s limit counts from the moment of asking, so time a call spends waiting for a busy main actor counts against it.** In the app that only makes a refresh "timed out" after a main-thread stall of that length; the next refresh comes within 60 s.
+
+**The change.** Production is unchanged: 20 s, StoreKit asked from the main actor.
+- `SubscriptionStore.answer(within:sleep:_:)` takes the sleep its limit waits with. The default is `Task.sleep`.
+- The tests drive a `TestClock` of their own:
+  - **Timed out.** The stuck call is let go only after the checks, so only the limit can end the wait. The test waits until the limit is waiting on its clock, checks that (`wasWaitedOn`), moves the clock on, and expects "timed out".
+  - **Answered in time** (QA 3 asked for this to stay). A 20 s deadline on the test's clock is never reached, and the call's 7 comes back through `answer(within:)`. Moving the clock past the deadline afterwards changes nothing.
+- No elapsed-time checks remain. A 30 s safety only ends the test's watch, if a broken limit ignores the clock.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter SubscriptionRefreshTests`, **before** (Mac, clean copy at `3f7e88a`, the helper taking the clock but not using it) | 11:20:38 to 11:21:57, load 9.49: **failed, as it should: 11 tests in 1 suite, 1 issue.** `wasWaitedOn`: the limit never waited on the test's clock. The test ended on its 30 s safety, in 31.6 s. 0 warnings. |
+| `SubscriptionRefreshTests\|SubscriptionStateTests\|AdsGateTests\|AdPolicyTests` on the tree as committed | 11:22:01 to 11:22:25, load 8.85: **pass, 52 tests in 4 suites** (26 in 3, 26 in 1), 0 warnings. "Timed out" in 0.001 s, the in-time answer in 0.03 s. |
+
+**Still to run:** QA 3's full suite on this commit, which is what clears `3f7e88a`.
+
 ## 2026-12-15 — Profile's "Couldn't refresh subscription information": the plan stays (Claude, core engineer 2, PM team)
 
 The owner, on TestFlight build 3, iPhone and iPad, with Pro bought on their own Apple ID: "iphone and ipad keeps showing this very often"; "try again shows same"; "Pro still works". Both prices show on the paywall. The PM approved fixes 1–4 and the time limit. Diagnosis: `core2-subscription-refresh-error-2026-12-15.md` in the PM's notes folder.
