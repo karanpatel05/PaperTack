@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — TestFlight build 3, iOS and Mac 1.0.0 (3), uploaded for internal testing (PM's "ready to build at `301a6a2`"; owner: "Yes, upload build 3"; release engineer, PM team, 2026-12-14). COMMITTED in the commit that carries this line, not pushed; files free. Docs only.** Archives: 0 warnings, no DEBUG. The iOS export waited on a keychain dialog until the owner answered it. Exported builds: production push and iCloud, CloudKit, the Mac's six sandbox entitlements, 1.0.0 (3), compliance key false; entitlements as in build 2. Uploaded 21:49 (iOS) and 21:51 (Mac), processing. Details: TEST_MATRIX "TestFlight build 3".
+
 **Claude released — yes on the release docs writer's `997c067` with `0c9daba`, the free watermark rules in the docs, store text and website (QA 3, PM team, 2026-12-14). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The corrected lines say what the build does: a chosen watermark only from the export sheet, and the corner mark alone on kept files, attachments, bulk export and Wi-Fi Transfer.
 
 **Claude released — the watermark docs corrected after QA 3's "not yet" on `997c067`: kept files carry the corner mark alone (release docs writer, PM team, 2026-12-14). COMMITTED in the commit that carries this line, not pushed; gh-pages not republished; files free.** Only the export sheet adds the chosen watermark. Kept PDFs and pictures, attachments, bulk export and Wi-Fi Transfer carry the small mark. Reworded in the store text (en, fr, es), terms, support, PRODUCT_SPEC, PRO_SUBSCRIPTIONS and APP_REVIEW_NOTES. Details: TEST_MATRIX "kept files carry the corner mark alone".

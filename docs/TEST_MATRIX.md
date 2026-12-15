@@ -1,3 +1,21 @@
+## 2026-12-14 — TestFlight build 3: iOS and Mac 1.0.0 (3), uploaded for internal testing (Claude, release engineer, PM team)
+
+The PM's "ready to build at `301a6a2`". That commit is on origin/main, and QA cleared everything in it: build number 3 (`1cd7228`), the Mac's Profile → Settings opening the Settings window (`2f97471`), the DEBUG Profile hook (`94d2853`, `8e4f92a`), readable accent-filled buttons in inactive Mac windows (`9f60504`), and the free watermark (`ea19c24`, `eb39267`, `55af8ed`). The owner's go, in the release engineer's session: **"Yes, upload build 3"**. Internal testing only: no App Review, no external group or public link, and no App Store Connect setting changed. As for build 2: a `git archive` of `301a6a2` outside the iCloud checkout, the signing file symlinked in (never copied), and QA (3)'s machine go from 16:41.
+
+| Step | Outcome |
+|---|---|
+| iOS archive (Release, `~/Library/Developer/Xcode/Archives/2026-12-14/`) | **ARCHIVE SUCCEEDED, 0 warnings**, 16:41:25–16:44:13. No `-DDEBUG`. Info.plist: 1.0.0, build 3, `ITSAppUsesNonExemptEncryption` false. |
+| Mac archive | **ARCHIVE SUCCEEDED, 0 warnings**, 16:44:19–16:47:27. No `-DDEBUG`. Info.plist: 1.0.0, build 3, `ITSAppUsesNonExemptEncryption` false. |
+| Export for App Store Connect (automatic signing, `manageAppVersionAndBuildNumber` false) | **Both EXPORT SUCCEEDED**: iOS 16:47:36–21:47:11, Mac 21:47:11–21:47:36. The iOS export's first `codesign` waited on a macOS keychain dialog (SecurityAgent; the process sat in `SecKeyCreateSignature`) for the owner's login password. Build 2's export at 14:37 had not asked. Only the owner can answer it; once it was answered, both exports finished within 25 s. |
+| **The exported iOS app** | Apple Distribution and the app's Store profile, strict-valid. **`aps-environment` production, iCloud container environment Production**, the app's container, CloudKit. `get-task-allow` false, `beta-reports-active` true. GoogleMobileAds and UMP re-signed and valid. **1.0.0 (3), `ITSAppUsesNonExemptEncryption` false.** Entitlements identical to build 2's. |
+| **The exported Mac app** | The package signed with the Mac installer certificate. The app: Apple Distribution, Store profile, Hardened Runtime, strict-valid. **Production push and iCloud environment**, the container, CloudKit, and **exactly the six sandbox entitlements**. **1.0.0 (3), `ITSAppUsesNonExemptEncryption` false.** Entitlements identical to build 2's. |
+| No debug arguments | Neither archive defined `DEBUG`. In `Sources` and `Apps` (tests left out), all 58 reads of a `PaperTackDebug…` launch key, the new `-PaperTackDebugShowProfile` among them, are inside `#if DEBUG`. The only two mentions outside are name constants (`DebugFullDisk.key`, `AutoBackup`'s `debugFolder`), and every read of them is in `#if DEBUG`. |
+| **Uploads** | **iOS 21:48:02–21:49:28, Mac 21:49:28–21:51:11**, each ending "Uploaded package is processing". QA (3) was told the machine was free at 21:51. |
+| Processing in App Store Connect | **Not confirmed here.** The owner checks App Store Connect; their mail and accounts aren't read here. The iOS upload's only warning, as for builds 1 and 2, is that GoogleMobileAds.framework's symbols don't upload. |
+
+**For the owner:** with the key in Info.plist, App Store Connect shouldn't ask the export-compliance question for build 3. Once it has processed, add build 3 to the internal testing group if it doesn't get new builds automatically.
+
+
 ## 2026-12-14 — The watermark docs corrected: kept files carry the corner mark alone (Claude, release docs writer, PM team)
 
 QA 3 said "not yet" on `997c067` (`7064fe9`). At `55af8ed`, only the export sheet adds the watermark a free reader picks. Kept PDFs and pictures, a PDF's attachments, bulk export and Wi-Fi Transfer downloads carry the small PaperTack corner mark alone: `OutgoingFile`, `PDFAttachmentsSheet`, `BulkExportSheet.pdfOptions` and `TransferServer.downloadOptions` pass `Watermark.freeExportMark`. Confirmed by reading HEAD. Docs and pages only; nothing run.
