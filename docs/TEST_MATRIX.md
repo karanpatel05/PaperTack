@@ -1,3 +1,16 @@
+## 2026-12-15 — StoreKit tests: trial eligibility is asked only before any purchase (test order) (Claude, core engineer 2, PM team)
+
+QA 3's run of `PaperTack-MacSubscriptions` at `2370e2f`, in its copy with a fresh folder (16:51:29 to 16:53:13): purchases arrive (0.5–0.6 s), and **6 of 7 passed**. That includes `trialCancellation…` with `remainingDays() == 3`. `aThreeDayTrialIsOfferedAtItsLengthAndRunsThreeDays` failed only at `store.eligibleTrialIDs == Set(ids)`, and passed in full when run alone (16:53:31 to 16:53:36). The tests before it buy trials in the same process. After that the local store answers no for the group's introductory offer, even after `resetToDefaultState()` and `clearTransactions()`. In my runs no purchase arrived, so no trial was used and that check passed.
+
+- **The fix** (test code only, QA 3's second pick): the eligibility check leaves the 3-day test. The first test's check, made before any purchase with the same 3-day fixture, stays. Its comment now says it must stay before any purchase in the process.
+- **Not a product issue:** the app shows what StoreKit answers.
+
+| Check | Result |
+|---|---|
+| `xcodebuild test -scheme PaperTack-MacSubscriptions`, fresh derived-data folder, my clean copy at `d9351cf` plus this change | 17:04:12 to 17:08:52, load 4.50: **built**; 7 tests ran with 21 issues. The first test's eligibility check, before any purchase, passed. **All 21 issues are purchases not reaching the app in my runs** ("purchase seen after 20.0 s … pro=false", 7 of 7), as at `2370e2f` (see that entry). |
+
+**Still to run:** QA 3's run of the scheme in its copy, where purchases arrive: 7 of 7 expected.
+
 ## 2026-12-15 — The paywall shows the free trial the App Store offers, at its own length: the owner's 3 days (Claude, core engineer 2, PM team)
 
 The owner set the introductory offer to 3 days free in App Store Connect ("i added for three days"; confirmed "3 days"). The paywall knew only a free week (`SubscriptionStore.hasSevenDayTrial`), so on Krishna's iPhone, an Apple ID that has never had Pro, it said nothing about a trial while the App Store would give three days free on subscribing. App Review asks that a trial be stated before purchase.

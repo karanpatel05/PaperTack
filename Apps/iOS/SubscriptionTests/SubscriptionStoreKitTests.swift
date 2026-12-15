@@ -23,6 +23,10 @@ private final class SubscriptionTestBundle: NSObject {}
         await store.start()
         #expect(store.products.count == 2)
         #expect(store.state.kind == .free)
+        // The suite's one check that the plans' free trial is offered to this
+        // reader. It must stay here, before any purchase in this process: once
+        // a trial has been bought, the local store answers no for the group,
+        // resets and cleared transactions or not (QA 3, 2026-12-15).
         #expect(store.eligibleTrialIDs == Set(ids))
         expectLocked(store, "before buying")
         let monthly = try #require(store.products.first { $0.id == ids[0] })
@@ -192,7 +196,11 @@ private final class SubscriptionTestBundle: NSObject {}
         let yearly = try #require(store.products.first { $0.id == ids[1] })
         let trial = try #require(FreeTrial.offered(by: yearly), "no free trial read from a 3-day offer")
         #expect(trial == FreeTrial(count: 3, unit: .day))
-        #expect(store.eligibleTrialIDs == Set(ids), "the paywall would not offer the trial")
+        // Whether this reader may have the trial is asked before any purchase,
+        // in `trialCancellationExpiryAndRefundUseVerifiedStoreKitState`: after
+        // other tests in this process have bought trials, the local store still
+        // answers no for the group, even after `resetToDefaultState()` and
+        // `clearTransactions()` (QA 3, 2026-12-15).
         #expect(L10n.proTrialCTA(trial).contains("3"))
         await store.purchase(yearly)
         await awaitPurchase(store, "yearly, 3-day trial")
