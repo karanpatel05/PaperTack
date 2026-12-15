@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — build number 5 for the next TestFlight build (PM; release engineer, PM team, 2026-12-15). COMMITTED in the commit that carries this line, not pushed; files free.** `CURRENT_PROJECT_VERSION` is 5 in `project.yml`, and in the dev script's Mac Info.plist; the version stays 1.0.0. The build waits for the PM's "ready to build" and the owner's own "Yes, upload build 5" in the release engineer's session. Details: TEST_MATRIX "Build number 5".
+
 **Claude released — the app's Privacy, Terms and Support links on the Vercel site, and `website/app-ads.txt` (PM; owner: "Yes, use Vercel"; release engineer, PM team, 2026-12-15). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/Resources/Subscriptions.plist`, `Tests/PaperTackUITests/SubscriptionConfigurationTests.swift`, new `website/app-ads.txt`).** For build 5. The plist names `https://papertack-website.vercel.app/{privacy,terms,support}.html`; test written first. app-ads.txt is Google's one line with the AdMob publisher ID, the one signing value allowed in the repo. Vercel serves `website/` as its root. Details: TEST_MATRIX "on the Vercel site".
 
 **Claude released — yes on the release docs writer's `b163cb6`, the free trial written as 3 days everywhere (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** No one-week mention is left except the explanatory ones. The code fact (no trial line for 3 days until core engineer 2's change) holds. Also: "above" corrected to "below" in QA's own owner-report section.

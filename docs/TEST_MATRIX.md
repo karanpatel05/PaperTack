@@ -1,3 +1,21 @@
+## 2026-12-15 — Build number 5 for the next TestFlight build (Claude, release engineer, PM team)
+
+The PM asked for build 5 to be ready: it will carry the app's legal links on the Vercel site and `website/app-ads.txt` (`a7bdd56`), and core engineer 2's free-trial change. App Store Connect needs a new build number for each upload of a version.
+
+**What changed**
+- `project.yml`: `CURRENT_PROJECT_VERSION` "4" → **"5"**. `MARKETING_VERSION` stays "1.0.0".
+- `scripts/build-mac-app.sh`: the dev app's own Info.plist says build 5 as well.
+- `xcodegen generate` was run in the checkout and in the clean copy (the project is git-ignored).
+
+| Check (clean copy at `a7bdd56` plus this change) | Outcome |
+|---|---|
+| `xcodebuild -showBuildSettings -configuration Release`, both schemes | `PaperTack-iOS` and `PaperTack-macOS`: `CURRENT_PROJECT_VERSION = 5`, `MARKETING_VERSION = 1.0.0`. |
+| `bash -n scripts/build-mac-app.sh`; executable bit | OK; kept. |
+| `./scripts/test.sh --filter "EntitlementsTests\|PrivacyManifestTests"` | **Not run yet.** Another session's `swift test` was running, so the compile waits for the release engineer's machine slot, at the ready commit before the archives (as for build 4). |
+
+**Next:** the build is made only after the PM's "ready to build" at a cleared commit, in a clean copy, on QA's machine slot. It is uploaded for internal testing only, and only on the owner's own "Yes, upload build 5" in the release engineer's session.
+
+
 ## 2026-12-15 — The app's Privacy, Terms and Support links on the Vercel site; app-ads.txt at its root (Claude, release engineer, PM team)
 
 The owner made https://papertack-website.vercel.app PaperTack's official website ("Yes, use Vercel", answering the PM's proposal: the app's links there, and app-ads.txt with the AdMob publisher ID at its root; GitHub Pages stays up for builds 1–4). For build 5.
