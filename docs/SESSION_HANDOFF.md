@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on feature engineer 2's `fd30952`, PaywallPlansUITests on iOS 27 with the plans arriving, 3 passed (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The row matches its log. Where the store delivers plans, the paywall shows them after the subscription fix.
+
 **Claude released — yes on feature engineer 2's `34af7f9` (PaywallPlans skips with the reason) and the release engineer's TestFlight build 4 record `d7e18e5`, with QA's own read of the exported builds (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** On the iPhone 17 Pro the paywall tests skip all three with the local-store reason, and none fail. Build 4 is 1.0.0 (4) with the key false and the same signing as build 3. There were two Google symbol warnings, not one.
 
 **Claude released — TestFlight build 4, iOS and Mac 1.0.0 (4), uploaded for internal testing (PM's "ready to build at `0d6b402`"; owner: "Yes, upload build 4"; release engineer, PM team, 2026-12-15). COMMITTED in the commit that carries this line, not pushed; files free. Docs only.** Entitlement and privacy tests: 10 passed at `0d6b402`. Archives: 0 warnings, no DEBUG. No keychain dialog this time. Exported builds: production push and iCloud, CloudKit, the Mac's six sandbox entitlements, 1.0.0 (4), compliance key false; entitlements as in build 3. Uploaded 15:22 (iOS) and 15:24 (Mac), processing. Details: TEST_MATRIX "TestFlight build 4".
