@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on the release docs writer's `b163cb6`, the free trial written as 3 days everywhere (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** No one-week mention is left except the explanatory ones. The code fact (no trial line for 3 days until core engineer 2's change) holds. Also: "above" corrected to "below" in QA's own owner-report section.
+
 **Claude released — the free trial is 3 days in the docs, the website and the store text (release docs writer, PM team, 2026-12-15; owner: "3 days"). COMMITTED in the commit that carries this line, not pushed; gh-pages not republished; files free.** The change covers `index.html`, `terms.html` and `support.html`, the store text in en/fr/es, APP_REVIEW_NOTES (paste-in text included), APPLE_SETUP (§2 step 7, §3: Duration 3 Days), PRO_SUBSCRIPTIONS, PRODUCT_SPEC, RELEASE_CHECKLIST and Scripts 3 and 5. At HEAD the paywall advertises only a seven-day trial (`hasSevenDayTrial`), so it shows no trial line with 3 days until core engineer 2's change. Details: TEST_MATRIX "the free trial is 3 days".
 
 **Claude released — the owner's report "i completed everything" against the PM's list of what was left before App Review, recorded in TEST_MATRIX with the list quoted (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** It's the owner's report; no device check is ticked from it.

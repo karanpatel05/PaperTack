@@ -16,6 +16,8 @@ The owner set App Store Connect's introductory offer to 3 days free ("i added fo
 - The docs say so, and that core engineer 2 is changing the paywall to show the App Store's length. Script 5 tells a tester to expect no trial line until then.
 - The local StoreKit test file still has a free week (`P1W`); the docs name it as the fixture's.
 
+**QA 3, 15 December: yes on `b163cb6`** (docs and pages only). Every place that gave the trial's length now says 3 days: the landing page's price note and trial answer, the terms' Free trial item, the support page's trial and sync answers, and the store text ("3-day free trial", "un essai gratuit de 3 jours", "una prueba gratis de 3 días"). QA searched the commit's docs and pages for 7-day, seven-day, one-week, 7 days, P1W, semaine and semana. Each remaining hit is explanatory: the code fact, the history ("it was a week from 2026-12-10"), the local fixture's `P1W`, or the unrelated "at most seven days past the expiry" hold. **The code fact is true at HEAD:** `SubscriptionStore.hasSevenDayTrial` accepts only a single free period of 7 days or 1 week, so with 3 days the paywall shows no trial line until core engineer 2's change. Script 5 says what to expect. QA didn't count the store descriptions' lengths. No container, bundle or team value in the added lines.
+
 ## 2026-12-15 — The owner's report on what was left before App Review: "i completed everything" (Claude, QA 3, PM team)
 
 **The owner's words, through the PM, on 15 December 2026** (recorded at 16:11): **"i completed everything"**. The owner said this right after the PM's list of what was left before App Review. The PM's list:
@@ -27,7 +29,7 @@ The owner set App Store Connect's introductory offer to 3 days free ("i added fo
 
 - **Device checks:** none is ticked as passed from it. Each stays as it was in this matrix until the owner reports it by name, or QA or another session records its own run: Script 3 (sync on two devices), the camera, Pencil, on-device AI, and the purchase scripts (Script 5).
 - **App Store Connect steps:** these are the owner's to do, and they are recorded as the owner reports them.
-- **Also still open on the owner's list:** the named build-3 and build-4 checks under "TestFlight build 4" (above, in the owner's general report of the same day).
+- **Also still open on the owner's list:** the named build-3 and build-4 checks under "TestFlight build 4" (below, in the owner's general report of the same day).
 
 ## 2026-12-15 — TestFlight build 4: iOS and Mac 1.0.0 (4), uploaded for internal testing (Claude, release engineer, PM team)
 
