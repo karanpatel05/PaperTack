@@ -133,7 +133,9 @@ import PaperTackStore
     /// second of the tap, with no drag, and the tile left the screen and the
     /// accessibility tree, so asking it whether it was selected failed (QA 3,
     /// 2026-12-15). The form is let settle, and the tile brought back,
-    /// upward, before it is asked.
+    /// upward, before it is asked. That hides such a jump from the tests that
+    /// choose through here; the tests that a tapped tile stays in view
+    /// (`assertChoosingKeepsTheTileInView`) do not use it.
     private func choose(_ preset: String, in app: XCUIApplication) -> XCUIElement {
         let tile = app.buttons["export-watermark-\(preset)"]
         reveal(tile, in: app)
@@ -404,5 +406,50 @@ import PaperTackStore
         reveal(text, in: app, upward: true)
         XCTAssertEqual(text.value as? String, "APPROUVÉ", "the stamped word is not in French")
         snap(app, "approved-fr-xxxl")
+    }
+
+    /// Choosing a watermark keeps its tile in view, where it was. In French
+    /// at the largest text size the form jumped about 600 points within half
+    /// a second of the tap, to the PaperTack mark's switch and the preview,
+    /// and the reader lost the tile just chosen (QA 3; the PM, 2026-12-15:
+    /// a Larger Text fix). Starts from None, as an export does, so the
+    /// preview and the watermark's controls come in with the choice.
+    private func assertChoosingKeepsTheTileInView(_ preset: String, in app: XCUIApplication, _ label: String) {
+        let tile = app.buttons["export-watermark-\(preset)"]
+        reveal(tile, in: app)
+        guard tile.waitForExistence(timeout: 5) else { return XCTFail("no \(preset) watermark tile (\(label))") }
+        let before = tile.frame
+        tile.tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        let top = formTop(in: app), bar = app.buttons["export-destination-save"]
+        let inView = tile.exists && tile.isHittable && tile.frame.minY >= top - 1
+            && (!bar.exists || tile.frame.maxY <= bar.frame.minY + 1)
+        if !inView { snap(app, "tile-left-\(label)") }
+        XCTAssertTrue(inView, "the \(preset) tile left the screen when chosen (\(label)): was \(before), now \(whereIs(tile, in: app))")
+        if inView {
+            XCTAssertLessThan(abs(tile.frame.minY - before.minY), 100,
+                              "the \(preset) tile moved when chosen (\(label)): \(before.minY) to \(tile.frame.minY)")
+            XCTAssertTrue(tile.isSelected, "\(preset) did not become the selected watermark (\(label))")
+        }
+    }
+
+    func testChoosingAWatermarkKeepsItsTileInViewInFrenchAtTheLargestTextSize() async throws {
+        let app = try await openExport(language: "fr", extra: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        defer { app.terminate() }
+        assertChoosingKeepsTheTileInView("approved", in: app, "fr-xxxl")
+    }
+
+    func testChoosingAWatermarkKeepsItsTileInViewInEnglishAtTheLargestTextSize() async throws {
+        let app = try await openExport(extra: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        defer { app.terminate() }
+        assertChoosingKeepsTheTileInView("approved", in: app, "en-xxxl")
+    }
+
+    func testChoosingAWatermarkKeepsItsTileInView() async throws {
+        let app = try await openExport()
+        defer { app.terminate() }
+        assertChoosingKeepsTheTileInView("approved", in: app, "en")
     }
 }

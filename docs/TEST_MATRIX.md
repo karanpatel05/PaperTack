@@ -1,3 +1,16 @@
+## 2026-12-15 — three guards that a tapped watermark tile stays in view; the Export jump stays open, intermittent (Claude, feature engineer 2, PM team)
+
+QA 3 saw the Export form jump about 600 pt on iPhone, in French at the largest text size: within a second of a tap on the Approuvé watermark tile, with the form at rest for about 4 s before it, the form showed "Marque PaperTack" and the preview, and the tile was gone from the accessibility tree. That was in all 5 of QA 3's runs of the old French test on 14 and 15 December, at `55af8ed`, `2a97de5`, `8fc92a1` and `8cfe171`. The evidence is the `2a97de5` result bundle's screen recording and event times: last drag 16:38:29, tile hittable 16:38:32, tap 16:38:33, jumped by 16:38:36. In the 9 runs since that QA 3 counts, the jump has not shown: mine at 12:34 and 12:39 on 15 December, and QA 3's at `fbb730d` and at `55af8ed` (12:53–13:01), in QA 3's set-up. The export form keeps nothing between runs (no `AppStorage` or `UserDefaults` in it). The PM ruled: intermittent, with no red to fix against, so no app fix for now; these tests are guards.
+
+`assertChoosingKeepsTheTileInView` starts from None, reveals the Approved tile, taps it, waits 1.5 s, and asserts three things. The tile must be in view: hittable, below the sheet's bar, above the ways out. It must have moved less than 100 pt. It must be selected. If not, it leaves a picture and the tile's frames. It does not use `choose()`, whose re-reveal (`fbb730d`) hides a jump from the tests that choose through it; its comment now says so. The three tests are French at the largest size, English at the largest size, and English at the default size.
+
+| Check | Result |
+|---|---|
+| iPhone 17 Pro, iOS 26.5, mine | The same tests in the verify copy's file (base `e2b78cf` plus `fbb730d`'s test changes), test build 12:39:34–12:39:43, run 12:39:47–12:44:39: **passed**. English at the default size took 28 s, English XXXL 65 s, French XXXL 71 s, alongside the French test (121 s): 4 tests, 4 passed, 0 warnings. |
+| iPhone 17 Pro, QA 3's set-up | The three pasted into QA 3's copy at `fbb730d`, 12:53:06–12:57:44: **passed** (27.4 s, 65.5 s, 68.0 s). At `55af8ed`, 12:58:57–13:01:38: **passed** (25.6 s, 62.3 s, 67.8 s). |
+| This commit's file | The file that ran at 12:39, plus three lines in `choose()`'s comment. Not built again for that comment. |
+| The jump | **Open, intermittent:** not reproduced on demand. These guards fail with a picture if it comes back. |
+
 ## 2026-12-15 — two flaky tests, QA 3's list sections 2 and 3: the media clip's first look and the French watermark tile (Claude, feature engineer 2, PM team)
 
 The owner: "Send to engineers". From QA 3's write-up (`qa3-flaky-tests-2026-12-15.md`, sections 2 and 3). Test code only.
