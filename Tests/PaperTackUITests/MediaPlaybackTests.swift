@@ -171,18 +171,40 @@ import PaperTackTestSupport
     }
 
     /// Played to the end it stops there; Play then starts it again.
+    ///
+    /// The clip is a second long, and the player says where it is four times
+    /// a second. Twice in about 49 full suites it failed (QA 3, 2026-12-15):
+    /// - Under load the whole clip played between two looks, so a wait for
+    ///   "playing, and past 0" never saw it. The first wait takes "past 0, or
+    ///   already at the end".
+    /// - The player sat at 0.52 s for ten seconds, waiting to play, and Play
+    ///   then paused it. A stored file has nothing to buffer, so this player
+    ///   does not wait to keep stalls down; a wait that fails says what the
+    ///   player was doing.
     @Test func itPlaysToTheEndAndStartsAgain() async throws {
         let (root, store) = try library()
         defer { try? FileManager.default.removeItem(at: root) }
         let clip = try await SyntheticDocuments.videoClip(frames: 10, framesPerSecond: 10)
         let (playback, _) = await opened(try await importFile(clip, named: "short.mov", into: store, at: root), in: store)
         defer { playback.stop() }
+        playback.player.automaticallyWaitsToMinimizeStalling = false
         await playback.play()
-        #expect(await waitFor(timeout: .seconds(10)) { playback.isPlaying && playback.elapsed > 0 }, "never started")
-        #expect(await waitFor(timeout: .seconds(10)) { !playback.isPlaying && playback.isAtEnd }, "never reached the end")
+        try #require(await waitFor(timeout: .seconds(10)) { playback.elapsed > 0 || playback.isAtEnd },
+                     "never started: \(Self.state(of: playback))")
+        try #require(await waitFor(timeout: .seconds(15)) { !playback.isPlaying && playback.isAtEnd },
+                     "never reached the end: \(Self.state(of: playback))")
         await playback.togglePlay()
-        #expect(playback.isPlaying)
+        #expect(playback.isPlaying, "Play did not start it again: \(Self.state(of: playback))")
         #expect(playback.elapsed < 0.5, "started again at \(playback.elapsed), not the start")
+    }
+
+    /// Where the player is and what it is doing, for a wait that fails.
+    private static func state(of playback: MediaPlayback) -> String {
+        let player = playback.player
+        return "elapsed \(playback.elapsed) of \(playback.duration), isPlaying \(playback.isPlaying), "
+            + "timeControlStatus \(player.timeControlStatus.rawValue) (0 paused, 1 waiting, 2 playing), "
+            + "waiting because \(player.reasonForWaitingToPlay?.rawValue ?? "nothing"), "
+            + "item status \(player.currentItem.map { String($0.status.rawValue) } ?? "no item")"
     }
 
     /// Done takes it all down: nothing playing, nothing held.

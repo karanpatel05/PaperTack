@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — two flaky tests, QA 3's list sections 2 and 3: `MediaPlaybackTests/itPlaysToTheEndAndStartsAgain` (Mac) and `WatermarkExportUITests/testFrenchAtTheLargestTextSizeKeepsEveryControlReachable` (iPhone) (feature engineer 2, PM team, 2026-12-15; the owner: "Send to engineers"). COMMITTED in the commit that carries this line, not pushed; files free (`Tests/PaperTackUITests/MediaPlaybackTests.swift`, `Apps/iOS/UITests/WatermarkExportUITests.swift`).** Test code only. Details: TEST_MATRIX "two flaky tests".
+
 **Claude released — a flaky test made order-proof: `RecognitionWorkflowTests/aWordPrintedOnThePageFindsTheDocumentOnlyAfterRecognition` no longer races the library's own recognition sweep (core engineer 2, PM team, 2026-12-15; QA 3's flaky list, section 1). COMMITTED in the commit that carries this line, not pushed; file free (`Tests/PaperTackUITests/RecognitionWorkflowTests.swift`). Test code only.** Details: TEST_MATRIX "order-proof".
 
 **Claude released — yes on core engineer 2's `bb9a669`, its StoreKit correction where the wrong lines stood (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The local store works with Xcode 27.3; the "cannot buy" lines are struck through and explained in place.

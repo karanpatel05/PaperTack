@@ -128,13 +128,30 @@ import PaperTackStore
             .write(to: folder.appendingPathComponent("\(isPad ? "ipad" : "iphone")-\(name).png"))
     }
 
+    /// Taps a preset's tile and checks it is the one chosen. In French at the
+    /// largest text size the form jumped about 600 points within half a
+    /// second of the tap, with no drag, and the tile left the screen and the
+    /// accessibility tree, so asking it whether it was selected failed (QA 3,
+    /// 2026-12-15). The form is let settle, and the tile brought back,
+    /// upward, before it is asked.
     private func choose(_ preset: String, in app: XCUIApplication) -> XCUIElement {
         let tile = app.buttons["export-watermark-\(preset)"]
         reveal(tile, in: app)
         XCTAssertTrue(tile.waitForExistence(timeout: 5), "no \(preset) watermark tile")
         tile.tap()
-        XCTAssertTrue(tile.isSelected, "\(preset) did not become the selected watermark")
+        Thread.sleep(forTimeInterval: 1)
+        reveal(tile, in: app, upward: true)
+        XCTAssertTrue(tile.exists && tile.isSelected, "\(preset) did not become the selected watermark: \(whereIs(tile, in: app))")
         return tile
+    }
+
+    /// Where an element is against the form's top and its bar of ways out,
+    /// for a failure message.
+    private func whereIs(_ element: XCUIElement, in app: XCUIApplication) -> String {
+        guard element.exists else { return "not on screen" }
+        let bar = app.buttons["export-destination-save"]
+        return "frame \(element.frame), hittable \(element.isHittable), form top \(formTop(in: app)), "
+            + "bar top \(bar.exists ? String(describing: bar.frame.minY) : "none")"
     }
 
     private func previewValue(_ app: XCUIApplication) -> String {
@@ -379,7 +396,9 @@ import PaperTackStore
                            "export-watermark-rotation", "export-watermark-date"] {
             let element = app.descendants(matching: .any)[identifier]
             reveal(element, in: app)
-            XCTAssertTrue(element.exists && element.isHittable, "\(identifier) cannot be reached in French at XXXL")
+            let reached = element.exists && element.isHittable
+            if !reached { snap(app, "unreached-\(identifier)") }
+            XCTAssertTrue(reached, "\(identifier) cannot be reached in French at XXXL: \(whereIs(element, in: app))")
         }
         let text = app.textFields["export-watermark-text"]
         reveal(text, in: app, upward: true)

@@ -1,3 +1,18 @@
+## 2026-12-15 — two flaky tests, QA 3's list sections 2 and 3: the media clip's first look and the French watermark tile (Claude, feature engineer 2, PM team)
+
+The owner: "Send to engineers". From QA 3's write-up (`qa3-flaky-tests-2026-12-15.md`, sections 2 and 3). Test code only.
+
+- **`MediaPlaybackTests/itPlaysToTheEndAndStartsAgain` (Mac).** It failed twice in about 49 full suites: once "never started" alone, once "never reached the end" with the player sitting at 0.52 s. The clip is 1 s and the player reports four times a second, so under load the whole clip can play between two looks. The first wait now takes "past 0, or already at the end". The player no longer waits to minimise stalls, since a stored file has nothing to buffer. Each wait is a `#require` whose message gives `elapsed`, `isPlaying`, `timeControlStatus`, `reasonForWaitingToPlay` and the item's status. The clip stays 1 s.
+- **`WatermarkExportUITests/testFrenchAtTheLargestTextSizeKeepsEveryControlReachable` (iPhone 17 Pro, iOS 26.5).** QA 3 saw it fail 5 of 5 since 13 December. The form jumped about 600 pt within half a second of the tap on Approuvé, so asking the tile `isSelected` found no tile (line 136); once, line 382 could not reach the date row. `choose()` now lets the form settle for 1 s and reveals the tile again, upward, before asking. The reach loop snaps a picture and gives the element's frame, the form's top and the bar's top when something cannot be reached. The jump itself is the app's, a Larger Text fix the PM gave me for build 4, in its own commit with its own red-then-green test.
+
+| Check | Result |
+|---|---|
+| Mac, a probe for the media test's first failure (copy only, never committed) | HEAD's test with the main thread held 2 s after Play, 12:29:43–12:30:17: **passed**, 1 test. Held instead once the player said it was playing, 12:30:40–12:30:53: **passed**. Neither reproduced "never started", so this change has no red of its own; it rests on QA 3's two full-suite failures. (A first try at 12:27:44 did not compile: `Thread.sleep` is unavailable in an async test.) |
+| Mac, with the fix | `./scripts/test.sh --filter MediaPlaybackTests` (verify copy, base `e2b78cf`), 12:31:05–12:31:24, load 4.5: **16 tests in 1 suite passed**, 0 warnings. |
+| iPhone 17 Pro, the French watermark test before the fix (HEAD's) | Test build 12:31:31–12:32:48, succeeded. The phone booted 12:32:52–12:33:02 (QA 3's limits, 60 s and 300 s), and the load settled under 15 at 12:34:47. Run 12:34:51–12:39:12: **passed**, 1 of 1, in 240 s. This build did not reproduce QA 3's line 136, nor my own run of 13 December. |
+| iPhone 17 Pro, with the fix | Test build 12:39:34–12:39:43, succeeded. Run 12:39:47–12:44:39: **4 tests, 4 passed**, 0 warnings. These were the French test (121 s) and three new stays-in-view tests for the jump: French XXXL (71 s), English XXXL (65 s), English at the default size (28 s). The new tests were in the copy's file for that run, not in this commit, and the French test's code is the same. The phone was shut down at 12:44:55. |
+| What is not shown | Neither failure reproduced in my builds (`build-720d2d31a2c9`), while QA 3's runs fail the French test 5 of 5. The difference between the two set-ups is open (asked of QA 3). |
+
 ## 2026-12-15 — A flaky recognition test made order-proof: the library's own sweep may read the page first (Claude, core engineer 2, PM team)
 
 From QA 3's flaky list (`qa3-flaky-tests-2026-12-15.md`, section 1; the owner: "Send to engineers"). `RecognitionWorkflowTests/aWordPrintedOnThePageFindsTheDocumentOnlyAfterRecognition` failed once in about 49 full suites, at `b29f475`, with "await matches(library, "Quarterly").isEmpty". Alone it passed 40 of 40.
