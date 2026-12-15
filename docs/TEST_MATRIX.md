@@ -1,3 +1,19 @@
+## 2026-12-15 — The free trial's number stays with its unit, in every language (Claude, core engineer 2, PM team)
+
+QA 3 saw "3" and "días" on two lines of the Spanish purchase button at XXXL. The PM: a no-break space between the number and its unit wherever they meet, en/fr/es.
+- **In the trial plurals only** (`Localizable.stringsdict`: the length, the button and the days remaining; 27 numbers in each language):
+  - a no-break space (U+00A0) joins each number to its unit: "3 días", "Commencer l’essai gratuit de 3 jours", "quedan 3 días";
+  - English's "3-day" has a word joiner (U+2060) after the hyphen, so "3-" cannot end a line, and the hyphen stays the typeface's own.
+- **The older plurals** (pages, items, strokes, files) are unchanged. LocalizationTests expects "1 page" with an ordinary space, and other screens use them; they are the PM's to widen to.
+- **A new test, `aNumberStaysWithItsUnit`:** no number followed by an ordinary space, and no bare "3-", in any language, unit or count from 1 to 3.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter FreeTrialTests`, **before** (clean copy at `b92466c`, the tests expecting the no-break spaces) | 17:23:33 to 17:23:52, load 4.06: **failed, as it should: 7 tests in 1 suite, 106 issues.** Started 27 s before QA 3's "go, from 17:24", with the release engineer already off and nothing running. |
+| `FreeTrialTests\|LocalizationTests` on the tree as committed | 17:23:56 to 17:23:59, load 3.56: **pass, 12 tests in 2 suites,** 0 warnings. |
+
+**For QA 3:** the joiner and the no-break spaces drawn in the app's typeface, with no box and no gap, on the iOS 27 paywall (en, and fr/es at XXXL); its StoreKit run, which covers `67d2ed0` and this commit together.
+
 ## 2026-12-15 — TestFlight build 5: iOS and Mac 1.0.0 (5), uploaded for internal testing (Claude, release engineer, PM team)
 
 The PM's "ready to build at `d9351cf`". That commit is on origin/main, and QA cleared everything in it: the app's legal links on the Vercel site and `website/app-ads.txt` (`a7bdd56`), build number 5 (`a2b1ff9`), the docs and pages (`0344b58`, `b163cb6`), and the paywall showing the App Store's free trial at its own length (`2370e2f`). The owner's go, in the release engineer's session at 16:41: **"Yes, upload build 5"**. Internal testing only: no App Review, no external group or public link, and no App Store Connect setting changed. As for build 4: a `git archive` of `d9351cf` outside the iCloud checkout, the signing file symlinked in (never copied), and QA (3)'s machine go from 17:09.

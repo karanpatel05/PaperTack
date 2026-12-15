@@ -158,11 +158,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%lld jour</string>
+			<string>%lld jour</string>
 			<key>many</key>
-			<string>%lld jours</string>
+			<string>%lld jours</string>
 			<key>other</key>
-			<string>%lld jours</string>
+			<string>%lld jours</string>
 		</dict>
 	</dict>
 	<key>pro.trial.length.week</key>
@@ -176,11 +176,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%lld semaine</string>
+			<string>%lld semaine</string>
 			<key>many</key>
-			<string>%lld semaines</string>
+			<string>%lld semaines</string>
 			<key>other</key>
-			<string>%lld semaines</string>
+			<string>%lld semaines</string>
 		</dict>
 	</dict>
 	<key>pro.trial.length.month</key>
@@ -194,11 +194,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%lld mois</string>
+			<string>%lld mois</string>
 			<key>many</key>
-			<string>%lld mois</string>
+			<string>%lld mois</string>
 			<key>other</key>
-			<string>%lld mois</string>
+			<string>%lld mois</string>
 		</dict>
 	</dict>
 	<key>pro.trial.length.year</key>
@@ -212,11 +212,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%lld an</string>
+			<string>%lld an</string>
 			<key>many</key>
-			<string>%lld ans</string>
+			<string>%lld ans</string>
 			<key>other</key>
-			<string>%lld ans</string>
+			<string>%lld ans</string>
 		</dict>
 	</dict>
 	<key>pro.trial.cta.day</key>
@@ -230,11 +230,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Commencer l’essai gratuit de %lld jour</string>
+			<string>Commencer l’essai gratuit de %lld jour</string>
 			<key>many</key>
-			<string>Commencer l’essai gratuit de %lld jours</string>
+			<string>Commencer l’essai gratuit de %lld jours</string>
 			<key>other</key>
-			<string>Commencer l’essai gratuit de %lld jours</string>
+			<string>Commencer l’essai gratuit de %lld jours</string>
 		</dict>
 	</dict>
 	<key>pro.trial.cta.week</key>
@@ -248,11 +248,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Commencer l’essai gratuit de %lld semaine</string>
+			<string>Commencer l’essai gratuit de %lld semaine</string>
 			<key>many</key>
-			<string>Commencer l’essai gratuit de %lld semaines</string>
+			<string>Commencer l’essai gratuit de %lld semaines</string>
 			<key>other</key>
-			<string>Commencer l’essai gratuit de %lld semaines</string>
+			<string>Commencer l’essai gratuit de %lld semaines</string>
 		</dict>
 	</dict>
 	<key>pro.trial.cta.month</key>
@@ -266,11 +266,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Commencer l’essai gratuit de %lld mois</string>
+			<string>Commencer l’essai gratuit de %lld mois</string>
 			<key>many</key>
-			<string>Commencer l’essai gratuit de %lld mois</string>
+			<string>Commencer l’essai gratuit de %lld mois</string>
 			<key>other</key>
-			<string>Commencer l’essai gratuit de %lld mois</string>
+			<string>Commencer l’essai gratuit de %lld mois</string>
 		</dict>
 	</dict>
 	<key>pro.trial.cta.year</key>
@@ -284,11 +284,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Commencer l’essai gratuit de %lld an</string>
+			<string>Commencer l’essai gratuit de %lld an</string>
 			<key>many</key>
-			<string>Commencer l’essai gratuit de %lld ans</string>
+			<string>Commencer l’essai gratuit de %lld ans</string>
 			<key>other</key>
-			<string>Commencer l’essai gratuit de %lld ans</string>
+			<string>Commencer l’essai gratuit de %lld ans</string>
 		</dict>
 	</dict>
 	<key>pro.trial.remaining</key>
@@ -302,11 +302,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%lld jour restant</string>
+			<string>%lld jour restant</string>
 			<key>many</key>
-			<string>%lld jours restants</string>
+			<string>%lld jours restants</string>
 			<key>other</key>
-			<string>%lld jours restants</string>
+			<string>%lld jours restants</string>
 		</dict>
 	</dict>
 </dict>

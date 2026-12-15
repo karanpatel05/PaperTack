@@ -158,11 +158,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%lld día</string>
+			<string>%lld día</string>
 			<key>many</key>
-			<string>%lld días</string>
+			<string>%lld días</string>
 			<key>other</key>
-			<string>%lld días</string>
+			<string>%lld días</string>
 		</dict>
 	</dict>
 	<key>pro.trial.length.week</key>
@@ -176,11 +176,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%lld semana</string>
+			<string>%lld semana</string>
 			<key>many</key>
-			<string>%lld semanas</string>
+			<string>%lld semanas</string>
 			<key>other</key>
-			<string>%lld semanas</string>
+			<string>%lld semanas</string>
 		</dict>
 	</dict>
 	<key>pro.trial.length.month</key>
@@ -194,11 +194,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%lld mes</string>
+			<string>%lld mes</string>
 			<key>many</key>
-			<string>%lld meses</string>
+			<string>%lld meses</string>
 			<key>other</key>
-			<string>%lld meses</string>
+			<string>%lld meses</string>
 		</dict>
 	</dict>
 	<key>pro.trial.length.year</key>
@@ -212,11 +212,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%lld año</string>
+			<string>%lld año</string>
 			<key>many</key>
-			<string>%lld años</string>
+			<string>%lld años</string>
 			<key>other</key>
-			<string>%lld años</string>
+			<string>%lld años</string>
 		</dict>
 	</dict>
 	<key>pro.trial.cta.day</key>
@@ -230,11 +230,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Iniciar prueba gratuita de %lld día</string>
+			<string>Iniciar prueba gratuita de %lld día</string>
 			<key>many</key>
-			<string>Iniciar prueba gratuita de %lld días</string>
+			<string>Iniciar prueba gratuita de %lld días</string>
 			<key>other</key>
-			<string>Iniciar prueba gratuita de %lld días</string>
+			<string>Iniciar prueba gratuita de %lld días</string>
 		</dict>
 	</dict>
 	<key>pro.trial.cta.week</key>
@@ -248,11 +248,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Iniciar prueba gratuita de %lld semana</string>
+			<string>Iniciar prueba gratuita de %lld semana</string>
 			<key>many</key>
-			<string>Iniciar prueba gratuita de %lld semanas</string>
+			<string>Iniciar prueba gratuita de %lld semanas</string>
 			<key>other</key>
-			<string>Iniciar prueba gratuita de %lld semanas</string>
+			<string>Iniciar prueba gratuita de %lld semanas</string>
 		</dict>
 	</dict>
 	<key>pro.trial.cta.month</key>
@@ -266,11 +266,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Iniciar prueba gratuita de %lld mes</string>
+			<string>Iniciar prueba gratuita de %lld mes</string>
 			<key>many</key>
-			<string>Iniciar prueba gratuita de %lld meses</string>
+			<string>Iniciar prueba gratuita de %lld meses</string>
 			<key>other</key>
-			<string>Iniciar prueba gratuita de %lld meses</string>
+			<string>Iniciar prueba gratuita de %lld meses</string>
 		</dict>
 	</dict>
 	<key>pro.trial.cta.year</key>
@@ -284,11 +284,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Iniciar prueba gratuita de %lld año</string>
+			<string>Iniciar prueba gratuita de %lld año</string>
 			<key>many</key>
-			<string>Iniciar prueba gratuita de %lld años</string>
+			<string>Iniciar prueba gratuita de %lld años</string>
 			<key>other</key>
-			<string>Iniciar prueba gratuita de %lld años</string>
+			<string>Iniciar prueba gratuita de %lld años</string>
 		</dict>
 	</dict>
 	<key>pro.trial.remaining</key>
@@ -302,11 +302,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>queda %lld día</string>
+			<string>queda %lld día</string>
 			<key>many</key>
-			<string>quedan %lld días</string>
+			<string>quedan %lld días</string>
 			<key>other</key>
-			<string>quedan %lld días</string>
+			<string>quedan %lld días</string>
 		</dict>
 	</dict>
 </dict>

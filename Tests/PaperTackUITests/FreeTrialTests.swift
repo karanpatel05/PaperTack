@@ -30,45 +30,70 @@ import Testing
     @Test func theWordsInEnglish() throws {
         let (bundle, locale) = try words("en")
         let cases: [(FreeTrial, length: String, button: String)] = [
-            (FreeTrial(count: 3, unit: .day), "3 days", "Start 3-day free trial"),
-            (FreeTrial(count: 1, unit: .week), "1 week", "Start 1-week free trial"),
-            (FreeTrial(count: 2, unit: .week), "2 weeks", "Start 2-week free trial"),
-            (FreeTrial(count: 1, unit: .month), "1 month", "Start 1-month free trial"),
+            (FreeTrial(count: 3, unit: .day), "3\u{00A0}days", "Start 3-\u{2060}day free trial"),
+            (FreeTrial(count: 1, unit: .week), "1\u{00A0}week", "Start 1-\u{2060}week free trial"),
+            (FreeTrial(count: 2, unit: .week), "2\u{00A0}weeks", "Start 2-\u{2060}week free trial"),
+            (FreeTrial(count: 1, unit: .month), "1\u{00A0}month", "Start 1-\u{2060}month free trial"),
         ]
         for (trial, length, button) in cases {
             #expect(L10n.proTrialLength(trial, bundle: bundle, locale: locale) == length)
             #expect(L10n.proTrialCTA(trial, bundle: bundle, locale: locale) == button)
         }
         #expect(L10n.proTrialBilling(FreeTrial(count: 3, unit: .day), "$7.99/year", bundle: bundle, locale: locale)
-                == "3 days free, then $7.99/year.")
+                == "3\u{00A0}days free, then $7.99/year.")
     }
 
     @Test func theWordsInFrenchAndSpanish() throws {
         let (fr, frLocale) = try words("fr")
-        #expect(L10n.proTrialLength(FreeTrial(count: 3, unit: .day), bundle: fr, locale: frLocale) == "3 jours")
-        #expect(L10n.proTrialLength(FreeTrial(count: 1, unit: .week), bundle: fr, locale: frLocale) == "1 semaine")
-        #expect(L10n.proTrialLength(FreeTrial(count: 2, unit: .week), bundle: fr, locale: frLocale) == "2 semaines")
-        #expect(L10n.proTrialLength(FreeTrial(count: 1, unit: .month), bundle: fr, locale: frLocale) == "1 mois")
-        #expect(L10n.proTrialCTA(FreeTrial(count: 3, unit: .day), bundle: fr, locale: frLocale) == "Commencer l’essai gratuit de 3 jours")
+        #expect(L10n.proTrialLength(FreeTrial(count: 3, unit: .day), bundle: fr, locale: frLocale) == "3\u{00A0}jours")
+        #expect(L10n.proTrialLength(FreeTrial(count: 1, unit: .week), bundle: fr, locale: frLocale) == "1\u{00A0}semaine")
+        #expect(L10n.proTrialLength(FreeTrial(count: 2, unit: .week), bundle: fr, locale: frLocale) == "2\u{00A0}semaines")
+        #expect(L10n.proTrialLength(FreeTrial(count: 1, unit: .month), bundle: fr, locale: frLocale) == "1\u{00A0}mois")
+        #expect(L10n.proTrialCTA(FreeTrial(count: 3, unit: .day), bundle: fr, locale: frLocale) == "Commencer l’essai gratuit de 3\u{00A0}jours")
         let (es, esLocale) = try words("es")
-        #expect(L10n.proTrialLength(FreeTrial(count: 3, unit: .day), bundle: es, locale: esLocale) == "3 días")
-        #expect(L10n.proTrialLength(FreeTrial(count: 1, unit: .week), bundle: es, locale: esLocale) == "1 semana")
-        #expect(L10n.proTrialLength(FreeTrial(count: 1, unit: .month), bundle: es, locale: esLocale) == "1 mes")
-        #expect(L10n.proTrialCTA(FreeTrial(count: 3, unit: .day), bundle: es, locale: esLocale) == "Iniciar prueba gratuita de 3 días")
+        #expect(L10n.proTrialLength(FreeTrial(count: 3, unit: .day), bundle: es, locale: esLocale) == "3\u{00A0}días")
+        #expect(L10n.proTrialLength(FreeTrial(count: 1, unit: .week), bundle: es, locale: esLocale) == "1\u{00A0}semana")
+        #expect(L10n.proTrialLength(FreeTrial(count: 1, unit: .month), bundle: es, locale: esLocale) == "1\u{00A0}mes")
+        #expect(L10n.proTrialCTA(FreeTrial(count: 3, unit: .day), bundle: es, locale: esLocale) == "Iniciar prueba gratuita de 3\u{00A0}días")
+    }
+
+    /// A number never parts from its unit (QA 3, 2026-12-15: "3" and "días"
+    /// on two lines on the Spanish button at the largest text size): a
+    /// no-break space between them, and in English's "3-day" a word joiner
+    /// after the hyphen, in every language, unit and count.
+    @Test func aNumberStaysWithItsUnit() throws {
+        for language in LocalizationTests.languages {
+            let (bundle, locale) = try words(language)
+            for unit in [FreeTrial.Unit.day, .week, .month, .year] {
+                for count in [1, 2, 3] {
+                    let trial = FreeTrial(count: count, unit: unit)
+                    let texts = [L10n.proTrialLength(trial, bundle: bundle, locale: locale),
+                                 L10n.proTrialCTA(trial, bundle: bundle, locale: locale)]
+                    for text in texts {
+                        #expect(!text.contains("\(count) "), "\(language): \(text)")
+                        #expect(!text.contains("\(count)-") || text.contains("\(count)-\u{2060}"), "\(language): \(text)")
+                    }
+                }
+            }
+            for days in [1, 2, 3] {
+                let text = L10n.proTrialRemaining(days, bundle: bundle, locale: locale)
+                #expect(!text.contains("\(days) "), "\(language): \(text)")
+            }
+        }
     }
 
     /// Profile's trial line on a 3-day trial's last day.
     @Test func daysRemainingArePlural() throws {
         let (en, enLocale) = try words("en")
-        #expect(L10n.proTrialRemaining(1, bundle: en, locale: enLocale) == "1 day remaining")
-        #expect(L10n.proTrialRemaining(3, bundle: en, locale: enLocale) == "3 days remaining")
-        #expect(L10n.proTrialEnds("Dec 18, 2026", remaining: 1, bundle: en, locale: enLocale) == "Trial ends Dec 18, 2026 · 1 day remaining")
+        #expect(L10n.proTrialRemaining(1, bundle: en, locale: enLocale) == "1\u{00A0}day remaining")
+        #expect(L10n.proTrialRemaining(3, bundle: en, locale: enLocale) == "3\u{00A0}days remaining")
+        #expect(L10n.proTrialEnds("Dec 18, 2026", remaining: 1, bundle: en, locale: enLocale) == "Trial ends Dec 18, 2026 · 1\u{00A0}day remaining")
         let (fr, frLocale) = try words("fr")
-        #expect(L10n.proTrialRemaining(1, bundle: fr, locale: frLocale) == "1 jour restant")
-        #expect(L10n.proTrialRemaining(2, bundle: fr, locale: frLocale) == "2 jours restants")
+        #expect(L10n.proTrialRemaining(1, bundle: fr, locale: frLocale) == "1\u{00A0}jour restant")
+        #expect(L10n.proTrialRemaining(2, bundle: fr, locale: frLocale) == "2\u{00A0}jours restants")
         let (es, esLocale) = try words("es")
-        #expect(L10n.proTrialRemaining(1, bundle: es, locale: esLocale) == "queda 1 día")
-        #expect(L10n.proTrialRemaining(3, bundle: es, locale: esLocale) == "quedan 3 días")
+        #expect(L10n.proTrialRemaining(1, bundle: es, locale: esLocale) == "queda 1\u{00A0}día")
+        #expect(L10n.proTrialRemaining(3, bundle: es, locale: esLocale) == "quedan 3\u{00A0}días")
     }
 
     /// The paywall still opens on Yearly, whether or not there is a trial
