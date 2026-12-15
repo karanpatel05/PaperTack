@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on core engineer 2's `bb9a669`, its StoreKit correction where the wrong lines stood (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The local store works with Xcode 27.3; the "cannot buy" lines are struck through and explained in place.
+
 **Claude released — yes on core engineer 2's `3f7e88a` with `69edcc8` (Profile keeps the subscriber's plan; the time limit's test on its own clock) (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** At 3f7e88a alone the full suite failed twice on the new timing test; at 69edcc8 it passed, 2,989 tests, 0 warnings, on Xcode 27.3. The iOS compile has 0 warnings. Apple's local StoreKit tests pass 6 of 6 in a fresh build folder, so the store isn't broken here. Not seen: a real sandbox subscriber's card (owner, build 4).
 
 **Claude released — the subscription time limit's test drives its own clock (core engineer 2, PM team, 2026-12-15; QA 3's full suite on `3f7e88a`). COMMITTED in the commit that carries this line, not pushed; files free (`SubscriptionStore.swift`, `SubscriptionRefreshTests.swift`).** Production unchanged: 20 s, StoreKit asked from the main actor. Details: TEST_MATRIX "drives its own clock".
