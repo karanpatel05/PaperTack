@@ -15,21 +15,21 @@ import Testing
         let url = try #require(ResourceBundle.ui.url(forResource: "Subscriptions", withExtension: "plist"))
         let read = try SubscriptionConfiguration.read(plist: Data(contentsOf: url))
         #expect(read.productIDs == ["papertack.pro.monthly", "papertack.pro.yearly"])
-        #expect(read.privacyURL?.absoluteString == "https://karanpatel05.github.io/PaperTack/privacy.html")
-        #expect(read.termsURL?.absoluteString == "https://karanpatel05.github.io/PaperTack/terms.html")
-        #expect(read.supportURL?.absoluteString == "https://karanpatel05.github.io/PaperTack/support.html")
+        #expect(read.privacyURL?.absoluteString == "https://papertack-website.vercel.app/privacy.html")
+        #expect(read.termsURL?.absoluteString == "https://papertack-website.vercel.app/terms.html")
+        #expect(read.supportURL?.absoluteString == "https://papertack-website.vercel.app/support.html")
         #expect(read.canPurchase && !read.isLocalTestStore)
     }
 
     /// Product IDs never come without both legal pages, each https and real.
     @Test func productIDsWithoutBothLegalPagesAreRefused() throws {
         let ids = ["papertack.pro.monthly", "papertack.pro.yearly"]
-        let privacy = "https://karanpatel05.github.io/PaperTack/privacy.html", terms = "https://karanpatel05.github.io/PaperTack/terms.html"
+        let privacy = "https://papertack-website.vercel.app/privacy.html", terms = "https://papertack-website.vercel.app/terms.html"
         for values: [String: Any] in [
             ["ProductIDs": ids],
             ["ProductIDs": ids, "PrivacyURL": privacy],
             ["ProductIDs": ids, "TermsURL": terms],
-            ["ProductIDs": ids, "PrivacyURL": privacy, "TermsURL": "http://karanpatel05.github.io/PaperTack/terms.html"],
+            ["ProductIDs": ids, "PrivacyURL": privacy, "TermsURL": "http://papertack-website.vercel.app/terms.html"],
             ["ProductIDs": ids, "PrivacyURL": "https://example.com/privacy", "TermsURL": terms],
         ] {
             #expect(throws: SubscriptionConfiguration.ReadError.missingLegalPages, "\(values)") {

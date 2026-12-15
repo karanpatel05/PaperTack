@@ -8,7 +8,7 @@
 <string>papertack.pro.monthly</string>
 <string>papertack.pro.yearly</string>
 </array>
-<key>PrivacyURL</key><string>https://karanpatel05.github.io/PaperTack/privacy.html</string>
-<key>TermsURL</key><string>https://karanpatel05.github.io/PaperTack/terms.html</string>
-<key>SupportURL</key><string>https://karanpatel05.github.io/PaperTack/support.html</string>
+<key>PrivacyURL</key><string>https://papertack-website.vercel.app/privacy.html</string>
+<key>TermsURL</key><string>https://papertack-website.vercel.app/terms.html</string>
+<key>SupportURL</key><string>https://papertack-website.vercel.app/support.html</string>
 </dict></plist>

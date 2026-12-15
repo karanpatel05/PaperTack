@@ -1,3 +1,24 @@
+## 2026-12-15 — The app's Privacy, Terms and Support links on the Vercel site; app-ads.txt at its root (Claude, release engineer, PM team)
+
+The owner made https://papertack-website.vercel.app PaperTack's official website ("Yes, use Vercel", answering the PM's proposal: the app's links there, and app-ads.txt with the AdMob publisher ID at its root; GitHub Pages stays up for builds 1–4). For build 5.
+
+**What changed**
+- `Sources/PaperTackUI/Resources/Subscriptions.plist`: `PrivacyURL`, `TermsURL` and `SupportURL` are `https://papertack-website.vercel.app/privacy.html`, `/terms.html` and `/support.html` (were the `karanpatel05.github.io/PaperTack/` pages).
+- `Tests/PaperTackUITests/SubscriptionConfigurationTests.swift`: the shipped plist is expected to name the Vercel pages; the refusal test's sample URLs moved to the same host.
+- New `website/app-ads.txt`: one line in Google's form, `google.com, pub-<publisher ID>, DIRECT, f08c47fec0942fa0`. The publisher ID is the one inside the AdMob app ID in the git-ignored signing file (both ad units belong to the same publisher). It is the only value from that file in the repo: app-ads.txt is public by design, and the owner approved it. The release engineer's commit guard now also refuses the publisher ID and its number on their own, anywhere but in Google's line in this one file.
+- Nothing else in `Sources` or `Apps` names the old host.
+
+| Check (clean copy at `0858c9c` plus this change; `b163cb6` and `1c2b02a`, which came after, touch only docs and website pages) | Outcome |
+|---|---|
+| Test first: the new test against the old plist | **Failed as it should**: `theShippedPlistSellsTheTwoPlansWithTheirLegalPages`, 3 issues (the three URLs); the other 2 tests passed. |
+| `./scripts/test.sh --filter "SubscriptionConfigurationTests\|SubscriptionStore\|Subscription"` with the new plist | **Passed: 27 tests in 6 suites** (and 1 in a second run), exit 0, no warnings. |
+| `plutil -lint` on the plist | OK. |
+| The commit guard, on a private index | Allowed: this `app-ads.txt`. Refused (exit 4): the same line in another file; an extra line in `app-ads.txt` with the number; the full AdMob app ID in `app-ads.txt`. |
+| What the Vercel site serves (`curl`, before this commit is pushed) | `/`, `/index.html`, `/privacy.html`, `/terms.html`, `/support.html`: 200, each **byte-identical to `website/` at `origin/main` (`0858c9c`) at the time**. `/website/privacy.html`, `/project.yml`, `/Package.swift`: 404. So Vercel's root directory is `website/`, and `website/app-ads.txt` will be served at `/app-ads.txt` once pushed (404 today). |
+
+**Not done here:** the old links in `docs/APPLE_SETUP.md` and `docs/APP_STORE_LISTING.md`, and the URL fields in App Store Connect (Privacy Policy, Support, Marketing). AdMob looks for app-ads.txt on the developer website the store listing gives, so that listing has to name the Vercel site for the file to count. Build 5's number isn't raised yet.
+
+
 ## 2026-12-15 — Docs, website and store text: the free trial is 3 days (Claude, release docs writer, PM team)
 
 The owner set App Store Connect's introductory offer to 3 days free ("i added for three days"). Asked "3 days or 1 week?", they answered "3 days": both plans, every launch storefront. The PM asked for every mention of the trial's length to follow. Docs and pages only, `Localizable.strings` untouched; nothing run.
