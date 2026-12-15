@@ -124,7 +124,7 @@ The types and fields stay in the schema after their records go. The seed is `tes
    - Claude compares the file with the app's list. The file holds the schema, no records.
 5. **Deploy:** CloudKit Console → **Deploy Schema Changes…** → read the list → **Deploy**. This cannot be undone. As far as the team knows, the Console deploys every pending Development change together, with no way to leave one out.
 6. **Check Production:** Production → Schema → Record Types should show the nine types and their fields. For the exact check, export Production the same way (`--environment production`), and Claude compares it with Development's export.
-7. **TestFlight:** run Script 3 (`docs/DEVICE_TEST_SCRIPTS.md`) on two devices, each with Pro or the free week. If anything stays on "Sync needs attention", Production → **Logs** in the Console names the refused type and field.
+7. **TestFlight:** run Script 3 (`docs/DEVICE_TEST_SCRIPTS.md`) on two devices, each with Pro or the free trial. If anything stays on "Sync needs attention", Production → **Logs** in the Console names the refused type and field.
 
 **Later releases.** A new record type or field must be in Development, and deployed to Production, before the build that writes it reaches TestFlight.
 
@@ -146,7 +146,7 @@ build with the three lines above. The two-device checklist is in TEST_MATRIX.
   |---|---|---|
   | Monthly | $0.99 | Apple's equivalent of US $0.99 |
   | Annual | $7.99 | Apple's equivalent of US $7.99 |
-  | Introductory offer | A free one-week trial for new subscribers (owner, 2026-12-10) | The same free week |
+  | Introductory offer | A 3-day free trial for new subscribers (owner, 2026-12-15) | The same 3 days |
 
   **Setting it in App Store Connect.** Do this for each of the two subscriptions (Apple's help: [Manage pricing for auto-renewable subscriptions](https://developer.apple.com/help/app-store-connect/manage-subscriptions/manage-pricing-for-auto-renewable-subscriptions/), read 2026-12-10):
   1. Apps → PaperTack → **Subscriptions** in the sidebar → the subscription group → the subscription.
@@ -160,12 +160,12 @@ build with the three lines above. The two-device checklist is in TEST_MATRIX.
   - A price decrease applies to existing subscribers automatically.
   - A price increase above Apple's thresholds needs their consent ([Auto-renewable subscription price increase thresholds](https://developer.apple.com/help/app-store-connect/reference/in-app-purchases-and-subscriptions/auto-renewable-subscription-price-increase-thresholds/)).
 
-  **The introductory offer: a free week** (owner, 2026-12-10: "also free trial for a week").
-  - Both plans start with one free week for new subscribers, in every storefront where the app is sold. The PM took "a week" as applying to both plans; the owner can narrow it to one.
+  **The introductory offer: 3 days free** (owner, 2026-12-15: "i added for three days", then "3 days" to the PM's "3 days or 1 week?"; it was a week from 2026-12-10).
+  - Both plans start with 3 free days for new subscribers, in every storefront where the app is sold. The owner has set it in App Store Connect.
   - The brief's US$19.99 first year is dropped for good.
-  - **The app already describes exactly this offer.** The paywall says "Start 7-day free trial" and "7 days free, then …" only when App Store Connect has a free one-week introductory offer and StoreKit says the person is eligible (`SubscriptionStore`: `hasSevenDayTrial`, `isEligibleForIntroOffer`; `docs/PRO_SUBSCRIPTIONS.md`). The local StoreKit test file has the same free `P1W` offer on both plans.
+  - **The app's words follow later.** The paywall says "Start 7-day free trial" and "7 days free, then …" only when App Store Connect has a free offer of exactly seven days or one week and StoreKit says the person is eligible (`SubscriptionStore`: `hasSevenDayTrial`, `isEligibleForIntroOffer`; `docs/PRO_SUBSCRIPTIONS.md`). So with 3 days it shows no trial line yet. Core engineer 2 is changing it to show the length the App Store offers. The local StoreKit test file still has a free week (`P1W`) on both plans.
 
-  **Setting up the free week in App Store Connect.** Do this for each of the two subscriptions (Apple's help: [Set up introductory offers for auto-renewable subscriptions](https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-up-introductory-offers-for-auto-renewable-subscriptions), read 2026-12-10):
+  **Setting up the free trial in App Store Connect.** Do this for each of the two subscriptions (Apple's help: [Set up introductory offers for auto-renewable subscriptions](https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-up-introductory-offers-for-auto-renewable-subscriptions), read 2026-12-10):
   1. Apps → PaperTack → **Subscriptions** → the subscription group → the subscription.
   2. Under **Subscription Prices**, open the subscription's pricing and choose **Set up Introductory Offer**.
   3. **Countries or regions:** choose the same ones as the app (section 7). Click **Next**.
@@ -174,13 +174,13 @@ build with the three lines above. The two-device checklist is in TEST_MATRIX.
      - If an end date is asked for, choose one well ahead, and set up the next offer before it passes. Each storefront can hold one current and one future introductory offer.
 
      Click **Next**.
-  5. **Offer type:** **Free**. **Duration:** **1 Week**. Click **Next**, then **Confirm**.
+  5. **Offer type:** **Free**. **Duration:** **3 Days**. Click **Next**, then **Confirm**.
 
   An introductory offer can't be edited once it exists: to change one, delete it and set it up again. A new offer that overlaps an existing one replaces it.
 
-  **Who gets it.** Apple lets each customer "redeem one introductory offer per subscription group" ([Apple: auto-renewable subscriptions](https://developer.apple.com/app-store/subscriptions/)). Monthly and yearly are in one group, so a person gets the free week once, on either plan. The app asks StoreKit (`isEligibleForIntroOffer`) and shows the trial only when it applies.
+  **Who gets it.** Apple lets each customer "redeem one introductory offer per subscription group" ([Apple: auto-renewable subscriptions](https://developer.apple.com/app-store/subscriptions/)). Monthly and yearly are in one group, so a person gets the free trial once, on either plan. The app asks StoreKit (`isEligibleForIntroOffer`) and shows the trial only when it applies.
 
-  **What the paywall must show** (same page): how long the free trial lasts, and the full renewal price, shown clearly. The app shows "7 days free, then [price]".
+  **What the paywall must show** (same page): how long the free trial lasts, and the full renewal price, shown clearly. The App Store's purchase sheet shows both. The app's own line gives the App Store's length once core engineer 2's change lands (above).
 
 - Localize the subscription display names and descriptions in English, French and Spanish.
 - **Keep the iPhone and iPad app off Apple silicon Macs.** There is a native Mac app, and the iPad build would show ads on a Mac.
@@ -387,7 +387,7 @@ Checked against Apple's and Google's own pages on 2026-12-10. Each item says wha
    - **A US state regulations message** (a "Do Not Sell or Share" link for 26 US states) is optional in Google's help, which leaves the legal need to you ([Google](https://support.google.com/admob/answer/10862202)). Ask the lawyer.
 
 9. **Storefronts with their own rules that need nothing from you.**
-   - **South Korea:** since 14 February 2025, a customer whose free trial or discounted offer turns into the full price must agree again within 30 days. The App Store asks them ([Apple news](https://developer.apple.com/news/?id=bo1b122z)). PaperTack's free week is such an offer (section 3), so expect some Korean trials to end without this consent.
+   - **South Korea:** since 14 February 2025, a customer whose free trial or discounted offer turns into the full price must agree again within 30 days. The App Store asks them ([Apple news](https://developer.apple.com/news/?id=bo1b122z)). PaperTack's 3-day free trial is such an offer (section 3), so expect some Korean trials to end without this consent.
    - **Russia:** since 1 April 2026, purchases and renewals work only from an Apple Account balance, and a subscription ends if Apple can't bill ([Apple support](https://support.apple.com/en-us/126891)). Where the plans aren't offered, the app shows no ads (item 2).
    - **Vietnam's licence** applies to games, so not to PaperTack.
    - **Japan:** nothing needed for In-App Purchase. Apple collects consumption tax on sales by developers outside Japan.

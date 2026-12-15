@@ -19,7 +19,7 @@ PaperTack keeps documents and handwritten notes together: scan or import PDFs, p
 
 FREE AND PRO
 Free: scanning, importing, the library, reading, pen/highlighter/eraser, three notebooks, PDF/JPEG/PNG export (with a small "PaperTack" mark), backup.
-Pro (auto-renewable, monthly or yearly, one-week free trial): unlimited notebooks, text recognition and search in scans, searchable PDF/text/Word export, password-protected PDFs, merge/split/extract pages, shapes and text markup, signatures, saving filled PDF forms, Compress, Redact, exports with no watermark or with your own watermark text, and Summarize, Ask and Key Details (on-device AI). Existing work is never locked or removed when a subscription ends.
+Pro (auto-renewable, monthly or yearly, 3-day free trial): unlimited notebooks, text recognition and search in scans, searchable PDF/text/Word export, password-protected PDFs, merge/split/extract pages, shapes and text markup, signatures, saving filled PDF forms, Compress, Redact, exports with no watermark or with your own watermark text, and Summarize, Ask and Key Details (on-device AI). Existing work is never locked or removed when a subscription ends.
 
 THE PAYWALL
 - Home > Profile (the person button, top right) > Upgrade to Pro, with Restore Purchases and Manage Subscription.
@@ -89,8 +89,8 @@ Source: `Sources/PaperTackUI/ProFeature.swift` (the one list; the paywall is bui
 **When Pro ends:** nothing is removed or locked. Recognized text, annotations and documents stay, existing work stays viewable and exportable, and an operation already running finishes. iCloud sync pauses until Pro is back (`docs/PRO_SUBSCRIPTIONS.md`).
 
 **The subscription:**
-- monthly and yearly auto-renewable products in one group, each with a free one-week introductory offer;
-- product IDs `papertack.pro.monthly` and `papertack.pro.yearly` (`Subscriptions.plist`, `ee2e9c8`); prices come from the App Store. `[OWNER: confirm the prices, the free week and the territories in App Store Connect; the owner's prices are US $0.99 a month and $7.99 a year]`;
+- monthly and yearly auto-renewable products in one group, each with a free 3-day introductory offer (owner, 2026-12-15);
+- product IDs `papertack.pro.monthly` and `papertack.pro.yearly` (`Subscriptions.plist`, `ee2e9c8`); prices come from the App Store. `[OWNER: confirm the prices, the 3-day free trial and the territories in App Store Connect; the owner's prices are US $0.99 a month and $7.99 a year]`;
 - the paywall shows the renewal terms, Restore Purchases, Terms of Use, Privacy Policy and Support. The three URLs are in `Subscriptions.plist` (`ee2e9c8`) and on GitHub Pages, republished by the PM on 2026-12-12. `[OWNER: check they still open just before you submit]`.
 - **No sandbox tester note is needed:** there is no login, and App Review buys with its own sandbox account. `[OWNER: add one only if you want to point the reviewer at something specific]`
 

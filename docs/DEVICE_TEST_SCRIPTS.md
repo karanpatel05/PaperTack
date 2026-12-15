@@ -139,7 +139,7 @@ Checklist item: "M3 notebooks verified, including Apple Pencil on hardware".
   3. Add the three iCloud lines to `Config/Signing.local.xcconfig`, run `xcodegen generate`, and rebuild.
 - **For a build run from Xcode**, the Development environment creates its record types the first time each kind of thing is saved; step 2 below does that.
 - **For a TestFlight build**, the schema must first be deployed to **Production** in CloudKit Console. That deploy is your step to approve (`docs/APPLE_SETUP.md`, "Production").
-- **Pro on both devices, in a TestFlight or App Store build.** Sync is Pro (owner, 2026-12-12). A Release build (TestFlight or the App Store) reads the product IDs in `Subscriptions.plist` (since `ee2e9c8`) and needs Pro, or the free week, on both devices to sync. A Debug build run from Xcode ignores them unless launched with `-PaperTackDebugRealProducts YES`, so it has the boundary off and syncs without Pro: runs of steps 15 to 20 from Xcode need no new argument.
+- **Pro on both devices, in a TestFlight or App Store build.** Sync is Pro (owner, 2026-12-12). A Release build (TestFlight or the App Store) reads the product IDs in `Subscriptions.plist` (since `ee2e9c8`) and needs Pro, or the free trial, on both devices to sync. A Debug build run from Xcode ignores them unless launched with `-PaperTackDebugRealProducts YES`, so it has the boundary off and syncs without Pro: runs of steps 15 to 20 from Xcode need no new argument.
 - **Two devices** (or a device and a Mac) signed in to the same Apple Account, each running a build made with those lines.
 - **For steps 15 to 20, a build with today's seven sync fixes** (2026-12-11), on both devices:
   - `51b2423`: learning that iCloud's data was deleted no longer ends the app;
@@ -340,7 +340,7 @@ Checklist item: "Storage-full, low-memory and interrupted-import recovery tested
 
 **Steps:**
 1. Launch PaperTack and open Profile, then the Pro offer.
-   *Expected:* both plans, Monthly then Yearly, with Yearly selected (`03f16c0`), and prices from the App Store, not typed into the app. A free trial appears only if you set one up in App Store Connect: then the billing line reads "7 days free, then … per year, billed annually." If the plans don't load, it says "Subscriptions are unavailable right now. You can continue with Free.": record it, and try Retry.
+   *Expected:* both plans, Monthly then Yearly, with Yearly selected (`03f16c0`), and prices from the App Store, not typed into the app. A free trial appears only where App Store Connect has one (3 days since 2026-12-15) and the account is eligible. Until core engineer 2's change lands, a build shows a trial only for a seven-day offer, so with 3 days expect no trial line: record what it shows. After the change, the billing line gives the App Store's length before "… then … per year, billed annually." If the plans don't load, it says "Subscriptions are unavailable right now. You can continue with Free.": record it, and try Retry.
 2. Keep the yearly plan selected.
    *Expected:* Apple's purchase sheet shows **[Environment: Sandbox]**. If it doesn't, stop: you're not in the sandbox.
    - Sign in with the sandbox tester when asked. After the first attempt, the device's Settings → Developer shows a Sandbox Apple Account entry.

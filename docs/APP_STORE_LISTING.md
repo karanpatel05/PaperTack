@@ -60,7 +60,7 @@ App Store Connect → Apps → **+** → New App.
 1. **Price.** Pricing and Availability → price **Free** (USD 0.00).
 2. **Countries.** App Availability → choose countries yourself: everything except the 31 European storefronts listed in `docs/APPLE_SETUP.md` §7, item 1.
 3. **iPhone and iPad app on Apple silicon Macs:** off. The Mac has its own app (`docs/APPLE_SETUP.md` §3).
-4. **Subscriptions.** Sidebar → Subscriptions → create one group, **PaperTack Pro**, with two auto-renewable subscriptions. Prices, the free week and the country list are step by step in `docs/APPLE_SETUP.md` §3. For each subscription also add:
+4. **Subscriptions.** Sidebar → Subscriptions → create one group, **PaperTack Pro**, with two auto-renewable subscriptions. Prices, the free trial and the country list are step by step in `docs/APPLE_SETUP.md` §3. For each subscription also add:
    - a display name and description in all three languages (section 6, "Subscriptions");
    - a review screenshot: one picture of the paywall, taken from the build;
    - the same countries as the app.
@@ -212,7 +212,7 @@ GOOD TO KNOW
 • When a subscription ends, nothing is locked or removed. Your documents and what you made with Pro stay yours to open and export.
 
 SUBSCRIPTION
-PaperTack Pro is a monthly or yearly auto-renewing subscription, with a one-week free trial for new subscribers. Payment is charged to your Apple Account. It renews automatically unless cancelled at least 24 hours before the end of the period. Manage or cancel it in your Apple Account settings.
+PaperTack Pro is a monthly or yearly auto-renewing subscription, with a 3-day free trial for new subscribers. Payment is charged to your Apple Account. It renews automatically unless cancelled at least 24 hours before the end of the period. Manage or cancel it in your Apple Account settings.
 
 Terms of Use: https://karanpatel05.github.io/PaperTack/terms.html
 Privacy Policy: https://karanpatel05.github.io/PaperTack/privacy.html
@@ -290,7 +290,7 @@ BON À SAVOIR
 • Quand un abonnement prend fin, rien n’est verrouillé ni supprimé. Vos documents et ce que vous avez créé avec Pro restent à vous, à ouvrir et à exporter.
 
 ABONNEMENT
-PaperTack Pro est un abonnement mensuel ou annuel à renouvellement automatique, avec une semaine d’essai gratuit pour les nouveaux abonnés. Le paiement est porté à votre compte Apple. L’abonnement se renouvelle automatiquement, sauf s’il est annulé au moins 24 heures avant la fin de la période. Gérez-le ou annulez-le dans les réglages de votre compte Apple.
+PaperTack Pro est un abonnement mensuel ou annuel à renouvellement automatique, avec un essai gratuit de 3 jours pour les nouveaux abonnés. Le paiement est porté à votre compte Apple. L’abonnement se renouvelle automatiquement, sauf s’il est annulé au moins 24 heures avant la fin de la période. Gérez-le ou annulez-le dans les réglages de votre compte Apple.
 
 Conditions d’utilisation : https://karanpatel05.github.io/PaperTack/terms.html
 Politique de confidentialité : https://karanpatel05.github.io/PaperTack/privacy.html
@@ -368,7 +368,7 @@ BUENO SABER
 • Cuando termina una suscripción, nada se bloquea ni se elimina. Tus documentos y lo que hiciste con Pro siguen siendo tuyos para abrir y exportar.
 
 SUSCRIPCIÓN
-PaperTack Pro es una suscripción mensual o anual que se renueva automáticamente, con una semana de prueba gratis para nuevos suscriptores. El pago se carga a tu cuenta de Apple. Se renueva automáticamente a menos que se cancele al menos 24 horas antes del fin del periodo. Adminístrala o cancélala en la configuración de tu cuenta de Apple.
+PaperTack Pro es una suscripción mensual o anual que se renueva automáticamente, con una prueba gratis de 3 días para nuevos suscriptores. El pago se carga a tu cuenta de Apple. Se renueva automáticamente a menos que se cancele al menos 24 horas antes del fin del periodo. Adminístrala o cancélala en la configuración de tu cuenta de Apple.
 
 Términos de uso: https://karanpatel05.github.io/PaperTack/terms.html
 Política de privacidad: https://karanpatel05.github.io/PaperTack/privacy.html

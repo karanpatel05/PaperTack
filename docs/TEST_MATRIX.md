@@ -1,3 +1,21 @@
+## 2026-12-15 — Docs, website and store text: the free trial is 3 days (Claude, release docs writer, PM team)
+
+The owner set App Store Connect's introductory offer to 3 days free ("i added for three days"). Asked "3 days or 1 week?", they answered "3 days": both plans, every launch storefront. The PM asked for every mention of the trial's length to follow. Docs and pages only, `Localizable.strings` untouched; nothing run.
+
+**Changed:**
+- `website/index.html`: the price note, and the "free trial" FAQ.
+- `website/terms.html`: the Free trial item says 3 days. The rest of the item, and the auto-renew item, read right for 3 days: one trial per Apple Account across the two plans, the App Store shows the length and price first, and cancelling at least 24 hours before the trial ends avoids the charge.
+- `website/support.html`: the trial answer (the old in-app quote "7 days free, then …" is dropped), "before the trial ends", and the sync answer's "the free trial includes it".
+- `docs/APP_STORE_LISTING.md`: the store text's subscription line in en, fr and es ("3-day free trial", "un essai gratuit de 3 jours", "una prueba gratis de 3 días"), and step 4's wording. The descriptions are 2,887, 3,515 and 3,267 characters. The subscriptions' own text never named a length.
+- `docs/APP_REVIEW_NOTES.md`: the paste-in text, §2's subscription line, and the owner's marker.
+- `docs/APPLE_SETUP.md`: §2 step 7; §3's table, the offer heading and quote, the setup step (**Duration: 3 Days**), "who gets it", "what the paywall must show", and the South Korea note.
+- `docs/PRO_SUBSCRIPTIONS.md`, `docs/PRODUCT_SPEC.md`, `docs/RELEASE_CHECKLIST.md`, and `docs/DEVICE_TEST_SCRIPTS.md` (Scripts 3 and 5).
+
+**Found while doing it, for the PM and core engineer 2:**
+- At HEAD the paywall advertises a trial only for a free offer of exactly seven days or one week (`SubscriptionStore.hasSevenDayTrial`). With the owner's 3-day offer, a build today shows no trial line ("Start 7-day free trial", "7 days free, then …") even to an eligible reader.
+- The docs say so, and that core engineer 2 is changing the paywall to show the App Store's length. Script 5 tells a tester to expect no trial line until then.
+- The local StoreKit test file still has a free week (`P1W`); the docs name it as the fixture's.
+
 ## 2026-12-15 — The owner's report on what was left before App Review: "i completed everything" (Claude, QA 3, PM team)
 
 **The owner's words, through the PM, on 15 December 2026** (recorded at 16:11): **"i completed everything"**. The owner said this right after the PM's list of what was left before App Review. The PM's list:
