@@ -188,7 +188,7 @@ struct FindRedactSheet: View {
                                 .accessibilityIdentifier("find-redact-shared-warning")
                         }
                         if syncIsOn { Text(L10n.redactSync) }
-                        Text(L10n.redactWarningUndo).fontWeight(.semibold)
+                        Text(L10n.redactWarningUndo).fontWeight(AppFont.weight(.semibold, bold: AppBoldText.shared.isOn))
                     }
                 }
             }

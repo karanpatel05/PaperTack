@@ -47,4 +47,22 @@ import Testing
         }
         #expect(chained.isEmpty, "use Font.app(_:weight:) at \(chained.count) places: \(chained.sorted().prefix(20))")
     }
+
+    /// A `.fontWeight(_:)` set to a weight of its own keeps it with Bold Text
+    /// on, while the words around it go a step heavier: Find & Redact's
+    /// "cannot be undone" lost its emphasis that way. It takes the rule's
+    /// weight, `AppFont.weight(_:bold:)`.
+    @Test func noViewSetsAFontWeightOfItsOwn() throws {
+        let literal = try NSRegularExpression(pattern: #"\.fontWeight\(\s*\."#)
+        let files = FileManager.default.enumerator(at: Self.sources, includingPropertiesForKeys: nil)?
+            .compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" } ?? []
+        var own: [String] = []
+        for file in files {
+            for (index, line) in try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n").enumerated()
+            where literal.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) != nil {
+                own.append("\(file.lastPathComponent):\(index + 1)")
+            }
+        }
+        #expect(own.isEmpty, "use AppFont.weight(_:bold:) at \(own.sorted())")
+    }
 }

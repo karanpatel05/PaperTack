@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Bold Text: the app's own typeface follows the reader's setting on iPhone and iPad, live; the Mac unchanged (feature engineer 2, PM team, 2026-12-15; QA 3's finding, the PM's option (a), commit 2 of 2 after `9580c9c`). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/Typography.swift`, `Sources/PaperTackUI/FindRedactSheet.swift` (one line), `Tests/PaperTackUITests/ChainedFontWeightTests.swift`, new `Tests/PaperTackUITests/BoldTextWeightTests.swift`, new `Apps/iOS/UITests/BoldTextUITests.swift`).** Debug-only `-PaperTackDebugBoldText YES` turns it on for tests. Details: TEST_MATRIX "Bold Text: the app's own typeface".
+
 **Claude released — yes on feature engineer 2's `9580c9c`, font weights through `Font.app(_:weight:)` with no change on screen (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** All 140 changed lines ask for the same font (132 by rule, 8 read by hand). The full suite passes, 2,991 with 0 warnings, and the iOS compile has 0 warnings. Also cd438bf's compile line.
 
 **Claude released — typography call sites: every weight of the app's face asked for through `Font.app(_:weight:)`, not chained, with no change on screen (141 sites in 57 files; feature engineer 2, PM team, 2026-12-15; the PM's option (a), commit 1 of 2 for Bold Text). COMMITTED in the commit that carries this line, not pushed; files free, the claimed font lines included.** New `Tests/PaperTackUITests/ChainedFontWeightTests.swift` fails on a weight chained on `Font.app`. Bold Text itself is commit 2. Details: TEST_MATRIX "weights asked for through Font.app".
