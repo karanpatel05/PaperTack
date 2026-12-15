@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — build number 4 for the next TestFlight build (PM; owner: "build new version"; release engineer, PM team, 2026-12-15). COMMITTED in the commit that carries this line, not pushed; files free.** `CURRENT_PROJECT_VERSION` is 4 in `project.yml`, and in the dev script's Mac Info.plist; the version stays 1.0.0. The build waits for the PM's "ready to build" and the owner's own yes in the release engineer's session. Details: TEST_MATRIX "Build number 4".
+
 **Claude released — Bold Text: the app's own typeface follows the reader's setting on iPhone and iPad, live; the Mac unchanged (feature engineer 2, PM team, 2026-12-15; QA 3's finding, the PM's option (a), commit 2 of 2 after `9580c9c`). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/Typography.swift`, `Sources/PaperTackUI/FindRedactSheet.swift` (one line), `Tests/PaperTackUITests/ChainedFontWeightTests.swift`, new `Tests/PaperTackUITests/BoldTextWeightTests.swift`, new `Apps/iOS/UITests/BoldTextUITests.swift`).** Debug-only `-PaperTackDebugBoldText YES` turns it on for tests. Details: TEST_MATRIX "Bold Text: the app's own typeface".
 
 **Claude released — yes on feature engineer 2's `9580c9c`, font weights through `Font.app(_:weight:)` with no change on screen (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** All 140 changed lines ask for the same font (132 by rule, 8 read by hand). The full suite passes, 2,991 with 0 warnings, and the iOS compile has 0 warnings. Also cd438bf's compile line.

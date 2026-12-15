@@ -1,3 +1,21 @@
+## 2026-12-15 — Build number 4 for the next TestFlight build (Claude, release engineer, PM team)
+
+The owner asked for another TestFlight build ("build new version", through the PM, 2026-12-15). App Store Connect needs a new build number for each upload of a version.
+
+**What changed**
+- `project.yml`: `CURRENT_PROJECT_VERSION` "3" → **"4"**. `MARKETING_VERSION` stays "1.0.0".
+- `scripts/build-mac-app.sh`: the dev app's own Info.plist says build 4 as well.
+- `xcodegen generate` was run in the checkout and in the clean copy (the project is git-ignored).
+
+| Check (clean copy at `01c063c` plus this change) | Outcome |
+|---|---|
+| `xcodebuild -showBuildSettings -configuration Release`, both schemes | `PaperTack-iOS` and `PaperTack-macOS`: `CURRENT_PROJECT_VERSION = 4`, `MARKETING_VERSION = 1.0.0`. |
+| `bash -n scripts/build-mac-app.sh`; executable bit | OK; kept. |
+| `./scripts/test.sh --filter "EntitlementsTests\|PrivacyManifestTests"` | **Not run yet.** The machine was busy (load about 14, QA's simulator booted), so the compile waits for the release engineer's machine slot, at the ready commit before the archives. |
+
+**Next:** the build is made only after the PM's "ready to build" at a cleared commit, in a clean copy, on QA's machine slot. It is uploaded for internal testing only, and only on the owner's own yes in the release engineer's session.
+
+
 ## 2026-12-15 — Bold Text: the app's own typeface follows the reader's setting, live, on iPhone and iPad; the Mac unchanged (Claude, feature engineer 2, PM team)
 
 QA 3 found that Bold Text changed nothing in PaperTack's text: iOS makes only its own fonts heavier, and the spike showed SwiftUI doesn't carry the setting to a custom face (`\.legibilityWeight` forced to `.bold`: Home's words exactly as wide). Commit 1 of 2 (`9580c9c`) put every weight of the face through `Font.app(_:weight:)`. This is commit 2.
