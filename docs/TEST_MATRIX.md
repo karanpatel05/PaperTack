@@ -1,3 +1,20 @@
+## 2026-12-15 — A flaky recognition test made order-proof: the library's own sweep may read the page first (Claude, core engineer 2, PM team)
+
+From QA 3's flaky list (`qa3-flaky-tests-2026-12-15.md`, section 1; the owner: "Send to engineers"). `RecognitionWorkflowTests/aWordPrintedOnThePageFindsTheDocumentOnlyAfterRecognition` failed once in about 49 full suites, at `b29f475`, with "await matches(library, "Quarterly").isEmpty". Alone it passed 40 of 40.
+- **The cause** (QA 3): `LibrarySession` starts `AutomaticTextRecognizer` when the library opens and on every change, including the import. In tests, with no products, `allows(.textRecognition)` is true. QA 3's probe saw the sweep read the scan in 0.10–0.31 s. The test's "nothing matches yet" check usually beat it, but not under a full suite's load.
+- **The fix** (test code only): the first check says what the test means in any order: **a hit on the printed word must come with a stored recognition**, whoever made it.
+  - The search runs first, then the store is asked. A recognition is saved before the search can find its words, so a hit can never come first.
+  - QA 3's one-line form (`found.isEmpty || (try await …) != nil`) does not compile, because `||` takes a non-async autoclosure. So both are read into locals first.
+  - The manual steps after it are unchanged and hold either way: `recognizeText()` reads the page again and saves over the sweep's result with the same engine and revision, and `isRecognizing` is the document's own run.
+
+| Check | Result |
+|---|---|
+| **Probe, not committed:** the old check, with `while let work = session.backgroundTextWork { await work.value }` before it so the sweep wins (clean copy at `83efd15`) | 12:24:09 to 12:24:25, load 1.31: **failed, as QA 3's suite did: 2 tests in 1 suite, 1 issue,** "await matches(library, "Quarterly").isEmpty". The race is the cause. |
+| Probe: the new check, with the same wait | 12:24:31 to 12:24:45: **pass, 2 tests in 1 suite.** |
+| The committed tree (no wait), `./scripts/test.sh --filter RecognitionWorkflowTests --maximum-repetitions 20` | 12:24:52 to 12:25:17, load 1.92: **pass.** Each of the suite's 2 tests started 20 times (repetitions 1–20), none failed, 14.1 s. 0 warnings in all three runs. |
+
+**Still to run:** QA 3's own repetitions and a full suite on this commit.
+
 ## 2026-12-15 — The subscription time limit's test drives its own clock (Claude, core engineer 2, PM team)
 
 QA 3's two full suites on `3f7e88a` (the first, then 11:17 to 11:19:45): `SubscriptionRefreshTests/aCallThatNeverReturnsEndsAsTimedOut` failed both checks every time, in 8.2 s and 7.9 s. Alone it passed 3 of 3 in 0.1 s. So `3f7e88a` is not cleared until this is in and a full suite passes.

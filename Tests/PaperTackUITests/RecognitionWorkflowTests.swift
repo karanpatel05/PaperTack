@@ -47,8 +47,18 @@ import PaperTackTestSupport
         let id = try #require(library.items.first?.id)
         let env = try #require(session.environment)
 
-        // The word is on the paper, not in the title, so nothing matches yet.
-        #expect(await matches(library, "Quarterly").isEmpty)
+        let page = try await env.store.pages(of: id)[0]
+
+        // The word is on the paper, not in the title, so it finds the document
+        // only once a recognition of the page is stored. The library's own
+        // background pass (`AutomaticTextRecognizer`, started when the library
+        // opens and on every change) may already have read the page: under a
+        // full suite's load it once had (QA 3, 2026-12-15). So a hit here must
+        // come with a stored recognition, whoever made it. Searched first, then
+        // asked: a recognition is saved before the search can find its words.
+        let found = await matches(library, "Quarterly")
+        let recognized = try await env.store.recognition(for: page.id) != nil
+        #expect(found.isEmpty || recognized, "found by a printed word with no recognition stored")
 
         let document = DocumentModel(itemID: id, session: session)
         await document.load()
@@ -60,7 +70,6 @@ import PaperTackTestSupport
         #expect(await matches(library, "statement") == [id])
         #expect(await matches(library, "mortgage").isEmpty)
 
-        let page = try await env.store.pages(of: id)[0]
         let stored = try #require(try await env.store.recognition(for: page.id))
         #expect(stored.status == .completed)
         #expect(stored.engineVersion == TextRecognizer.engineVersion)
