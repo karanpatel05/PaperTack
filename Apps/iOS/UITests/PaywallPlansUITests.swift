@@ -62,8 +62,9 @@ import StoreKitTest
         return app
     }
 
-    /// Opens the paywall from Profile's Upgrade, which Profile offers only
-    /// once the plans have loaded; skips with the reason where they did not.
+    /// Opens the paywall from Profile's Upgrade. Profile offers Upgrade to a
+    /// free reader whether or not the plans have loaded (`3f7e88a`), so
+    /// whether they came is judged on the paywall itself (`plansOrSkip`).
     private func openFromProfile(_ app: XCUIApplication) throws {
         let profile = app.buttons["home-profile"]
         XCTAssertTrue(profile.waitForExistence(timeout: 20), "no Profile button")
@@ -71,6 +72,27 @@ import StoreKitTest
         let upgrade = app.buttons["profile-upgrade"]
         guard upgrade.waitForExistence(timeout: 10) else { throw XCTSkip(Self.noPlans) }
         upgrade.tap()
+    }
+
+    /// The paywall's line when the store gave it no plans, in each language
+    /// the cases use (`pro.proUnavailable`).
+    private static let unavailableLines = [
+        "Subscriptions are unavailable right now. You can continue with Free.",
+        "Les abonnements sont indisponibles pour le moment. Vous pouvez continuer gratuitement.",
+        "Las suscripciones no están disponibles ahora. Puedes continuar gratis.",
+    ]
+
+    /// The paywall is open and has its plans; or it says there are none to
+    /// buy, and the case is skipped with the reason. On iOS 26.5 Apple's
+    /// local test store gives no plans, and the paywall opened saying so
+    /// while the cases failed "the paywall did not open" (QA 3, 2026-12-15).
+    private func plansOrSkip(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) throws {
+        XCTAssertTrue(app.descendants(matching: .any)["pro-paywall"].waitForExistence(timeout: 15),
+                      "the paywall did not open", file: file, line: line)
+        if app.buttons["pro-plan-yearly"].waitForExistence(timeout: 15) { return }
+        let unavailable = app.staticTexts.matching(NSPredicate(format: "label IN %@", Self.unavailableLines)).firstMatch
+        if unavailable.exists { throw XCTSkip(Self.noPlans) }
+        XCTFail("the paywall is open with neither its plans nor its line saying there are none", file: file, line: line)
     }
 
     /// Both plans, the billing line and the button: on screen, inside the
@@ -140,8 +162,9 @@ import StoreKitTest
             let app = launch(library, language: language, size: "UICTContentSizeCategoryL")
             defer { app.terminate() }
             try openFromProfile(app)
+            try plansOrSkip(app)
             let buy = app.buttons["pro-purchase"]
-            XCTAssertTrue(buy.waitForExistence(timeout: 15), "the paywall did not open in \(language)")
+            XCTAssertTrue(buy.waitForExistence(timeout: 15), "no purchase button in \(language)")
             sleep(1) // the sheet's own rise
             picture(app, "paywall-plans-\(language)")
             expectPlansInSight(app, "when the paywall opens in \(language)")
@@ -180,7 +203,7 @@ import StoreKitTest
         // What a reader sees first, plans or not (the foot says so when the
         // App Store offered none).
         picture(app, "paywall-plans-refused-compress-at-opening")
-        guard app.buttons["pro-plan-yearly"].waitForExistence(timeout: 10) else { throw XCTSkip(Self.noPlans) }
+        try plansOrSkip(app)
         sleep(1)
         picture(app, "paywall-plans-refused-compress")
         expectPlansInSight(app, "when a refusal opens the paywall")
@@ -193,8 +216,8 @@ import StoreKitTest
         let app = launch(try await seed(), language: "es", size: "UICTContentSizeCategoryAccessibilityXXXL")
         defer { app.terminate() }
         try openFromProfile(app)
+        try plansOrSkip(app)
         let yearly = app.buttons["pro-plan-yearly"], buy = app.buttons["pro-purchase"]
-        XCTAssertTrue(yearly.waitForExistence(timeout: 15), "the paywall did not open")
         sleep(1)
         picture(app, "paywall-plans-es-xxxl")
         var flicks = 0

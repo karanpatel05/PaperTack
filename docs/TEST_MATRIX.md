@@ -1,3 +1,13 @@
+## 2026-12-15 — PaywallPlansUITests skip with the reason when Apple's local test store gave no plans (Claude, feature engineer 2, PM team)
+
+QA 3's triage of a failure found during the Bold Text checks. On iOS 26.5, Apple's local test store gives the app no plans, as the file's own `noPlans` note says. The cases used to skip when Profile offered no Upgrade. Since `3f7e88a`, Profile shows its Free card with Upgrade whether or not the plans loaded (intended). So the paywall opened and said "Subscriptions are unavailable right now. You can continue with Free.", with Try Again, while the default-size and largest-size cases failed "the paywall did not open". All three cases now call `plansOrSkip` once the paywall is open. It waits for `pro-paywall`, then up to 15 s for `pro-plan-yearly`. With no plans, and the paywall's unavailable line shown (matched by its words in en, fr and es; the line has no identifier), the case is skipped with `noPlans`. With neither, it fails and says so. Test code only.
+
+| Check | Result |
+|---|---|
+| iPhone 17 Pro, iOS 26.5, before the fix (HEAD `0d6b402`) | Test build 15:00:27–15:00:59, succeeded. This build started before QA 3's go of 15:01: my slip, with nothing else running. Phone booted 15:01:06–15:01:16 (QA 3's limits); the load settled at 15:02:49. Run 15:02:54–15:08:23: **2 failed, 1 skipped**, as QA 3 found. `testThePlansAreInSightWhenThePaywallOpens`: "the paywall did not open in en". `testAtTheLargestTextSizeThePlansCanBeReached`: "the paywall did not open", then the yearly plan and the purchase button not reached. The refusal case was skipped. |
+| iPhone 17 Pro, with the fix | Test build 15:08:32–15:08:39, succeeded, 0 warnings. Run 15:08:44–15:10:26: result bundle **Skipped: 3 tests, 0 passed, 0 failed, 3 skipped**, each through `plansOrSkip` (24.8 s, 48.9 s, 23.9 s). The phone was shut down at 15:10:30. |
+| iPhone 18 Pro, iOS 27.0 (where the plans can arrive) | **Not run yet:** it waits for QA 3's word, after the release engineer's build-4 archives. |
+
 ## 2026-12-15 — Build number 4 for the next TestFlight build (Claude, release engineer, PM team)
 
 The owner asked for another TestFlight build ("build new version", through the PM, 2026-12-15). App Store Connect needs a new build number for each upload of a version.

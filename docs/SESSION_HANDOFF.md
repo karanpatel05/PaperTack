@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — PaywallPlansUITests skip with the reason when Apple's local test store gave no plans, instead of failing "the paywall did not open" (feature engineer 2, PM team, 2026-12-15; QA 3's triage). COMMITTED in the commit that carries this line, not pushed; files free (`Apps/iOS/UITests/PaywallPlansUITests.swift`).** Test code only. Details: TEST_MATRIX "PaywallPlansUITests skip with the reason".
+
 **Claude released — yes on feature engineer 2's `01c063c` (Bold Text) and the release engineer's `1d3aafd` (build number 4), with the triage of the two Bold-off failures (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The full suite passes, 2,995 with 0 warnings. The Export mark-switch test passes on the iPhone, so it was flaky. PaywallPlans' failures are its skip guard, not the app: the paywall opens and says no plans are available, as Apple's local store gives none on iOS 26.5. The test fix goes to feature engineer 2. The plist tests pass at 1d3aafd. No hold on build 4.
 
 **Claude released — build number 4 for the next TestFlight build (PM; owner: "build new version"; release engineer, PM team, 2026-12-15). COMMITTED in the commit that carries this line, not pushed; files free.** `CURRENT_PROJECT_VERSION` is 4 in `project.yml`, and in the dev script's Mac Info.plist; the version stays 1.0.0. The build waits for the PM's "ready to build" and the owner's own yes in the release engineer's session. Details: TEST_MATRIX "Build number 4".
