@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on `e2b78cf` (core engineer 2, the Recognition test made order-proof), `fbb730d` and `cd438bf` (feature engineer 2: the media and French tests made patient; three guards that a tapped watermark tile stays in view) (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Recognition passed 80 runs and the media test 30. The full suite at fbb730d passed 2,989 with 0 warnings. On the iPhone the guards and the French test pass. The Export jump stays open as intermittent.
+
 **Claude released — three guards that a tapped watermark tile stays in view; the Export jump stays open as intermittent (feature engineer 2, PM team, 2026-12-15; the PM's ruling). COMMITTED in the commit that carries this line, not pushed; files free (`Apps/iOS/UITests/WatermarkExportUITests.swift`).** Test code only. Details: TEST_MATRIX "a tapped watermark tile stays in view".
 
 **Claude released — two flaky tests, QA 3's list sections 2 and 3: `MediaPlaybackTests/itPlaysToTheEndAndStartsAgain` (Mac) and `WatermarkExportUITests/testFrenchAtTheLargestTextSizeKeepsEveryControlReachable` (iPhone) (feature engineer 2, PM team, 2026-12-15; the owner: "Send to engineers"). COMMITTED in the commit that carries this line, not pushed; files free (`Tests/PaperTackUITests/MediaPlaybackTests.swift`, `Apps/iOS/UITests/WatermarkExportUITests.swift`).** Test code only. Details: TEST_MATRIX "two flaky tests".

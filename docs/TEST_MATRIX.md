@@ -11,6 +11,8 @@ QA 3 saw the Export form jump about 600 pt on iPhone, in French at the largest t
 | This commit's file | The file that ran at 12:39, plus three lines in `choose()`'s comment. Not built again for that comment. |
 | The jump | **Open, intermittent:** not reproduced on demand. These guards fail with a picture if it comes back. |
 
+**QA 3, 15 December: yes on `cd438bf`** (test only). Its file is the one QA ran at `fbb730d` and at `55af8ed` (the table above), apart from three comment lines in `choose()`; QA compared the two files. The three guards passed in both of QA's runs, and the patient French test passed beside them. **The jump stays open, intermittent:** 5 of 5 of QA's old-test runs on 14 and 15 December, then none in 9 runs since. QA's set-up was ruled out: the same app sources (655 files) and the same bundle ID. The evidence is the `2a97de5` result bundle's recording, kept in QA's drafts (`flaky/fr-attach/`). No container, bundle or team value in the added lines.
+
 ## 2026-12-15 — two flaky tests, QA 3's list sections 2 and 3: the media clip's first look and the French watermark tile (Claude, feature engineer 2, PM team)
 
 The owner: "Send to engineers". From QA 3's write-up (`qa3-flaky-tests-2026-12-15.md`, sections 2 and 3). Test code only.
@@ -25,6 +27,8 @@ The owner: "Send to engineers". From QA 3's write-up (`qa3-flaky-tests-2026-12-1
 | iPhone 17 Pro, the French watermark test before the fix (HEAD's) | Test build 12:31:31–12:32:48, succeeded. The phone booted 12:32:52–12:33:02 (QA 3's limits, 60 s and 300 s), and the load settled under 15 at 12:34:47. Run 12:34:51–12:39:12: **passed**, 1 of 1, in 240 s. This build did not reproduce QA 3's line 136, nor my own run of 13 December. |
 | iPhone 17 Pro, with the fix | Test build 12:39:34–12:39:43, succeeded. Run 12:39:47–12:44:39: **4 tests, 4 passed**, 0 warnings. These were the French test (121 s) and three new stays-in-view tests for the jump: French XXXL (71 s), English XXXL (65 s), English at the default size (28 s). The new tests were in the copy's file for that run, not in this commit, and the French test's code is the same. The phone was shut down at 12:44:55. |
 | What is not shown | Neither failure reproduced in my builds (`build-720d2d31a2c9`), while QA 3's runs fail the French test 5 of 5. The difference between the two set-ups is open (asked of QA 3). |
+
+**QA 3, 15 December: yes on `fbb730d`** (test only). **Media:** `--filter MediaPlaybackTests/itPlaysToTheEndAndStartsAgain --maximum-repetitions 30 --repeat-until fail`, 30 passed, 0 warnings, 13:03:48 to 13:04:24. Full suite at `fbb730d` (QA's probes moved out by name and back after), Xcode 27.3: `Test run with` 964, 119, 427, 369, 407, 551 and 152 tests, **2,989 passed, 0 failing, 0 warnings**, 13:04:33 to 13:06:57. Neither the engineer's held-thread probe nor QA reproduced the old "never started" on demand. The fix rests on the two full-suite failures and the reading of the 1 s clip against the 0.25 s look; its messages now say why the player waits. **French watermark (iPhone 17 Pro, iOS 26.5, QA's set-up):** the patient `testFrenchAtTheLargestTextSizeKeepsEveryControlReachable` passed in 100.8 s (12:53:06 to 12:57:44, with the three guards of `cd438bf`). `choose()` now lets the form settle and reveals the tile again before asking. That keeps this test steady, and would hide the intermittent jump from it; the guards in `cd438bf` are what catch the jump. No container, bundle or team value in the added lines.
 
 ## 2026-12-15 — A flaky recognition test made order-proof: the library's own sweep may read the page first (Claude, core engineer 2, PM team)
 
@@ -42,6 +46,8 @@ From QA 3's flaky list (`qa3-flaky-tests-2026-12-15.md`, section 1; the owner: "
 | The committed tree (no wait), `./scripts/test.sh --filter RecognitionWorkflowTests --maximum-repetitions 20` | 12:24:52 to 12:25:17, load 1.92: **pass.** Each of the suite's 2 tests started 20 times (repetitions 1–20), none failed, 14.1 s. 0 warnings in all three runs. |
 
 **Still to run:** QA 3's own repetitions and a full suite on this commit.
+
+**QA 3, 15 December: yes on `e2b78cf`** (test only). QA's copy at `fbb730d`, which holds it: `--filter RecognitionWorkflowTests --maximum-repetitions 40 --repeat-until fail`, 80 runs of the suite's two tests, no failure, 0 warnings, 13:02:43 to 13:03:48. Full suite at `fbb730d` (QA's probes moved out by name and back after), Xcode 27.3: `Test run with` 964, 119, 427, 369, 407, 551 and 152 tests, **2,989 passed, 0 failing, 0 warnings**, 13:04:33 to 13:06:57. The cause is in QA 3's write-up (`qa3-flaky-tests-2026-12-15.md`, section 1). QA's probe showed the sweep reading the imported scan within 0.10–0.31 s, and the engineer's red probe failed at the old check once the sweep was let win. The new check (search first, then ask the store) can't fail on order. No container, bundle or team value in the added lines.
 
 ## 2026-12-15 — The subscription time limit's test drives its own clock (Claude, core engineer 2, PM team)
 
