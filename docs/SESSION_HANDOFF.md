@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on build 5's stack: the release engineer's `a7bdd56` (Vercel links, app-ads.txt) and `a2b1ff9` (build 5), the docs writer's `0344b58` (Vercel in the docs and pages), and core engineer 2's `2370e2f` (the free trial at its own length) (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The full suite passes, 3,001 with 0 warnings. StoreKit purchases arrive in QA's fresh folder, with 6 of 7 passing; the 7th passes alone (a test-order fix is coming from core engineer 2). On iOS 27 the paywall shows "Start 3-day free trial" in en/fr/es.
+
 **Claude released — the paywall shows the free trial the App Store offers, any length (the owner's 3 days), in plural words en/fr/es; Profile's days remaining plural (core engineer 2, PM team, 2026-12-15). COMMITTED in the commit that carries this line, not pushed; files free (`SubscriptionStore.swift`, `SubscriptionViews.swift`, `Localization.swift`, new `FreeTrialStrings.swift`, the three `Localizable.strings` (my lines only) and `Localizable.stringsdict`, new `Tests/PaperTackUITests/FreeTrialTests.swift`, `SubscriptionStoreKitTests.swift`, `Tests/Fixtures/PaperTack.storekit` (three days, as in App Store Connect)).** A paid introductory price is not shown as a trial (flagged to the PM). Details: TEST_MATRIX "any length".
 
 **Claude released — the website's address is Vercel in the docs and pages (release docs writer, PM team, 2026-12-15; owner: "Yes, use Vercel"). COMMITTED in the commit that carries this line, not pushed; the site not republished; files free.**

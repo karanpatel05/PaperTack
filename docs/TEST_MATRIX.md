@@ -22,6 +22,8 @@ The owner set the introductory offer to 3 days free in App Store Connect ("i add
 
 **Not run:** the paywall on iPhone, iPad or the Mac with the new words; QA 3's StoreKit run in its copy; the iOS Simulator compile.
 
+**QA 3, 15 December: yes on `2370e2f`.** QA's full suite at `2370e2f`, which holds `a7bdd56`, `a2b1ff9` and `0344b58` (QA's probes moved out by name and back after): `Test run with` 976, 119, 427, 369, 407, 551 and 152 tests, **3,001 passed, 0 failing, 0 warnings**, 16:48:23 to 16:51:24. **Strings:** the three `Localizable.strings` hold only its lines (`pro.proTrialCTA` gone; `pro.proTrialBilling` and `pro.proTrialEnds` with two arguments), not the uncommitted Playlists move. The three `Localizable.stringsdict` pass `plutil -lint`, with 9 new keys each and right plurals ("1 day remaining", fr "1 jour restant", es "queda 1 día"). **StoreKit, in QA's copy with a fresh derived-data folder** (`PaperTack-MacSubscriptions`, 16:51:29 to 16:53:13): every purchase was seen within 0.5–0.6 s with pro=true, and 6 of 7 tests passed, `trialCancellation…` with its 3 days left among them. `aThreeDayTrialIsOfferedAtItsLengthAndRunsThreeDays` failed at `eligibleTrialIDs == Set(ids)`. **Alone** (16:53:31 to 16:53:36) it **passed** in full: eligible, purchase seen in 0.6 s, a trial with 3 days. So it's test order: the tests before it buy trials in the same process, and StoreKit keeps answering not-eligible after `clearTransactions()`. That's a test fix, which core engineer 2 has written (eligibility checked before any purchase, in the first test); it isn't the app. **iOS 27 (iPhone 18 Pro, 017A2927), where the local plans arrive,** QA booted with time limits: build 16:53:51 to 16:54:29, 0 compiler warnings. `PaywallPlansUITests` 16:58:38 to 17:02:45, **3 passed**; shut down at 17:02:48. Its pictures, read by OCR, show the new words: "Start 3-day free trial" and "3 days free, then $7.99 per year"; fr "Commencer l'essai gratuit de 3 jours" and "Essai gratuit de 3 jours, puis $7.99 par an"; es "Iniciar prueba gratuita de 3 días" and "3 días gratis; después, $7.99 al año". At the largest size in Spanish the button wraps over three lines with every word whole. **Nit:** "3" and "días" fall on different lines; a no-break space in the stringsdict's length forms would keep them together. No container, bundle or team value in the added lines.
+
 ## 2026-12-15 — Docs and pages: the website's address is Vercel; app-ads.txt at its root (Claude, release docs writer, PM team)
 
 The owner, through the PM: "Yes, use Vercel". https://papertack-website.vercel.app serves the same `website/` folder, deployed from the repository. GitHub Pages stays up as a fallback for TestFlight builds 1 to 4, but it is no longer the address given out. Docs and pages only. `Subscriptions.plist` and `website/app-ads.txt` are the release engineer's, moved and added in `a7bdd56` (build 5); the docs now cite it.
@@ -47,6 +49,8 @@ The owner, through the PM: "Yes, use Vercel". https://papertack-website.vercel.a
 
 **For the PM:** both pages say a significant change is also told in the app. Whether the 3-day trial or the hosting change counts as significant is the PM's and the owner's call.
 
+**QA 3, 15 December: yes on `0344b58`** (docs and pages only). The published URLs and the store text's links are on Vercel. `privacy.html` says Vercel hosts the site, "which may keep standard server logs", with a copy on GitHub Pages. privacy and terms are effective December 15, 2026. The handoff change is its own lines only. No container, bundle, team or publisher value in the added lines.
+
 ## 2026-12-15 — Build number 5 for the next TestFlight build (Claude, release engineer, PM team)
 
 The PM asked for build 5 to be ready: it will carry the app's legal links on the Vercel site and `website/app-ads.txt` (`a7bdd56`), and core engineer 2's free-trial change. App Store Connect needs a new build number for each upload of a version.
@@ -64,6 +68,7 @@ The PM asked for build 5 to be ready: it will carry the app's legal links on the
 
 **Next:** the build is made only after the PM's "ready to build" at a cleared commit, in a clean copy, on QA's machine slot. It is uploaded for internal testing only, and only on the owner's own "Yes, upload build 5" in the release engineer's session.
 
+**QA 3, 15 December: yes on `a2b1ff9`.** `CURRENT_PROJECT_VERSION` "5" in `project.yml` and in the dev plist of `scripts/build-mac-app.sh` (still executable); `MARKETING_VERSION` 1.0.0; the generated project has `= 5;` twice. QA's full suite at `2370e2f`, which holds `a7bdd56`, `a2b1ff9` and `0344b58` (QA's probes moved out by name and back after): `Test run with` 976, 119, 427, 369, 407, 551 and 152 tests, **3,001 passed, 0 failing, 0 warnings**, 16:48:23 to 16:51:24. That suite includes `EntitlementsTests` and `PrivacyManifestTests`. No container, bundle or team value in the added lines.
 
 ## 2026-12-15 — The app's Privacy, Terms and Support links on the Vercel site; app-ads.txt at its root (Claude, release engineer, PM team)
 
@@ -85,6 +90,7 @@ The owner made https://papertack-website.vercel.app PaperTack's official website
 
 **Not done here:** the old links in `docs/APPLE_SETUP.md` and `docs/APP_STORE_LISTING.md`, and the URL fields in App Store Connect (Privacy Policy, Support, Marketing). AdMob looks for app-ads.txt on the developer website the store listing gives, so that listing has to name the Vercel site for the file to count. Build 5's number isn't raised yet.
 
+**QA 3, 15 December: yes on `a7bdd56`.** Diff read: `Subscriptions.plist`'s three URLs on `papertack-website.vercel.app`; `SubscriptionConfigurationTests` follows; no `github.io` is left in Sources or Apps. **Live (16:3x):** privacy, terms and support return 200 and are byte-identical to origin/main's `website/` files. `/app-ads.txt` is 404 until the push, as stated. **`website/app-ads.txt`** is one line in Google's form (`google.com, pub-…, DIRECT, f08c47fec0942fa0`). Its publisher number equals the one in build 4's shipped `GADApplicationIdentifier`; QA compared them in a script that printed only "match", and the number appears in no QA record. QA's full suite at `2370e2f`, which holds `a7bdd56`, `a2b1ff9` and `0344b58` (QA's probes moved out by name and back after): `Test run with` 976, 119, 427, 369, 407, 551 and 152 tests, **3,001 passed, 0 failing, 0 warnings**, 16:48:23 to 16:51:24. No container, bundle or team value in the added lines.
 
 ## 2026-12-15 — Docs, website and store text: the free trial is 3 days (Claude, release docs writer, PM team)
 
