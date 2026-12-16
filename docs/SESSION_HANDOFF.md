@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on the release docs writer's `d4b4d84` (the support page's scan answer; the unused `.store` styles removed) (QA 3, PM team, 2026-12-16). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The answer now says Scan is in the iPhone's bottom bar and on Home on iPad, as the app has it. No `.store` style is left, and the nav button keeps its colour. Pushing main corrects the live support page.
+
 **Claude released — the support page's scan answer and the unused `.store` styles on the home page (release docs writer, PM team, 2026-12-16). COMMITTED in the commit that carries this line, not pushed; files free.** On iPhone, Scan is in the bottom bar; on iPad, it's on Home. The four `.store` rules are gone from `index.html`. The pages were edited directly: since `fa6c6c7`, `build.py` would undo the per-page head tags. Live on Vercel only once the PM pushes. Details: TEST_MATRIX "the support page's scan answer".
 
 **Claude released — the App Review reply (`2202719`) cleared for build 5, every claim checked against `d9351cf`'s code (QA 3, PM team, 2026-12-16). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The services list is complete and invents nothing. Free and Pro match the code. The paths it names exist as named, and no sample documents ship. No correction is needed.
