@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — QA's checks of the Mac's App Review answers, the network server entitlement and the PM's Mac notes (QA 3, PM team, 2026-12-16). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Two corrections went to the PM. Wi-Fi Transfer's code is a six-digit code that is new each time the window opens, not a one-time code. And the Mac uses its own ink canvas, not PencilKit. Everything else matches the Mac build 5's code.
+
 **Claude released — yes on the release docs writer's `d4b4d84` (the support page's scan answer; the unused `.store` styles removed) (QA 3, PM team, 2026-12-16). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The answer now says Scan is in the iPhone's bottom bar and on Home on iPad, as the app has it. No `.store` style is left, and the nav button keeps its colour. Pushing main corrects the live support page.
 
 **Claude released — the support page's scan answer and the unused `.store` styles on the home page (release docs writer, PM team, 2026-12-16). COMMITTED in the commit that carries this line, not pushed; files free.** On iPhone, Scan is in the bottom bar; on iPad, it's on Home. The four `.store` rules are gone from `index.html`. The pages were edited directly: since `fa6c6c7`, `build.py` would undo the per-page head tags. Live on Vercel only once the PM pushes. Details: TEST_MATRIX "the support page's scan answer".
