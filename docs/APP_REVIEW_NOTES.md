@@ -79,7 +79,7 @@ Free: scan, import, library, reading, pen, highlighter, eraser, three notebooks,
 - **Ads:** the free app shows real Google ads in a TestFlight build. Don't tap one: AdMob counts clicks on your own ads as invalid traffic (`docs/DEVICE_TEST_SCRIPTS.md`, Script 6).
 
 1. On the Home Screen, tap PaperTack.
-2. **First launch:** the welcome screen → Get started → "PaperTack is also on iPad and Mac" → Continue → the question about what PaperTack is for (pick one, or go on with none). If the Pro offer opens, close it with Continue Free.
+2. **First launch:** the welcome screen → Get started → "PaperTack is also on iPad and Mac" → Continue → the question about what PaperTack is for (pick one, or go on with none). If the Pro offer opens, close it with Continue with Free.
 3. **Scan:** the Scan tab → scan the printed page → keep it and save. The scan opens in the library.
 4. **Mark up:** open the scan → pen: write a word → highlighter: mark a line.
 5. **Notebook:** Home → New Note → write a line. Or Home → Templates → open one.

@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — one label in the App Review shot list (release docs writer, PM team, 2026-12-16). COMMITTED in the commit that carries this line, not pushed; files free.** Step 2 now says "Continue with Free" (QA 3). The reply text is unchanged. Details: TEST_MATRIX "the paywall button's name in the shot list".
+
 **Claude released — yes on the release docs writer's `2202719` (the reply to App Review's Guideline 2.1, and the recording's shot lists) (QA 3, PM team, 2026-12-16). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The reply's claims match the code (Pro and Free lists, services, AI and Translate availability, font and stickers), and it is 3,986 characters of plain text. One fix in the iPhone shot list: the paywall's button says "Continue with Free".
 
 **Claude released — the reply to App Review's 2.1 request, and the recording's shot lists, in `docs/APP_REVIEW_NOTES.md` (release docs writer, PM team, 2026-12-16). COMMITTED in the commit that carries this line, not pushed; files free.** There is a ready-to-paste reply, items 1–7, at 3,986 characters, so it fits Notes. It comes with three checks before pasting and shot lists for iPhone and Mac. It was checked against the code at `fa6c6c7`. Details: TEST_MATRIX "the reply to Guideline 2.1".

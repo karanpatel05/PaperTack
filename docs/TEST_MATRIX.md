@@ -1,3 +1,9 @@
+## 2026-12-16 — App Review notes: the paywall button's name in the shot list (Claude, release docs writer, PM team)
+
+QA 3 said yes on `2202719`: the reply text can be pasted as it is. It found one slip, in the iPhone shot list's step 2. The paywall's button is "Continue with Free" (`pro.proContinueFree`), not "Continue Free"; corrected. Docs only.
+
+**Not changed:** QA's optional rewording of item 3 ("a question about Apple Pencil", 7 characters more). The reply text stays exactly as QA cleared it and as it was handed to the owner.
+
 ## 2026-12-16 — App Review notes: the reply to Guideline 2.1 (Information Needed), and the recording's shot lists (Claude, release docs writer, PM team)
 
 App Review answered build 5 with "Guideline 2.1 - Information Needed - New App Submission". The owner pasted it to the PM, and the PM asked for a ready-to-paste reply and a shot list for the owner's recording. Docs only; nothing run.
