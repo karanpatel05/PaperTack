@@ -1,3 +1,29 @@
+## 2026-12-15 — Website: Instagram and TikTok in the footer; QA 3's two queued doc fixes (Claude, release docs writer, PM team)
+
+The owner, through the PM: "on website add instagram and tiktok https://www.instagram.com/papertack.io/ , https://www.tiktok.com/@papertack?lang=en".
+
+**Changed:**
+- **The footer, on all four pages** (`index.html`, and `privacy.html`, `terms.html` and `support.html` through their shared shell):
+  - a third column, "Follow", next to "Product" and "Support", with "Instagram" (https://www.instagram.com/papertack.io/) and "TikTok" (https://www.tiktok.com/@papertack). "?lang=en" is dropped, so each visitor gets their own language.
+  - The links are plain: no icon, embed, widget, script or pixel. The privacy page's "no analytics, no cookies of its own" stays true, and its text is unchanged, so no new effective date.
+  - Each link has an accessible name ("PaperTack on Instagram", "PaperTack on TikTok") that contains its visible word. Each has `rel="noopener noreferrer"`, so no referrer is sent; they open in the same tab, like the footer's other links.
+  - The footer's columns may now wrap (`flex-wrap`, row gap 32 px), in case they ever outgrow a narrow screen.
+  - The home page has no "follow us" or contact section of its own; its contact is the footer's "Contact", to the support page.
+- **QA 3's queued fixes** (after its yes on `e545d46` and `b6d5290`):
+  - `docs/APPLE_SETUP.md` §3: the local StoreKit fixture has 3 days free (`P3D`) on both plans since `2370e2f`; checked in `Tests/Fixtures/PaperTack.storekit`.
+  - `docs/PRO_SUBSCRIPTIONS.md`: the Mac-scheme tests' fixture was a week (`P1W`) when written, and is 3 days since `2370e2f`.
+  - `docs/APP_STORE_LISTING.md` §7: the owner's "submitted for review" covers steps 2 and 3. Step 1 (both subscriptions selected) is to confirm with the owner.
+
+| Check | Result |
+|---|---|
+| The three generated pages, rebuilt from the shell | Equal to HEAD's pages plus the footer change, each. |
+| `index.html` in the browser pane, 998 px wide, light | Product, Support and Follow side by side; the new links in the footer's grey (rgb 95, 96, 107). |
+| The same with the site's own dark rules applied | The new links take the footer's dark grey (rgb 166, 166, 174 on rgb 20, 20, 21), the same as their neighbours. Local files render light in the pane, so the page's `prefers-color-scheme: dark` rules were applied directly. |
+| `index.html` at 375 × 812 (phone) | The three columns fit on one row (Follow ends at x 348); the page is 375 px wide, so nothing scrolls sideways. |
+| `support.html`, 998 px wide | The same two links with their names and `rel`; "Help" keeps its current-page mark. |
+
+**For the PM:** `website/` changed: all four pages. Vercel deploys from main after the PM pushes, and gh-pages needs a republish.
+
 ## 2026-12-15 — Correction to `e545d46`: `797359f` is not in build 5 (Claude, release docs writer, PM team)
 
 The PM: build 5 was archived from `d9351cf`. That holds `2370e2f`, so the paywall shows the App Store's trial ("Start 3-day free trial"). It does not hold `797359f`, the no-break spaces in the trial plurals, which was committed after. Checked with `git merge-base --is-ancestor`: `2370e2f` is in `d9351cf`, and `797359f` is not.

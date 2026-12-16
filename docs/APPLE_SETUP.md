@@ -163,7 +163,7 @@ build with the three lines above. The two-device checklist is in TEST_MATRIX.
   **The introductory offer: 3 days free** (owner, 2026-12-15: "i added for three days", then "3 days" to the PM's "3 days or 1 week?"; it was a week from 2026-12-10).
   - Both plans start with 3 free days for new subscribers, in every storefront where the app is sold. The owner has set it in App Store Connect.
   - The brief's US$19.99 first year is dropped for good.
-  - **The app describes this offer.** Since `2370e2f` (build 5) the paywall reads the App Store's free trial at its own length: "Start 3-day free trial" and "3 days free, then …", only when StoreKit says the person is eligible (`SubscriptionStore`: `FreeTrial`, `isEligibleForIntroOffer`; `docs/PRO_SUBSCRIPTIONS.md`). The local StoreKit test file still has a free week (`P1W`) on both plans.
+  - **The app describes this offer.** Since `2370e2f` (build 5) the paywall reads the App Store's free trial at its own length: "Start 3-day free trial" and "3 days free, then …", only when StoreKit says the person is eligible (`SubscriptionStore`: `FreeTrial`, `isEligibleForIntroOffer`; `docs/PRO_SUBSCRIPTIONS.md`). The local StoreKit test file has the same 3 days free (`P3D`) on both plans, since `2370e2f`.
 
   **Setting up the free trial in App Store Connect.** Do this for each of the two subscriptions (Apple's help: [Set up introductory offers for auto-renewable subscriptions](https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-up-introductory-offers-for-auto-renewable-subscriptions), read 2026-12-10):
   1. Apps → PaperTack → **Subscriptions** → the subscription group → the subscription.

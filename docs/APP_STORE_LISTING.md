@@ -393,7 +393,7 @@ Group name: **PaperTack Pro**. The product IDs are `papertack.pro.monthly` and `
 
 ## 7. Submit
 
-**Done on 2026-12-15:** steps 1 to 3, by the owner, for build 5 (iOS and macOS), set to manual release. Next: steps 4 to 6.
+**Done on 2026-12-15:** steps 2 and 3, by the owner ("submitted for review"), for build 5 (iOS and macOS), set to manual release. Step 1 is to confirm with the owner: whether both subscriptions were selected under In-App Purchases and Subscriptions. Next: steps 4 to 6.
 
 1. On each version page, check there is no yellow warning beside any section, and that both subscriptions are selected under In-App Purchases and Subscriptions.
 2. Click **Add for Review** on the iOS version, then on the macOS version. Both go into one submission draft.
