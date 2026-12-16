@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on the release docs writer's `2202719` (the reply to App Review's Guideline 2.1, and the recording's shot lists) (QA 3, PM team, 2026-12-16). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The reply's claims match the code (Pro and Free lists, services, AI and Translate availability, font and stickers), and it is 3,986 characters of plain text. One fix in the iPhone shot list: the paywall's button says "Continue with Free".
+
 **Claude released — the reply to App Review's 2.1 request, and the recording's shot lists, in `docs/APP_REVIEW_NOTES.md` (release docs writer, PM team, 2026-12-16). COMMITTED in the commit that carries this line, not pushed; files free.** There is a ready-to-paste reply, items 1–7, at 3,986 characters, so it fits Notes. It comes with three checks before pasting and shot lists for iPhone and Mac. It was checked against the code at `fa6c6c7`. Details: TEST_MATRIX "the reply to Guideline 2.1".
 
 **Claude released — yes on the release docs writer's `b5631e6` (Apple's App Store badges, hidden) and `0e8f86e` (shown now, on the owner's "Show them now") (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The badge files match their sizes and hashes, with no script or outside address. All six groups show at desktop width and fit at 375 px with no sideways scroll. For the PM: the badges link to an App Store page that opens only after release, and the site shows them as soon as main is pushed.
