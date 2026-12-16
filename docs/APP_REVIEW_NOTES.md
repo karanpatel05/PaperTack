@@ -30,11 +30,11 @@ To try it: on the Mac, choose Home > Import File > Wi-Fi Transfer…, then on a 
 The app's other outgoing connections (the built-in web browser and Home > Import File > Web Page…) use com.apple.security.network.client.
 ```
 
-**The macOS version's Notes** (App Store Connect → the app → macOS → version 1.0 → App Review Information → Notes). The PM composed it from the 2.1 reply below and QA's Wi-Fi Transfer facts. QA 3 cleared it at 10:40 after one fix: PencilKit is gone from item 4, because the Mac draws ink with `MacInkCanvas`. It is 3,845 characters, or 3,877 if each line break counts as two. The iOS version keeps the 2.1 reply below. If no Mac recording is attached, change item 1.
+**The macOS version's Notes** (App Store Connect → the app → macOS → version 1.0 → App Review Information → Notes). The PM composed it from the 2.1 reply below and QA's Wi-Fi Transfer facts. QA 3 cleared it at 10:40 after one fix: PencilKit is gone from item 4, because the Mac draws ink with `MacInkCanvas`. Item 1 was then rewritten for the recording the owner made: the Mac is on macOS 26.6.2, and the owner's Apple ID already subscribes in TestFlight, so the Mac video shows Pro in use and the purchase is in the iPhone recording. The 80-second Mac recording is the owner's and stays out of the repo. The text is 3,917 characters, or 3,949 if each line break counts as two. The iOS version keeps the 2.1 reply below.
 
 ```text
 1. Screen recording
-Attached: a Mac on the latest macOS, build 1.0.0 (5), from launch through the main flow, a sandbox purchase of Pro, and Pro features.
+Attached: a Mac on macOS 26.6.2, build 1.0.0 (5), from launch through the main flow and Pro features in use. This Apple ID already subscribes in TestFlight, so the purchase flow is in the iPhone recording.
 
 2. Purpose and audience
 PaperTack keeps paper and PDFs in one place on iPhone, iPad and Mac. It is for students, households and small businesses with receipts, forms, letters, contracts and lecture notes. They scan or import pages into one library, read and search, mark up, sign, take handwritten notes and export clean PDFs. Everything stays on the device: no account, and documents are never sent to us.

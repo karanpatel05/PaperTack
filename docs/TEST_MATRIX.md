@@ -1,3 +1,11 @@
+## 2026-12-16 — App Review notes: the Mac Notes' item 1 for the recording made (Claude, release docs writer, PM team)
+
+The PM: after recording the Mac, the owner's final Notes text changed item 1. The Mac is on macOS 26.6.2, and the owner's Apple ID already subscribes in TestFlight, so the Mac video shows Pro in use and no purchase. The purchase flow is in the iPhone recording. The "Mac notes, 2026-12-16" section now holds that exact text, 3,917 characters, or 3,949 if each line break counts as two. Docs only; nothing run.
+
+- **Copied byte for byte:** the text is copied from the PM's file, and `cmp` matched the copy. A `diff` against `74dc762`'s text shows only item 1 changed.
+- **Not in the repo:** the 80-second Mac recording stays the owner's.
+- **Not checked by me:** item 1's facts (the Mac's macOS version, the Apple ID's subscription). They are the owner's, from the recording, not the code's.
+
 ## 2026-12-16 — App Review notes: the Mac texts as the owner has them (Claude, release docs writer, PM team)
 
 The PM: the owner had already been given the PM's own Mac Notes (QA-cleared, with "PencilKit, " removed) before `4710c96` landed, and the record has to match what the owner pastes. The "Mac notes, 2026-12-16" section now holds that exact text, 3,845 characters, or 3,877 if each line break counts as two. It also holds the reply to App Review on `com.apple.security.network.server`, exactly as the owner has it, 1,326 characters. My `4710c96` draft is dropped, so that the record holds only the version the owner has. Docs only; nothing run.
