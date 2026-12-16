@@ -163,7 +163,7 @@ build with the three lines above. The two-device checklist is in TEST_MATRIX.
   **The introductory offer: 3 days free** (owner, 2026-12-15: "i added for three days", then "3 days" to the PM's "3 days or 1 week?"; it was a week from 2026-12-10).
   - Both plans start with 3 free days for new subscribers, in every storefront where the app is sold. The owner has set it in App Store Connect.
   - The brief's US$19.99 first year is dropped for good.
-  - **The app's words follow later.** The paywall says "Start 7-day free trial" and "7 days free, then …" only when App Store Connect has a free offer of exactly seven days or one week and StoreKit says the person is eligible (`SubscriptionStore`: `hasSevenDayTrial`, `isEligibleForIntroOffer`; `docs/PRO_SUBSCRIPTIONS.md`). So with 3 days it shows no trial line yet. Core engineer 2 is changing it to show the length the App Store offers. The local StoreKit test file still has a free week (`P1W`) on both plans.
+  - **The app describes this offer.** Since `2370e2f` (build 5) the paywall reads the App Store's free trial at its own length: "Start 3-day free trial" and "3 days free, then …", only when StoreKit says the person is eligible (`SubscriptionStore`: `FreeTrial`, `isEligibleForIntroOffer`; `docs/PRO_SUBSCRIPTIONS.md`). The local StoreKit test file still has a free week (`P1W`) on both plans.
 
   **Setting up the free trial in App Store Connect.** Do this for each of the two subscriptions (Apple's help: [Set up introductory offers for auto-renewable subscriptions](https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-up-introductory-offers-for-auto-renewable-subscriptions), read 2026-12-10):
   1. Apps → PaperTack → **Subscriptions** → the subscription group → the subscription.
@@ -180,7 +180,7 @@ build with the three lines above. The two-device checklist is in TEST_MATRIX.
 
   **Who gets it.** Apple lets each customer "redeem one introductory offer per subscription group" ([Apple: auto-renewable subscriptions](https://developer.apple.com/app-store/subscriptions/)). Monthly and yearly are in one group, so a person gets the free trial once, on either plan. The app asks StoreKit (`isEligibleForIntroOffer`) and shows the trial only when it applies.
 
-  **What the paywall must show** (same page): how long the free trial lasts, and the full renewal price, shown clearly. The App Store's purchase sheet shows both. The app's own line gives the App Store's length once core engineer 2's change lands (above).
+  **What the paywall must show** (same page): how long the free trial lasts, and the full renewal price, shown clearly. The App Store's purchase sheet shows both, and the app's own line gives the same length ("3 days free, then [price]", since `2370e2f`).
 
 - Localize the subscription display names and descriptions in English, French and Spanish.
 - **Keep the iPhone and iPad app off Apple silicon Macs.** There is a native Mac app, and the iPad build would show ads on a Mac.

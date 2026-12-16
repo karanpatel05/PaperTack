@@ -340,7 +340,7 @@ Checklist item: "Storage-full, low-memory and interrupted-import recovery tested
 
 **Steps:**
 1. Launch PaperTack and open Profile, then the Pro offer.
-   *Expected:* both plans, Monthly then Yearly, with Yearly selected (`03f16c0`), and prices from the App Store, not typed into the app. A free trial appears only where App Store Connect has one (3 days since 2026-12-15) and the account is eligible. Until core engineer 2's change lands, a build shows a trial only for a seven-day offer, so with 3 days expect no trial line: record what it shows. After the change, the billing line gives the App Store's length before "… then … per year, billed annually." If the plans don't load, it says "Subscriptions are unavailable right now. You can continue with Free.": record it, and try Retry.
+   *Expected:* both plans, Monthly then Yearly, with Yearly selected (`03f16c0`), and prices from the App Store, not typed into the app. A free trial appears only where App Store Connect has one (3 days since 2026-12-15) and the account is eligible. Then, from build 5 (`2370e2f`), the button reads "Start 3-day free trial" and the billing line "3 days free, then … per year, billed annually." If the plans don't load, it says "Subscriptions are unavailable right now. You can continue with Free.": record it, and try Retry.
 2. Keep the yearly plan selected.
    *Expected:* Apple's purchase sheet shows **[Environment: Sandbox]**. If it doesn't, stop: you're not in the sandbox.
    - Sign in with the sandbox tester when asked. After the first attempt, the device's Settings → Developer shows a Sandbox Apple Account entry.

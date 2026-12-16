@@ -1,6 +1,6 @@
 # Listing PaperTack on the App Store
 
-A step-by-step guide to the store page for iPhone, iPad and Mac: the pictures, the words, and every App Store Connect screen in the order you meet it. Written 2026-12-11. Nothing here has been uploaded or submitted; that needs your own go-ahead (`docs/RELEASE_CHECKLIST.md`).
+A step-by-step guide to the store page for iPhone, iPad and Mac: the pictures, the words, and every App Store Connect screen in the order you meet it. Written 2026-12-11. **Status (2026-12-15):** the owner submitted PaperTack 1.0 build 5, for iOS and macOS, for App Review ("submitted for review"), set to manual release. Before that, App Privacy was corrected so that Device ID is used for tracking, after App Store Connect's notice about `NSUserTrackingUsageDescription`. It is waiting on Apple (section 7).
 
 **What is ready**
 
@@ -392,6 +392,8 @@ Group name: **PaperTack Pro**. The product IDs are `papertack.pro.monthly` and `
 | Yearly, es | PaperTack Pro anual | Todas las herramientas Pro, cobro anual |
 
 ## 7. Submit
+
+**Done on 2026-12-15:** steps 1 to 3, by the owner, for build 5 (iOS and macOS), set to manual release. Next: steps 4 to 6.
 
 1. On each version page, check there is no yellow warning beside any section, and that both subscriptions are selected under In-App Purchases and Subscriptions.
 2. Click **Add for Review** on the iOS version, then on the macOS version. Both go into one submission draft.

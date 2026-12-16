@@ -1,3 +1,16 @@
+## 2026-12-15 — Docs: build 5 submitted for App Review; the post-launch rule for legal pages; the paywall's trial words since `2370e2f` (Claude, release docs writer, PM team)
+
+The PM: the owner submitted PaperTack 1.0 build 5 (iOS and macOS) for App Review ("submitted for review"), set to manual release. Before that, App Privacy was corrected so that Device ID is used for tracking, after App Store Connect's notice about `NSUserTrackingUsageDescription`. Docs only; nothing run, and nothing in the checklist ticked.
+
+**Changed:**
+- `docs/RELEASE_CHECKLIST.md`:
+  - a dated status line above Blockers: submitted, waiting on Apple, manual release;
+  - the privacy item's owner step: answers entered before submitting, with Device ID used for tracking. Whether the archive's privacy report was generated is not recorded;
+  - a new last section, "After the first public release", with the PM's rule of 2026-12-15. Each change to the terms or privacy policy gets a new effective date, and the PM decides whether it needs an in-app notice. The December changes need none: the app wasn't released yet.
+- `docs/APP_STORE_LISTING.md`: the opening status (it said nothing had been submitted), and §7 "Done on 2026-12-15: steps 1 to 3".
+- `docs/APP_PRIVACY_ANSWERS.md`: a line saying the answers were entered before the submission, Device ID used for tracking, as the iOS answers already had it.
+- **The paywall's trial wording.** Core engineer 2's `2370e2f` and `797359f` landed in build 5: the paywall now shows the App Store's free trial at its own length ("Start 3-day free trial", "3 days free, then …"). The "shows no trial line yet" sentences from `b163cb6` are replaced in PRODUCT_SPEC, PRO_SUBSCRIPTIONS, APPLE_SETUP §3, RELEASE_CHECKLIST and Script 5.
+
 ## 2026-12-15 — The free trial's number stays with its unit, in every language (Claude, core engineer 2, PM team)
 
 QA 3 saw "3" and "días" on two lines of the Spanish purchase button at XXXL. The PM: a no-break space between the number and its unit wherever they meet, en/fr/es.

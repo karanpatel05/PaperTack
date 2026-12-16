@@ -2,6 +2,8 @@
 
 **Status:** draft for the owner, written 2026-12-04 from the code at `f9577a2` and from Apple's and Google's pages read the same day. These are proposed answers, not legal advice. Re-check them against the current pages and the shipped build before you submit, and whenever the Google SDK version changes.
 
+**Entered in App Store Connect** by the owner before the 2026-12-15 submission of build 5. Device ID is used for tracking, as the iOS answers below have it. The owner corrected that answer after App Store Connect's notice about `NSUserTrackingUsageDescription`.
+
 ## Read this first: one set of answers per app record
 
 App Store Connect takes **one** set of App Privacy answers per app, for all its platforms. The answers must cover the platform that collects the most ([Manage app privacy](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/)). PaperTack's iOS and macOS apps share one bundle ID for universal purchase (`docs/APPLE_SETUP.md` §1), so they are expected to be one app record. Then:
