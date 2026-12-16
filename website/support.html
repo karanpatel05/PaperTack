@@ -3,11 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- DRAFT: remove this robots line when the page is reviewed and published. -->
-<meta name="robots" content="noindex">
-<title>Help and support · PaperTack</title>
-<meta name="description" content="Answers about PaperTack purchases, iCloud sync, backups, Wi-Fi Transfer, your data and ads, and how to contact us.">
+<title>PaperTack Support – Scanning, PDF Export and iCloud Sync</title>
+<meta name="description" content="Learn how to scan multiple pages into one PDF, make scans searchable and export to Word. Get help with PaperTack Pro, iCloud sync and backups.">
+<link rel="canonical" href="https://papertack-website.vercel.app/support.html">
 <link rel="icon" href="assets/app-icon.png">
+<meta property="og:site_name" content="PaperTack">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://papertack-website.vercel.app/support.html">
+<meta property="og:title" content="PaperTack Support – Scanning, PDF Export and iCloud Sync">
+<meta property="og:description" content="Learn how to scan multiple pages into one PDF, make scans searchable and export to Word. Get help with PaperTack Pro, iCloud sync and backups.">
+<meta property="og:image" content="https://papertack-website.vercel.app/assets/app-icon.png">
+<meta property="og:image:alt" content="PaperTack app icon">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Instrument+Serif:ital@1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
@@ -182,14 +188,14 @@ td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
 
 <header class="nav-shell" id="nav">
   <nav class="nav" aria-label="Main">
-    <a class="brand" href="index.html"><img src="assets/app-icon.png" alt="" width="30" height="30"><span>PaperTack</span></a>
+    <a class="brand" href="./"><img src="assets/app-icon.png" alt="" width="30" height="30"><span>PaperTack</span></a>
     <ul class="nav-links">
-      <li><a href="index.html#how">How it works</a></li>
-      <li><a href="index.html#features">Features</a></li>
-      <li><a href="index.html#pricing">Pricing</a></li>
-      <li><a href="index.html#faq">FAQ</a></li>
+      <li><a href="./#how">How it works</a></li>
+      <li><a href="./#features">Features</a></li>
+      <li><a href="./#pricing">Pricing</a></li>
+      <li><a href="./#faq">FAQ</a></li>
     </ul>
-    <a class="nav-cta" href="index.html#download">Download</a>
+    <a class="nav-cta" href="./#download">Download</a>
   </nav>
 </header>
 
@@ -199,19 +205,48 @@ td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
     <div class="lead">
       <span class="eyebrow">Support</span>
       <h1 class="doc-title">Help with <em>PaperTack</em></h1>
-      <p class="doc-sub">Answers to common questions about purchases, iCloud sync, backups, Wi-Fi Transfer, templates and Document Tools, the AI features, your data and ads. If you can’t find what you need, write to us.</p>
+      <p class="doc-sub">Learn how to scan documents, export PDFs and back up your library. Find answers about PaperTack Pro, iCloud sync and your data, or contact us for help.</p>
     </div>
   </div>
 
   <div class="doc">
-    <nav class="toc" aria-label="On this page"><h2>On this page</h2><ol><li><a href="#contact">Contact us</a></li><li><a href="#purchases">Purchases and Pro</a></li><li><a href="#sync">iCloud sync</a></li><li><a href="#backups">Exporting and backups</a></li><li><a href="#wifi">Wi-Fi Transfer</a></li><li><a href="#data">Your data</a></li><li><a href="#notebooks">Templates, Document Tools and recordings</a></li><li><a href="#ai">AI features</a></li><li><a href="#ads">Ads</a></li><li><a href="#more">More</a></li></ol></nav>
+    <nav class="toc" aria-label="On this page"><h2>On this page</h2><ol><li><a href="#contact">Contact us</a></li><li><a href="#scanning">Scanning and PDF export</a></li><li><a href="#purchases">Purchases and Pro</a></li><li><a href="#sync">iCloud sync</a></li><li><a href="#backups">Exporting and backups</a></li><li><a href="#wifi">Wi-Fi Transfer</a></li><li><a href="#data">Your data</a></li><li><a href="#notebooks">Templates, Document Tools and recordings</a></li><li><a href="#ai">AI features</a></li><li><a href="#ads">Ads</a></li><li><a href="#more">More</a></li></ol></nav>
     <article class="prose">
 
-      <section id="contact" class="contact">
+      <section id="contact" class="contact" data-nosnippet>
         <div>
           <h2>Contact us</h2>
           <p>Email <a href="mailto:kptimba551@gmail.com">kptimba551@gmail.com</a>. Tell us which device you use and what happened. Please don’t send documents with private information.</p>
         </div>
+      </section>
+
+      <section id="scanning">
+        <h2>Scanning and PDF export</h2>
+        <details class="qa" id="scan-to-pdf">
+          <summary>How do I scan multiple pages into one PDF?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="answer">
+            <ol>
+              <li>On iPhone or iPad, tap <strong>Scan</strong> on Home. Capture the first page and tap <strong>Keep Scan</strong>.</li>
+              <li>Repeat for each page. Tap the thumbnail with the page count to review the order, then tap <strong>Save…</strong>.</li>
+              <li>Open the saved document, choose <strong>Export</strong> and select <strong>PDF</strong>. Save or share the file.</li>
+            </ol>
+            <p>You can do this on the free plan. The exported PDF carries the PaperTack mark and a watermark.</p>
+          </div>
+        </details>
+        <details class="qa" id="searchable-pdf">
+          <summary>How do I make a scanned PDF searchable?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="answer">
+            <p>With PaperTack Pro, open the scan and choose <strong>Document Tools → Recognize Text</strong>. Select the languages and pages, then start recognition. PaperTack reads the text on your device using optical character recognition (OCR).</p>
+            <p>When recognition finishes, choose <strong>Export → PDF</strong>. The saved PDF includes the recognized words. Try searching for a name or invoice number in your PDF reader.</p>
+          </div>
+        </details>
+        <details class="qa" id="scan-to-word">
+          <summary>How do I convert a scan to an editable Word document?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="answer">
+            <p>With PaperTack Pro, open the scan and run <strong>Document Tools → Recognize Text</strong>. Choose <strong>Export → Word</strong>, then select <strong>Editable Text</strong> under <strong>Word Layout</strong>.</p>
+            <p>The Word file contains the recognized words. It leaves out pictures, ink and page layout. To keep the page as it looks, choose <strong>Page Images</strong>. Each page becomes a picture in Word and its text can’t be edited.</p>
+          </div>
+        </details>
       </section>
 
       <section id="purchases">
@@ -412,7 +447,7 @@ td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
         </details>
       </section>
 
-      <section id="more">
+      <section id="more" data-nosnippet>
         <h2>More</h2>
         <p>Read our <a href="privacy.html">privacy policy</a> and <a href="terms.html">terms of use</a>, or write to <a href="mailto:kptimba551@gmail.com">kptimba551@gmail.com</a>.</p>
       </section>
@@ -426,12 +461,12 @@ td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
   <div class="wrap">
     <div class="foot-top">
       <div class="foot-brand">
-        <a class="brand" href="index.html"><img src="assets/app-icon.png" alt="" width="30" height="30"><span>PaperTack</span></a>
+        <a class="brand" href="./"><img src="assets/app-icon.png" alt="" width="30" height="30"><span>PaperTack</span></a>
         <p>Scan, write and export, on iPhone, iPad and Mac.</p>
         <div class="store-badges"><a href="https://apps.apple.com/app/id6846130073" rel="noopener noreferrer"><img src="assets/download-on-the-app-store-black-en-us.svg" alt="Download on the App Store" width="120" height="40"></a><a href="https://apps.apple.com/app/id6846130073" rel="noopener noreferrer"><img src="assets/download-on-the-mac-app-store-black-en-us.svg" alt="Download on the Mac App Store" width="156" height="40"></a></div>
       </div>
       <nav class="foot-cols" aria-label="Footer">
-        <div><h3>Product</h3><ul><li><a href="index.html#how">How it works</a></li><li><a href="index.html#features">Features</a></li><li><a href="index.html#pricing">Pricing</a></li><li><a href="index.html#faq">FAQ</a></li></ul></div>
+        <div><h3>Product</h3><ul><li><a href="./#how">How it works</a></li><li><a href="./#features">Features</a></li><li><a href="./#pricing">Pricing</a></li><li><a href="./#faq">FAQ</a></li></ul></div>
         <div><h3>Support</h3><ul><li><a href="support.html" aria-current="page">Help</a></li><li><a href="support.html#contact">Contact</a></li><li><a href="privacy.html">Privacy policy</a></li><li><a href="terms.html">Terms of use</a></li></ul></div>
         <div><h3>Follow</h3><ul><li><a href="https://www.instagram.com/papertack.io/" rel="noopener noreferrer" aria-label="PaperTack on Instagram">Instagram</a></li><li><a href="https://www.tiktok.com/@papertack" rel="noopener noreferrer" aria-label="PaperTack on TikTok">TikTok</a></li></ul></div>
       </nav>
@@ -447,6 +482,13 @@ td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
 
 <script>
 (function () {
+  function openLinkedAnswer() {
+    var answer = document.getElementById(location.hash.slice(1));
+    if (answer instanceof HTMLDetailsElement) answer.open = true;
+  }
+  window.addEventListener('hashchange', openLinkedAnswer);
+  openLinkedAnswer();
+
   var nav = document.getElementById('nav');
   function onScroll() { if (nav) nav.classList.toggle('scrolled', window.scrollY > 24); }
   window.addEventListener('scroll', onScroll, { passive: true });

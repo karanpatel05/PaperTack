@@ -208,7 +208,9 @@ These are real URLs you host. The app won't ship placeholder links:
   - terms of use: https://papertack-website.vercel.app/terms.html
   - support: https://papertack-website.vercel.app/support.html
 - **GitHub Pages stays up as a fallback** (the `gh-pages` branch, built from `website/`, at https://karanpatel05.github.io/PaperTack/). TestFlight builds 1 to 4 link there. It is no longer the address to give out.
-- The privacy, terms and support pages carry standard wording the owner chose on 2026-12-10, with no draft notices or placeholders left; they still have a `noindex` line. No lawyer has reviewed them (`docs/RELEASE_CHECKLIST.md`). Their URLs go into:
+- **Google Search.** Google verified the [Vercel URL-prefix property](https://search.google.com/search-console?resource_id=https%3A%2F%2Fpapertack-website.vercel.app%2F) on December 16, 2026. Keep `website/googlebebe334fc68f283e.html` unchanged at the site root so Google can recheck ownership. Leave it out of the sitemap.
+  - The home and support pages specify their Vercel URLs as canonical, including when copied to GitHub Pages. `website/robots.txt` points to `website/sitemap.xml`. Keep the sitemap in sync with the pages intended for search.
+- The privacy and terms pages retain `noindex` and the standard wording the owner chose on 2026-12-10. No lawyer has reviewed them (`docs/RELEASE_CHECKLIST.md`). The privacy, terms and support URLs go into the following places.
   - `Sources/PaperTackUI/Resources/Subscriptions.plist` (`PrivacyURL`, `TermsURL`, `SupportURL`; the app accepts only `https` addresses). They point to the Vercel addresses since `a7bdd56` (build 5);
   - App Store Connect (Privacy Policy URL, Support URL, Marketing URL).
 - **`app-ads.txt` now sits at the site's root.**
