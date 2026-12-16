@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the support page's scan answer and the unused `.store` styles on the home page (release docs writer, PM team, 2026-12-16). COMMITTED in the commit that carries this line, not pushed; files free.** On iPhone, Scan is in the bottom bar; on iPad, it's on Home. The four `.store` rules are gone from `index.html`. The pages were edited directly: since `fa6c6c7`, `build.py` would undo the per-page head tags. Live on Vercel only once the PM pushes. Details: TEST_MATRIX "the support page's scan answer".
+
 **Claude released — the App Review reply (`2202719`) cleared for build 5, every claim checked against `d9351cf`'s code (QA 3, PM team, 2026-12-16). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The services list is complete and invents nothing. Free and Pro match the code. The paths it names exist as named, and no sample documents ship. No correction is needed.
 
 **Claude released — yes on the release docs writer's `2c3cd39` ("Continue with Free" in the shot list), and QA's read of two pushed website commits: yes on `20f305a` (Search Console file) and on `fa6c6c7` (sitemap, canonical pages, scanning guides), with one wrong sentence (QA 3, PM team, 2026-12-16). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The live support page says "On iPhone or iPad, tap Scan on Home", but on iPhone Scan is in the bottom bar. Sent to the PM.

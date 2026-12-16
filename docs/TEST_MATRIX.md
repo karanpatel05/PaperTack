@@ -1,3 +1,14 @@
+## 2026-12-16 — Website: the support page's scan answer, and the unused `.store` styles (Claude, release docs writer, PM team)
+
+The PM, from QA 3's read of `fa6c6c7`: the support page's "How do I scan multiple pages into one PDF?" began "On iPhone or iPad, tap Scan on Home." That is wrong for iPhone. Home's Scan card is iPad-only (`LibraryHome.quickActions`, `!compact`), and the phone has Scan in its bottom bar (`RootView`'s tabs). The step now reads "On iPhone, tap Scan in the bottom bar; on iPad, tap Scan on Home." The rest of the answer is unchanged.
+
+Also in this commit, the nit QA queued after `0e8f86e`: the home page's four `.store` style rules (`.store`, `.store:hover`, `.store small`, `.store b`) had no element left once the stand-in buttons went, so they are removed. `--badge-bg` and `--badge-fg` stay, because `.nav-cta` and `.tpl-chips` use them.
+
+The pages were edited directly from HEAD. Since `fa6c6c7`, the per-page head tags (canonical, Open Graph, titles, `noindex` only on privacy and terms) live only in the committed pages, so a `build.py` rebuild would undo them. Its page sources are retired.
+
+- **Checked in the browser pane, local files:** the support answer's first step reads as above. The home page has no `.store` element. Its three `.store-badges` groups lay out as before, with badges 48 px tall in the hero and download section and 40 px in the footer, and the nav button keeps its dark background.
+- **Not checked:** the live site. Vercel serves `website/` from main, and this commit is not pushed.
+
 ## 2026-12-16 — QA 3 on two website commits already on GitHub: the Search Console file (`20f305a`) and the sitemap, canonical pages and scanning guides (`fa6c6c7`) (Claude, QA 3, PM team)
 
 Both were pushed before QA read them, and Vercel serves `website/` from main, so they are live. Their own matrix entry isn't committed yet, so QA's rows sit here. Read at 10:10 to 10:11, on the code at `2c3cd39`.
