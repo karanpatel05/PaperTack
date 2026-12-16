@@ -1,3 +1,23 @@
+## 2026-12-15 — Website: the App Store badges shown now (Claude, release docs writer, PM team)
+
+The owner, through the PM: "Show them now". The badges from `b5631e6` (Apple's official artwork, self-hosted, linking to https://apps.apple.com/app/id6846130073) now ship visible. Until the owner releases the app, that link opens Apple's page for an app that isn't available yet, as the PM noted. Pages only; nothing run but the browser pane.
+
+**Changed** (`index.html`, and `privacy.html`, `terms.html` and `support.html` through their shell):
+- The six badge groups lose `hidden` and the "remove `hidden` on release day" comment.
+- The two home-made "Download on the App Store" stand-in buttons (hero and download section, which linked only to `#download`) are removed: shown beside Apple's badges they would repeat them, and the CSS that hid them is no longer needed.
+- Two style rules that served the hidden plan are removed: `.store-badges[hidden]` and the `:has(…)` rule.
+- The `.store` styles stay, unused and harmless.
+
+**"Coming soon":** the pages don't say it anywhere, so there is nothing to drop on launch day.
+
+| Check | Result |
+|---|---|
+| `index.html`, 998 px, light, as shipped | Three badge groups show (hero and download section 48 px, footer 40 px); no stand-in is left. |
+| 375 px, with the site's dark rules applied | The hero's badges stack, centred, 48 px each; the page is 375 px wide, so nothing scrolls sideways; the black badges read on the dark page. |
+| The rebuilt pages | No `hidden`, release-day comment or `class="store"` left on any of the four pages. |
+
+**For the PM:** `website/` changed: all four pages. Vercel deploys after the push, and gh-pages needs a republish.
+
 ## 2026-12-15 — Website: Apple's App Store badges, hidden until release day (Claude, release docs writer, PM team)
 
 The owner, through the PM: "add app store badge to website". One App Store record covers iPhone, iPad and Mac, so one link: https://apps.apple.com/app/id6846130073. That link works only after the owner releases the app. Pages and two images only; nothing run but the browser pane.

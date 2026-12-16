@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the App Store badges shown now (release docs writer, PM team, 2026-12-15; owner: "Show them now"). COMMITTED in the commit that carries this line, not pushed; the site not deployed; files free.** The six badge groups ship visible, with no `hidden` and no release-day comment. The two home-made stand-in buttons and the CSS for the hidden plan are gone. No page says "Coming soon". Details: TEST_MATRIX "the App Store badges shown now".
+
 **Claude released — Apple's App Store badges on the website, hidden until release day (release docs writer, PM team, 2026-12-15). COMMITTED in the commit that carries this line, not pushed; the site not deployed; files free.** Two official black badges (App Store, Mac App Store) are in `website/assets/`, downloaded from Apple's toolbox with the user's yes. They sit in the hero, the download section and every footer, each group `hidden`. Release day is removing ` hidden` in six lines (`index.html` 600, 1190, 1223; `privacy.html` 434, `terms.html` 344, `support.html` 434), and the stand-in buttons then hide themselves. Details: TEST_MATRIX "Apple's App Store badges, hidden until release day".
 
 **Claude released — yes on the release docs writer's `728f701` (Instagram and TikTok in the website's footer; QA's two doc fixes) (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** In the browser pane, the three footer columns fit on one row at 375 px with no sideways scroll. Both links answered 200, and their names contain the visible words. The legal pages change only in the footer.
