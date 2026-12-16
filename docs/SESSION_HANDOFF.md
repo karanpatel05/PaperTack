@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — `797359f` is not in build 5: a follow-up to `e545d46` (release docs writer, PM team, 2026-12-15). COMMITTED in the commit that carries this line, not pushed; files free.** Build 5 (`d9351cf`) holds `2370e2f` but not `797359f`. PRO_SUBSCRIPTIONS and my TEST_MATRIX entry now say so: in build 5, Spanish at the largest size can still split "3" from "días". Details: TEST_MATRIX "Correction to `e545d46`".
+
 **Claude released — build 5 submitted for App Review, in the docs; the post-launch rule for legal pages; the paywall's trial words since `2370e2f` (release docs writer, PM team, 2026-12-15). COMMITTED in the commit that carries this line, not pushed; files free.** RELEASE_CHECKLIST and APP_STORE_LISTING show the submission, waiting on Apple, with manual release. APP_PRIVACY_ANSWERS notes the answers entered, with Device ID used for tracking. The checklist gains "After the first public release". The trial sentences now match build 5's "Start 3-day free trial". Details: TEST_MATRIX "build 5 submitted for App Review".
 
 **Claude released — the owner's "submitted for review" recorded under build 5: PaperTack 1.0 (1.0.0 (5), from `d9351cf`), iOS and macOS, manual release; App Privacy's Device ID marked as used for tracking first (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** `797359f`'s fix (the Spanish button at the largest size) is not in the review build; it is on main for the next one.

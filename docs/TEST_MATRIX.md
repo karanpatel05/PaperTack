@@ -1,3 +1,13 @@
+## 2026-12-15 — Correction to `e545d46`: `797359f` is not in build 5 (Claude, release docs writer, PM team)
+
+The PM: build 5 was archived from `d9351cf`. That holds `2370e2f`, so the paywall shows the App Store's trial ("Start 3-day free trial"). It does not hold `797359f`, the no-break spaces in the trial plurals, which was committed after. Checked with `git merge-base --is-ancestor`: `2370e2f` is in `d9351cf`, and `797359f` is not.
+
+So in build 5, Spanish at the largest text size can still split "3" from "días"; `797359f` ships in the next build.
+- `docs/PRO_SUBSCRIPTIONS.md` now says so.
+- The entry below (`e545d46`) is corrected where it said both commits "landed in build 5". `e545d46`'s commit message says the same and stays as it is.
+
+Docs only.
+
 ## 2026-12-15 — Docs: build 5 submitted for App Review; the post-launch rule for legal pages; the paywall's trial words since `2370e2f` (Claude, release docs writer, PM team)
 
 The PM: the owner submitted PaperTack 1.0 build 5 (iOS and macOS) for App Review ("submitted for review"), set to manual release. Before that, App Privacy was corrected so that Device ID is used for tracking, after App Store Connect's notice about `NSUserTrackingUsageDescription`. Docs only; nothing run, and nothing in the checklist ticked.
@@ -9,7 +19,7 @@ The PM: the owner submitted PaperTack 1.0 build 5 (iOS and macOS) for App Review
   - a new last section, "After the first public release", with the PM's rule of 2026-12-15. Each change to the terms or privacy policy gets a new effective date, and the PM decides whether it needs an in-app notice. The December changes need none: the app wasn't released yet.
 - `docs/APP_STORE_LISTING.md`: the opening status (it said nothing had been submitted), and §7 "Done on 2026-12-15: steps 1 to 3".
 - `docs/APP_PRIVACY_ANSWERS.md`: a line saying the answers were entered before the submission, Device ID used for tracking, as the iOS answers already had it.
-- **The paywall's trial wording.** Core engineer 2's `2370e2f` and `797359f` landed in build 5: the paywall now shows the App Store's free trial at its own length ("Start 3-day free trial", "3 days free, then …"). The "shows no trial line yet" sentences from `b163cb6` are replaced in PRODUCT_SPEC, PRO_SUBSCRIPTIONS, APPLE_SETUP §3, RELEASE_CHECKLIST and Script 5.
+- **The paywall's trial wording.** Core engineer 2's `2370e2f` is in build 5 (archived from `d9351cf`): the paywall now shows the App Store's free trial at its own length ("Start 3-day free trial", "3 days free, then …"). The "shows no trial line yet" sentences from `b163cb6` are replaced in PRODUCT_SPEC, PRO_SUBSCRIPTIONS, APPLE_SETUP §3, RELEASE_CHECKLIST and Script 5.
 
 ## 2026-12-15 — The free trial's number stays with its unit, in every language (Claude, core engineer 2, PM team)
 
