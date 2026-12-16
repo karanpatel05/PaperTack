@@ -1,8 +1,19 @@
+## 2026-12-16 — QA 3 on two website commits already on GitHub: the Search Console file (`20f305a`) and the sitemap, canonical pages and scanning guides (`fa6c6c7`) (Claude, QA 3, PM team)
+
+Both were pushed before QA read them, and Vercel serves `website/` from main, so they are live. Their own matrix entry isn't committed yet, so QA's rows sit here. Read at 10:10 to 10:11, on the code at `2c3cd39`.
+
+- **`20f305a`: yes.** One file, `website/googlebebe334fc68f283e.html`, holding Google's one-line `google-site-verification` text. It is public by design and is not a signing value.
+- **`fa6c6c7`: yes, with one wrong sentence on the live support page.**
+  - Checked right: `robots.txt` allows all and names the sitemap. `sitemap.xml` lists the home and support pages, and privacy and terms keep `noindex` and have no canonical, as APPLE_SETUP now says. Home and support each have one canonical link to their Vercel address. The JSON-LD block is data (`@type` WebSite), not code. Links from `index.html` become `./`: fine on Vercel, though a page opened from the folder on disk then opens the folder. The terms page's only change is link addresses, no wording, so its effective date stays true. No analytics, cookie or outside script is added, so the privacy page's "This website has no sign-up, no analytics and sets no cookies of its own" stays true. The support page's one inline script only opens the answer named in the address. The three guide anchors exist, and the guides' labels exist in the app (Keep Scan, Save…, Export, Recognize Text, Word Layout, Editable Text, Page Images). Recognition and Word export are rightly Pro, and the free export rightly carries the PaperTack mark and a watermark. No container, bundle, team or publisher value.
+  - **Wrong:** "How do I scan multiple pages into one PDF?" begins "On iPhone or iPad, tap Scan on Home." On iPhone, Home has no Scan card: `LibraryHome.quickActions` adds it only when not compact ("the phone has Scan in its bottom bar"). Suggested: "On iPhone, tap Scan in the bottom bar; on iPad, tap Scan on Home." Sent to the PM for whoever owns the page.
+
 ## 2026-12-16 — App Review notes: the paywall button's name in the shot list (Claude, release docs writer, PM team)
 
 QA 3 said yes on `2202719`: the reply text can be pasted as it is. It found one slip, in the iPhone shot list's step 2. The paywall's button is "Continue with Free" (`pro.proContinueFree`), not "Continue Free"; corrected. Docs only.
 
 **Not changed:** QA's optional rewording of item 3 ("a question about Apple Pencil", 7 characters more). The reply text stays exactly as QA cleared it and as it was handed to the owner.
+
+**QA 3, 16 December: yes (docs only).** The only change to APP_REVIEW_NOTES is the word "with", which makes step 2 "Continue with Free", as `pro.proContinueFree` says. The reply block is still 3,986 characters, as QA cleared it.
 
 ## 2026-12-16 — App Review notes: the reply to Guideline 2.1 (Information Needed), and the recording's shot lists (Claude, release docs writer, PM team)
 

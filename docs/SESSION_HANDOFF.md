@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on the release docs writer's `2c3cd39` ("Continue with Free" in the shot list), and QA's read of two pushed website commits: yes on `20f305a` (Search Console file) and on `fa6c6c7` (sitemap, canonical pages, scanning guides), with one wrong sentence (QA 3, PM team, 2026-12-16). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The live support page says "On iPhone or iPad, tap Scan on Home", but on iPhone Scan is in the bottom bar. Sent to the PM.
+
 **Claude released — one label in the App Review shot list (release docs writer, PM team, 2026-12-16). COMMITTED in the commit that carries this line, not pushed; files free.** Step 2 now says "Continue with Free" (QA 3). The reply text is unchanged. Details: TEST_MATRIX "the paywall button's name in the shot list".
 
 **Claude released — yes on the release docs writer's `2202719` (the reply to App Review's Guideline 2.1, and the recording's shot lists) (QA 3, PM team, 2026-12-16). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The reply's claims match the code (Pro and Free lists, services, AI and Translate availability, font and stickers), and it is 3,986 characters of plain text. One fix in the iPhone shot list: the paywall's button says "Continue with Free".
