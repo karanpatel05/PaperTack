@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the owner's choice on the Mac Notes' item 1 recorded: "Send as it is (26.6.2)" (QA 3, PM team, 2026-12-16). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The version stays in item 1, stated honestly, and QA's yes on `401ac79` stands.
+
 **Claude released — yes on the release docs writer's `401ac79` (the Mac Notes' item 1 for the recording made), with one point for the owner (QA 3, PM team, 2026-12-16). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Item 1 is true: this Mac runs macOS 26.6.2. But Apple offers it macOS 27.3 and 26.7.4, and App Review asked for the latest OS. Whether to send as written or update and re-record is the owner's call.
 
 **Claude released — item 1 of the Mac Notes in `docs/APP_REVIEW_NOTES.md` (release docs writer, PM team, 2026-12-16). COMMITTED in the commit that carries this line, not pushed; files free.** The section holds the owner's final Mac Notes, 3,917 characters, copied exactly. Item 1 now reads macOS 26.6.2, Pro in use, and the purchase in the iPhone recording. Details: TEST_MATRIX "the Mac Notes' item 1".
