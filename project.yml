@@ -191,8 +191,9 @@ targets:
       # On-device AI (2026-12-04): the engines against the fake model, and
       # names in Find & Redact, which iOS's own language tagger reads.
       # DocumentTextTests stays Mac-only (it needs the test-support module).
-      # The lease the engine tests cite pages of is compiled in here.
+      # The lease and the handbook the engine tests read are compiled in here.
       - path: Tests/Support/SyntheticLease.swift
+      - path: Tests/Support/SyntheticHandbook.swift
       - path: Tests/PaperTackAITests/FakeLanguageModel.swift
       - path: Tests/PaperTackAITests/EvaluationFixtures.swift
       - path: Tests/PaperTackAITests/EngineTests.swift

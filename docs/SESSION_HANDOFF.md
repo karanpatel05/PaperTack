@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — long documents keep points numbered outside their section, and nearly empty pages are not asked about on their own (core engineer 2, PM team, 2026-12-16; the PM's items 1a and 3). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackAI/Summarizer.swift`, `Tests/PaperTackAITests/EngineTests.swift`, `AIEvaluationTests.swift`, `Tests/Support/SyntheticHandbook.swift`, `project.yml`, `Apps/iOS/UITests/AppStoreScreenshotsUITests.swift`).** Section coverage and the long-document point cap (1b) wait for the speed figures and the PM's cap. Details: TEST_MATRIX "numbered outside their section".
+
 **Claude released — yes on core engineer 2's `c6b94b5` (Summarize covers every page of a short document; AI pages from the page text) and `a40ffde` (Ask and Summarize read a scan's unread pages first) (QA 3, PM team, 2026-12-16). COMMITTED in the commit that carries this line; not pushed; files free. No code.** On QA's held-out 2-to-4-page papers on Apple's model, coverage went from 11 of 15 pages with 2 wrong citations to 15 of 15 with none, so the PM's bar is met. The full suite at `a40ffde` passed: 3,019 tests, 0 warnings.
 
 **Claude released — Ask and Summarize read a scan's unread pages first, instead of saying "no text" (core engineer 2, PM team, 2026-12-16; Video Engine's first-open Ask). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/DocumentAssistant.swift`, `Tests/PaperTackUITests/AssistantReadsScansTests.swift`).** The lease was a scan, not a text PDF: Ask asked before the background recognition pass had read it. Details: TEST_MATRIX "read a scan's unread pages first".

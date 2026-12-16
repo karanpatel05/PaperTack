@@ -226,7 +226,10 @@ import PaperTackTestSupport
                 return ModelSummaryPoint(text: "Day \(page) on site, point \(names[index]).", labels: [page])
             }
         }
-        let document = EvaluationFixtures.document((1...pages).map { ["Day \($0) on site."] })
+        // Pages with real text, so none is passed over as nearly empty.
+        let document = EvaluationFixtures.document((1...pages).map {
+            ["Day \($0) on site: the crew poured the concrete, set the columns and laid the blocks before the rain."]
+        })
         let summary = try await Summarizer(model: model).summarize(document, language: english)
         #expect(summary.points.count == allowed)
         let cited = Set(summary.points.flatMap { $0.citations.map(\.number) })
@@ -261,6 +264,58 @@ import PaperTackTestSupport
         #expect(Array(summary.points.map(\.text).prefix(2)) == ["Day 3 on site.", "The crew stopped for a parking inspection."])
         #expect(Array(summary.points.map { $0.citations.map(\.number) }.prefix(2)) == [[3], []])
         #expect(!summary.points.map(\.text).contains("A point about a page never shown."))
+    }
+
+    /// A nearly empty page (a title, a page left blank) is not asked about on
+    /// its own: shown alone, Apple's model writes a point about nothing (PM,
+    /// 2026-12-16). The handbook's six pages are a title, three subjects, a
+    /// blank page and the signatures; four are asked about, with ten points
+    /// between them.
+    @Test func aNearlyEmptyPageIsNotAskedAboutOnItsOwn() async throws {
+        let model = FakeLanguageModel()
+        model.onSummarize = { request in request.passages.map { ModelSummaryPoint(text: $0.text, labels: [$0.label]) } }
+        let summary = try await Summarizer(model: model).summarize(EvaluationFixtures.document(SyntheticHandbook.pages(6)), language: english)
+        #expect(model.summaries.map { $0.passages.map(\.label) } == [[2], [3], [4], [6]])
+        #expect(model.summaries.allSatisfy { $0.maximumPoints == 3 }, "ten points for four pages with text")
+        #expect(Set(summary.points.flatMap { $0.citations.map(\.number) }) == [2, 3, 4, 6])
+        #expect(summary.unsummarisedPages.isEmpty, "a page passed over is not a page left unsummarised")
+    }
+
+    /// A document whose pages all have little text is still summarised: its
+    /// pages are read together, in one request.
+    @Test func aDocumentOfShortPagesIsReadInOneRequest() async throws {
+        let model = FakeLanguageModel()
+        model.onSummarize = { request in request.passages.map { ModelSummaryPoint(text: $0.text, labels: [$0.label]) } }
+        let document = EvaluationFixtures.document([["Quarterly report", "Sales grew in the north."], ["Notes", "Nothing to add this week."],
+                                                    ["The launch moves to March.", "The budget is approved."]])
+        let summary = try await Summarizer(model: model).summarize(document, language: english)
+        #expect(model.summaries.map { $0.passages.map(\.label) } == [[1, 2, 3]])
+        #expect(summary.points.map { $0.citations.map(\.number) } == [[1], [2], [3]])
+    }
+
+    /// In a long document's section of pages 6 to 10, a point the model
+    /// numbers 1, 2 (its own order, as on Video Engine's lease) is kept and
+    /// cited where its words are; it used to be dropped as citing nothing
+    /// shown (PM, 2026-12-16). One whose words are on none of the pages, and
+    /// whose numbers are none of them either, is still dropped.
+    @Test func aPointNumberedOutsideItsSectionIsKeptByItsWords() async throws {
+        let model = FakeLanguageModel()
+        model.context = 100_000
+        model.onSummarize = { request in
+            guard request.passages.first?.label == 6 else {
+                return [ModelSummaryPoint(text: request.passages[0].text, labels: [request.passages[0].label])]
+            }
+            return [
+                ModelSummaryPoint(text: "Day 8 on site.", labels: [1, 2]),
+                ModelSummaryPoint(text: "Day 10 on site.", labels: []),
+                ModelSummaryPoint(text: "The crew stopped for a parking inspection.", labels: [3]),
+            ]
+        }
+        let document = EvaluationFixtures.document((1...20).map { ["Day \($0) on site."] })
+        let summary = try await Summarizer(model: model).summarize(document, language: english)
+        let section = summary.points.filter { $0.text.hasPrefix("Day 8") || $0.text.hasPrefix("Day 10") || $0.text.contains("crew") }
+        #expect(section.map(\.text) == ["Day 8 on site.", "Day 10 on site."])
+        #expect(section.map { $0.citations.map(\.number) } == [[8], [10]])
     }
 
     // MARK: - Ask
@@ -318,6 +373,8 @@ import PaperTackTestSupport
     /// than a wrong one (PM, 2026-12-16).
     @Test(arguments: [
         ("When does the lease end?", ModelAnswer(found: true, text: "On 31 January 2028.", labels: [3]), [1]),
+        // The model named pages 1 and 2 on Video Engine's lease (QA 3, 2026-12-16): page 2's pet deposit is not this one.
+        ("When is the deposit due?", ModelAnswer(found: true, text: "$2,900, before moving in.", labels: [1, 2]), [1]),
         ("Are pets allowed?", ModelAnswer(found: true, text: "Only one cat, with the Landlord's written consent.", labels: [1]), [2]),
         ("May the Tenant sublet the flat?", ModelAnswer(found: true, text: "No.", labels: [1]), [3]),
         ("Is there a garden?", ModelAnswer(found: true, text: "Yes, a small one.", labels: [2]), [Int]()),

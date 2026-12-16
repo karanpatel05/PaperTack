@@ -588,6 +588,85 @@ struct AIEvaluationTests {
         }
     }
 
+    // MARK: - Speed and coverage of long summaries (PM, 2026-12-16)
+
+    /// The model, with each summary request it answers timed and counted.
+    final class TimedModel: DocumentLanguageModel, @unchecked Sendable {
+        let base: any DocumentLanguageModel
+        private let lock = NSLock()
+        private var _times: [Double] = []
+        var times: [Double] { lock.withLock { _times } }
+        init(_ base: any DocumentLanguageModel) { self.base = base }
+        func reset() { lock.withLock { _times = [] } }
+        func contextSize() async -> Int { await base.contextSize() }
+        func tokenCount(_ text: String) async -> Int { await base.tokenCount(text) }
+        func reservedTokens(for task: AITask) async -> Int { await base.reservedTokens(for: task) }
+        func supports(_ language: Locale) -> Bool { base.supports(language) }
+        func summarize(_ request: SummaryRequest) async throws -> [ModelSummaryPoint] {
+            let start = ContinuousClock.now
+            defer {
+                let elapsed = ContinuousClock.now - start
+                let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
+                lock.withLock { _times.append(seconds) }
+            }
+            return try await base.summarize(request)
+        }
+        func answer(_ request: AnswerRequest) async throws -> ModelAnswer { try await base.answer(request) }
+        func suggestName(_ request: NameRequest) async throws -> ModelNameSuggestion { try await base.suggestName(request) }
+        func readDetails(_ request: DetailRequest) async throws -> ModelDetails { try await base.readDetails(request) }
+    }
+
+    /// The handbook in 3, 6, 11 and 20 pages (`SyntheticHandbook`), each
+    /// summarised four ways: by the engine as it is, and by hand in one
+    /// request, in sections of five pages and a page at a time (two points
+    /// a page), each point grounded among the pages it was made from. Times
+    /// (after one request to load the model), requests, points and the
+    /// subject pages covered. Recorded, not scored.
+    @Test func summarySpeedAndCoverage() async throws {
+        guard let real = await realModel(for: "speed") else { return }
+        let model = TimedModel(real)
+        let english = Locale(identifier: "en")
+        _ = try? await model.summarize(SummaryRequest(source: .document, passages: [Passage(label: 1, text: "The model is warm now.")],
+                                                      language: english, maximumPoints: 1))
+        func line(_ count: Int, _ way: String, _ points: [ModelSummaryPoint], _ wall: Double) {
+            let subjects = Set(SyntheticHandbook.subjectPages(count))
+            let covered = Set(points.flatMap(\.labels)).intersection(subjects)
+            let times = model.times.map { String(format: "%.1f", $0) }.joined(separator: " ")
+            print("EVAL | speed | \(count) pages | \(way) | \(String(format: "%.1f", wall)) s | \(model.times.count) requests [\(times)] | "
+                  + "\(points.count) points | subjects covered \(covered.count) of \(subjects.count) | no page \(points.filter { $0.labels.isEmpty }.count)")
+        }
+        func seconds(_ start: ContinuousClock.Instant) -> Double {
+            let elapsed = ContinuousClock.now - start
+            return Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
+        }
+        for count in [3, 6, 11, 20] {
+            let document = EvaluationFixtures.document(SyntheticHandbook.pages(count))
+            let passages = PassagePlanner.passages(document)
+
+            model.reset()
+            var start = ContinuousClock.now
+            do {
+                let summary = try await Summarizer(model: model).summarize(document, language: english)
+                line(count, "engine", summary.points.map { ModelSummaryPoint(text: $0.text, labels: $0.citations.map(\.number)) }, seconds(start))
+            } catch { print("EVAL | speed | \(count) pages | engine | failed: \(error)") }
+
+            for (way, groups, perGroup) in [("one request", [passages], 7),
+                                             ("sections of 5", stride(from: 0, to: passages.count, by: 5).map { Array(passages[$0..<min($0 + 5, passages.count)]) }, 2),
+                                             ("page at a time", passages.map { [$0] }, 2)] {
+                model.reset()
+                start = ContinuousClock.now
+                var points: [ModelSummaryPoint] = []
+                do {
+                    for group in groups {
+                        let request = SummaryRequest(source: .document, passages: group, language: english, maximumPoints: perGroup)
+                        points += Summarizer.grounded(try await model.summarize(request), in: group)
+                    }
+                    line(count, way, points, seconds(start))
+                } catch { print("EVAL | speed | \(count) pages | \(way) | failed after \(String(format: "%.1f", seconds(start))) s: \(String(describing: error).prefix(100))") }
+            }
+        }
+    }
+
     /// Summaries: points with their pages, every number and capitalised name
     /// looked up in the text (one not there was made up), and the language
     /// the points came out in.

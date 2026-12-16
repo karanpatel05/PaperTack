@@ -60,15 +60,18 @@ public struct TranscriptSummary: Hashable, Sendable {
 /// three pages of a lease together, Apple's model wrote every point from
 /// page 1 (Video Engine, 2026-12-16; the PM's ruling the same day). Seven
 /// points for one page, one more for each further page, twelve at most. A
-/// point made from one page cites it, whatever number the model writes.
+/// point made from one page cites it, whatever number the model writes. A
+/// nearly empty page (a title, a page left blank) is not asked about on its
+/// own, and does not count towards the points; a document of only such
+/// pages is read in one request.
 ///
 /// A longer document is read in sections of five pages (`PassagePlanner`
 /// cuts a request to fit first), each summarised on its own; when they give
 /// more points than wanted, those points are spread or summarised again, a
 /// new point citing every page its sources cited. A point made from several
 /// pages cites the ones its words are on (`PageGrounding`), the model's
-/// numbers settling only a tie. A point citing only pages it was not shown
-/// is not kept.
+/// numbers settling only a tie. Such a point is dropped only when its words
+/// are on none of those pages and it names none of them either.
 ///
 /// A transcript's points cite the stretches the model names.
 public struct Summarizer: Sendable {
@@ -149,6 +152,17 @@ public struct Summarizer: Sendable {
     /// one page and one more for each further page, twelve at most.
     func pointLimit(pages: Int) -> Int { maximumPoints + min(pages, Self.pageByPageUpTo) - 1 }
 
+    /// Whether a page has too little text to be asked about on its own:
+    /// fewer than twelve words in lines of five words or more. A title page,
+    /// a page left blank, a page of "Page 3 of 3": shown alone, the model
+    /// writes a point about nothing (PM, 2026-12-16).
+    static func isNearlyEmpty(_ page: [Passage]) -> Bool {
+        page.flatMap { $0.text.split(whereSeparator: \.isNewline) }.reduce(0) { words, line in
+            let count = line.split(whereSeparator: \.isWhitespace).count
+            return count >= 5 ? words + count : words
+        } < 12
+    }
+
     /// The points, and the labels of the sections whose answer failed.
     struct Outcome {
         var points: [ModelSummaryPoint]
@@ -166,9 +180,17 @@ public struct Summarizer: Sendable {
         let budget = try await planner.budget(for: .summary)
         let pages = Set(passages.map(\.label)).count
         let pageByPage = source == .document && pages <= Self.pageByPageUpTo
-        let limit = pageByPage ? pointLimit(pages: pages) : maximumPoints
-        let groups = Self.sections(await planner.groups(passages, budget: budget),
+        var groups = Self.sections(await planner.groups(passages, budget: budget),
                                    size: pageByPage ? 1 : Self.passagesPerSection(source))
+        var asked = pages
+        if pageByPage {
+            // Nearly empty pages are passed over, unless every page is: then
+            // they are read together.
+            let full = groups.filter { !Self.isNearlyEmpty($0) }
+            groups = full.isEmpty ? [groups.flatMap { $0 }] : full
+            asked = full.isEmpty ? 1 : Set(full.flatMap { $0 }.map(\.label)).count
+        }
+        let limit = pageByPage ? pointLimit(pages: asked) : maximumPoints
         let perGroup = groups.count == 1 ? limit : max(2, Int((Double(limit) / Double(groups.count)).rounded(.up)))
         var bySection: [[ModelSummaryPoint]] = []
         var unsummarised: [Int] = []
@@ -178,8 +200,8 @@ public struct Summarizer: Sendable {
             do {
                 bySection.append(try await EngineSupport.splitting(group, planner: planner) { part in
                     let request = SummaryRequest(source: source, passages: part, language: language, maximumPoints: perGroup)
-                    let points = Self.checked(try await model.summarize(request), given: Set(part.map(\.label)))
-                    return source == .document ? Self.grounded(points, in: part) : points
+                    let answer = try await model.summarize(request)
+                    return source == .document ? Self.grounded(answer, in: part) : Self.checked(answer, given: Set(part.map(\.label)))
                 })
             } catch is CancellationError {
                 throw CancellationError()
@@ -285,11 +307,27 @@ public struct Summarizer: Sendable {
         }
     }
 
-    /// Each point citing the pages of `part` its words are on, the model's
-    /// own pages settling only a tie; none when its words are on none of
-    /// them. Made from one page, a point cites it.
+    /// A document's points from `part`, empty and repeated ones dropped,
+    /// each citing the pages of `part` its words are on, the pages it names
+    /// among them settling only a tie. Made from one page, a point cites it.
+    ///
+    /// A point whose words are on none of the pages is kept with no page if
+    /// it names one of them, and dropped if it names none either. The model
+    /// numbers its points in its own order (1, 2, 3 on Video Engine's
+    /// lease), so in a section of pages 6 to 10 its numbers can name nothing
+    /// shown: those points used to be dropped, and now their words decide
+    /// (PM, 2026-12-16).
     static func grounded(_ points: [ModelSummaryPoint], in part: [Passage]) -> [ModelSummaryPoint] {
+        let given = Set(part.map(\.label))
         let shown = PageGrounding.pages(of: part)
-        return points.map { ModelSummaryPoint(text: $0.text, labels: PageGrounding.numbers(for: $0.text, among: shown, hint: $0.labels)) }
+        var seen: Set<String> = []
+        return points.compactMap { point in
+            let text = EngineSupport.tidy(point.text)
+            guard !text.isEmpty, seen.insert(text.lowercased()).inserted else { return nil }
+            let named = Array(Set(point.labels).intersection(given)).sorted()
+            let found = PageGrounding.numbers(for: text, among: shown, hint: named)
+            guard !found.isEmpty || !named.isEmpty else { return nil }
+            return ModelSummaryPoint(text: text, labels: found)
+        }
     }
 }

@@ -496,22 +496,38 @@ import PaperTackStore
         }
 
         if screens.contains("08-ask") {
-            let app = openAI("ask", item: words.plan, library: library, language: language,
-                             extra: ["-PaperTackDebugAIQuestion", words.question])
-            let settled = first(of: ["ai-answer-0", "ai-not-in-document-0", "ai-answer-problem-0"], in: app, timeout: modelTime)
-            XCTAssertEqual(settled, "ai-answer-0", "\(language): no answer (\(settled ?? "still asking"))")
-            if let settled, settled != "ai-answer-0" {
-                try note([modelLine, words.question, "no answer: \(settled): \(element(settled, in: app).label)"], as: "08-ask", in: folder)
-            }
-            if settled == "ai-answer-0" {
+            // A shot of an answer shows its page. The answer to the question
+            // is on one page alone ("The coach leaves the office at 7:30 …",
+            // the plan's page 3), so its words find that page; since
+            // `c6b94b5` an answer whose words are on no page shows none. One
+            // that comes back with no page is asked once more, then fails
+            // (PM, 2026-12-16).
+            for attempt in 1...2 {
+                let app = openAI("ask", item: words.plan, library: library, language: language,
+                                 extra: ["-PaperTackDebugAIQuestion", words.question])
+                defer { app.terminate() }
+                let settled = first(of: ["ai-answer-0", "ai-not-in-document-0", "ai-answer-problem-0"], in: app, timeout: modelTime)
+                XCTAssertEqual(settled, "ai-answer-0", "\(language): no answer (\(settled ?? "still asking"))")
+                guard settled == "ai-answer-0" else {
+                    if let settled {
+                        try note([modelLine, words.question, "no answer: \(settled): \(element(settled, in: app).label)"], as: "08-ask", in: folder)
+                    }
+                    break
+                }
                 sleep(1)
+                let answer = element("ai-answer-0", in: app).label
                 let pages = elements("ai-answer-citation-0-", in: app).map(\.identifier)
-                XCTAssertFalse(pages.isEmpty, "\(language): an answer with no page")
-                try note([modelLine, words.question, element("ai-answer-0", in: app).label, "cited: " + pages.joined(separator: " ")],
+                if pages.isEmpty, attempt == 1 {
+                    try note([modelLine, words.question, answer, "cited: no page, so asked once more"], as: "08-ask-first-try", in: folder)
+                    continue
+                }
+                XCTAssertFalse(pages.isEmpty, "\(language): the answer \"\(answer)\" had no page on both tries: neither its words nor the "
+                               + "question's were found on a page of \"\(words.plan)\"")
+                try note([modelLine, words.question, answer, "cited: " + (pages.isEmpty ? "no page" : pages.joined(separator: " "))],
                          as: "08-ask", in: folder)
-                try save("08-ask", in: folder)
+                if !pages.isEmpty { try save("08-ask", in: folder) }
+                break
             }
-            app.terminate()
         }
 
         if screens.contains("09-key-details") {

@@ -1,3 +1,30 @@
+## 2026-12-16 — Long documents keep points numbered outside their section; nearly empty pages are not asked about on their own (Claude, core engineer 2, PM team)
+
+The PM's items 1a and 3, after QA 3's yes on `c6b94b5` and `a40ffde`.
+
+- **1a, the bug:** in a long document's five-page sections, Apple's model numbers its points in its own order. In the section of pages 6 to 10 those numbers named nothing it was shown, so the points were dropped. Each point is now placed by its words among the section's pages, and the pages it names settle only a tie. It is dropped only when its words are on none of them and it names none of them either.
+- **3, nearly empty pages:** a page with fewer than twelve words in lines of five words or more (a title, a page left blank, "Page 3 of 3") is not asked about on its own in the page-at-a-time pass. The PM accepted the rule. Such a page:
+  - does not count towards the points;
+  - is not reported as unsummarised.
+
+  A document whose pages are all like that is read in one request, so it is still summarised.
+- **The App Store shot of Ask stays strict** (the PM): the question is kept, because its answer is on the plan's page 3 alone. An answer with no page is asked once more, then fails with a message saying neither its words nor the question's were found.
+- **QA 3's deposit chip on Video Engine's iPad capture** ("15 January 2027" shown as Page 1 and Page 2) came from the model's numbers on `d4c1df4`. Video Engine's lease (its generator read, not copied) has that date only in clause 4 on page 1, so since `c6b94b5` the answer cites page 1 alone. A new Ask case pins this on my lease: an answer the model cites as pages 1 and 2 shows page 1.
+- **Tests:**
+  - `SyntheticHandbook` in `Tests/Support`, also in the iOS canvas bundle;
+  - new EngineTests: a point numbered outside its section, a nearly empty page passed over, and a document of short pages read together;
+  - `thePointsAllowedGrowWithThePages` now uses pages with real text;
+  - a gated eval, `summarySpeedAndCoverage`, for the next step. It **has not been run.**
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter EngineTests`, **before** (`44cecf8` with the new tests and the handbook, no fix) | 16:59:48 to 17:00:28, load 2.54: **failed, as it should: "72 tests in 6 suites failed … with 6 issues".** The three new tests fail as meant: the section's point dropped, the title and blank pages asked about, the short pages asked one by one. The new deposit case passes on `c6b94b5`'s grounding. 0 warnings. |
+| `./scripts/test.sh --filter "PaperTackAITests\|DocumentAssistantTests\|AssistantReadsScansTests"` on the tree as committed | 17:01:12 to 17:01:43, load 6.34: **pass, "171 tests in 16 suites passed" and "6 tests in 2 suites passed"**; 0 warnings. |
+| iOS compile of the canvas test bundle, `xcodebuild build-for-testing -scheme PaperTack-Canvas`, arm64 | 17:01:52 to 17:02:22, load 13.65: **exit 0, 0 warnings.** |
+| `scripts/ui-test-one.sh --device 63992C10 DocumentAssistantUITests` (iPhone 17 Pro, iOS 26.5; also compiles `AppStoreScreenshotsUITests`) | Booted 17:02:52, finished 17:06:44, shut down and its claim deleted 17:06:47. **"TEST EXECUTE SUCCEEDED": 6 passed, 0 failed** (build 38 s, tests 191 s). With Apple's model, the report's three short pages, read together, gave "Sales grew in the north. \| Page 1", "The launch moves to March. \| Page 3", "The budget is approved. \| Page 3". |
+
+**Not run:** `AppStoreScreenshotsUITests` itself, which is opt-in, so the Ask shot's retry is compiled but not exercised. The speed and coverage eval: it waits for the next slot, after Video Engine's capture.
+
 ## 2026-12-16 — Ask and Summarize read a scan's unread pages first, instead of saying "no text" (Claude, core engineer 2, PM team)
 
 Video Engine (Debug build at `401ac79`, iPhone 17 Pro Max simulator, iOS 26.5) imported a lease and asked about it as soon as it opened. It got "There's no text to read in this document"; a relaunch answered.
