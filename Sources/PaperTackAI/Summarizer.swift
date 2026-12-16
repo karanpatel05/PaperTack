@@ -153,14 +153,20 @@ public struct Summarizer: Sendable {
     func pointLimit(pages: Int) -> Int { maximumPoints + min(pages, Self.pageByPageUpTo) - 1 }
 
     /// Whether a page has too little text to be asked about on its own:
-    /// fewer than twelve words in lines of five words or more. A title page,
-    /// a page left blank, a page of "Page 3 of 3": shown alone, the model
-    /// writes a point about nothing (PM, 2026-12-16).
+    /// fewer than twelve words in lines of five words or more, and fewer
+    /// than thirty in all. A title page, a page left blank, a page of "Page
+    /// 3 of 3": shown alone, the model writes a point about nothing (PM,
+    /// 2026-12-16). A page of short lines that are its content (an invoice's
+    /// items, a form, a list) has words enough in all, and is asked about
+    /// (QA 3, 2026-12-16: the first rule passed such a page over).
     static func isNearlyEmpty(_ page: [Passage]) -> Bool {
-        page.flatMap { $0.text.split(whereSeparator: \.isNewline) }.reduce(0) { words, line in
-            let count = line.split(whereSeparator: \.isWhitespace).count
-            return count >= 5 ? words + count : words
-        } < 12
+        var inLongLines = 0, inAll = 0
+        for line in page.flatMap({ $0.text.split(whereSeparator: \.isNewline) }) {
+            let words = line.split(whereSeparator: \.isWhitespace).count
+            inAll += words
+            if words >= 5 { inLongLines += words }
+        }
+        return inLongLines < 12 && inAll < 30
     }
 
     /// The points, and the labels of the sections whose answer failed.

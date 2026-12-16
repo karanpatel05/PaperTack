@@ -1,3 +1,20 @@
+## 2026-12-16 — A page of short lines is no nearly empty page (Claude, core engineer 2, PM team)
+
+QA 3 caught this reading `56045d4`. The page-at-a-time pass passed over any page with fewer than twelve words in lines of five words or more. So a page whose content is short lines scored as empty and was never summarised: an invoice's item table, a form, a list or a timetable. The PM's exception was pages holding only a title, signatures or boilerplate.
+
+- **The rule now:** a page is nearly empty only if it has fewer than 12 words in long lines **and** fewer than 30 words in all (QA 3's suggestion).
+- **On my samples:**
+  - still nearly empty: the handbook's title page (14 words in all), its blank page (10), the UI tests' report pages (7, 6, 9) and a lease's signature block (14);
+  - now asked about: a page of 25 four-word item lines (100 words in all, none in long lines).
+- **New test, `aPageOfShortLinesIsStillAskedAbout`:** a 3-page invoice whose page 2 is 25 item lines is asked about page by page.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter EngineTests`, **before** (`56045d4` with the new test) | 17:16:00 to 17:16:19, load 13.75: **failed, as it should: "73 tests in 6 suites failed … with 2 issues"**, both in the new test. The item page was passed over, so the requests were [1], [3]. 0 warnings. |
+| `./scripts/test.sh --filter "PaperTackAITests\|DocumentAssistantTests\|AssistantReadsScansTests"` on the tree as committed | 17:16:19 to 17:16:36, load 10.60: **pass, "172 tests in 16 suites passed" and "6 tests in 2 suites passed"**; 0 warnings. |
+
+**Not run:** the UI tests; the report's pages are nearly empty under both rules, so they are unchanged. QA 3's own table-page paper goes in its check.
+
 ## 2026-12-16 — Long documents keep points numbered outside their section; nearly empty pages are not asked about on their own (Claude, core engineer 2, PM team)
 
 The PM's items 1a and 3, after QA 3's yes on `c6b94b5` and `a40ffde`.

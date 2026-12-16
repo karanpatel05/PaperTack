@@ -281,6 +281,27 @@ import PaperTackTestSupport
         #expect(summary.unsummarisedPages.isEmpty, "a page passed over is not a page left unsummarised")
     }
 
+    /// A page of short lines that are its content (an invoice's items, a
+    /// form, a list) is no nearly empty page: it is asked about on its own.
+    /// Only a page with little text in all is passed over (QA 3,
+    /// 2026-12-16: an invoice's page of items was never summarised).
+    @Test func aPageOfShortLinesIsStillAskedAbout() async throws {
+        let model = FakeLanguageModel()
+        model.onSummarize = { request in request.passages.map { ModelSummaryPoint(text: $0.text, labels: [$0.label]) } }
+        let items = ["Milk", "Bread", "Eggs", "Butter", "Cheese", "Apples", "Pears", "Rice", "Pasta", "Coffee", "Tea", "Sugar", "Flour",
+                     "Oats", "Honey", "Jam", "Soap", "Salt", "Beans", "Lentils", "Yogurt", "Cream", "Juice", "Water", "Olives"]
+        let document = EvaluationFixtures.document([
+            ["INVOICE 2041", "Northwind Grocers Ltd, 8 Mill Street, Fairhaven, invoices Harbour Lane Café for the goods below.",
+             "The goods were delivered on 3 March 2027 to the café's kitchen door, as agreed."],
+            items.enumerated().map { "\($0.element) \($0.offset + 1) x \($0.offset + 2).10" },
+            ["Total due: £412.60, payable within 30 days by bank transfer to Northwind Grocers Ltd.",
+             "Late payment carries interest of 2% a month on the amount still owed."],
+        ])
+        let summary = try await Summarizer(model: model).summarize(document, language: english)
+        #expect(model.summaries.map { $0.passages.map(\.label) } == [[1], [2], [3]])
+        #expect(Set(summary.points.flatMap { $0.citations.map(\.number) }) == [1, 2, 3])
+    }
+
     /// A document whose pages all have little text is still summarised: its
     /// pages are read together, in one request.
     @Test func aDocumentOfShortPagesIsReadInOneRequest() async throws {
