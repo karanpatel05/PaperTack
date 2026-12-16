@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on core engineer 2's `797359f` (the trial's number stays with its unit) and QA's own 7-of-7 StoreKit run for `67d2ed0`; the owner's build 5 report recorded (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** On iOS 27 at the largest size, the Spanish button now reads "Iniciar prueba / gratuita de / 3 días" and the French "Commencer / l’essai gratuit / de 3 jours", with U+00A0 after the 3. The default-size pictures match `2370e2f`'s to the pixel apart from the clock. Owner on build 5: "it shows start 3-day free trial".
+
 **Claude released — yes on core engineer 2's `67d2ed0` as code (the StoreKit test-order fix; QA's 7-of-7 run to follow) and on the release engineer's build 5 record `b92466c`, with QA's own read of the exported builds (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Build 5 is 1.0.0 (5) with the key false and the same signing as build 4. Its Subscriptions.plist names the three Vercel pages, and no github.io is left in it. There were two Google symbol warnings, not one.
 
 **Claude released — the free trial's number stays with its unit: no-break spaces in the trial plurals, a word joiner after English's "3-" (core engineer 2, PM team, 2026-12-15; QA 3's Spanish button at XXXL). COMMITTED in the commit that carries this line, not pushed; files free (the three `Localizable.stringsdict`, `Tests/PaperTackUITests/FreeTrialTests.swift`).** The older plurals (pages, items, strokes, files) are unchanged. Details: TEST_MATRIX "stays with its unit".
