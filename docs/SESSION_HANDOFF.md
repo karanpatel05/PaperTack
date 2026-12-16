@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Summarize covers every page of a short document, and AI page citations come from the page text (core engineer 2, PM team, 2026-12-16; Video Engine's lease, the PM's coverage ruling). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackAI/PageGrounding.swift`, `Summarizer.swift`, `DocumentQuestions.swift`, `Sources/PaperTackUI/DocumentAssistant.swift`, `Tests/PaperTackAITests/EngineTests.swift`, `PageGroundingTests.swift`, `AIEvaluationTests.swift`, `Tests/Support/SyntheticLease.swift`, `project.yml`, `Apps/iOS/UITests/DocumentAssistantUITests.swift`).** A document of up to six pages is read a page at a time (7 points for one page, one more a page, 12 at most); a point made from several pages, and an Ask answer, cite the pages their words are on, or none rather than a wrong one. Details: TEST_MATRIX "Summarize covers every page".
+
 **Claude released — the owner's choice on the Mac Notes' item 1 recorded: "Send as it is (26.6.2)" (QA 3, PM team, 2026-12-16). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The version stays in item 1, stated honestly, and QA's yes on `401ac79` stands.
 
 **Claude released — yes on the release docs writer's `401ac79` (the Mac Notes' item 1 for the recording made), with one point for the owner (QA 3, PM team, 2026-12-16). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Item 1 is true: this Mac runs macOS 26.6.2. But Apple offers it macOS 27.3 and 26.7.4, and App Review asked for the latest OS. Whether to send as written or update and re-record is the owner's call.

@@ -15,7 +15,10 @@ public struct TimeCitation: Hashable, Sendable {
 public struct DocumentSummary: Hashable, Sendable {
     public struct Point: Hashable, Sendable {
         public let text: String
-        /// The pages it comes from, at least one, in page order.
+        /// The pages it comes from, in page order: the page it was made
+        /// from, or, made from several, those its words are on. Empty when
+        /// its words are on none of them: no page is shown rather than a
+        /// wrong one (PM, 2026-12-16).
         public let citations: [PageCitation]
     }
 
@@ -52,10 +55,22 @@ public struct TranscriptSummary: Hashable, Sendable {
 /// Summarise a document, or a recording's transcript, into a few points,
 /// each citing where it comes from.
 ///
-/// A document longer than one request goes in parts (`PassagePlanner`), each
-/// summarised on its own; when the parts give more points than wanted, those
-/// points are summarised again, each new point citing every page its sources
-/// cited. A point citing nothing it was shown is not kept.
+/// A document of up to six pages is read a page at a time, every page asked
+/// for its share of the points, so the summary covers all of it: shown the
+/// three pages of a lease together, Apple's model wrote every point from
+/// page 1 (Video Engine, 2026-12-16; the PM's ruling the same day). Seven
+/// points for one page, one more for each further page, twelve at most. A
+/// point made from one page cites it, whatever number the model writes.
+///
+/// A longer document is read in sections of five pages (`PassagePlanner`
+/// cuts a request to fit first), each summarised on its own; when they give
+/// more points than wanted, those points are spread or summarised again, a
+/// new point citing every page its sources cited. A point made from several
+/// pages cites the ones its words are on (`PageGrounding`), the model's
+/// numbers settling only a tie. A point citing only pages it was not shown
+/// is not kept.
+///
+/// A transcript's points cite the stretches the model names.
 public struct Summarizer: Sendable {
     public let model: any DocumentLanguageModel
     /// At most this many points in a summary.
@@ -72,9 +87,8 @@ public struct Summarizer: Sendable {
         guard !passages.isEmpty else { throw AIError.noText }
         let pages = Dictionary(uniqueKeysWithValues: document.pages.map { ($0.number, $0.citation) })
         let outcome = try await summarize(passages, source: .document, language: language, progress: progress)
-        return DocumentSummary(points: outcome.points.compactMap { point in
-            let cited = point.labels.compactMap { pages[$0] }
-            return cited.isEmpty ? nil : DocumentSummary.Point(text: point.text, citations: cited)
+        return DocumentSummary(points: outcome.points.map { point in
+            DocumentSummary.Point(text: point.text, citations: point.labels.compactMap { pages[$0] })
         }, unsummarisedPages: outcome.unsummarised.compactMap { pages[$0] })
     }
 
@@ -128,6 +142,13 @@ public struct Summarizer: Sendable {
     /// (QA (2), 2026-12-07).
     static func passagesPerSection(_ source: SummaryRequest.Source) -> Int { source == .document ? 5 : 15 }
 
+    /// A document of at most this many pages is read a page at a time.
+    static let pageByPageUpTo = 6
+
+    /// How many points a document read a page at a time may have: seven for
+    /// one page and one more for each further page, twelve at most.
+    func pointLimit(pages: Int) -> Int { maximumPoints + min(pages, Self.pageByPageUpTo) - 1 }
+
     /// The points, and the labels of the sections whose answer failed.
     struct Outcome {
         var points: [ModelSummaryPoint]
@@ -135,15 +156,20 @@ public struct Summarizer: Sendable {
     }
 
     /// Points from `passages`, each citing only labels among them, in order
-    /// of the passages they cite. A section whose answer fails is left out
+    /// of the passages they cite; a document's point made from several pages
+    /// cites none when its words are on none of them. A section whose answer fails is left out
     /// and its labels reported; only when every section fails is the error
     /// thrown.
     func summarize(_ passages: [Passage], source: SummaryRequest.Source, language: Locale,
                    progress: (@Sendable (Double) -> Void)?) async throws -> Outcome {
         let planner = PassagePlanner(model: model)
         let budget = try await planner.budget(for: .summary)
-        let groups = Self.sections(await planner.groups(passages, budget: budget), size: Self.passagesPerSection(source))
-        let perGroup = groups.count == 1 ? maximumPoints : max(2, Int((Double(maximumPoints) / Double(groups.count)).rounded(.up)))
+        let pages = Set(passages.map(\.label)).count
+        let pageByPage = source == .document && pages <= Self.pageByPageUpTo
+        let limit = pageByPage ? pointLimit(pages: pages) : maximumPoints
+        let groups = Self.sections(await planner.groups(passages, budget: budget),
+                                   size: pageByPage ? 1 : Self.passagesPerSection(source))
+        let perGroup = groups.count == 1 ? limit : max(2, Int((Double(limit) / Double(groups.count)).rounded(.up)))
         var bySection: [[ModelSummaryPoint]] = []
         var unsummarised: [Int] = []
         var failure: (any Error)?
@@ -152,7 +178,8 @@ public struct Summarizer: Sendable {
             do {
                 bySection.append(try await EngineSupport.splitting(group, planner: planner) { part in
                     let request = SummaryRequest(source: source, passages: part, language: language, maximumPoints: perGroup)
-                    return Self.checked(try await model.summarize(request), given: Set(part.map(\.label)))
+                    let points = Self.checked(try await model.summarize(request), given: Set(part.map(\.label)))
+                    return source == .document ? Self.grounded(points, in: part) : points
                 })
             } catch is CancellationError {
                 throw CancellationError()
@@ -165,12 +192,12 @@ public struct Summarizer: Sendable {
         }
         if let failure, unsummarised.count == groups.flatMap({ $0 }).count { throw failure }
         var points = bySection.flatMap { $0 }
-        if points.count > maximumPoints, bySection.count <= maximumPoints {
+        if points.count > limit, bySection.count <= limit {
             // Every section keeps its say. Summarising the points again
             // left whole sections out (QA (3), 2026-12-09: an 11-page
             // document's pages 6 to 10 had no point).
-            points = Self.spread(bySection, maximum: maximumPoints)
-        } else if points.count > maximumPoints {
+            points = Self.spread(bySection, maximum: limit)
+        } else if points.count > limit {
             do {
                 points = try await condense(points, source: source, language: language, planner: planner, budget: budget)
             } catch is CancellationError {
@@ -245,14 +272,24 @@ public struct Summarizer: Sendable {
 
     /// The model's points with labels it was not given taken out, points
     /// left citing nothing dropped, empty and repeated points dropped, and
-    /// labels in order.
+    /// labels in order. Given one label, every point cites it, whatever the
+    /// model wrote: it numbered a lease's points 1, 2, 3 (Video Engine,
+    /// 2026-12-16).
     static func checked(_ points: [ModelSummaryPoint], given: Set<Int>) -> [ModelSummaryPoint] {
         var seen: Set<String> = []
         return points.compactMap { point in
             let text = EngineSupport.tidy(point.text)
-            let labels = Array(Set(point.labels).intersection(given)).sorted()
+            let labels = given.count == 1 ? Array(given) : Array(Set(point.labels).intersection(given)).sorted()
             guard !text.isEmpty, !labels.isEmpty, seen.insert(text.lowercased()).inserted else { return nil }
             return ModelSummaryPoint(text: text, labels: labels)
         }
+    }
+
+    /// Each point citing the pages of `part` its words are on, the model's
+    /// own pages settling only a tie; none when its words are on none of
+    /// them. Made from one page, a point cites it.
+    static func grounded(_ points: [ModelSummaryPoint], in part: [Passage]) -> [ModelSummaryPoint] {
+        let shown = PageGrounding.pages(of: part)
+        return points.map { ModelSummaryPoint(text: $0.text, labels: PageGrounding.numbers(for: $0.text, among: shown, hint: $0.labels)) }
     }
 }

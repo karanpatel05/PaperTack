@@ -204,8 +204,10 @@ import PaperTackStore
     }
 
     /// Apple's own model where the simulator runs it: the summary is
-    /// recorded, not judged; every point it shows cites a page.
-    func testWithApplesModelEveryPointCitesAPage() async throws {
+    /// recorded, not judged, each point with its pages. A point whose words
+    /// are on no page has none, rather than a wrong one (PM, 2026-12-16), so
+    /// a point with no page is recorded, not failed.
+    func testWithApplesModelEachPointIsRecordedWithItsPages() async throws {
         let app = open(try await library(), ai: nil)
         defer { app.terminate() }
         let title = app.navigationBars.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Report")).firstMatch
@@ -227,8 +229,7 @@ import PaperTackStore
         while element("ai-summary-point-\(index)", in: app).exists {
             let pages = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "ai-citation-\(index)-"))
                 .allElementsBoundByIndex.map(\.label)
-            record.append("\(element("ai-summary-point-\(index)", in: app).label) | \(pages.joined(separator: ", "))")
-            XCTAssertFalse(pages.isEmpty, "a point cites no page")
+            record.append("\(element("ai-summary-point-\(index)", in: app).label) | \(pages.isEmpty ? "no page" : pages.joined(separator: ", "))")
             index += 1
         }
         try? (record.isEmpty ? "nothing within 120 s" : record.joined(separator: "\n"))

@@ -1,3 +1,35 @@
+## 2026-12-16 — Summarize covers every page of a short document; AI pages from the page text (Claude, core engineer 2, PM team)
+
+Video Engine's synthetic three-page lease (Debug build at `401ac79`, iPhone 17 Pro Max simulator, the Mac's model) gave a summary of page 1 only. Its dates were cited as page 2 and its rent as page 3. Ask was right there. **Build 5 (`d9351cf`) behaves the same:** `git diff d9351cf 401ac79 -- Sources/PaperTackAI` and `git diff d9351cf d4c1df4 -- Sources/PaperTackAI` are both empty.
+
+- **Cause:** all three pages went to the model in one request (pinned by the old tests). Apple's model wrote every point from page 1 and gave its "parts" as 1, 2, 3 in the order written; the summarizer showed those numbers as pages. Pages 2–3 missing was the model's choice in a request of three pages. Ask showed the model's numbers the same way. Key Details was not open to this: it looks each value up on the page.
+- **A document of up to six pages is read a page at a time** (the PM's ruling, 2026-12-16): seven points for one page, one more for each further page, twelve at most. Each page is asked for its share and keeps at least one. A point made from one page cites it, whatever number the model writes. Longer documents keep their five-page sections and seven points.
+- **`PageGrounding`:** a point made from several pages (a long document's section), and an Ask answer, cite the pages their words are on. Terms are words of 3+ letters compared by their first five, or words with a digit compared whole; common words are left out; rarer words count more. The model's numbers settle only a tie. A page needs at least two of the words to be cited; with fewer, there is no page rather than a wrong one, and the point or answer is still shown. Ask still needs the model to cite a page it was shown. An answer with no words to find ("No.") is placed by the question's words.
+- **The citation row** shows nothing for no page.
+- **The iOS `PaperTack-CanvasTests` bundle has not compiled since `696133b`/`de15efa` (2026-12-09/10); fixed here.** `project.yml` gives it `SummaryCheck.swift`, `ScheduleCheck.swift` and `ScheduleFixtures.swift`, which `AIEvaluationTests` uses, and the new lease.
+- **Tests:**
+  - **New fixture:** `Tests/Support/SyntheticLease.swift`, written for these tests from the PM's description; nothing from `marketing/`.
+  - **New EngineTests:** a short document read a page at a time; a point citing the page it came from whatever number the model gives; the points allowed growing with the pages (1 to 7); pages from the words in a long document's section; and Ask's four cases.
+  - **New suite:** `PageGroundingTests`.
+  - **Rewritten older fake-model tests:** `pointsCiteTheirPagesAndTheModelsMistakesAreDropped` is now page by page. `aRequestTheModelFindsTooLongIsSplitAndAskedAgain` uses seven pages, so a request holds several. In `aLongDocumentIsReadInSections` and `aFailedSectionIsLeftOut`, the fake points carry their pages' words, and the first asks that every section be cited rather than every page.
+  - **Renamed UI test:** the Apple-model UI test is now `testWithApplesModelEachPointIsRecordedWithItsPages`, and records a point with no page rather than failing.
+  - **New gated eval:** `leaseSummary` prints coverage and passes only if all three pages are covered.
+- **Not changed:**
+  - the prompts;
+  - transcripts' time citations, which are still the model's numbers;
+  - pages inside a long document's five-page sections, which can still go unsummarised;
+  - points whose numbers are all outside their section, which are still dropped in long documents.
+
+| Check | Result |
+|---|---|
+| A start at 14:29 on a go QA had withdrawn | Stopped by me after about 30 s at "Pre-planning 1 / 848", before any compiling; no result. |
+| `./scripts/test.sh --filter EngineTests`, **before** (clean copy at `d4c1df4` with the new tests and fixture, no engine change) | 14:30:12 to 14:30:58, load 4.56: **failed, as it should: "69 tests in 6 suites failed … with 21 issues".** The six failing tests are the new and rewritten ones, each on the expectation meant (one request not three; pages [1], [2], [3] not [1], [1], [1]; no growth for 2–6 pages; [1], [2] not [3], []; the model's page in all four Ask cases). The rest pass, with 0 warnings. |
+| `./scripts/test.sh --filter "PaperTackAITests\|DocumentAssistantTests"` on the sources as committed | 14:33:32 to 14:34:37, load 13.75: **pass, "167 tests in 16 suites passed"** (the whole AI target) **and "4 tests in 1 suite passed"** (DocumentAssistantTests); 0 warnings. |
+| iOS compile, `xcodebuild build-for-testing -scheme PaperTack-Canvas`, generic iOS Simulator, arm64 | 14:35:26 to 14:36:20, load 5.66: **TEST BUILD FAILED** (exit 65, 0 warnings). Every error is in `AIEvaluationTests.swift`'s older code (`SummaryCheck`, `ScheduleCheck`, `EvaluationFixtures.schedules` not in the bundle). With the three files added: 14:37:10 to 14:37:24, load 5.33, **exit 0, 0 warnings**; `PaperTackCanvasTests.xctest` built. |
+| Apple's model on the Mac, macOS 26.6.2: `PAPERTACK_AI_EVAL=1`, `leaseSummary` and `summaries` | 14:38:40 to 14:41:20, load 2.26: **"2 tests in 1 suite passed after 156.634 seconds".** I checked each point's page against the fixture text. <br>• **Lease:** 9 points, **3 of 3 pages covered** (3 points each), **0 wrong pages**, 0 with no page, 47.7 s. <br>• **Letters:** en, fr and es each 8 points, **3 of 3 pages**, 0 wrong, 0 with no page; 45.3 s, 6.0 s and 6.2 s. <br>• **In all:** 12 of 12 pages covered, 0 wrong pages in 33 points. <br>• **Ask on the lease:** 3 of 4 right, each on its page. "Can the tenant sublet the flat?" was answered with the pets sentence, cited page 2, where those words are: a wrong answer from the model, not a wrong page. |
+
+**Not run:** a "before" with Apple's model on this machine; Video Engine's two runs on `401ac79` are the before for the lease. The app on a simulator. QA 3's held-out 2–4-page set, before and after: QA's check, with the PM's target of at least 80% of substantial pages covered and no wrong page citations.
+
 ## 2026-12-16 — App Review notes: the Mac Notes' item 1 for the recording made (Claude, release docs writer, PM team)
 
 The PM: after recording the Mac, the owner's final Notes text changed item 1. The Mac is on macOS 26.6.2, and the owner's Apple ID already subscribes in TestFlight, so the Mac video shows Pro in use and no purchase. The purchase flow is in the iPhone recording. The "Mac notes, 2026-12-16" section now holds that exact text, 3,917 characters, or 3,949 if each line break counts as two. Docs only; nothing run.

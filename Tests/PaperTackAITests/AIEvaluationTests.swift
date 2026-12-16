@@ -5,6 +5,9 @@ import Testing
 import FoundationModels
 #endif
 import PaperTackCore
+#if canImport(PaperTackTestSupport)
+import PaperTackTestSupport
+#endif
 @testable import PaperTackAI
 
 /// The evaluation harness: the engines against Apple's real model, on the
@@ -548,6 +551,43 @@ struct AIEvaluationTests {
         print("EVAL | ask | total | answerable right \(answeredRight) of \(answerable) | unanswerable answered anyway \(madeUp) of \(unanswerable)")
     }
 
+    /// The three-page lease (Video Engine, 2026-12-16): each summary point
+    /// with the pages it cites, its coverage (the pages cited, of three),
+    /// then four questions with their pages. On Video Engine's lease every
+    /// point came from page 1, and two of them cited pages 2 and 3. The one
+    /// pass or fail here, by the PM's ruling of 2026-12-16: the summary
+    /// covers all three pages. The rest is recorded to be read.
+    @Test func leaseSummary() async throws {
+        guard let model = await realModel(for: "lease") else { return }
+        let document = EvaluationFixtures.document(SyntheticLease.pages)
+        let start = ContinuousClock.now
+        do {
+            let summary = try await Summarizer(model: model).summarize(document, language: Locale(identifier: "en"))
+            let cited = Set(summary.points.flatMap { $0.citations.map(\.number) })
+            print("EVAL | lease | \(summary.points.count) points | coverage \(cited.count) of 3 pages, \(cited.sorted()) | with no page "
+                  + "\(summary.points.filter { $0.citations.isEmpty }.count) | \(seconds(since: start))")
+            #expect(cited == [1, 2, 3], "the lease's summary covers every page")
+            for point in summary.points {
+                print("EVAL | lease |   pages \(point.citations.map(\.number)): \(point.text)")
+            }
+        } catch {
+            print("EVAL | lease | failed: \(String(describing: error).prefix(160)) | \(seconds(since: start))")
+            Issue.record("the lease's summary failed")
+        }
+        for (question, page) in [("When does the lease end?", 1), ("How much is the rent?", 1), ("Are pets allowed?", 2),
+                                 ("Can the tenant sublet the flat?", 3)] {
+            let asked = ContinuousClock.now
+            let answer = (try? await DocumentQuestions(model: model).answer(question, in: document, language: Locale(identifier: "en")))
+                ?? .notInDocument
+            switch answer {
+            case .answer(let text, let citations):
+                print("EVAL | lease | ask | \(question) | pages \(citations.map(\.number)) (wanted \(page)): \"\(text)\" | \(seconds(since: asked))")
+            case .notInDocument:
+                print("EVAL | lease | ask | \(question) | not answered (wanted page \(page)) | \(seconds(since: asked))")
+            }
+        }
+    }
+
     /// Summaries: points with their pages, every number and capitalised name
     /// looked up in the text (one not there was made up), and the language
     /// the points came out in.
@@ -569,7 +609,10 @@ struct AIEvaluationTests {
             }
             let unsupported = claims.filter { !source.contains($0) }
             let written = NLLanguageRecognizer.dominantLanguage(for: summary.points.map(\.text).joined(separator: " "))?.rawValue ?? "?"
-            print("EVAL | summaries | \(letter.language) | \(summary.points.count) points | time or day not as the page has it: "
+            let cited = Set(summary.points.flatMap { $0.citations.map(\.number) })
+            print("EVAL | summaries | \(letter.language) | \(summary.points.count) points | coverage \(cited.count) of "
+                  + "\(letter.pages.count) pages | with no page \(summary.points.filter { $0.citations.isEmpty }.count) | "
+                  + "time or day not as the page has it: "
                   + "\(Self.misplaced(summary.points.map(\.text), in: document)) | written in \(written) | "
                   + "names and numbers not in the text: \(unsupported) | \(seconds(since: start))")
             for point in summary.points {

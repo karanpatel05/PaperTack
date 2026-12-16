@@ -335,11 +335,14 @@ struct DocumentAISheet: View {
     // MARK: Citations
 
     /// Each page cited, as a button that opens it. A page no longer in the
-    /// document cannot be opened.
-    private func citations(_ pages: [PageCitation], id: String) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: Theme.Space.sm) { citationButtons(pages, id: id) }
-            VStack(alignment: .leading, spacing: Theme.Space.xs) { citationButtons(pages, id: id) }
+    /// document cannot be opened. With no page, nothing: a point or an
+    /// answer whose words are on no page shows none rather than a wrong one.
+    @ViewBuilder private func citations(_ pages: [PageCitation], id: String) -> some View {
+        if !pages.isEmpty {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Theme.Space.sm) { citationButtons(pages, id: id) }
+                VStack(alignment: .leading, spacing: Theme.Space.xs) { citationButtons(pages, id: id) }
+            }
         }
     }
 

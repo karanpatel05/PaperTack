@@ -1,12 +1,21 @@
 import Foundation
 import Testing
 import PaperTackCore
+// In the package the lease comes from the test-support module; in the iOS
+// app's canvas test target the file is compiled in alongside this one.
+#if canImport(PaperTackTestSupport)
+import PaperTackTestSupport
+#endif
 @testable import PaperTackAI
 
 /// The four engines against a fake model that also says the wrong things.
-/// What is checked is what the engines keep: only citations of pages shown,
+/// What is checked is what the engines keep: only pages the words are on,
 /// only folders that exist, only values in the text, and never an answer
-/// without a citation.
+/// without a citation from the model.
+///
+/// Where a request holds several pages, a fake point's words are its page's
+/// own: there a page is cited where the point's words are found, not where
+/// the model says.
 @Suite struct EngineTests {
     let english = Locale(identifier: "en_US")
     var letter: DocumentText { EvaluationFixtures.document(EvaluationFixtures.letters[0].pages) }
@@ -17,21 +26,22 @@ import PaperTackCore
 
     // MARK: - Summaries
 
+    /// A short document is read a page at a time; a point cites its page,
+    /// and empty and repeated points are dropped. (A point citing a page
+    /// never shown: `inASectionOfSeveralPagesAPointCitesThePageItsWordsAreOn`.)
     @Test func pointsCiteTheirPagesAndTheModelsMistakesAreDropped() async throws {
         let model = FakeLanguageModel()
-        model.onSummarize = { _ in [
-            ModelSummaryPoint(text: "The workshop is on 18 April.", labels: [1]),
-            ModelSummaryPoint(text: "About forty members will come.", labels: [2, 9]),
-            ModelSummaryPoint(text: "A point about a page never shown.", labels: [9]),
-            ModelSummaryPoint(text: "   ", labels: [1]),
-            ModelSummaryPoint(text: "The workshop is on 18 April.", labels: [3]),
-            ModelSummaryPoint(text: "Slides go to Tom Ellis.", labels: []),
-        ] }
+        let byPage: [Int: [ModelSummaryPoint]] = [
+            1: [ModelSummaryPoint(text: "The workshop is on 18 April.", labels: [1]),
+                ModelSummaryPoint(text: "   ", labels: [1]),
+                ModelSummaryPoint(text: "The workshop is on 18 April.", labels: [3])],
+            2: [ModelSummaryPoint(text: "About forty members will come.", labels: [2, 9])],
+        ]
+        model.onSummarize = { request in request.passages.flatMap { byPage[$0.label] ?? [] } }
         let summary = try await Summarizer(model: model).summarize(letter, language: english)
         #expect(summary.points.map(\.text) == ["The workshop is on 18 April.", "About forty members will come."])
         #expect(summary.points.map { $0.citations.map(\.pageID.rawValue) } == [["page-1"], ["page-2"]])
-        #expect(model.summaries.count == 1)
-        #expect(model.summaries[0].passages.map(\.label) == [1, 2, 3])
+        #expect(model.summaries.map { $0.passages.map(\.label) } == [[1], [2], [3]])
     }
 
     /// A document longer than a request goes in parts, each within the
@@ -64,15 +74,18 @@ import PaperTackCore
     }
 
     /// The model says a request was too long after all: it is asked again
-    /// on halves, and every page still answers.
+    /// on halves, and every page still answers. Seven pages, so that a
+    /// request holds several.
     @Test func aRequestTheModelFindsTooLongIsSplitAndAskedAgain() async throws {
         let model = FakeLanguageModel()
         model.onSummarize = { request in
             guard request.passages.count == 1 else { throw AIError.contextExceeded }
-            return [ModelSummaryPoint(text: "About page \(request.passages[0].label)", labels: [request.passages[0].label])]
+            return [ModelSummaryPoint(text: "About: " + request.passages[0].text, labels: [request.passages[0].label])]
         }
-        let summary = try await Summarizer(model: model).summarize(letter, language: english)
-        #expect(summary.points.flatMap { $0.citations.map(\.number) } == [1, 2, 3])
+        let document = EvaluationFixtures.document((1...7).map { ["Day \($0) on site."] })
+        let summary = try await Summarizer(model: model).summarize(document, language: english)
+        #expect(summary.points.flatMap { $0.citations.map(\.number) } == Array(1...7))
+        #expect(model.summaries.contains { $0.passages.count > 1 }, "a request of several pages was tried")
     }
 
     @Test func noTextOrAnUnsupportedLanguageAsksNothing() async throws {
@@ -115,13 +128,15 @@ import PaperTackCore
     @Test func aLongDocumentIsReadInSectionsThatEachGivePoints() async throws {
         let model = FakeLanguageModel()
         model.context = 100_000
-        model.onSummarize = { request in [ModelSummaryPoint(text: "About pages \(request.passages.map(\.label))", labels: request.passages.map(\.label))] }
+        model.onSummarize = { request in
+            [ModelSummaryPoint(text: request.passages.map(\.text).joined(separator: " "), labels: request.passages.map(\.label))]
+        }
         let document = EvaluationFixtures.document((1...20).map { ["Day \($0) on site."] })
         let summary = try await Summarizer(model: model).summarize(document, language: english)
         #expect(model.summaries.count == 4, "four sections of five pages")
         #expect(model.summaries.allSatisfy { Set($0.passages.map(\.label)).count <= 5 })
         #expect(model.summaries.allSatisfy { $0.maximumPoints == 2 }, "each section gives its share of seven")
-        #expect(Set(summary.points.flatMap { $0.citations.map(\.number) }) == Set(1...20), "every section cited")
+        #expect(Set(summary.points.flatMap { $0.citations.map { ($0.number - 1) / 5 } }) == Set(0..<4), "every section cited")
         #expect(summary.unsummarisedPages.isEmpty)
     }
 
@@ -132,7 +147,7 @@ import PaperTackCore
         model.context = 100_000
         model.onSummarize = { request in
             if request.passages.contains(where: { $0.label == 12 }) { throw AIError.failed("decodingFailure") }
-            return [ModelSummaryPoint(text: "About page \(request.passages[0].label)", labels: [request.passages[0].label])]
+            return [ModelSummaryPoint(text: request.passages[0].text, labels: [request.passages[0].label])]
         }
         let document = EvaluationFixtures.document((1...20).map { ["Day \($0) on site."] })
         let summary = try await Summarizer(model: model).summarize(document, language: english)
@@ -141,6 +156,111 @@ import PaperTackCore
 
         model.onSummarize = { _ in throw AIError.failed("decodingFailure") }
         await #expect(throws: AIError.failed("decodingFailure")) { try await Summarizer(model: model).summarize(document, language: english) }
+    }
+
+    // MARK: - A short document page by page; pages from the page text
+
+    var lease: DocumentText { EvaluationFixtures.document(SyntheticLease.pages) }
+
+    /// The lease's points as Apple's model numbered them on Video Engine's
+    /// lease (2026-12-16): 1, 2, 3 in the order written, whatever page they
+    /// are from. Each request gets the points of the pages in it.
+    private func leaseModel() -> FakeLanguageModel {
+        let byPage: [Int: [String]] = [
+            1: ["This is a lease between Harbourview Lettings Ltd and Mara Quill.",
+                "The lease begins on 1 February 2027 and ends on 31 January 2028.",
+                "The rent is $1,450 a month, due on the first day of each month."],
+            2: ["Pets need the Landlord's written consent; one cat is allowed with a $300 pet deposit.",
+                "The Tenant pays for electricity, gas and internet."],
+            3: ["The Tenant may not sublet the flat without the Landlord's written consent.",
+                "The lease was signed by Mara Quill and Owen Pryce on 12 January 2027."],
+        ]
+        let model = FakeLanguageModel()
+        model.onSummarize = { request in
+            request.passages.flatMap { byPage[$0.label] ?? [] }.prefix(request.maximumPoints).enumerated()
+                .map { ModelSummaryPoint(text: $0.element, labels: [$0.offset + 1]) }
+        }
+        return model
+    }
+
+    /// A document of up to six pages is read a page at a time, so every page
+    /// has its say: in one request of the lease's three pages, Apple's model
+    /// wrote every point from page 1 (Video Engine, 2026-12-16; the PM: a
+    /// short document's summary covers all of it).
+    @Test func aShortDocumentIsReadAPageAtATimeAndEveryPageHasItsSay() async throws {
+        let model = leaseModel()
+        let summary = try await Summarizer(model: model).summarize(lease, language: english)
+        #expect(model.summaries.map { $0.passages.map(\.label) } == [[1], [2], [3]])
+        #expect(model.summaries.allSatisfy { $0.maximumPoints == 3 }, "nine points for three pages, three a page")
+        #expect(Set(summary.points.flatMap { $0.citations.map(\.number) }) == [1, 2, 3])
+    }
+
+    /// A point cites the page it came from, whatever number the model gives:
+    /// on the lease the model numbered its points 1, 2, 3, and the dates were
+    /// shown as page 2 and the rent as page 3.
+    @Test func aPointCitesThePageItCameFromWhateverNumberTheModelGives() async throws {
+        let summary = try await Summarizer(model: leaseModel()).summarize(lease, language: english)
+        #expect(summary.points.map(\.text) == [
+            "This is a lease between Harbourview Lettings Ltd and Mara Quill.",
+            "The lease begins on 1 February 2027 and ends on 31 January 2028.",
+            "The rent is $1,450 a month, due on the first day of each month.",
+            "Pets need the Landlord's written consent; one cat is allowed with a $300 pet deposit.",
+            "The Tenant pays for electricity, gas and internet.",
+            "The Tenant may not sublet the flat without the Landlord's written consent.",
+            "The lease was signed by Mara Quill and Owen Pryce on 12 January 2027.",
+        ])
+        #expect(summary.points.map { $0.citations.map(\.number) } == [[1], [1], [1], [2], [2], [3], [3]])
+    }
+
+    /// The points allowed grow with the pages: seven for one page, one more
+    /// for each further page up to six (twelve), each page asked for its
+    /// share and every page keeping at least one. From seven pages, sections
+    /// of five and seven points, as before.
+    @Test(arguments: [(1, 7), (2, 8), (3, 9), (4, 10), (5, 11), (6, 12), (7, 7)])
+    func thePointsAllowedGrowWithThePages(_ pages: Int, _ allowed: Int) async throws {
+        let model = FakeLanguageModel()
+        let names = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
+        model.onSummarize = { request in
+            (0..<request.maximumPoints).map { index in
+                let page = request.passages[index % request.passages.count].label
+                return ModelSummaryPoint(text: "Day \(page) on site, point \(names[index]).", labels: [page])
+            }
+        }
+        let document = EvaluationFixtures.document((1...pages).map { ["Day \($0) on site."] })
+        let summary = try await Summarizer(model: model).summarize(document, language: english)
+        #expect(summary.points.count == allowed)
+        let cited = Set(summary.points.flatMap { $0.citations.map(\.number) })
+        if pages <= 6 {
+            #expect(model.summaries.allSatisfy { $0.passages.count == 1 })
+            #expect(cited == Set(1...pages), "every page has its say")
+        } else {
+            #expect(model.summaries.map(\.passages.count) == [5, 2])
+        }
+    }
+
+    /// In a request of several pages (a long document's sections), a point
+    /// cites the page its words are on, not the page the model names; a
+    /// point whose words are on none of them is kept with no page, rather
+    /// than a wrong one (PM, 2026-12-16); a point citing only a page never
+    /// shown is dropped, as before.
+    @Test func inASectionOfSeveralPagesAPointCitesThePageItsWordsAreOn() async throws {
+        let model = FakeLanguageModel()
+        model.context = 100_000
+        model.onSummarize = { request in
+            guard request.passages.first?.label == 1 else {
+                return [ModelSummaryPoint(text: request.passages[0].text, labels: [request.passages[0].label])]
+            }
+            return [
+                ModelSummaryPoint(text: "Day 3 on site.", labels: [1]),
+                ModelSummaryPoint(text: "The crew stopped for a parking inspection.", labels: [2]),
+                ModelSummaryPoint(text: "A point about a page never shown.", labels: [9]),
+            ]
+        }
+        let document = EvaluationFixtures.document((1...20).map { ["Day \($0) on site."] })
+        let summary = try await Summarizer(model: model).summarize(document, language: english)
+        #expect(Array(summary.points.map(\.text).prefix(2)) == ["Day 3 on site.", "The crew stopped for a parking inspection."])
+        #expect(Array(summary.points.map { $0.citations.map(\.number) }.prefix(2)) == [[3], []])
+        #expect(!summary.points.map(\.text).contains("A point about a page never shown."))
     }
 
     // MARK: - Ask
@@ -190,6 +310,25 @@ import PaperTackCore
         let model = FakeLanguageModel()
         #expect(try await DocumentQuestions(model: model).answer("   ", in: letter, language: english) == .notInDocument)
         #expect(model.answers.isEmpty)
+    }
+
+    /// An answer cites the page its words are on, not the one the model
+    /// names. An answer with no words to find ("No.") is found by the
+    /// question's, and one found on no page is shown with no page rather
+    /// than a wrong one (PM, 2026-12-16).
+    @Test(arguments: [
+        ("When does the lease end?", ModelAnswer(found: true, text: "On 31 January 2028.", labels: [3]), [1]),
+        ("Are pets allowed?", ModelAnswer(found: true, text: "Only one cat, with the Landlord's written consent.", labels: [1]), [2]),
+        ("May the Tenant sublet the flat?", ModelAnswer(found: true, text: "No.", labels: [1]), [3]),
+        ("Is there a garden?", ModelAnswer(found: true, text: "Yes, a small one.", labels: [2]), [Int]()),
+    ])
+    func anAnswerCitesThePageItsWordsAreOn(_ question: String, _ given: ModelAnswer, _ pages: [Int]) async throws {
+        let model = FakeLanguageModel()
+        model.onAnswer = { _ in given }
+        let answer = try await DocumentQuestions(model: model).answer(question, in: lease, language: english)
+        guard case .answer(let text, let citations) = answer else { Issue.record("no answer: \(answer)"); return }
+        #expect(text == given.text)
+        #expect(citations.map(\.number) == pages)
     }
 
     // MARK: - Names

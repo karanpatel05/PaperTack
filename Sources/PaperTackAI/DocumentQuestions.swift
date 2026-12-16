@@ -3,7 +3,11 @@ import PaperTackCore
 
 /// What "Ask this document" found.
 public enum DocumentAnswer: Hashable, Sendable {
-    /// An answer from the document's own words, citing at least one page.
+    /// An answer from the document's own words, with the pages they are on
+    /// among those the model was shown. None when its words, and the
+    /// question's, are on none of them: no page is shown rather than a
+    /// wrong one (PM, 2026-12-16). The model must still have cited a page
+    /// it was shown, or there is no answer.
     case answer(text: String, citations: [PageCitation])
     /// The document does not say: the model found no answer in the pages it
     /// was shown, or gave one citing none of them.
@@ -16,7 +20,9 @@ public enum DocumentAnswer: Hashable, Sendable {
 /// A document that fits one request is asked about whole. A longer one is
 /// asked about on its pages that share the most words with the question, as
 /// many as fit; an answer can come only from those pages. An answer must cite
-/// a page it was shown, or it is reported as not in the document.
+/// a page it was shown, or it is reported as not in the document. The pages
+/// shown with it are where its words are (`PageGrounding`), not the model's
+/// numbers, which settle only a tie.
 public struct DocumentQuestions: Sendable {
     public let model: any DocumentLanguageModel
 
@@ -35,14 +41,18 @@ public struct DocumentQuestions: Sendable {
         guard budget >= PassagePlanner.smallestUsefulBudget else { throw AIError.contextExceeded }
         let chosen = await Self.relevant(passages, to: question, planner: planner, budget: budget)
         let answers = try await EngineSupport.splitting(chosen, planner: planner) { part in
-            [try await model.answer(AnswerRequest(question: question, passages: part, language: language))]
-                .map { ($0, Set(part.map(\.label))) }
+            [try await model.answer(AnswerRequest(question: question, passages: part, language: language))].map { ($0, part) }
         }
-        // The first part that answers, citing a page it was shown.
-        for (answer, given) in answers where answer.found {
+        // The first part that answers, citing a page it was shown; shown
+        // with the pages its words are on, or the question's ("No.").
+        for (answer, part) in answers where answer.found {
             let text = EngineSupport.tidy(answer.text)
-            let citations = EngineSupport.citations(answer.labels, given: given, in: document)
-            if !text.isEmpty, !citations.isEmpty { return .answer(text: text, citations: citations) }
+            guard !text.isEmpty, !EngineSupport.citations(answer.labels, given: Set(part.map(\.label)), in: document).isEmpty
+            else { continue }
+            let shown = PageGrounding.pages(of: part)
+            var found = PageGrounding.numbers(for: text, among: shown, hint: answer.labels)
+            if found.isEmpty { found = PageGrounding.numbers(for: question + " " + text, among: shown, hint: answer.labels) }
+            return .answer(text: text, citations: document.pages.filter { found.contains($0.number) }.map(\.citation))
         }
         return .notInDocument
     }
