@@ -8,6 +8,8 @@ So in build 5, Spanish at the largest text size can still split "3" from "días"
 
 Docs only.
 
+**QA 3, 15 December: yes (docs only).** `git merge-base --is-ancestor` agrees: `2370e2f` is in `d9351cf` (build 5), and `797359f` and `67d2ed0` are not. This matches QA's record under build 5 (`e8b349c`). PRO_SUBSCRIPTIONS' new sentence is right: in build 5, the Spanish button at the largest size can still split "3" from "días", as QA saw at `2370e2f`.
+
 ## 2026-12-15 — Docs: build 5 submitted for App Review; the post-launch rule for legal pages; the paywall's trial words since `2370e2f` (Claude, release docs writer, PM team)
 
 The PM: the owner submitted PaperTack 1.0 build 5 (iOS and macOS) for App Review ("submitted for review"), set to manual release. Before that, App Privacy was corrected so that Device ID is used for tracking, after App Store Connect's notice about `NSUserTrackingUsageDescription`. Docs only; nothing run, and nothing in the checklist ticked.
@@ -20,6 +22,8 @@ The PM: the owner submitted PaperTack 1.0 build 5 (iOS and macOS) for App Review
 - `docs/APP_STORE_LISTING.md`: the opening status (it said nothing had been submitted), and §7 "Done on 2026-12-15: steps 1 to 3".
 - `docs/APP_PRIVACY_ANSWERS.md`: a line saying the answers were entered before the submission, Device ID used for tracking, as the iOS answers already had it.
 - **The paywall's trial wording.** Core engineer 2's `2370e2f` is in build 5 (archived from `d9351cf`): the paywall now shows the App Store's free trial at its own length ("Start 3-day free trial", "3 days free, then …"). The "shows no trial line yet" sentences from `b163cb6` are replaced in PRODUCT_SPEC, PRO_SUBSCRIPTIONS, APPLE_SETUP §3, RELEASE_CHECKLIST and Script 5.
+
+**QA 3, 15 December: yes (docs only), read with its correction `b6d5290`.** Checked against the code and the pages: `SubscriptionStore` has `FreeTrial` for days, weeks, months and years, asks `isEligibleForIntroOffer`, and has no `hasSevenDayTrial` left. The terms and privacy pages both say "Effective December 15, 2026", and both promise a new effective date for each change and a notice in the app for a significant one, as the new "After the first public release" item says. The status lines match the owner's "submitted for review" and QA's record under build 5. No container, bundle, team or publisher value in the added lines. **Two points for the next docs commit:** (1) APPLE_SETUP §3, in the paragraph this commit rewrote, still says "The local StoreKit test file still has a free week (`P1W`) on both plans", and PRO_SUBSCRIPTIONS (the Mac scheme's item) says "the fixture's free week (`P1W`)". Since `2370e2f`, `Tests/Fixtures/PaperTack.storekit` has a 3-day free offer (`P3D`) on both plans. RELEASE_CHECKLIST's "free week" belongs to the 2026-12-04 run it records, and can stay. (2) APP_STORE_LISTING §7 marks steps 1 to 3 done. Steps 2 and 3 are what "submitted for review" says. Step 1 also asks that both subscriptions be selected under In-App Purchases and Subscriptions, which the owner's words don't say. QA has asked the PM to ask the owner, rather than record it as done.
 
 ## 2026-12-15 — The free trial's number stays with its unit, in every language (Claude, core engineer 2, PM team)
 
