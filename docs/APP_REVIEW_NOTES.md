@@ -12,7 +12,102 @@ There is one app record per platform, iOS (iPhone and iPad) and macOS (see `docs
 
 ---
 
+## Reply to App Review, 2.1, 2026-12-16
+
+App Review answered build 5 with "Guideline 2.1 - Information Needed - New App Submission". Apple asked for seven things:
+1. a screen recording on a physical device, on the latest OS, from launch, showing the main flow and the paid features;
+2. the app's purpose and audience;
+3. setup and how to reach the main features, including any login or sample files;
+4. the external services the app relies on;
+5. regional differences;
+6. regulated industry or protected third-party material;
+7. what In-App Purchase sells.
+
+Apple wants the answer as a reply in App Store Connect, and the same text in App Review Information → Notes. The text below is written from the code at `fa6c6c7` and from this file, PRODUCT_SPEC, PRO_SUBSCRIPTIONS, APP_PRIVACY_ANSWERS and THIRD_PARTY_NOTICES. It is 3,986 characters long, so it fits the Notes field's 4,000 (its counter shows the limit). Paste it in place of the older notes in section 1, which it covers.
+
+**Before you paste, check three things:**
+- **Item 1:** record on a device updated to the latest iOS. If you also attach a Mac recording, add "and a Mac on the latest macOS" to item 1.
+- **Item 5:** if China mainland was left out of availability for want of an ICP filing (`docs/APPLE_SETUP.md` §7, item 4), add "and China mainland" to its first line.
+- **Sample files:** none ship. If you attach the synthetic samples from section 3 as a ZIP, add "Sample files: attached." to item 3.
+
+**The reply** (paste into the reply to App Review, and into Notes):
+
+```text
+1. Screen recording
+Attached: a physical iPhone on the latest iOS, build 1.0.0 (5), from launch through the main flow, a sandbox purchase of Pro, and Pro features.
+
+2. Purpose and audience
+PaperTack keeps paper and PDFs in one place on iPhone, iPad and Mac. It is for students, households and small businesses with receipts, forms, letters, contracts and lecture notes. Instead of pages scattered across apps, they scan or import them into one library, read and search, mark up, sign, take handwritten notes and export clean PDFs. Everything stays on the device: no account, and documents are never sent to us.
+
+3. Setup and main features
+No login or account. First launch shows a few welcome screens (on iPad, one about Apple Pencil) and one optional question that only reorders Home. The library starts empty; no sample documents ship. To try it:
+- Scan: the Scan tab (iPhone) or Home > Scan (iPad). Home > Import File for a PDF or picture.
+- Notebooks: Home > New Note, or Home > Templates (12 ready-made notebooks).
+- Mark up: pen, highlighter and eraser in a document's toolbar; Document Tools (top-right) for signing, forms, pages, recognition.
+- Export: the share button (PDF, JPEG, PNG).
+- Pro: Profile (person button on Home) > Upgrade to Pro, or tap any Pro feature. Review purchases use Apple's sandbox.
+- Mac: the same, with Import instead of the camera, and the Pro card at the bottom of Home.
+
+4. External services
+- Apple StoreKit: In-App Purchase.
+- Apple iCloud (CloudKit, the user's private database): optional sync, part of Pro, off until turned on.
+- Google Mobile Ads SDK and User Messaging Platform: ads in the free iPhone and iPad app only. No ad SDK on the Mac; no ads with Pro.
+- Apple frameworks on the device: VisionKit, Vision, PDFKit, PencilKit, Speech, Translation, NaturalLanguage, and Foundation Models (Apple Intelligence) for the AI features. No cloud AI.
+- No server of our own, no login, no analytics of our own, no other third-party SDK. The web browser opens pages the user chooses; Wi-Fi Transfer stays on the local network.
+
+5. Regional differences
+Available in every App Store country or region except the EU/EEA, the UK and Switzerland. Features and content are the same everywhere, except:
+- The AI features (Summarize, Ask, Key Details, smart names) appear only with Apple Intelligence: an eligible device on iOS, iPadOS or macOS 26 or later, with it turned on, in a supported language and region. Translate Page needs iOS 18 or macOS 15.
+- Ads appear only where Pro is on sale; Google's consent form only where its rules require it.
+- Prices are Apple's equivalent of US $0.99 a month and $7.99 a year.
+
+6. Regulated industry and third-party material
+Not a regulated industry; no licence needed. No protected third-party material: the font is Plus Jakarta Sans (SIL Open Font License 1.1); templates and built-in stickers are our own; icons are Apple's SF Symbols.
+
+7. In-App Purchase
+PaperTack Pro: one auto-renewable subscription, monthly (US $0.99) or yearly (US $7.99), each with a 3-day free trial for new subscribers, for iPhone, iPad and Mac. Restore Purchases and Manage Subscription are in Profile.
+Pro: no ads; more than three notebooks; iCloud sync; text and handwriting recognition and search; searchable PDF, text and Word export; password-protected PDFs and copy/print limits; merge, split, extract; shapes, stamps, own stickers, measuring, text markup and editing PDF text and pictures; signing; saving filled forms; Compress; Redact; exports with no watermark or custom watermark text; Extract Details; and, with Apple Intelligence, Key Details, Summarize and Ask.
+Free: scan, import, library, reading, pen, highlighter, eraser, three notebooks, templates, smart names, Translate Page, Wi-Fi Transfer, browser, recordings, backups. Free exports carry a small PaperTack mark and a watermark the user picks (PaperTack, Confidential, Draft or Approved); backups carry none. Nothing is deleted or locked when a subscription ends.
+```
+
+**The screen recording: shot list for iPhone** (about 2–3 minutes, build 1.0.0 (5) from TestFlight):
+- **Before recording:**
+  - Update the iPhone to the latest iOS.
+  - Delete PaperTack and install it again from TestFlight, so the first-launch screens show.
+  - Turn on Do Not Disturb, and have a printed page ready (no personal details on it).
+  - Start the recording from Control Center → Screen Recording, on the Home Screen.
+- **Ads:** the free app shows real Google ads in a TestFlight build. Don't tap one: AdMob counts clicks on your own ads as invalid traffic (`docs/DEVICE_TEST_SCRIPTS.md`, Script 6).
+
+1. On the Home Screen, tap PaperTack.
+2. **First launch:** the welcome screen → Get started → "PaperTack is also on iPad and Mac" → Continue → the question about what PaperTack is for (pick one, or go on with none). If the Pro offer opens, close it with Continue Free.
+3. **Scan:** the Scan tab → scan the printed page → keep it and save. The scan opens in the library.
+4. **Mark up:** open the scan → pen: write a word → highlighter: mark a line.
+5. **Notebook:** Home → New Note → write a line. Or Home → Templates → open one.
+6. **Free export:** the share button → PDF. Show that the watermark is PaperTack, from a list of free presets, and the note about the small PaperTack mark. Then Save to Files.
+7. **Pro:** Profile (the person button on Home) → Upgrade to Pro. Show both plans and "Start 3-day free trial" → tap it → Apple's purchase sheet → confirm. TestFlight purchases are never charged. If your Apple Account has already used the free trial in TestFlight, the button names the plan's price instead; record that as it is.
+8. **Pro features working:**
+   - Document Tools → Recognize Text on the scan, then Home's search finding a word from it;
+   - the share button → Watermark → None → export, with no watermark;
+   - if the iPhone has Apple Intelligence, the title menu → Summarize;
+   - Settings → iCloud Sync → Sync with iCloud on.
+9. **Restore:** Profile → Restore Purchases.
+10. **Settings:** scroll through Settings to the end. Stop the recording.
+
+**Shot list for the Mac,** if the macOS submission got the same request (about 2 minutes; record with Screenshot, ⇧⌘5):
+1. Delete PaperTack and install it again from TestFlight. Open it from Applications.
+2. **First launch:** the welcome screen → Get started → "PaperTack is also on iPhone and iPad" → Continue → the question.
+3. **Import:** Home → Import File → a PDF.
+4. **Mark up:** open it → highlighter and pen → a few marks.
+5. **Free export:** Export → PDF, showing the PaperTack watermark → Save.
+6. **Pro:** the PaperTack Pro card at the bottom of Home → the plans → subscribe → sign in when the App Store asks (TestFlight, no charge).
+7. **Pro feature:** Document Tools → Recognize Text, or an export with Watermark → None; with Apple Intelligence, Summarize.
+8. **Restore and Settings:** Profile → Restore Purchases, then PaperTack → Settings (⌘,), through its tabs.
+
+---
+
 ## 1. Notes for the reviewer (paste into "Notes")
+
+**Since 2026-12-16** the reply to App Review above replaces these notes in App Store Connect; they stay here for reference.
 
 ```text
 PaperTack keeps documents and handwritten notes together: scan or import PDFs, pictures and other files, then read, mark up, sign and export them. Everything is stored on the device; there is no account or sign-in.

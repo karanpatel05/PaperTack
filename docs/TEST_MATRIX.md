@@ -1,3 +1,24 @@
+## 2026-12-16 — App Review notes: the reply to Guideline 2.1 (Information Needed), and the recording's shot lists (Claude, release docs writer, PM team)
+
+App Review answered build 5 with "Guideline 2.1 - Information Needed - New App Submission". The owner pasted it to the PM, and the PM asked for a ready-to-paste reply and a shot list for the owner's recording. Docs only; nothing run.
+
+**Written:** a new section at the top of `docs/APP_REVIEW_NOTES.md`, "Reply to App Review, 2.1, 2026-12-16", above §1 (which now points to it).
+- **The reply text**, items 1 to 7, in English, 3,986 characters. It fits the 4,000 of App Review Information → Notes, so the one text goes in both the reply and Notes, replacing §1's older notes.
+- **Three checks before pasting:** the recording on the latest iOS; China mainland, if it was left out of availability for want of an ICP filing; and a line about sample files, if they are attached.
+- **Shot lists:** about 2–3 minutes on iPhone with build 1.0.0 (5) from TestFlight, and a shorter Mac list. Both include the warning not to tap a live ad, and what the Pro button shows if the trial was already used.
+
+**Checked against the code at `fa6c6c7`:**
+- **Services:** the only third-party packages are Google Mobile Ads and UMP (`project.yml`, iOS target only; `Package.swift` has none). StoreKit and CloudKit are the Apple services. On-device work uses:
+  - VisionKit, Vision, PDFKit and PencilKit;
+  - Speech, whose `SpeechAnalyzer` runs on the device;
+  - Translation (`TranslationSession`);
+  - NaturalLanguage;
+  - FoundationModels.
+- **No server of ours:** the only `URLRequest` is the web browser loading a page the user chose. `NWListener` is Wi-Fi Transfer's local server.
+- **First launch:** welcome → other devices → on iPad the Pencil question → the use question (`FirstLaunchFlow`).
+- **Labels and content:** Home's "Import File" and "Templates" (`gallery.title`). No sample documents ship. The built-in stickers are drawn by the app's own code (`StickerLibrary`). The font is Plus Jakarta Sans under the SIL OFL 1.1 (`Resources/Fonts`).
+- **Free and Pro:** as `ProFeature` and `docs/PRO_SUBSCRIPTIONS.md` have them, including the watermark rules and the 3-day trial.
+
 ## 2026-12-15 — Website: the App Store badges shown now (Claude, release docs writer, PM team)
 
 The owner, through the PM: "Show them now". The badges from `b5631e6` (Apple's official artwork, self-hosted, linking to https://apps.apple.com/app/id6846130073) now ship visible. Until the owner releases the app, that link opens Apple's page for an app that isn't available yet, as the PM noted. Pages only; nothing run but the browser pane.

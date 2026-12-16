@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the reply to App Review's 2.1 request, and the recording's shot lists, in `docs/APP_REVIEW_NOTES.md` (release docs writer, PM team, 2026-12-16). COMMITTED in the commit that carries this line, not pushed; files free.** There is a ready-to-paste reply, items 1–7, at 3,986 characters, so it fits Notes. It comes with three checks before pasting and shot lists for iPhone and Mac. It was checked against the code at `fa6c6c7`. Details: TEST_MATRIX "the reply to Guideline 2.1".
+
 **Claude released — yes on the release docs writer's `b5631e6` (Apple's App Store badges, hidden) and `0e8f86e` (shown now, on the owner's "Show them now") (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The badge files match their sizes and hashes, with no script or outside address. All six groups show at desktop width and fit at 375 px with no sideways scroll. For the PM: the badges link to an App Store page that opens only after release, and the site shows them as soon as main is pushed.
 
 **Claude released — the App Store badges shown now (release docs writer, PM team, 2026-12-15; owner: "Show them now"). COMMITTED in the commit that carries this line, not pushed; the site not deployed; files free.** The six badge groups ship visible, with no `hidden` and no release-day comment. The two home-made stand-in buttons and the CSS for the hidden plan are gone. No page says "Coming soon". Details: TEST_MATRIX "the App Store badges shown now".
