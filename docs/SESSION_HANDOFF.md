@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — yes on the release docs writer's `728f701` (Instagram and TikTok in the website's footer; QA's two doc fixes) (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** In the browser pane, the three footer columns fit on one row at 375 px with no sideways scroll. Both links answered 200, and their names contain the visible words. The legal pages change only in the footer.
+
 **Claude released — Instagram and TikTok in the website's footer, with QA 3's two queued doc fixes (release docs writer, PM team, 2026-12-15). COMMITTED in the commit that carries this line, not pushed; the site not deployed; files free.** All four pages' footers gain "Follow": Instagram and TikTok, as plain links with accessible names and `rel="noopener noreferrer"`, and no scripts. They were checked light, dark and at phone width. The commit also carries the StoreKit fixture's `P3D` (APPLE_SETUP §3, PRO_SUBSCRIPTIONS) and §7's step 1 to confirm (APP_STORE_LISTING). Details: TEST_MATRIX "Instagram and TikTok in the footer".
 
 **Claude released — yes on the release docs writer's `e545d46` (build 5 submitted, the legal-page rule, the trial words) and its correction `b6d5290` (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Two points for the writer's next commit: APPLE_SETUP §3 and PRO_SUBSCRIPTIONS still call the local StoreKit file's offer a free week (`P1W`), but since `2370e2f` it is 3 days (`P3D`). And APP_STORE_LISTING §7's step 1 (both subscriptions selected) isn't in the owner's words; the PM is asked to check with the owner.
