@@ -1,3 +1,21 @@
+## 2026-12-16 — Ask and Summarize read a scan's unread pages first, instead of saying "no text" (Claude, core engineer 2, PM team)
+
+Video Engine (Debug build at `401ac79`, iPhone 17 Pro Max simulator, iOS 26.5) imported a lease and asked about it as soon as it opened. It got "There's no text to read in this document"; a relaunch answered.
+
+- **Cause: the lease is a scan.** Marketing's `sample-lease.pdf` (read here, not copied) carries no text on any of its three pages; PDFKit gives an empty string for each. A scan's words come from the background recognition pass (`AutomaticTextRecognizer`), which starts at low priority once the library opens. The debug hook asked as soon as the document loaded, before that pass had read a page; by the relaunch it had. A user tapping Ask or Summarize right after importing a scan would see the same.
+- **Not reproduced with a text PDF.** My own three-page PDF of the synthetic lease, printed by `cupsfilter`, was tried in a fresh library on 414752ED (14:58–15:01, QA's slot; shut down and its claim deleted). A temporary log line showed all three pages read with text on the first launch and on the relaunch, and Ask answered "31 January 2028", Page 1, both times. The log line was never committed.
+- **Fix (`DocumentAIModel.read`):** before the model is asked, any page of a scan or a PDF that has no words and that the app has not read is read first. Not read means there is no reading of the paper as it is now, or the reading is still pending. It goes through the document's own Recognize Text path, in the reader's languages, with errors not shown, and the reading is kept. Pages read and found empty, pages whose reading failed, notebook paper and anything in Read Only are left as before. If nothing can be read, the answer is still "no text".
+- **Test seam:** the assistant's model can be given (`languageModel`), and `finish()` waits for the work in progress.
+- **New `AssistantReadsScansTests`:** a two-page scan is put straight into a library once its opening pass is over, so only the assistant can read it. It is then asked about and summarized.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter "AssistantReadsScansTests\|DocumentAssistantTests"`, **before** (`c6b94b5` with the seam and the tests, no fix) | 15:06:20 to 15:06:54, load 7.27: **failed, as it should: "6 tests in 2 suites failed … with 2 issues".** Ask ended in `.problem(.noText)`, and Summary in `.problem(.noText)`. No page had a stored reading before the assistant asked. The 4 DocumentAssistantTests passed; 0 warnings. |
+| `./scripts/test.sh --filter "AssistantReadsScansTests\|DocumentAssistantTests\|RecognitionWorkflowTests\|LocalizationTests\|PaperTackAITests"` on the tree as committed | 15:07:47 to 15:08:49, load 3.69: **pass, "13 tests in 4 suites passed"** (the two new tests, DocumentAssistantTests, RecognitionWorkflowTests, LocalizationTests) **and "167 tests in 16 suites passed"** (the AI target); 0 warnings. |
+| iOS compile of the app: `xcodebuild build -scheme PaperTack-iOS`, generic iOS Simulator, arm64, no simulator booted | 15:08:49 to 15:09:25, load 5.60: **exit 0, 0 warnings.** |
+
+**Not run:** the app on a simulator with a scan imported and asked about at once (QA's check). Apple's model on a scan; the fake model's answers were checked here.
+
 ## 2026-12-16 — Summarize covers every page of a short document; AI pages from the page text (Claude, core engineer 2, PM team)
 
 Video Engine's synthetic three-page lease (Debug build at `401ac79`, iPhone 17 Pro Max simulator, the Mac's model) gave a summary of page 1 only. Its dates were cited as page 2 and its rent as page 3. Ask was right there. **Build 5 (`d9351cf`) behaves the same:** `git diff d9351cf 401ac79 -- Sources/PaperTackAI` and `git diff d9351cf d4c1df4 -- Sources/PaperTackAI` are both empty.

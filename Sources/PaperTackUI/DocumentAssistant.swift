@@ -1,6 +1,7 @@
 import Foundation
 import PaperTackAI
 import PaperTackCore
+import PaperTackStore
 import SwiftUI
 
 /// Summarize and Ask This Document (PM, 2026-12-04: Pro, Apple Intelligence
@@ -8,7 +9,8 @@ import SwiftUI
 /// questions about it, each point and answer citing the pages it comes from
 /// (core's `Summarizer` and `DocumentQuestions`). A citation is a button that
 /// opens its page. Nothing leaves the device and nothing in the document
-/// changes.
+/// changes. A page the app has not read yet is read first, as Recognize Text
+/// reads it, and its reading kept.
 @MainActor @Observable final class DocumentAIModel {
     enum Mode: Hashable { case summary, ask }
 
@@ -47,6 +49,9 @@ import SwiftUI
     private var text: DocumentText?
     private var summarizing: Task<Void, Never>?
     private var asking: Task<Void, Never>?
+    /// The model the answers come from: Apple's on-device model, or the
+    /// debug choice. Tests give their own.
+    var languageModel: () -> (any DocumentLanguageModel)? = { OnDeviceAI.model() }
 
     /// Whether on-device AI can run here now (asked each time).
     nonisolated static var isOffered: Bool { OnDeviceAI.availability().isAvailable }
@@ -71,7 +76,7 @@ import SwiftUI
     }
 
     private func runSummary(_ document: DocumentModel) async {
-        guard let model = OnDeviceAI.model() else { summary = .problem(.failed); return }
+        guard let model = languageModel() else { summary = .problem(.failed); return }
         do {
             let text = try await read(document)
             let result = try await Summarizer(model: model).summarize(text, language: Self.language) { [weak self] fraction in
@@ -102,11 +107,17 @@ import SwiftUI
 
     var isAsking: Bool { exchanges.first?.answer == .asking }
 
+    /// Once the summary and the question being worked on are done (tests).
+    func finish() async {
+        await summarizing?.value
+        await asking?.value
+    }
+
     private func runAsk(_ id: UUID, _ question: String, _ document: DocumentModel) async {
         func set(_ answer: Exchange.Answer) {
             if let index = exchanges.firstIndex(where: { $0.id == id }) { exchanges[index].answer = answer }
         }
-        guard let model = OnDeviceAI.model() else { set(.problem(.failed)); return }
+        guard let model = languageModel() else { set(.problem(.failed)); return }
         do {
             let text = try await read(document)
             let result = try await DocumentQuestions(model: model).answer(question, in: text, language: Self.language)
@@ -126,13 +137,38 @@ import SwiftUI
         }
     }
 
+    /// The document's words. A page with none that the app has not read yet
+    /// is read first, as Recognize Text reads it: a scanned lease asked about
+    /// as soon as it was imported said there was no text, because the
+    /// background pass had not reached it (Video Engine, 2026-12-16).
     private func read(_ document: DocumentModel) async throws -> DocumentText {
         if let text { return text }
         guard let env = document.session.environment else { throw AIError.failed("no library") }
-        let read = try await DocumentText.read(document.pages, renderer: env.renderer)
+        var read = try await DocumentText.read(document.pages, renderer: env.renderer)
+        let unread = try await Self.unreadPages(of: document.pages, in: read, store: env.store)
+        if !unread.isEmpty, SubscriptionStore.shared.allows(.textRecognition),
+           await document.recognizeText(pageIDs: unread, languages: RecognitionLanguagePreference.choice().using,
+                                        reportsErrors: false) > 0 {
+            read = try await DocumentText.read(document.pages, renderer: env.renderer)
+        }
         guard !read.isEmpty else { throw AIError.noText }
         text = read
         return read
+    }
+
+    /// Pages of a scan or a PDF with no words in `read` that the app has not
+    /// read: no reading of their paper as it is now, or one still pending.
+    /// One read and found empty, or whose reading failed, is not read again,
+    /// as the background pass leaves it (`pagesNeedingRecognition`).
+    static func unreadPages(of pages: [PaperTackCore.Page], in read: DocumentText,
+                            store: LibraryStore) async throws -> Set<PageID> {
+        var unread: Set<PageID> = []
+        for page in pages where page.content.assetID != nil {
+            guard read.page(page.id)?.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true else { continue }
+            let reading = try await store.recognition(for: page.id)
+            if reading == nil || reading?.sourceRevision != page.revision || reading?.status == .pending { unread.insert(page.id) }
+        }
+        return unread
     }
 
     static func problem(_ error: any Error) -> Problem {
