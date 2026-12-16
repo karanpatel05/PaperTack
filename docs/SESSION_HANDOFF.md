@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the owner's "submitted for review" recorded under build 5: PaperTack 1.0 (1.0.0 (5), from `d9351cf`), iOS and macOS, manual release; App Privacy's Device ID marked as used for tracking first (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** `797359f`'s fix (the Spanish button at the largest size) is not in the review build; it is on main for the next one.
+
 **Claude released — yes on core engineer 2's `797359f` (the trial's number stays with its unit) and QA's own 7-of-7 StoreKit run for `67d2ed0`; the owner's build 5 report recorded (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** On iOS 27 at the largest size, the Spanish button now reads "Iniciar prueba / gratuita de / 3 días" and the French "Commencer / l’essai gratuit / de 3 jours", with U+00A0 after the 3. The default-size pictures match `2370e2f`'s to the pixel apart from the clock. Owner on build 5: "it shows start 3-day free trial".
 
 **Claude released — yes on core engineer 2's `67d2ed0` as code (the StoreKit test-order fix; QA's 7-of-7 run to follow) and on the release engineer's build 5 record `b92466c`, with QA's own read of the exported builds (QA 3, PM team, 2026-12-15). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Build 5 is 1.0.0 (5) with the key false and the same signing as build 4. Its Subscriptions.plist names the three Vercel pages, and no github.io is left in it. There were two Google symbol warnings, not one.
