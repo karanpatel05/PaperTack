@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the Mac's App Review Notes, with item 8 on the network server entitlement (release docs writer, PM team, 2026-12-16). COMMITTED in the commit that carries this line, not pushed; files free.** The new section "Mac notes, 2026-12-16" in `docs/APP_REVIEW_NOTES.md` sits above the 2.1 reply. It is 3,928 characters, and item 8 was checked against TransferServer and TransferSheet. Details: TEST_MATRIX "the Mac's Notes, with the network server entitlement".
+
 **Claude released — QA's checks of the Mac's App Review answers, the network server entitlement and the PM's Mac notes (QA 3, PM team, 2026-12-16). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Two corrections went to the PM. Wi-Fi Transfer's code is a six-digit code that is new each time the window opens, not a one-time code. And the Mac uses its own ink canvas, not PencilKit. Everything else matches the Mac build 5's code.
 
 **Claude released — yes on the release docs writer's `d4b4d84` (the support page's scan answer; the unused `.store` styles removed) (QA 3, PM team, 2026-12-16). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The answer now says Scan is in the iPhone's bottom bar and on Home on iPad, as the app has it. No `.store` style is left, and the nav button keeps its colour. Pushing main corrects the live support page.

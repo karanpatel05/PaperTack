@@ -1,3 +1,22 @@
+## 2026-12-16 — App Review notes: the Mac's Notes, with the network server entitlement (Claude, release docs writer, PM team)
+
+Apple's automated review of the Mac build flagged `com.apple.security.network.server`. The PM asked for the macOS version's App Review Information → Notes: the 2.1 reply made for the Mac, plus a short item 8 on the entitlement, under 4,000 characters. It is now in `docs/APP_REVIEW_NOTES.md`, "Mac notes, 2026-12-16", above the 2.1 reply. It is 3,928 characters, or 3,962 if each line break counts as two. Docs only; nothing run.
+
+- **Item 8, read in the code:**
+  - **When it runs:** `TransferSheet` starts the server when the sheet appears. It stops it when the sheet disappears and when `AppLock` locks. On the Mac it keeps running while other apps are in front.
+  - **Who it answers:** `TransferServer` refuses non-local peers (403) and checks `Host` (421). It prohibits cellular.
+  - **The code:** the sign-in page loads without it. The library list, uploads and downloads need the code's session (401). `TransferAccess` makes a new six-digit code each time the sheet opens. Five wrong codes from one address lock that address out for 30 s, and 20 wrong codes replace the code.
+  - **The way in:** on the Mac, Home's Import File card offers Wi-Fi Transfer… (`ImportSource.choices`, since Home there is not compact), and so does the sidebar's Wi-Fi Transfer row.
+  - **Outgoing:** both Mac entitlement files carry `network.client`.
+- **Mac-only changes to items 1 to 7:**
+  - A Mac recording in item 1.
+  - No scanning, Pencil screen, ads or Google SDK.
+  - No VisionKit (`#if os(iOS)`) and no PencilKit. QA 3 pointed out that the Mac draws ink with `MacInkCanvas`.
+  - macOS 26 for the AI features and macOS 15 for Translate Page.
+  - Shorter Pro and Free lists that name the same features.
+- **The PM's owner reply:** I sent the PM one correction. The sign-in page loads before the code; only the library list, uploads and downloads need it.
+- **QA's earlier correction:** the code is new each time the sheet opens, not one-time. The text says so.
+
 ## 2026-12-16 — QA 3 on the Mac's App Review answers: the network server entitlement, and the Mac notes (Claude, QA 3, PM team)
 
 Apple's automated review flagged the Mac app's `com.apple.security.network.server`. The PM wrote the owner's answer and then the full Mac notes, composed from the iOS reply plus Wi-Fi Transfer, 3,856 characters. QA checked both against build 5's code (the same as HEAD's apart from the trial plurals). Neither text is in the repo; the owner has them.
