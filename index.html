@@ -1,9 +1,27 @@
 <!DOCTYPE html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>PaperTack</title>
-<meta name="description" content="Scan paper on iPhone, write on it with Apple Pencil on iPad, and sort and export it on Mac.">
+<title>PaperTack – PDF Scanner &amp; Notes for iPhone, iPad and Mac</title>
+<meta name="description" content="Scan documents to PDF on iPhone, annotate PDFs with Apple Pencil on iPad and organize notes on Mac. PaperTack Pro adds on-device OCR and Word export.">
+<link rel="canonical" href="https://papertack-website.vercel.app/">
+<link rel="icon" href="assets/app-icon.png">
+<meta property="og:site_name" content="PaperTack">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://papertack-website.vercel.app/">
+<meta property="og:title" content="PaperTack – PDF Scanner &amp; Notes for iPhone, iPad and Mac">
+<meta property="og:description" content="Scan documents to PDF on iPhone, annotate PDFs with Apple Pencil on iPad and organize notes on Mac. PaperTack Pro adds on-device OCR and Word export.">
+<meta property="og:image" content="https://papertack-website.vercel.app/assets/app-icon.png">
+<meta property="og:image:alt" content="PaperTack app icon">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "PaperTack",
+  "url": "https://papertack-website.vercel.app/"
+}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Instrument+Serif:ital@1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
@@ -524,6 +542,8 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
   .stage{transform:none!important}
 }
 </style>
+</head>
+<body>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5v-5.5h4v5.5"/></symbol>
@@ -591,7 +611,7 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
           For iPhone, iPad and Mac
         </span>
         <h1 class="display" id="hero-title">Scan it. Write on it. <em>Keep&nbsp;it.</em></h1>
-        <p class="lede">PaperTack turns receipts, forms and lecture notes into tidy documents. Scan on your iPhone, mark them up with Apple&nbsp;Pencil on iPad, then sort and export them on your Mac.</p>
+        <p class="lede">PaperTack turns your iPhone into a document scanner. Save receipts as PDFs, mark up lecture notes with Apple&nbsp;Pencil on iPad and organize your files on Mac.</p>
         <div class="cta-row">
           <div class="store-badges"><a href="https://apps.apple.com/app/id6846130073" rel="noopener noreferrer"><img src="assets/download-on-the-app-store-black-en-us.svg" alt="Download on the App Store" width="120" height="40"></a><a href="https://apps.apple.com/app/id6846130073" rel="noopener noreferrer"><img src="assets/download-on-the-mac-app-store-black-en-us.svg" alt="Download on the Mac App Store" width="156" height="40"></a></div>
           <a class="link" href="#how">See how it works <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
@@ -600,7 +620,7 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
       </div>
 
       <div class="stage-wrap" role="img" aria-label="PaperTack on a Mac showing the document library, on an iPad with handwritten lecture notes, and on an iPhone scanning a receipt.">
-        <div class="stage" id="stage" aria-hidden="true">
+        <div class="stage" data-nosnippet id="stage" aria-hidden="true">
 
           <div class="dev dev-mac">
             <div class="mac-lid">
@@ -747,7 +767,7 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
       </div>
       <ol class="steps">
         <li class="step">
-          <div class="step-vis" aria-hidden="true">
+          <div class="step-vis" data-nosnippet aria-hidden="true">
             <svg viewBox="0 0 320 220">
               <g transform="rotate(-7 160 112)">
                 <rect x="104" y="40" width="112" height="146" rx="3" class="f-sheet sheet-shadow"/>
@@ -774,7 +794,7 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
           <p>Point the camera at a page. PaperTack finds the edges, straightens the photo and asks before it keeps each capture.</p>
         </li>
         <li class="step">
-          <div class="step-vis" aria-hidden="true">
+          <div class="step-vis" data-nosnippet aria-hidden="true">
             <svg viewBox="0 0 320 220">
               <rect x="62" y="28" width="176" height="168" rx="3" class="f-sheet sheet-shadow"/>
               <g class="f-line"><rect x="62" y="74" width="176" height="1"/><rect x="62" y="98" width="176" height="1"/><rect x="62" y="122" width="176" height="1"/><rect x="62" y="146" width="176" height="1"/><rect x="62" y="170" width="176" height="1"/></g>
@@ -795,7 +815,7 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
           <p>Mark up scans and PDFs with Apple Pencil, or take notes on lined, grid or blank pages. Ink stays editable after you save.</p>
         </li>
         <li class="step">
-          <div class="step-vis" aria-hidden="true">
+          <div class="step-vis" data-nosnippet aria-hidden="true">
             <svg viewBox="0 0 320 220">
               <rect x="30" y="44" width="176" height="114" rx="8" class="f-bezel"/>
               <rect x="36" y="50" width="164" height="102" rx="3" class="f-raised"/>
@@ -810,7 +830,7 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
           </div>
           <span class="step-n">Step 3 · Mac</span>
           <h3>Keep it</h3>
-          <p>Sort documents into folders on your Mac, then save, copy or share them as PDF, JPEG, PNG, text or Word.</p>
+          <p>Sort documents into folders on your Mac. Export a PDF, JPEG or PNG, or use Pro for searchable PDFs, plain text and Word files.</p>
         </li>
       </ol>
     </div>
@@ -825,7 +845,7 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
 
       <div class="bento">
         <article class="tile span-2">
-          <div class="tile-vis scanflow" aria-hidden="true">
+          <div class="tile-vis scanflow" data-nosnippet aria-hidden="true">
             <div class="vf">
               <svg viewBox="0 0 240 180" preserveAspectRatio="xMidYMid slice">
                 <defs><linearGradient id="tbl-tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--table-1)"/><stop offset="1" style="stop-color:var(--table-2)"/></linearGradient></defs>
@@ -853,13 +873,13 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
             </div>
           </div>
           <div class="tile-txt">
-            <h3><svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg>Scan in seconds</h3>
-            <p>The camera finds the page and squares it up. Keep several pages in one document, and check each capture before it's saved.</p>
+            <h3><svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg>Scan documents to PDF</h3>
+            <p>The camera finds the edges and straightens each page. Check each scan before you save <a href="support.html#scan-to-pdf">multiple pages as one PDF</a>.</p>
           </div>
         </article>
 
         <article class="tile">
-          <div class="tile-vis ocr" aria-hidden="true">
+          <div class="tile-vis ocr" data-nosnippet aria-hidden="true">
             <div class="search"><svg class="ic"><use href="#i-search"/></svg><span>4471</span><i class="caret"></i></div>
             <div class="hit">
               <span class="hit-ic"><svg class="ic"><use href="#i-file"/></svg></span>
@@ -872,12 +892,12 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
           </div>
           <div class="tile-txt">
             <h3><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>Search inside your scans <span class="pro">Pro</span></h3>
-            <p>Text recognition reads printed English, French and Spanish, so searching for an invoice number finds the page it's on.</p>
+            <p>On-device text recognition (OCR) reads English, French and Spanish. Search for an invoice number to find the page it’s on, or <a href="support.html#searchable-pdf">make a searchable PDF</a>.</p>
           </div>
         </article>
 
         <article class="tile">
-          <div class="tile-vis cmp" id="cmp" style="--pos:52%">
+          <div class="tile-vis cmp" data-nosnippet id="cmp" style="--pos:52%">
             <div class="cmp-layer cmp-before" aria-hidden="true">
               <div class="rcpt"><b>HARBOR HARDWARE</b><div class="c">28 NOV 2026 · 14:02</div><hr><div class="row"><span>Wood screws</span><span>4.99</span></div><div class="row"><span>Brass hinge ×2</span><span>7.98</span></div><div class="row"><span>Sandpaper 120</span><span>3.49</span></div><hr><div class="row"><b style="margin:0;letter-spacing:0">TOTAL</b><b style="margin:0;letter-spacing:0">16.46</b></div></div>
             </div>
@@ -896,7 +916,7 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
         </article>
 
         <article class="tile span-2">
-          <div class="tile-vis pencil" aria-hidden="true">
+          <div class="tile-vis pencil" data-nosnippet aria-hidden="true">
             <div class="np">
               <div class="np-tools">
                 <span class="on"><svg class="ic"><use href="#i-pen"/></svg></span>
@@ -929,13 +949,13 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
             </div>
           </div>
           <div class="tile-txt">
-            <h3><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>Write with Apple Pencil</h3>
+            <h3><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>Take notes with Apple Pencil</h3>
             <p>Pen, highlighter, eraser and lasso on lined, grid or blank pages, or straight on a PDF. Ink stays editable after you save. Record audio while you write, then play it back with your notes.</p>
           </div>
         </article>
 
         <article class="tile span-2">
-          <div class="tile-vis ai" aria-hidden="true">
+          <div class="tile-vis ai" data-nosnippet aria-hidden="true">
             <div class="rcpt"><b>HARBOR HARDWARE</b><div class="c">28 NOV 2026 · 14:02</div><hr><div class="row"><span>Wood screws</span><span>4.99</span></div><div class="row"><span>Brass hinge ×2</span><span>7.98</span></div><div class="row"><span>Sandpaper 120</span><span>3.49</span></div><hr><div class="row out"><b style="margin:0;letter-spacing:0">TOTAL</b><b style="margin:0;letter-spacing:0">16.46</b></div></div>
             <div class="kd">
               <div class="kd-h">Key Details<small>Receipt</small></div>
@@ -952,7 +972,7 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
         </article>
 
         <article class="tile">
-          <div class="tile-vis tpl" aria-hidden="true">
+          <div class="tile-vis tpl" data-nosnippet aria-hidden="true">
             <div class="tpl-chips"><span class="on">All</span><span>Business</span><span>Personal</span><span>Academic</span><span>Legal</span></div>
             <div class="tpl-grid">
               <div class="tpl-card"><div class="tpl-page"><i class="tpl-band"></i><i class="pl" style="width:70%"></i><i class="pl" style="width:100%"></i><i class="pl" style="width:84%"></i><i class="pl" style="width:92%"></i></div><b>Meeting Notes</b></div>
@@ -968,7 +988,7 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
         </article>
 
         <article class="tile">
-          <div class="tile-vis pdf" aria-hidden="true">
+          <div class="tile-vis pdf" data-nosnippet aria-hidden="true">
             <div class="form-sheet">
               <b class="fs-title">Field trip permission</b>
               <div class="fs-row"><span>Student</span><span class="fs-field on">Maya Rivera</span></div>
@@ -984,7 +1004,7 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
         </article>
 
         <article class="tile">
-          <div class="tile-vis export" aria-hidden="true">
+          <div class="tile-vis export" data-nosnippet aria-hidden="true">
             <ul class="files">
               <li><span class="fb" style="--b:var(--pdf-bg);--f:var(--pdf-fg)">PDF</span><b>Harbor receipt.pdf</b><small>214 KB</small></li>
               <li><span class="fb" style="--b:var(--jpg-bg);--f:var(--jpg-fg)">JPG</span><b>Harbor receipt.jpg</b><small>1.1 MB</small></li>
@@ -994,13 +1014,13 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
             <div class="seg-mini"><span class="on">Letter</span><span>A4</span><span>Original size</span></div>
           </div>
           <div class="tile-txt">
-            <h3><svg class="ic" aria-hidden="true"><use href="#i-export"/></svg>Export it the way it's asked for</h3>
-            <p>PDF, JPEG and PNG on every plan; searchable PDF, text and Word with Pro. Letter, A4 or the original size.</p>
+            <h3><svg class="ic" aria-hidden="true"><use href="#i-export"/></svg>Export PDFs, images and text</h3>
+            <p>Save a PDF, JPEG or PNG on either plan. With Pro, export a searchable PDF or plain text, or <a href="support.html#scan-to-word">convert a scan to an editable Word document</a>.</p>
           </div>
         </article>
 
         <article class="tile">
-          <div class="tile-vis wifi" aria-hidden="true">
+          <div class="tile-vis wifi" data-nosnippet aria-hidden="true">
             <div class="qr-card"><svg class="qr" viewBox="-2 -2 29 29"><path id="qr-path" fill-rule="evenodd" d=""/></svg></div>
             <div class="wifi-meta"><span><svg class="ic"><use href="#i-wifi"/></svg>Same Wi-Fi network</span><b>Code 482 913</b></div>
           </div>
@@ -1183,7 +1203,7 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
           <p class="sub">Download PaperTack free for iPhone, iPad and Mac. Your first scan doesn't need an account.</p>
           <div class="store-badges"><a href="https://apps.apple.com/app/id6846130073" rel="noopener noreferrer"><img src="assets/download-on-the-app-store-black-en-us.svg" alt="Download on the App Store" width="120" height="40"></a><a href="https://apps.apple.com/app/id6846130073" rel="noopener noreferrer"><img src="assets/download-on-the-mac-app-store-black-en-us.svg" alt="Download on the Mac App Store" width="156" height="40"></a></div>
         </div>
-        <div class="fan" aria-hidden="true">
+        <div class="fan" data-nosnippet aria-hidden="true">
           <div class="fan-sheet s1">
             <i class="pl h" style="width:70%;margin-inline:auto"></i><i class="pl" style="width:50%;margin-inline:auto"></i>
             <i class="pl gap" style="width:100%"></i><i class="pl" style="width:100%"></i><i class="pl" style="width:100%"></i><i class="pl" style="width:100%"></i>
@@ -1302,3 +1322,5 @@ mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-i
   }
 })();
 </script>
+</body>
+</html>
