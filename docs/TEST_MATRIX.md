@@ -1,3 +1,44 @@
+## 2026-12-15 — Website: Apple's App Store badges, hidden until release day (Claude, release docs writer, PM team)
+
+The owner, through the PM: "add app store badge to website". One App Store record covers iPhone, iPad and Mac, so one link: https://apps.apple.com/app/id6846130073. That link works only after the owner releases the app. Pages and two images only; nothing run but the browser pane.
+
+**The badges.** They are Apple's official artwork, unmodified, self-hosted so that no request goes to Apple when a page loads. The user said yes in this session to downloading them.
+- **Source:** Apple's badge service at `toolbox.marketingtools.apple.com/api/v2/badges/…/black/en-us`. The PM's address, `tools.applemarketingtools.com`, no longer resolves; Apple's marketing tools now live at `toolbox.marketingtools.apple.com`.
+- **The files:**
+  - `website/assets/download-on-the-app-store-black-en-us.svg`: 10,804 bytes, SHA-256 `a26fc5b3…9fb99f`, 119.66 × 40.
+  - `website/assets/download-on-the-mac-app-store-black-en-us.svg`: 12,064 bytes, SHA-256 `15111cd0…8e3a92`, 156.10 × 40.
+
+  Each file names itself as Apple's badge ("Download_on_the_App_Store_Badge_US-UK_RGB_blk_4SVG_092917", "…Mac_App_Store_Badge_US-UK_RGB_blk_092917"). Neither has a script, event handler or outside reference.
+- **Apple's guidelines** (developer.apple.com/app-store/marketing/guidelines, read 2026-12-15):
+  - at least 40 px tall on screen;
+  - clear space at least a quarter of the height;
+  - the preferred black badge whenever badges for more than one platform appear together, as here. So the black badges are used in light and in dark too, not the white one the PM's brief named. Their grey border is part of the artwork and marks their edge on a dark page.
+
+**Placed, each group with `hidden`** and the comment "App Store badges: remove `hidden` on release day":
+- `index.html`:
+  - the hero's call to action, 48 px tall;
+  - the download section ("Clear the desk."), 48 px. Its stand-in button would otherwise stay after launch;
+  - the footer, under the brand line, 40 px. The Product column is too narrow for the badges.
+- `privacy.html`, `terms.html`, `support.html`: the footer, the same.
+- **The stand-ins:** the site's home-made "Download on the App Store" buttons (hero, download section) link only to `#download`. They hide themselves once the badges beside them are shown (`.cta-row:has(> .store-badges:not([hidden])) > .store`), so release day is only the `hidden` lines.
+- **The links:** each badge links to the URL above with `rel="noopener noreferrer"`. The alt text is "Download on the App Store" or "Download on the Mac App Store".
+
+**Release day:** remove ` hidden` from `<div class="store-badges" hidden>` in six lines:
+- `index.html` 600, 1190 and 1223;
+- `privacy.html` 434, `terms.html` 344 and `support.html` 434.
+
+That is one command: `sed -i '' 's/class="store-badges" hidden/class="store-badges"/' website/*.html`. No page says "Coming soon".
+
+| Check | Result |
+|---|---|
+| As shipped (`hidden`), `index.html`, 1024 px | All three badge groups `display:none`; the two stand-in buttons show. |
+| `hidden` removed in the page only (not in the file), 1024 px, light | The badges show, 48 px in the hero and download section and 40 px in the footer, 12 px apart. The stand-ins hide. Every badge links to the one URL. |
+| The same with the site's dark rules applied | The black badges read on the dark hero, download panel and footer. |
+| 375 px, `hidden` removed in the page | The hero's two badges stack, centred, 48 px each. The download section's stay left with its copy. The footer's two fit on one row (40 px). The page is 375 px wide, so nothing scrolls sideways. |
+| Rebuilt pages, and `index.html` | Each equals HEAD plus this change; the files keep `hidden`. |
+
+**For the PM:** `website/` changed: all four pages and two new files. Vercel deploys after the push, and gh-pages needs a republish.
+
 ## 2026-12-15 — Website: Instagram and TikTok in the footer; QA 3's two queued doc fixes (Claude, release docs writer, PM team)
 
 The owner, through the PM: "on website add instagram and tiktok https://www.instagram.com/papertack.io/ , https://www.tiktok.com/@papertack?lang=en".
