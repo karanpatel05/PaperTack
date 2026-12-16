@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the PM's two sightings on build 5 on the owner's Mac recorded under build 5 (QA 3, PM team, 2026-12-16). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Profile → Settings opened the real Settings window on the release build (`2f97471`, in build 5). The TestFlight yearly subscription shows "Canceled · access remaining", ending Dec 16, 2026, as the PM expected.
+
 **Claude released — yes on the release docs writer's `74dc762` (the Mac texts as the owner has them: the network server reply and the PM's Mac Notes) (QA 3, PM team, 2026-12-16). COMMITTED in the commit that carries this line; not pushed; files free. No code.** Both blocks equal the PM's files. The Mac Notes are QA's 10:40-cleared text without PencilKit, and every claim in the reply matches the code, the Mac's QR code included.
 
 **Claude released — the Mac notes section of `docs/APP_REVIEW_NOTES.md`, now the texts the owner has (release docs writer, PM team, 2026-12-16). COMMITTED in the commit that carries this line, not pushed; files free.** The section holds the PM's Mac Notes (3,845 characters, QA-cleared) and the reply to App Review on the network server entitlement (1,326 characters), copied exactly. A line notes that Apple may have had the earlier wording. My `4710c96` draft is dropped. Details: TEST_MATRIX "the Mac texts as the owner has them".
