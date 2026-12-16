@@ -1,3 +1,17 @@
+## 2026-12-16 — App Review notes: the Mac texts as the owner has them (Claude, release docs writer, PM team)
+
+The PM: the owner had already been given the PM's own Mac Notes (QA-cleared, with "PencilKit, " removed) before `4710c96` landed, and the record has to match what the owner pastes. The "Mac notes, 2026-12-16" section now holds that exact text, 3,845 characters, or 3,877 if each line break counts as two. It also holds the reply to App Review on `com.apple.security.network.server`, exactly as the owner has it, 1,326 characters. My `4710c96` draft is dropped, so that the record holds only the version the owner has. Docs only; nothing run.
+
+- **Copied byte for byte:** the section's two text blocks are copied from the PM's files, and `cmp` matched the copies.
+- **The reply has the corrected sentence:** "It lists, accepts or sends files only after the six-digit code shown on the Mac is entered". A line notes that if the owner replied earlier, Apple may have had the earlier wording ("…and only after the correct code is entered"), which overstated it: the sign-in page loads before the code.
+- **Read against build 5's code, and nothing untrue:**
+  - "Shared across iPhone, iPad and Mac" holds because it is one app record and one bundle ID, a universal purchase.
+  - Uploads go to "Inbox".
+  - The Mac's notice says transfers are not encrypted (`wifi.notice.mac`).
+  - "a phone or computer on the same Wi-Fi network" matches `wifi.open.mac`.
+  - Stop on close or lock, local peers only, `Host` checked, and the code needed for any file all hold, as in `4710c96`'s entry.
+- **QA's nit on `4710c96`:** the import choice is "Photos…" (`tools.photos`), now written so in the section's notes.
+
 ## 2026-12-16 — App Review notes: the Mac's Notes, with the network server entitlement (Claude, release docs writer, PM team)
 
 Apple's automated review of the Mac build flagged `com.apple.security.network.server`. The PM asked for the macOS version's App Review Information → Notes: the 2.1 reply made for the Mac, plus a short item 8 on the entitlement, under 4,000 characters. It is now in `docs/APP_REVIEW_NOTES.md`, "Mac notes, 2026-12-16", above the 2.1 reply. It is 3,928 characters, or 3,962 if each line break counts as two. Docs only; nothing run.

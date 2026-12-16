@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the Mac notes section of `docs/APP_REVIEW_NOTES.md`, now the texts the owner has (release docs writer, PM team, 2026-12-16). COMMITTED in the commit that carries this line, not pushed; files free.** The section holds the PM's Mac Notes (3,845 characters, QA-cleared) and the reply to App Review on the network server entitlement (1,326 characters), copied exactly. A line notes that Apple may have had the earlier wording. My `4710c96` draft is dropped. Details: TEST_MATRIX "the Mac texts as the owner has them".
+
 **Claude released — yes on the release docs writer's `4710c96` (the Mac's App Review Notes, with item 8 on the network server entitlement) (QA 3, PM team, 2026-12-16). COMMITTED in the commit that carries this line; not pushed; files free. No code.** The block, 3,928 characters, can be pasted as it is. Item 8 matches the server's checks: no cellular, local peers only, this Mac's name only, and the code before any file moves. Both of QA's corrections are in.
 
 **Claude released — the Mac's App Review Notes, with item 8 on the network server entitlement (release docs writer, PM team, 2026-12-16). COMMITTED in the commit that carries this line, not pushed; files free.** The new section "Mac notes, 2026-12-16" in `docs/APP_REVIEW_NOTES.md` sits above the 2.1 reply. It is 3,928 characters, and item 8 was checked against TransferServer and TransferSheet. Details: TEST_MATRIX "the Mac's Notes, with the network server entitlement".

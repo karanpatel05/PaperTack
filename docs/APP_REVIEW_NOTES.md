@@ -14,65 +14,69 @@ There is one app record per platform, iOS (iPhone and iPad) and macOS (see `docs
 
 ## Mac notes, 2026-12-16
 
-Apple's automated review of the Mac build flagged `com.apple.security.network.server`. It said the app "does not appear to have matching functionality", and asked for a reply on how the app uses it, with the same information in App Review Information. The owner has the PM's reply to that message. Below is the **macOS version's Notes**: the 2.1 reply below, made for the Mac, with a new item 8 on the entitlement. It is 3,928 characters (3,962 if each line break counts as two), under the 4,000 limit. The iOS version keeps the reply below.
+Apple's automated review of the Mac build flagged `com.apple.security.network.server`. It said the app "does not appear to have matching functionality", and asked for a reply on how the app uses it, with the same information in App Review Information. The owner has two texts from the PM for this, recorded here exactly as the owner has them: the reply to App Review, and the macOS version's Notes. QA 3 checked both against build 5's code.
 
-**Where it goes:** App Store Connect → the macOS app → version 1.0 → App Review Information → Notes. The 2.1 reply's checks still apply. If no Mac recording is attached, change item 1. If China mainland was left out, add it to item 5.
+**The reply to App Review** (in App Store Connect, the reply to that message; 1,326 characters). QA's correction is in it: the code is new each time the window opens, not one-time. The PM's later fix is in it too: "It accepts connections only from the local network and answers only requests addressed to this Mac. It lists, accepts or sends files only after the six-digit code shown on the Mac is entered." **If the owner replied before that fix, Apple may have had the earlier wording:** "…addressed to this Mac, and only after the correct code is entered."
 
-**What changed from the iOS reply:**
-- **Item 1:** a Mac recording (the Mac shot list below).
-- **Items 3 to 5:** the Mac only.
-  - No scanning and no Pencil screen: VisionKit's document camera is `#if os(iOS)`.
-  - Pro through the Pro card or Profile.
-  - No Google SDK line, because the Mac has no ads.
-  - No VisionKit or PencilKit: the Mac draws ink with `MacInkCanvas`.
-  - macOS versions for the AI features and Translate Page.
-- **Item 7:** no ads or scanning, which the Mac doesn't have. The Pro and Free lists are shorter but name the same features.
-- **Item 8:** new.
+```text
+PaperTack for Mac needs com.apple.security.network.server for its Wi-Fi Transfer feature, which listens for incoming connections on the local network.
 
-**Item 8, checked against the code** (`TransferServer`, `TransferSheet`, `TransferAccess`, `PhotosImport`, `HomeTransferAndWeb`, the Mac entitlements):
-- **When it runs:** the `NWListener` starts when the sheet appears. `stop()` runs when the sheet disappears and when `AppLock` locks. On the Mac it keeps running while other apps are in front.
-- **Who it answers:** only this Mac and private or link-local addresses (403 otherwise), never over cellular. `Host` must name this Mac (421 otherwise).
-- **The code:** the sign-in page loads without it. The library list, uploads and downloads need the session that a correct code gives (401 otherwise). The code is six digits and new each time the sheet opens. Five wrong codes from one address lock that address out for 30 s, and 20 wrong codes replace the code.
-- **The way in:** on the Mac, Home's Import File card offers Files…, Photos, Web Page… and Wi-Fi Transfer…, and the sidebar has a Wi-Fi Transfer row.
-- **Outgoing:** both Mac entitlement files carry `network.client` as well as `network.server`. The Web Browser and Web Page… use it.
+When the user opens Wi-Fi Transfer (Home > Import File > Wi-Fi Transfer…), PaperTack starts a small local web server using Apple's Network framework and shows its local address and a six-digit code (also as a QR code), new each time the window opens. From a web browser on another device on the same Wi-Fi network, the user enters that code to add files to PaperTack's Inbox or download documents from their library.
+
+The server runs only while the Wi-Fi Transfer window is open and stops when it closes or when the app is locked. It accepts connections only from the local network and answers only requests addressed to this Mac. It lists, accepts or sends files only after the six-digit code shown on the Mac is entered. The window tells the user that transfers are not encrypted, so to use a network they trust. Nothing is sent to any other server.
+
+To try it: on the Mac, choose Home > Import File > Wi-Fi Transfer…, then on a phone or computer on the same Wi-Fi network, open the address shown in a web browser and enter the code.
+
+The app's other outgoing connections (the built-in web browser and Home > Import File > Web Page…) use com.apple.security.network.client.
+```
+
+**The macOS version's Notes** (App Store Connect → the app → macOS → version 1.0 → App Review Information → Notes). The PM composed it from the 2.1 reply below and QA's Wi-Fi Transfer facts. QA 3 cleared it at 10:40 after one fix: PencilKit is gone from item 4, because the Mac draws ink with `MacInkCanvas`. It is 3,845 characters, or 3,877 if each line break counts as two. The iOS version keeps the 2.1 reply below. If no Mac recording is attached, change item 1.
 
 ```text
 1. Screen recording
 Attached: a Mac on the latest macOS, build 1.0.0 (5), from launch through the main flow, a sandbox purchase of Pro, and Pro features.
 
 2. Purpose and audience
-PaperTack keeps paper and PDFs in one place on iPhone, iPad and Mac, for students, households and small businesses with receipts, forms, letters, contracts and lecture notes. They bring them into one library to read, search, mark up, sign, take handwritten notes and export clean PDFs. Everything stays on the device; no account; documents are never sent to us.
+PaperTack keeps paper and PDFs in one place on iPhone, iPad and Mac. It is for students, households and small businesses with receipts, forms, letters, contracts and lecture notes. They scan or import pages into one library, read and search, mark up, sign, take handwritten notes and export clean PDFs. Everything stays on the device: no account, and documents are never sent to us.
 
 3. Setup and main features
-No login or account. First launch shows a few welcome screens and one optional question that only reorders Home. The library starts empty; no sample documents ship. On the Mac:
-- Import: Home > Import File, for a PDF or picture.
-- Notebooks: Home > New Note, or Home > Templates (12 ready-made notebooks).
-- Mark up: pen, highlighter and eraser in a document's toolbar; Document Tools (top-right) for signing, forms, pages, recognition.
+No login or account. The library starts empty; no sample documents ship. On the Mac:
+- Home > Import File for a PDF or picture; Home > New Note or Templates (12 ready-made notebooks).
+- Mark up: pen, highlighter and eraser in a document's toolbar; Document Tools for signing, forms, pages and recognition.
 - Export: the share button (PDF, JPEG, PNG).
-- Pro: the Pro card at the bottom of Home, Profile (person button) > Upgrade to Pro, or any Pro feature; review purchases use Apple's sandbox.
+- Pro: the Pro card at the bottom of Home, Profile > Upgrade to Pro, or any Pro feature. Review purchases use Apple's sandbox.
 
 4. External services
 - Apple StoreKit: In-App Purchase.
-- Apple iCloud (CloudKit, the user's private database): optional Pro sync, off until turned on.
-- On-device Apple frameworks: Vision, PDFKit, Speech, Translation, NaturalLanguage, Foundation Models (Apple Intelligence). No cloud AI.
-- No ads or ad SDK on the Mac; no server of our own, no analytics, no other third-party SDK.
+- Apple iCloud (CloudKit, the user's private database): optional sync, part of Pro, off until turned on.
+- Google Mobile Ads and UMP: in the iPhone and iPad app only; the Mac app has no ad SDK.
+- Apple frameworks on the device: Vision, PDFKit, Speech, Translation, NaturalLanguage, and Foundation Models (Apple Intelligence) for the AI features. No cloud AI.
+- No server of our own, no login, no analytics, no other third-party SDK.
 
 5. Regional differences
-Available in all App Store regions except the EU/EEA, the UK and Switzerland. Features and content are the same everywhere, except:
-- The AI features (Summarize, Ask, Key Details, smart names) need Apple Intelligence: an eligible Mac on macOS 26 or later, turned on, in a supported language and region. Translate Page needs macOS 15.
-- Prices: Apple's equivalents of item 7's US prices.
+Available in every App Store country or region except the EU/EEA, the UK and Switzerland. Features are the same everywhere, except: the AI features (Summarize, Ask, Key Details, smart names) need Apple Intelligence (macOS 26 or later, turned on, a supported language and region); Translate Page needs macOS 15. Prices are Apple's equivalent of US $0.99 a month and $7.99 a year.
 
 6. Regulated industry and third-party material
-Not a regulated industry; no licence needed. No protected third-party material: the font is Plus Jakarta Sans (SIL Open Font License 1.1); templates and built-in stickers are our own; icons are Apple's SF Symbols.
+Not a regulated industry. No protected third-party material: the font is Plus Jakarta Sans (SIL Open Font License 1.1); templates and stickers are our own; icons are SF Symbols.
 
 7. In-App Purchase
-PaperTack Pro: one auto-renewable subscription, monthly (US $0.99) or yearly (US $7.99), each with a 3-day free trial for new subscribers, for iPhone, iPad and Mac. Restore Purchases and Manage Subscription are in Profile.
-Pro: more than three notebooks; iCloud sync; text and handwriting recognition and search; searchable PDF, text and Word export; PDF passwords and limits; merge, split, extract; shapes, stamps, own stickers, measuring, text markup and PDF editing; signing and saving filled forms; Compress, Redact; no or custom watermark; Extract Details; with Apple Intelligence, Key Details, Summarize and Ask.
-Free: import, library, reading, pen, highlighter, eraser, three notebooks, templates, smart names, Translate Page, Wi-Fi Transfer, browser, recordings, backups. Free exports carry a small PaperTack mark and a watermark the user picks; backups carry none. Nothing is deleted or locked when a subscription ends.
+PaperTack Pro: one auto-renewable subscription, monthly (US $0.99) or yearly (US $7.99), each with a 3-day free trial for new subscribers, shared across iPhone, iPad and Mac. Restore Purchases and Manage Subscription are in Profile.
+Pro: more than three notebooks; iCloud sync; text recognition and search; searchable PDF, text and Word export; PDF passwords and copy/print limits; merge, split, extract; shapes, stamps, own stickers, measuring, text markup, editing PDF text and pictures; signing; saving filled forms; Compress; Redact; exports with no watermark or custom watermark text; Extract Details; and, with Apple Intelligence, Key Details, Summarize and Ask.
+Free: scan (iPhone and iPad), import, library, reading, pen, highlighter, eraser, three notebooks, templates, smart names, Translate Page, Wi-Fi Transfer, browser, recordings, backups. Free exports carry a small PaperTack mark and a chosen watermark; backups carry none. Nothing is deleted when a subscription ends.
 
 8. Network server entitlement (Mac)
-com.apple.security.network.server is used only by Wi-Fi Transfer, which lets a browser on another device on the local network add and download files. The Mac listens only while the Wi-Fi Transfer sheet is open and stops when it closes or the optional app lock locks the app; it answers only local-network addresses and requests addressed to this Mac, and lists, takes or sends files only after the six-digit code shown, new each time the sheet opens, is entered. To try it: Home > Import File > Wi-Fi Transfer… (or the sidebar), then open the address shown in that browser and enter the code. Outgoing connections (Web Browser, Import File > Web Page…) use com.apple.security.network.client.
+com.apple.security.network.server is used only by Wi-Fi Transfer (Home > Import File > Wi-Fi Transfer…). While its window is open, PaperTack runs a small local web server (Apple's Network framework) and shows its address and a six-digit code, new each time the window opens. From a browser on another device on the same Wi-Fi network, the user enters the code to add files to the Inbox or download documents. It accepts only local-network connections addressed to this Mac, stops when the window closes or the app locks, and sends nothing elsewhere. Outgoing connections (the browser, Web Page…) use network.client.
 ```
+
+**Item 8 and the reply, checked against the code** (`TransferServer`, `TransferSheet`, `TransferAccess`, `PhotosImport`, the Mac entitlements):
+- **When it runs:** one `NWListener`, the app's only listener, starts when the Wi-Fi Transfer sheet appears. `stop()` runs when the sheet closes and when the optional `AppLock` locks. On the Mac it keeps running while PaperTack is in the background.
+- **Who it answers:** only this Mac and private or link-local addresses (403 otherwise), never over cellular. `Host` must name this Mac (421 otherwise).
+- **The code:** six digits, also shown as a QR code, new each time the sheet opens, and valid for the session. The sign-in page loads without it. The library list, uploads and downloads need it (401 otherwise). Five wrong codes from one address lock that address out for 30 s, and 20 wrong codes replace the code.
+- **Where files go:** uploads go to the "Inbox" folder (`receivingFolder(named: L10n.receivedInbox)`).
+- **The way in:** on the Mac, Home's Import File card offers Files…, Photos…, Web Page… and Wi-Fi Transfer…, and the sidebar has a Wi-Fi Transfer row.
+- **Plain HTTP:** the sheet says so ("transfers are not encrypted") and tells the user to use a network they trust (`wifi.notice.mac`).
+- **Outgoing:** both Mac entitlement files carry `network.client` as well as `network.server`. The Web Browser and Web Page… use it.
+- **One subscription across platforms:** Pro is shared across iPhone, iPad and Mac because it is one app record with one bundle ID, a universal purchase (APP_STORE_LISTING, APPLE_SETUP).
 
 ## Reply to App Review, 2.1, 2026-12-16
 
