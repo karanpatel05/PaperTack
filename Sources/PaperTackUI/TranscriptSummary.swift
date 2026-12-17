@@ -87,10 +87,15 @@ struct TranscriptSummarySection: View {
                     VStack(alignment: .leading, spacing: Theme.Space.xs) {
                         Text(verbatim: point.text).font(.app(.body)).foregroundStyle(Theme.primaryText)
                             .accessibilityIdentifier("transcript-summary-point-\(index)")
+                        #if os(macOS)
+                        // The Mac: no ViewThatFits in a sheet with a toolbar (MacSheetViewThatFitsTests).
+                        FlowRow(spacing: Theme.Space.sm, lineSpacing: Theme.Space.xs) { times(point.times, index) }
+                        #else
                         ViewThatFits(in: .horizontal) {
                             HStack(spacing: Theme.Space.sm) { times(point.times, index) }
                             VStack(alignment: .leading, spacing: Theme.Space.xs) { times(point.times, index) }
                         }
+                        #endif
                     }
                 }
             } header: {

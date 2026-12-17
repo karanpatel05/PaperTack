@@ -295,16 +295,27 @@ struct KeyDetailsSheet: View {
 
     private func row(_ field: DetailField, _ value: KeyDetails.Value) -> some View {
         Button { details.show(field, value, in: document) } label: {
-            ViewThatFits(in: .horizontal) {
+            Group {
+                #if os(macOS)
+                // The Mac: no ViewThatFits in a sheet with a toolbar (MacSheetViewThatFitsTests).
                 HStack(alignment: .firstTextBaseline, spacing: Theme.Space.sm) {
                     words(field, value)
                     Spacer(minLength: Theme.Space.sm)
                     page(value)
                 }
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    words(field, value)
-                    page(value)
+                #else
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: Theme.Space.sm) {
+                        words(field, value)
+                        Spacer(minLength: Theme.Space.sm)
+                        page(value)
+                    }
+                    VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                        words(field, value)
+                        page(value)
+                    }
                 }
+                #endif
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
@@ -337,21 +348,32 @@ struct KeyDetailHighlightBar: View {
 
     var body: some View {
         if let highlight = document.keyDetails.highlight, !isHidden {
-            ViewThatFits(in: .horizontal) {
+            Group {
+                #if os(macOS)
+                // The Mac: no ViewThatFits in a sheet with a toolbar (MacSheetViewThatFitsTests).
                 HStack(spacing: Theme.Space.md) {
                     words(highlight)
                     Spacer(minLength: Theme.Space.sm)
                     buttons
                 }
-                VStack(alignment: .leading, spacing: Theme.Space.sm) {
-                    words(highlight)
-                    // Side by side only when both fit: at the largest sizes
-                    // "Terminé" broke in the middle (2026-12-04).
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: Theme.Space.md) { buttons }
-                        VStack(alignment: .leading, spacing: Theme.Space.sm) { buttons }
+                #else
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Theme.Space.md) {
+                        words(highlight)
+                        Spacer(minLength: Theme.Space.sm)
+                        buttons
+                    }
+                    VStack(alignment: .leading, spacing: Theme.Space.sm) {
+                        words(highlight)
+                        // Side by side only when both fit: at the largest sizes
+                        // "Terminé" broke in the middle (2026-12-04).
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: Theme.Space.md) { buttons }
+                            VStack(alignment: .leading, spacing: Theme.Space.sm) { buttons }
+                        }
                     }
                 }
+                #endif
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16).padding(.vertical, 10)

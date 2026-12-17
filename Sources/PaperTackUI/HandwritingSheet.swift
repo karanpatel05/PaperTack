@@ -157,16 +157,27 @@ struct HandwritingSheet: View {
             .buttonStyle(.filledAccent)
             .disabled(!canInsert)
             .accessibilityIdentifier("handwriting-insert")
-        return ViewThatFits(in: .horizontal) {
+        return Group {
+            #if os(macOS)
+            // The Mac: no ViewThatFits in a sheet with a toolbar (MacSheetViewThatFitsTests).
             HStack {
                 cancel
                 Spacer()
                 insertButton
             }
-            VStack(spacing: 10) {
-                insertButton.frame(maxWidth: .infinity)
-                cancel
+            #else
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    cancel
+                    Spacer()
+                    insertButton
+                }
+                VStack(spacing: 10) {
+                    insertButton.frame(maxWidth: .infinity)
+                    cancel
+                }
             }
+            #endif
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)

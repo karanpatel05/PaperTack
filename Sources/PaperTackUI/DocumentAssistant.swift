@@ -375,10 +375,15 @@ struct DocumentAISheet: View {
     /// answer whose words are on no page shows none rather than a wrong one.
     @ViewBuilder private func citations(_ pages: [PageCitation], id: String) -> some View {
         if !pages.isEmpty {
+            #if os(macOS)
+            // The Mac: no ViewThatFits in a sheet with a toolbar (MacSheetViewThatFitsTests).
+            FlowRow(spacing: Theme.Space.sm, lineSpacing: Theme.Space.xs) { citationButtons(pages, id: id) }
+            #else
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: Theme.Space.sm) { citationButtons(pages, id: id) }
                 VStack(alignment: .leading, spacing: Theme.Space.xs) { citationButtons(pages, id: id) }
             }
+            #endif
         }
     }
 

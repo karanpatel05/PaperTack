@@ -188,16 +188,27 @@ struct MarkLinkSheet: View {
             .buttonStyle(.filledAccent)
             .disabled(target == nil || isSaving)
             .accessibilityIdentifier("marklink-save")
-        return ViewThatFits(in: .horizontal) {
+        return Group {
+            #if os(macOS)
+            // The Mac: no ViewThatFits in a sheet with a toolbar (MacSheetViewThatFitsTests).
             HStack {
                 cancel
                 Spacer()
                 link
             }
-            VStack(spacing: 10) {
-                link.frame(maxWidth: .infinity)
-                cancel
+            #else
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    cancel
+                    Spacer()
+                    link
+                }
+                VStack(spacing: 10) {
+                    link.frame(maxWidth: .infinity)
+                    cancel
+                }
             }
+            #endif
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)

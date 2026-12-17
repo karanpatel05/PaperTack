@@ -310,6 +310,11 @@ struct ProfileView: View {
     /// in the middle ("PaperTac" / "k Pro", accessibility audit, 2026-12-04).
     private var proTitle: some View {
         let title = Text(L10n.proTitle)
+        #if os(macOS)
+        // The Mac: no ViewThatFits in a sheet with a toolbar (MacSheetViewThatFitsTests).
+        // Its text sizes leave room for the title beside the mark.
+        return Label { title } icon: { BrandMark.image(size: proMarkSize) }
+        #else
         return ViewThatFits(in: .horizontal) {
             Label { title } icon: { BrandMark.image(size: proMarkSize) }
             VStack(alignment: .leading, spacing: 8) {
@@ -317,6 +322,7 @@ struct ProfileView: View {
                 title.fixedSize(horizontal: false, vertical: true)
             }
         }
+        #endif
     }
 
     private func subscriptionCard(at now: Date) -> some View {

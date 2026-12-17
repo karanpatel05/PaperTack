@@ -1,3 +1,45 @@
+## 2026-12-16 — No ViewThatFits in the Mac's sheets with a toolbar: the cycle behind the hang at Dark (Claude, core engineer 2, PM team)
+
+Video Engine and QA 3 found the dev app (`44cecf8`) stuck on the Mac. macOS switched to Dark automatically while the Ask sheet was open, and the main thread then printed an AttributeGraph cycle without end. Their sample's path: `NSSystemAppearanceProxy _systemAppearanceDidChange`, a Core Animation commit, `NSHostingView.layout`, and `AG::Graph::print_cycle` repeated.
+
+- **What I could not reproduce:** the endless loop, which needs the system's own appearance switch. I never trigger that; the PM has asked the owner whether to switch Dark Mode once by hand. Flipping the app's own appearance (`NSApp.appearance`) six times, with the Ask sheet open in the dev app, did not hang: CPU was back to 0% and the sample showed no cycle frames.
+- **What I could reproduce: the cycle.** Opening the sheet logged "AttributeGraph: cycle detected". Under lldb, with a breakpoint on `print_cycle` (no crash dialog), the cycle runs from the toolbar's preference (`ToolbarContentKey`) into `DynamicLayoutViewChildGeometry`: a `ViewThatFits` picking its child. The toolbar's preference waits on that layout, and the layout waits on the toolbar. ExportSheet met this first and lays its tiles out in one row on the Mac.
+- **The cause:** a `ViewThatFits` under a Mac sheet's `NavigationStack` with a toolbar.
+- **Fix, on the Mac only.** iPhone and iPad keep `ViewThatFits`, and the iOS app compiles unchanged.
+  - The page buttons under an Ask answer or a summary point, and the times under a recording's summary point, now use `FlowRow`, a plain layout that wraps.
+  - Key Details' rows and its highlight bar, and the mark-link and handwriting sheets' buttons, use their side-by-side arrangement.
+  - Profile's "PaperTack Pro" title sits beside its mark.
+  - The sidebar's iCloud sync card is unchanged. I had first named it as Profile's cycle, but it is not in Profile, and the sidebar showed no cycle.
+- **Guard test, scoped to sheets:** `MacSheetViewThatFitsTests` checks that the Mac compiles no `ViewThatFits` in these sheets and their rows. The files are DocumentAssistant, KeyDetails, MarkLinkSheet, HandwritingSheet, TranscriptSummary, ExportSheet and SubscriptionViews (Profile and the paywall). It does not cover the sidebar, Home or other views outside sheets.
+- **Checked only by reading** (no debug hook opens them): the mark-link and handwriting sheets, a recording's summary, and Key Details' highlight bar.
+
+**Cycle counts as each Mac screen opens.** The dev app runs from its binary for 20 s per screen, counting "cycle detected" on stderr; every app was quit by me and every library deleted. Key Details was measured on a receipt, so that its rows show.
+
+| Screen | Build 5 (`d9351cf`, clean export) | Before (`c023a34`) | After this commit |
+|---|---|---|---|
+| A document alone | — | 0 | 0 |
+| Ask | 46 | 46 | **0** |
+| Summary | 46 | 46 | **0** |
+| Key Details (receipt) | — | 33 | **0** |
+| Profile | 1 | 1 | **0** |
+| Export | — | 0 | 0 |
+| Paywall | — | 0 | 0 |
+
+CPU was about 0% at 20 s in every run. **1.0 (build 5) has the same cycle as today's code.**
+
+| Check | Result |
+|---|---|
+| Survey before, dev build of `c023a34` | 18:58:34 to 19:01:09, load 2.05; counts above. Key Details on a receipt: 20:38:49 to 20:39:11, 33. |
+| `d9351cf` from a `git archive` export, debug build and survey | Build 19:04:35 to 19:05:36 (exit 0); survey 19:05:39 to 19:06:46: Ask 46, Summary 46, Profile 1. The export and its build cache were deleted. |
+| `./scripts/test.sh --filter MacSheetViewThatFitsTests`, **before** | 20:37:44 to 20:38:47, load 6.98: **failed, as it should**: 8 lines (DocumentAssistant:378, KeyDetails:298/340/350, MarkLinkSheet:191, HandwritingSheet:160, CloudSyncCard:61, TranscriptSummary:90). 0 warnings. |
+| The same with SubscriptionViews in the guard, **before** its fix | 20:45:28 to 20:45:58: **failed, as it should**, on `SubscriptionViews.swift:313` alone. |
+| `./scripts/test.sh --filter "MacSheetViewThatFitsTests\|DocumentAssistantTests\|LocalizationTests\|ChainedFontWeightTests\|SubscriptionStateTests"` on the tree as committed | 20:45:58 to 20:46:20, load 7.44: **pass, "23 tests in 5 suites passed"**; 0 warnings. |
+| Dev Mac app, debug, and the survey after | Build exit 0 at 20:46:23. Survey 20:46:24 to 20:47:52: Profile, Ask, Summary and Key Details all 0. Earlier the same evening, 20:40:24 to 20:42:58, before Profile's fix: document, Ask, Summary, Key Details, Export and paywall all 0, Profile 1. |
+| iOS compile of the app, `xcodebuild build -scheme PaperTack-iOS`, generic iOS Simulator, arm64 | 20:47:52 to 20:48:11: **exit 0, 0 warnings.** |
+| Profile's title on the Mac, in pictures | **No larger size exists on the Mac:** Mac apps aren't offered Larger Text, and the app has no app-wide text-size setting. Rendering at the default size and at AccessibilityXXXL gave byte-identical pictures, so the Mac does not grow these fonts. "PaperTack Pro" is the same in en, fr and es, and it sits whole beside its mark with room to spare. Taken with a throwaway offscreen-render test (20:48:43 to 20:49:14), since a sheet can't be captured with `-l`; it was deleted unrun anywhere else and never committed. |
+
+**Not run:** the endless loop itself, on either build (the system switch). The iOS screens themselves, which are unchanged. A full suite (QA 3's check).
+
 ## 2026-12-16 — Export's Share stays off until its sheet closes, and the bar says the sheet is opening (Claude, feature engineer 2, PM team)
 
 Video Engine's iPad capture (build `d4c1df4`) tapped Share three times before the share sheet came. The first look, today's code with a new one-tap test, 18:22–18:33: one tap was enough on the iPhone 17 Pro and the 13-inch iPad, at the default size and XXXL (4 of 4). But on the iPad the first sheet of a launch took about 3.7 s after the bar said "Ready", and the 1.42 s picture shows "Ready: 5 KB" with no sheet. A tap in that gap asked for the sheet again. The PM's ruling, both parts, ships as 1.0.1:
