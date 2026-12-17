@@ -1,3 +1,36 @@
+## 2026-12-16 — Twelve pages with text are read a page at a time, at most twelve points (Claude, core engineer 2, PM team)
+
+The PM's ruling A for long-document coverage, after the speed and coverage measurement on Apple's model on the Mac:
+- **QA 3's held-out paper:** an 11-page Spanish daily log was covered at 6 of 11 pages. It was read in sections of pages 1–5, 6–10 and 11 with 7 points, and the later pages of each section were missed.
+- **What changed:**
+  - A document with up to twelve pages of text (nearly empty pages not counting) is read a page at a time.
+  - It gets seven points for one page and one more for each further page, twelve at most.
+  - Every page with text keeps at least one point.
+  - Above twelve pages of text, nothing changes: five-page sections and seven points.
+  - A document made only of nearly empty pages is read in one request if it has twelve pages or fewer, and in sections if it has more.
+- **The wait is unchanged:** the sheet's progress moves once per request, and Done still cancels.
+- **The figures behind the ruling** (`AIEvaluationTests.summarySpeedAndCoverage`, run2, 18:07:39 to 18:21:19, macOS 26.6.2, load 9.86 at the start, after one warm-up request, "1 test in 1 suite passed after 813.407 seconds").
+  - Each cell is the time, then the subject pages covered.
+  - The 3-page row is the synthetic lease; the 6-, 11- and 20-page rows are the synthetic handbook, a different kind of document.
+
+| Pages | Engine before this commit | One request | 5-page sections | A page at a time (2 points a page) |
+|---|---|---|---|---|
+| 3 (lease) | 95.9 s, 3 of 3 | 29.7 s, 2 of 3 | 29.5 s, 1 of 3 | 56.8 s, 3 of 3 |
+| 6 (handbook) | 16.5 s, 3 of 3 (4 requests: title and blank page skipped) | 56.1 s, 3 of 3 | 25.3 s, 2 of 3 | 48.5 s, 3 of 3 |
+| 11 (handbook) | 20.3 s, 4 of 8 | 59.1 s, 6 of 8 | 40.8 s, 3 of 8 | 22.8 s, 8 of 8 |
+| 20 (handbook) | 49.7 s, 6 of 17 | 24.5 s, 6 of 17 | 84.1 s, 7 of 17 | 145.2 s, 17 of 17 |
+
+  - No point had no page.
+  - **Times are noisy:** single requests took from 1.3 s to 61.4 s on the shared Mac, so they rank nothing.
+  - **A first attempt failed:** run1 (18:06:45 to 18:07:08) stopped about a second in, on the eval's own bug, before any model request. It asked the handbook for 3 pages, and the handbook needs 4; the eval committed in `fdd7e1c` still has that bug. Its 3-page case now uses the lease (fixed here).
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter EngineTests`, **before** (`fdd7e1c` with the new tests) | 18:48:34 to 18:48:55, load 2.63: **failed, as it should: "74 tests in 6 suites failed … with 12 issues"**. The 7-, 11- and 12-page cases were read in sections with 7 points, and so was the handbook in 14 pages. The 13-page case and the handbook in 15 pages already pass. 0 warnings. |
+| `./scripts/test.sh --filter "PaperTackAITests\|DocumentAssistantTests\|AssistantReadsScansTests"` on the tree as committed | 18:48:55 to 18:49:22, load 2.90: **pass, "173 tests in 16 suites passed" and "6 tests in 2 suites passed"**; 0 warnings. |
+
+**Not measured: the phone.** How long a 12-page summary takes on an iPhone is unmeasured on a device; the PM will have it measured on the owner's iPhone. **Not run:** Apple's model on a 12-page document after this change, and QA 3's held-out set; both are QA's check.
+
 ## 2026-12-16 — A page of short lines is no nearly empty page (Claude, core engineer 2, PM team)
 
 QA 3 caught this reading `56045d4`. The page-at-a-time pass passed over any page with fewer than twelve words in lines of five words or more. So a page whose content is short lines scored as empty and was never summarised: an invoice's item table, a form, a list or a timetable. The PM's exception was pages holding only a title, signatures or boilerplate.

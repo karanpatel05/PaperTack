@@ -55,15 +55,17 @@ public struct TranscriptSummary: Hashable, Sendable {
 /// Summarise a document, or a recording's transcript, into a few points,
 /// each citing where it comes from.
 ///
-/// A document of up to six pages is read a page at a time, every page asked
-/// for its share of the points, so the summary covers all of it: shown the
-/// three pages of a lease together, Apple's model wrote every point from
-/// page 1 (Video Engine, 2026-12-16; the PM's ruling the same day). Seven
-/// points for one page, one more for each further page, twelve at most. A
-/// point made from one page cites it, whatever number the model writes. A
-/// nearly empty page (a title, a page left blank) is not asked about on its
-/// own, and does not count towards the points; a document of only such
-/// pages is read in one request.
+/// A document with up to twelve pages of text is read a page at a time,
+/// every page asked for its share of the points, so the summary covers all
+/// of it: shown the three pages of a lease together, Apple's model wrote
+/// every point from page 1 (Video Engine, 2026-12-16; the PM's rulings the
+/// same day, six pages and then twelve). Seven points for one page, one more
+/// for each further page, twelve at most, and every page keeps at least
+/// one: on an 11-page handbook, 8 of its 8 subjects against 4 of 8 in
+/// sections. A point made from one page cites it, whatever number the
+/// model writes. A nearly empty page (a title, a page left blank) is not
+/// asked about on its own, and does not count; a document of only such
+/// pages, twelve or fewer, is read in one request.
 ///
 /// A longer document is read in sections of five pages (`PassagePlanner`
 /// cuts a request to fit first), each summarised on its own; when they give
@@ -145,12 +147,16 @@ public struct Summarizer: Sendable {
     /// (QA (2), 2026-12-07).
     static func passagesPerSection(_ source: SummaryRequest.Source) -> Int { source == .document ? 5 : 15 }
 
-    /// A document of at most this many pages is read a page at a time.
-    static let pageByPageUpTo = 6
+    /// A document with at most this many pages of text is read a page at a
+    /// time (the PM's ruling A, 2026-12-16).
+    static let pageByPageUpTo = 12
+
+    /// The most points a summary read a page at a time may have.
+    static let mostPoints = 12
 
     /// How many points a document read a page at a time may have: seven for
     /// one page and one more for each further page, twelve at most.
-    func pointLimit(pages: Int) -> Int { maximumPoints + min(pages, Self.pageByPageUpTo) - 1 }
+    func pointLimit(pages: Int) -> Int { min(Self.mostPoints, maximumPoints + pages - 1) }
 
     /// Whether a page has too little text to be asked about on its own:
     /// fewer than twelve words in lines of five words or more, and fewer
@@ -184,19 +190,22 @@ public struct Summarizer: Sendable {
                    progress: (@Sendable (Double) -> Void)?) async throws -> Outcome {
         let planner = PassagePlanner(model: model)
         let budget = try await planner.budget(for: .summary)
-        let pages = Set(passages.map(\.label)).count
-        let pageByPage = source == .document && pages <= Self.pageByPageUpTo
-        var groups = Self.sections(await planner.groups(passages, budget: budget),
-                                   size: pageByPage ? 1 : Self.passagesPerSection(source))
-        var asked = pages
-        if pageByPage {
-            // Nearly empty pages are passed over, unless every page is: then
-            // they are read together.
-            let full = groups.filter { !Self.isNearlyEmpty($0) }
-            groups = full.isEmpty ? [groups.flatMap { $0 }] : full
-            asked = full.isEmpty ? 1 : Set(full.flatMap { $0 }.map(\.label)).count
+        let planned = await planner.groups(passages, budget: budget)
+        var groups = Self.sections(planned, size: Self.passagesPerSection(source))
+        var limit = maximumPoints
+        if source == .document {
+            // A page at a time when there are at most twelve pages with
+            // text. Nearly empty pages are passed over, unless every page
+            // is: then they are read together, if there are twelve or fewer.
+            let single = Self.sections(planned, size: 1)
+            let full = single.filter { !Self.isNearlyEmpty($0) }
+            let withText = Set(full.flatMap { $0 }.map(\.label)).count
+            let pages = Set(passages.map(\.label)).count
+            if withText <= Self.pageByPageUpTo, withText > 0 || pages <= Self.pageByPageUpTo {
+                groups = full.isEmpty ? [single.flatMap { $0 }] : full
+                limit = pointLimit(pages: max(withText, 1))
+            }
         }
-        let limit = pageByPage ? pointLimit(pages: asked) : maximumPoints
         let perGroup = groups.count == 1 ? limit : max(2, Int((Double(limit) / Double(groups.count)).rounded(.up)))
         var bySection: [[ModelSummaryPoint]] = []
         var unsummarised: [Int] = []

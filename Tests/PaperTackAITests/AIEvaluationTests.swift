@@ -616,8 +616,8 @@ struct AIEvaluationTests {
         func readDetails(_ request: DetailRequest) async throws -> ModelDetails { try await base.readDetails(request) }
     }
 
-    /// The handbook in 3, 6, 11 and 20 pages (`SyntheticHandbook`), each
-    /// summarised four ways: by the engine as it is, and by hand in one
+    /// The lease's 3 pages (`SyntheticLease`) and the handbook in 6, 11 and
+    /// 20 pages (`SyntheticHandbook`), each summarised four ways: by the engine as it is, and by hand in one
     /// request, in sections of five pages and a page at a time (two points
     /// a page), each point grounded among the pages it was made from. Times
     /// (after one request to load the model), requests, points and the
@@ -629,7 +629,7 @@ struct AIEvaluationTests {
         _ = try? await model.summarize(SummaryRequest(source: .document, passages: [Passage(label: 1, text: "The model is warm now.")],
                                                       language: english, maximumPoints: 1))
         func line(_ count: Int, _ way: String, _ points: [ModelSummaryPoint], _ wall: Double) {
-            let subjects = Set(SyntheticHandbook.subjectPages(count))
+            let subjects = Set(count == 3 ? [1, 2, 3] : SyntheticHandbook.subjectPages(count))
             let covered = Set(points.flatMap(\.labels)).intersection(subjects)
             let times = model.times.map { String(format: "%.1f", $0) }.joined(separator: " ")
             print("EVAL | speed | \(count) pages | \(way) | \(String(format: "%.1f", wall)) s | \(model.times.count) requests [\(times)] | "
@@ -640,7 +640,7 @@ struct AIEvaluationTests {
             return Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
         }
         for count in [3, 6, 11, 20] {
-            let document = EvaluationFixtures.document(SyntheticHandbook.pages(count))
+            let document = EvaluationFixtures.document(count == 3 ? SyntheticLease.pages : SyntheticHandbook.pages(count))
             let passages = PassagePlanner.passages(document)
 
             model.reset()

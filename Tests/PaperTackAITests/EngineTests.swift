@@ -46,11 +46,12 @@ import PaperTackTestSupport
 
     /// A document longer than a request goes in parts, each within the
     /// budget; too many points are summarised again, each new point citing
-    /// every page its sources cited.
+    /// every page its sources cited. Fourteen pages, past the twelve read a
+    /// page at a time.
     @Test func aLongDocumentGoesInPartsAndIsSummarisedAgainKeepingItsPages() async throws {
         let model = FakeLanguageModel()
         model.context = 1_600  // 500 tokens of room: one 300-word page a request
-        let document = EvaluationFixtures.document((1...12).map { [words(300, "page\($0)")] })
+        let document = EvaluationFixtures.document((1...14).map { [words(300, "page\($0)")] })
         model.onSummarize = { request in
             if request.passages.first?.text.hasPrefix("Point") == true {
                 // The second pass: a point for every two of the first.
@@ -63,14 +64,14 @@ import PaperTackTestSupport
         }
         let summary = try await Summarizer(model: model).summarize(document, language: english)
         let first = model.summaries.filter { $0.passages.first?.text.hasPrefix("page") == true }
-        #expect(first.flatMap { $0.passages.map(\.label) } == Array(1...12), "every page once, in order")
+        #expect(first.flatMap { $0.passages.map(\.label) } == Array(1...14), "every page once, in order")
         for request in model.summaries {
             let cost = request.passages.reduce(0) { $0 + FakeLanguageModel.tokens($1.text) + PassagePlanner.tokensPerPassage }
             #expect(cost <= 500, "a request of \(cost) tokens")
         }
-        #expect(summary.points.count == 6)
+        #expect(summary.points.count == 7)
         #expect(summary.points.first?.citations.map(\.number) == [1, 2])
-        #expect(summary.points.last?.citations.map(\.number) == [11, 12])
+        #expect(summary.points.last?.citations.map(\.number) == [13, 14])
     }
 
     /// The model says a request was too long after all: it is asked again
@@ -213,10 +214,11 @@ import PaperTackTestSupport
     }
 
     /// The points allowed grow with the pages: seven for one page, one more
-    /// for each further page up to six (twelve), each page asked for its
-    /// share and every page keeping at least one. From seven pages, sections
-    /// of five and seven points, as before.
-    @Test(arguments: [(1, 7), (2, 8), (3, 9), (4, 10), (5, 11), (6, 12), (7, 7)])
+    /// for each further page up to six, and twelve from six to twelve pages,
+    /// each page asked for its share and every page keeping at least one.
+    /// From thirteen pages, sections of five and seven points, as before
+    /// (the PM's ruling A, 2026-12-16).
+    @Test(arguments: [(1, 7), (2, 8), (3, 9), (4, 10), (5, 11), (6, 12), (7, 12), (11, 12), (12, 12), (13, 7)])
     func thePointsAllowedGrowWithThePages(_ pages: Int, _ allowed: Int) async throws {
         let model = FakeLanguageModel()
         let names = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
@@ -233,11 +235,15 @@ import PaperTackTestSupport
         let summary = try await Summarizer(model: model).summarize(document, language: english)
         #expect(summary.points.count == allowed)
         let cited = Set(summary.points.flatMap { $0.citations.map(\.number) })
-        if pages <= 6 {
-            #expect(model.summaries.allSatisfy { $0.passages.count == 1 })
+        if pages <= 12 {
+            #expect(model.summaries.map { $0.passages.map(\.label) } == (1...pages).map { [$0] }, "a request a page")
             #expect(cited == Set(1...pages), "every page has its say")
+            if pages >= 6 {
+                let perPage = Dictionary(grouping: summary.points.flatMap { $0.citations.map(\.number) }, by: { $0 }).mapValues(\.count)
+                #expect(perPage.values.min() ?? 0 >= 1, "no page left out under the cap of twelve")
+            }
         } else {
-            #expect(model.summaries.map(\.passages.count) == [5, 2])
+            #expect(model.summaries.map(\.passages.count) == [5, 5, 3])
         }
     }
 
@@ -279,6 +285,34 @@ import PaperTackTestSupport
         #expect(model.summaries.allSatisfy { $0.maximumPoints == 3 }, "ten points for four pages with text")
         #expect(Set(summary.points.flatMap { $0.citations.map(\.number) }) == [2, 3, 4, 6])
         #expect(summary.unsummarisedPages.isEmpty, "a page passed over is not a page left unsummarised")
+    }
+
+    /// Up to twelve pages with text are read a page at a time, the pages
+    /// passed over not counting: the handbook in fourteen pages (a title, a
+    /// blank page, eleven subjects and the signatures) is asked about on its
+    /// twelve pages with text, each keeping one of twelve points. In fifteen
+    /// pages it has thirteen, and goes in sections of five as before (the
+    /// PM's ruling A, 2026-12-16).
+    @Test func twelvePagesWithTextAreReadAPageAtATimeAndThirteenInSections() async throws {
+        let model = FakeLanguageModel()
+        model.context = 100_000
+        model.onSummarize = { request in
+            request.passages.flatMap { passage in
+                [ModelSummaryPoint(text: passage.text, labels: [passage.label]),
+                 ModelSummaryPoint(text: passage.text.split(separator: "\n").dropFirst().joined(separator: "\n"), labels: [passage.label])]
+            }
+        }
+        let twelve = try await Summarizer(model: model).summarize(EvaluationFixtures.document(SyntheticHandbook.pages(14)), language: english)
+        #expect(model.summaries.map { $0.passages.map(\.label) } == (2...12).map { [$0] } + [[14]])
+        #expect(twelve.points.count == 12)
+        #expect(twelve.points.map { $0.citations.map(\.number) } == (2...12).map { [$0] } + [[14]], "one point a page, in order")
+
+        let model13 = FakeLanguageModel()
+        model13.context = 100_000
+        model13.onSummarize = model.onSummarize
+        let thirteen = try await Summarizer(model: model13).summarize(EvaluationFixtures.document(SyntheticHandbook.pages(15)), language: english)
+        #expect(model13.summaries.map { $0.passages.map(\.label) } == [Array(1...5), Array(6...10), Array(11...15)])
+        #expect(thirteen.points.count == 7)
     }
 
     /// A page of short lines that are its content (an invoice's items, a

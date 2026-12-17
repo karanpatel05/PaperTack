@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — twelve pages with text are read a page at a time, at most twelve points (core engineer 2, PM team, 2026-12-16; the PM's ruling A). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackAI/Summarizer.swift`, `Tests/PaperTackAITests/EngineTests.swift`, `Tests/PaperTackAITests/AIEvaluationTests.swift`).** The phone's speed is unmeasured. Details: TEST_MATRIX "twelve pages with text".
+
 **Claude released — a page of short lines (an item table, a form, a list) is no nearly empty page (core engineer 2, PM team, 2026-12-16; QA 3's catch in 56045d4). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackAI/Summarizer.swift`, `Tests/PaperTackAITests/EngineTests.swift`).** Nearly empty now means under 12 words in lines of 5+ words and under 30 in all. Section coverage for long documents (1b) is next, after the speed figures. Details: TEST_MATRIX "a page of short lines".
 
 **Claude released — long documents keep points numbered outside their section, and nearly empty pages are not asked about on their own (core engineer 2, PM team, 2026-12-16; the PM's items 1a and 3). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackAI/Summarizer.swift`, `Tests/PaperTackAITests/EngineTests.swift`, `AIEvaluationTests.swift`, `Tests/Support/SyntheticHandbook.swift`, `project.yml`, `Apps/iOS/UITests/AppStoreScreenshotsUITests.swift`).** Section coverage and the long-document point cap (1b) wait for the speed figures and the PM's cap. Details: TEST_MATRIX "numbered outside their section".
