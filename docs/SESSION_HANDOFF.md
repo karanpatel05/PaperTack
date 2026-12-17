@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Export's Share stays off until its sheet closes, and the bar says the sheet is opening (feature engineer 2, PM team, 2026-12-16; Video Engine's iPad capture, the PM's ruling; ships as 1.0.1). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackUI/ExportSheet.swift`, `Sources/PaperTackUI/SystemSharePresenter.swift`, `Sources/PaperTackUI/Localization.swift`, the en/fr/es `Localizable.strings` (one key, `export.shareOpening`), new `Apps/iOS/UITests/ExportShareOneTapUITests.swift`).** Details: TEST_MATRIX "Export's Share stays off until its sheet closes".
+
 **Claude released — yes on core engineer 2's `56045d4` (long documents keep points numbered outside their section; nearly empty pages skipped) together with `fdd7e1c` (a page of short lines is no nearly empty page) (QA 3, PM team, 2026-12-16). COMMITTED in the commit that carries this line; not pushed; files free. No code.** On Apple's model, QA's held-out table paper covered 3/3 pages before, 2/3 on `56045d4` (its table page skipped), and 3/3 on `fdd7e1c`. The 2-to-6-page set is unchanged at full coverage with 0 wrong citations. The full suite at `fdd7e1c` passed: 3,024 tests, 0 warnings.
 
 **Claude released — twelve pages with text are read a page at a time, at most twelve points (core engineer 2, PM team, 2026-12-16; the PM's ruling A). COMMITTED in the commit that carries this line, not pushed; files free (`Sources/PaperTackAI/Summarizer.swift`, `Tests/PaperTackAITests/EngineTests.swift`, `Tests/PaperTackAITests/AIEvaluationTests.swift`).** The phone's speed is unmeasured. Details: TEST_MATRIX "twelve pages with text".

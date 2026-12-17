@@ -75,6 +75,11 @@ struct ExportSheet: View {
     @State private var rangeEnd = 1
     /// The files being handed to the system's share UI, while it is up.
     @State private var shareRequest: ShareRequest?
+    /// From a share asked for until its sheet is on screen: the first sheet
+    /// of a launch took about 3.7 s on the 13-inch iPad, and a tap in that
+    /// time asked for it again (the PM, 2026-12-16). Share stays off while
+    /// `shareRequest` is set, which is until its sheet is gone.
+    @State private var shareOpening = false
     /// The files reached a share target or the save dialog: a finished
     /// export, which a full-screen ad may follow once the sheet has closed.
     @State private var handedOver = false
@@ -977,11 +982,18 @@ struct ExportSheet: View {
                 }
             }
         case .ready(let output):
-            // Also where a closed save dialog or share sheet lands: the files
-            // are kept, so the same three buttons work without exporting again.
-            Text(L10n.exportReady(ByteCountFormatter.string(fromByteCount: output.totalByteCount, countStyle: .file)))
-                .font(.app(.callout))
-                .accessibilityIdentifier("export-ready")
+            if shareOpening {
+                Text(L10n.exportShareOpening)
+                    .font(.app(.callout))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("export-share-opening")
+            } else {
+                // Also where a closed save dialog or share sheet lands: the files
+                // are kept, so the same three buttons work without exporting again.
+                Text(L10n.exportReady(ByteCountFormatter.string(fromByteCount: output.totalByteCount, countStyle: .file)))
+                    .font(.app(.callout))
+                    .accessibilityIdentifier("export-ready")
+            }
         case .copied:
             HStack {
                 Label(L10n.exportCopied, systemImage: "checkmark.circle.fill")
@@ -1068,8 +1080,9 @@ struct ExportSheet: View {
                             .frame(maxWidth: .infinity, minHeight: 32)
                     }
                     .buttonStyle(.bordered)
-                    .disabled(!actionsEnabled)
-                    .background(SystemSharePresenter(request: $shareRequest, finished: shareFinished))
+                    .disabled(!actionsEnabled || shareRequest != nil)
+                    .background(SystemSharePresenter(request: $shareRequest, finished: shareFinished,
+                                                     presented: { shareOpening = false }))
                     .accessibilityIdentifier("export-destination-share")
                     Button { perform(.save) } label: {
                         Label(L10n.exportToDisk, systemImage: "square.and.arrow.down")
@@ -1093,8 +1106,9 @@ struct ExportSheet: View {
                         .disabled(!actionsEnabled || producesArchive)
                         .accessibilityIdentifier("export-destination-copy")
                     Button(L10n.exportShareTile) { perform(.share) }
-                        .disabled(!actionsEnabled)
-                        .background(SystemSharePresenter(request: $shareRequest, finished: shareFinished))
+                        .disabled(!actionsEnabled || shareRequest != nil)
+                        .background(SystemSharePresenter(request: $shareRequest, finished: shareFinished,
+                                                         presented: { shareOpening = false }))
                         .accessibilityIdentifier("export-destination-share")
                     // Return saves, as the Export button it replaces did.
                     Button(L10n.exportToDisk) { perform(.save) }
@@ -1121,9 +1135,10 @@ struct ExportSheet: View {
                      identifier: "export-destination-save", style: style) { perform(.save) }
         actionButton(L10n.exportCopy, systemImage: "doc.on.doc", enabled: actionsEnabled && !producesArchive,
                      identifier: "export-destination-copy", style: style) { perform(.copy) }
-        actionButton(L10n.exportShareTile, systemImage: "square.and.arrow.up", enabled: actionsEnabled,
+        actionButton(L10n.exportShareTile, systemImage: "square.and.arrow.up", enabled: actionsEnabled && shareRequest == nil,
                      identifier: "export-destination-share", style: style) { perform(.share) }
-            .background(SystemSharePresenter(request: $shareRequest, finished: shareFinished))
+            .background(SystemSharePresenter(request: $shareRequest, finished: shareFinished,
+                                             presented: { shareOpening = false }))
         // Pictures only, one per page: a ZIP or a PDF is not a photo.
         if writesPictures {
             actionButton(L10n.photosDestination, systemImage: "photo.on.rectangle",
@@ -1180,7 +1195,7 @@ struct ExportSheet: View {
         guard case .ready(let output) = phase else { startExport(to: target); return }
         switch target {
         case .save: isShowingSaver = true
-        case .share: shareRequest = ShareRequest(files: output.files)
+        case .share: askToShare(output)
         case .copy:
             do {
                 try Clipboard.write(files: output.files)
@@ -1218,9 +1233,18 @@ struct ExportSheet: View {
         #endif
     }
 
+    /// Asks for the share sheet once: Share is off, and the bar says the sheet
+    /// is opening, until it is on screen.
+    private func askToShare(_ output: ExportOutput) {
+        guard shareRequest == nil else { return }
+        shareOpening = true
+        shareRequest = ShareRequest(files: output.files)
+    }
+
     /// A share target has the files: the sheet's work is done. Closed without
-    /// one, the export stays ready for another try.
+    /// one, or not shown at all, the export stays ready for another try.
     private func shareFinished(_ shared: Bool) {
+        shareOpening = false
         if shared { handedOver = true; close() }
     }
 
@@ -1311,7 +1335,7 @@ struct ExportSheet: View {
                     isShowingSaver = true
                 case .share:
                     phase = .ready(output)
-                    shareRequest = ShareRequest(files: output.files)
+                    askToShare(output)
                 case .copy:
                     try Clipboard.write(files: output.files)
                     output.removeTemporaryFiles()

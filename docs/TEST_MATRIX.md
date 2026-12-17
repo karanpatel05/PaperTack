@@ -1,3 +1,26 @@
+## 2026-12-16 — Export's Share stays off until its sheet closes, and the bar says the sheet is opening (Claude, feature engineer 2, PM team)
+
+Video Engine's iPad capture (build `d4c1df4`) tapped Share three times before the share sheet came. The first look, today's code with a new one-tap test, 18:22–18:33: one tap was enough on the iPhone 17 Pro and the 13-inch iPad, at the default size and XXXL (4 of 4). But on the iPad the first sheet of a launch took about 3.7 s after the bar said "Ready", and the 1.42 s picture shows "Ready: 5 KB" with no sheet. A tap in that gap asked for the sheet again. The PM's ruling, both parts, ships as 1.0.1:
+
+- **Share stays off** from the tap until its sheet is gone: shared, closed, swiped away, or refused by UIKit. If the export fails, Share is never asked for.
+- **While the sheet loads, the bar says so:** "Opening share sheet…", "Ouverture du partage…", "Abriendo Compartir…" (`export.shareOpening`, id `export-share-opening`). It says "Ready" again once the sheet is on screen.
+
+`SystemSharePresenter` keeps the request until the share UI is gone, and tells its caller when the UI is on screen (`presented`).
+- A copy of it that is not drawn (ViewThatFits's other layout at the largest sizes) no longer ends the request.
+- A present that UIKit would refuse ends it, checked before presenting. A check after presenting misread a normal presentation, since `presentingViewController` isn't set yet, and turned Share back on as the sheet appeared (the first green, below).
+- On the Mac the request ends when the picker closes, because a chosen service need not report back, and Share would otherwise stay off. The Mac's Share is checked by its build and `LocalizationTests`; driving its picker would take the owner's screen.
+- Debug builds only: `-PaperTackDebugShareDelay <s>` holds the sheet back, standing in for the iPad's slow first sheet. It is read inside `#if DEBUG`, under the Release guard.
+
+**On measuring:** on the iPhone the sheet is visibly up by about 0.5 s, but its list (`ActivityListView`), and even its container, reach the accessibility tree only at about 2 s. So the tests time nothing against the sheet's place in the tree. They assert three things: Share is never on from the tap until the sheet is closed; the bar says "Opening" first; and a second tap gives one sheet.
+
+| Check | Result |
+|---|---|
+| Mac, `./scripts/test.sh --filter LocalizationTests` with the change | 19:07:25–19:09:00: **5 tests passed**, 0 warnings: the key in en/fr/es, and the Mac code (ExportSheet, the Mac presenter) builds. |
+| Mac, `--filter DebugArgumentsInReleaseTests` with the delay hook | 19:18:58–19:19:53: **3 tests passed**, 0 warnings: the new debug read is inside `#if DEBUG`. The presenter's iOS-only refusal check came after this run; the Mac's code is the same. |
+| iPhone 17 Pro, iOS 26.5, red (today's app, the final tests) | Test build 19:09:11–19:09:33; booted 19:09:33–19:09:43. First red, 19:11:41–19:16:17: one-tap default and XXXL and the cancel case passed. The waiting test **failed** (Ready and Share on at 0.47 s), and the words test **failed** (no opening line). The waiting test was then rewritten twice for the tree's lag (second red 19:20:21–19:24:41, same two failures). Its final form on today's app, 19:25:29–19:26:16: **failed as meant**: "the bar never said the share sheet was opening", "Share was on again before its sheet was closed" (0.57 s), and "Share was on while its sheet was up". |
+| iPhone, green | Fix build 19:26:23–19:26:59, 0 warnings. First green, 19:27:04–19:29:33: **4 passed, 1 failed**. The waiting test caught Share on again at 4.01 s, as the sheet appeared: the after-present refusal check, replaced by one before presenting. Build 19:30:04–19:30:20, 0 warnings; booted 19:30:26–19:30:39. Run 19:32:07–19:34:31: **5 tests, 5 passed**. Waiting test: opening line 0.44 s, a second tap 0.44 s with Share off, Share never on again, the sheet's list 4.41 s (held back 3 s). The opening line read whole in en/fr/es at default and XXXL, on one line at the default size and wrapped between words at XXXL. Shut down 19:34:31. |
+| 13-inch iPad, iPadOS 27.0 | Test build 19:34:55–19:35:04; booted 19:35:04–19:35:14; the load settled at 19:39:55. Run 19:40:01–19:43:51: **5 tests, 5 passed**. One tap at the default size: the bar never said Ready before the sheet, which came at 4.76 s, so it said "Opening…" for the whole wait. Waiting test: opening line 0.54 s, second tap 0.54 s, Share never on again, one sheet. Shut down 19:43:51. |
+
 ## 2026-12-16 — Twelve pages with text are read a page at a time, at most twelve points (Claude, core engineer 2, PM team)
 
 The PM's ruling A for long-document coverage, after the speed and coverage measurement on Apple's model on the Mac:
