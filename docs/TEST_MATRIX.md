@@ -48,6 +48,8 @@ QA 3 caught this reading `56045d4`. The page-at-a-time pass passed over any page
 
 **Not run:** the UI tests; the report's pages are nearly empty under both rules, so they are unchanged. QA 3's own table-page paper goes in its check.
 
+**QA 3, 16 December: yes (with `56045d4`), on QA's held-out papers on Apple's model on the Mac (macOS 26.6.2), copy at `fdd7e1c`.** Diff read: a page is nearly empty only with under 12 words in lines of five or more AND under 30 words in all, the rule QA suggested. **Table page:** QA's held-out table paper covered 3 of 3 pages at `a40ffde`, 2 of 3 at `56045d4` (page 2, the table, skipped), and 3 of 3 here, with 8 points, 0 wrong citations and 0 with no page (run 18:42:12 to 18:44:07, from its log files). **Regressions:** QA's 2-to-6-page set and the 11-page paper (18:44:13 to 18:48:20) give the same figures as at `a40ffde`: every page of the 2-, 3-, 4-, 5- and 6-page papers covered, with 8 to 12 points as designed; the 11-page paper 6 of 11. 0 wrong citations, 0 points with no page, 0 out of range throughout. The 11-page paper's missed pages are the later pages of each 5-page section, the case the PM's ruling A (1b) is for. **QA's full suite at `fdd7e1c`** (QA's probes out), 18:49:54 to 18:53:16: **3,024 tests in 7 runs, all passed** (979, 119, 427, 369, 407, 551 and 172), exit 0, 0 warnings. That covers `56045d4` too.
+
 ## 2026-12-16 — Long documents keep points numbered outside their section; nearly empty pages are not asked about on their own (Claude, core engineer 2, PM team)
 
 The PM's items 1a and 3, after QA 3's yes on `c6b94b5` and `a40ffde`.
@@ -74,6 +76,8 @@ The PM's items 1a and 3, after QA 3's yes on `c6b94b5` and `a40ffde`.
 | `scripts/ui-test-one.sh --device 63992C10 DocumentAssistantUITests` (iPhone 17 Pro, iOS 26.5; also compiles `AppStoreScreenshotsUITests`) | Booted 17:02:52, finished 17:06:44, shut down and its claim deleted 17:06:47. **"TEST EXECUTE SUCCEEDED": 6 passed, 0 failed** (build 38 s, tests 191 s). With Apple's model, the report's three short pages, read together, gave "Sales grew in the north. \| Page 1", "The launch moves to March. \| Page 3", "The budget is approved. \| Page 3". |
 
 **Not run:** `AppStoreScreenshotsUITests` itself, which is opt-in, so the Ask shot's retry is compiled but not exercised. The speed and coverage eval: it waits for the next slot, after Video Engine's capture.
+
+**QA 3, 16 December: yes, together with `fdd7e1c` below; on its own, not without it.** Diff read: the nearly-empty rule first counted only words in lines of five words or more, under 12. QA flagged it at 17:08: a page of short lines with real content (an invoice's items, a form, a list, a timetable) would never be summarised. `fdd7e1c` fixes that. QA proved it on Apple's model with a held-out three-page paper whose page 2 is a table of short lines. On `a40ffde` (before) it covered 3 of 3 pages. **On this commit, 2 of 3: page 2 was passed over.** On `fdd7e1c`, 3 of 3 again. The rest of this commit costs nothing on QA's held-out set (below): points numbered outside their section are kept by their words, and a point naming no page it was shown, with words on none, is dropped. **A gated eval bug, the engineer's and noted by it:** `summarySpeedAndCoverage` asks the handbook for 3 pages, which hits the handbook's precondition. It runs only with PAPERTACK_AI_EVAL=1, and the fix comes with 1b.
 
 ## 2026-12-16 — Ask and Summarize read a scan's unread pages first, instead of saying "no text" (Claude, core engineer 2, PM team)
 
